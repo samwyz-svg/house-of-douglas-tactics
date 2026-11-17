@@ -59,7 +59,13 @@ Mark 3 regulator is described inconsistently (two positions vs three) **[TBC]**.
   drill; bayonet lug on every barrel. Close range 0-40 m **[TBC vs "man-sized at 100 yd"]**. Awaiting spring proof.
 - **DSL-14 rod rifle** (three power settings) and **DSL-CX repeating crossbow** (1 s reset): silent arms drawing
   nitrogen from the **Mist-Wagon** supply **Working assumption (user recalls it as correct): the ".50 air rifle" is the DSL-14.** Its shots draw on Mist-Wagon nitrogen; verify against the DSL-14 specification when available..
-- **DSL-14 Pneumatic Precision Rifle** (notes on the completed spec; the document itself is not in the Project files):
+- **DSL-14 Pneumatic Precision Rifle. PROVENANCE WARNING:** the figures below were relayed from secondary notes; a later
+  check found the Project files give no caliber, pressure or ballistics for it (only "pneumatic rifle, exchange-bottle
+  system"). Treat the drum, caliber and velocity figures as **unverified**, and the range bands below as an **estimate, not
+  canon**. Estimated bands: point blank 4 m, near 25 m, medium 75 m, far 150 m (effective), extreme 250 m+ (heavy
+  penalties); nothing reliable beyond ~300 m. Estimate assumes a subsonic, silent, night-work weapon; shots per nitrogen
+  bottle guessed at 8-12 at full power. Note a 1,500 fps setting would be supersonic (speed of sound is about 1,125 fps),
+  which conflicts with "silent" **[TBC]**. Relayed spec notes (unverified):
   6-round detachable revolver drum; three regulator settings, about 600 / 1,000 / 1,500 fps; 7 mm hardened steel rod in a
   lead sabot; operator carries two 500 cc nitrogen bottles plus a 5-litre refuel bottle. Companion is the DSL-CX repeating
   crossbow on the same nitrogen supply. Effective range, sighting and weight unknown. **Resolved:** the earlier ".50 air rifle" was a misremembering; the
