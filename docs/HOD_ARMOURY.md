@@ -71,6 +71,9 @@ Mark 3 regulator is described inconsistently (two positions vs three) **[TBC]**.
   ~7-11, 600 fps ~20-30 (two bottles double that); +-50%. Placeholders until real data. A 15 g rod at 1,500 fps would
   exceed the best modern big-bore airguns, so the top setting is a stretch.
   Settings 600 and 1,000 fps are subsonic (speed of sound ~1,125 fps), 1,500 fps is supersonic and therefore not silent.
+  **Design intent (user):** built for woody terrain; engages targets at **medium range** and **precludes their awareness of
+  the assault** (silent kills keep the enemy unaware). Less suited to open desert but brought along anyway; value depends on
+  concealment (scrub, rock, wadi) and on night/dusk conditions (the unit is the Night Walkers).
   Relayed spec notes:
   6-round detachable revolver drum; three regulator settings, about 600 / 1,000 / 1,500 fps; 7 mm hardened steel rod in a
   lead sabot; operator carries two 500 cc nitrogen bottles plus a 5-litre refuel bottle. Companion is the DSL-CX repeating
