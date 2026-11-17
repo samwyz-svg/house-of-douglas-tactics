@@ -1,0 +1,57 @@
+# HoD Armoury and Force Notes (from the user's capability summary and ToE)
+
+Source material is the user's own lore. Items marked **[TBC]** are unresolved. Nothing here is implemented in code yet.
+
+## Decisions log
+| Topic | Decision |
+|---|---|
+| First playable slice | Keep **Abu Klea, 1885** |
+| Player force | **Night Walkers only**; Crown and native troops are AI allies |
+| Rifle issue | **Mark 2 for most riflemen, Mark 3 for DSL-14 designated marksmen** (the ToE currently says all Mark 3; to be corrected) |
+| Magazine | **30-round top magazine** on the Mark series. The earlier 10-round box/clip notes are superseded **[TBC: which gen is .45E?]** |
+| Force character | Very few, VERY well equipped: "the Zulu problem, multiplied". Challenge is numbers, ammunition and logistics, not gun duels |
+| Scale | 50 m hex proposed; rework not yet approved **[TBC]** |
+| Map token | One token = a fire team (3) or section (12), c. 14-20 tokens in the fighting echelon |
+
+## Cartridge
+.45 Douglas Express, shared by rifles and LMG. Type A 300 gr (ranging post calibrated to it); Type B V-steel 275 gr at
+2,680 fps, about 4,386 ft-lbs, "barrier blind" (cover and light plate give little protection).
+
+## Rifles (shared action, 30-round top magazine, thumbhole stock, riser rail)
+| | Mark 1 | Mark 2 | Mark 3 |
+|---|---|---|---|
+| Role | long-range service | standard infantry | suppressed precision |
+| Barrel / length | 30.6" / ~47" | 26" / ~33" bullpup | 36" integral suppressor / ~38" |
+| Weight unloaded / combat | ~10.5 / ~14 lb | ~8.2 / ~12 lb | ~11.5 / ~15 lb |
+| Fire modes | safe, single, burst, auto | safe, single, burst (2-3, ~400 rpm), auto (~575 rpm) | safe, single, burst; no auto |
+| Optic | ladder iron, 800 yd | 4x fixed + iron backup | 3-10x variable, slewing mount |
+| Effective range | ~600 yd | ~800 yd | 1,200+ yd (magnifiers to ~30x practical) |
+| Suppression | optional detachable | optional detachable | integral, ~28-32 dB |
+
+Mark 3 regulator is described inconsistently (two positions vs three) **[TBC]**.
+
+## Other weapons
+- **LMG:** bullpup, 28" barrel, 100-round belt, iron sights to 600 yd, three barrels per gun, barrel change under 10 s,
+  muzzle brake blasts left (number two stands left rear), ~24 lb.
+- **SPATS-25:** 25 mm; canister, breaching slug, HE-frag (controlled), AP-25C (controlled); gas or pump with one clearance
+  drill; bayonet lug on every barrel. Close range 0-40 m **[TBC vs "man-sized at 100 yd"]**. Awaiting spring proof.
+- **DSL-14 rod rifle** (three power settings) and **DSL-CX repeating crossbow** (1 s reset): silent arms drawing
+  nitrogen from the **Mist-Wagon** supply **[TBC: is the ".50 air rifle" the DSL-14?]**.
+- **VX-7 Charger** (heavy weapon, 1 in issue, 9,000 rds) **[TBC: role]**.
+- **HVN-40:** 40 mm hypervelocity penetrator for existing naval guns. ACN-203 and TRP-450 torpedo in hand at Vickers
+  Armstrong; electric rotary cannon family intended; dirigible programme not yet opened.
+- **Sidearms:** helical-magazine pistol (40 rounds); .50 pistol (12 rounds).
+- **Blades:** Grade 2 Vanadium Damascus standard, Grade 3 (nitrided point) for armour and glass.
+
+## Strengths / weaknesses to turn into mechanics
+- One cartridge, interchangeable parts; works with gloves and in the dark; dust/seawater/wet-cold proofed.
+- Heavy: 30-round magazine about 3.4 lb of ammunition; Mark 2 combat load ~12 lb, LMG ~24 lb. Tiring and ammunition-costly.
+- Silent arms tied to nitrogen supply. HE-frag and AP-25C are controlled natures (limited issue, unsafe in confined spaces).
+- Gaps in the papers: body protection, signals, mounted/vehicle doctrine, indirect fire below naval guns.
+
+## Night Walkers ToE (c. 1898) in brief
+130 men: 100 fighting (HQ 6; two rifle platoons of 27, each two 12-man sections of three 3-man fire teams plus two SPATS
+bearers; scout section of 12; demolition/pioneer 8; heavy weapons and guard 20) plus 30 support and train. About 14,000
+rounds of .45E for about 116 long arms (~120 each). Open rulings: 7 new support posts; Train 22 vs 23; rifle/LMG holding
+convention; transport and animal scale; commanding officer and platoon lieutenants. Full source is the user's own
+ToE document (not duplicated here).

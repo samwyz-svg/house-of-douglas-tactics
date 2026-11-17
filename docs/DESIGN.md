@@ -65,6 +65,9 @@ sets the list. The air rifleman is always present. Later, unlocks are paid for i
 Emergent behaviour worth noting: the AI avoids squares, so squaring your infantry pushes the charge onto your
 non-square specialists. Protect them with the square, don't just rely on it.
 
+> **Superseded in part:** see `docs/HOD_ARMOURY.md` for the user's weapon data, force size (Night Walkers) and decisions;
+> the placeholder classes above will be reworked to match it.
+
 ## Meta layer (planned)
 - **Crown Favour** (political capital) — earned by victories, press coverage, patrons; spent on reinforcements,
   new equipment, freedom of action. Lost to casualties, scandals, delay.
