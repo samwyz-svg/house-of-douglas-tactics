@@ -28,6 +28,8 @@ const defs: Input[] = [
   // The Night Walkers (player). One token = a fire team or section.
   { id: "mk2", name: "Rifle team (Mark 2)", side: "crown", mobility: "foot", move: 4, rangeM: 700,
     rangedAttack: 10, meleeAttack: 4, defense: 6, ammo: 12, volley: 1.0, glyph: "T" },
+  { id: "hq", name: "HQ (officer, runner and escort)", side: "crown", mobility: "foot", move: 4, rangeM: 700,
+    rangedAttack: 8, meleeAttack: 4, defense: 6, ammo: 10, glyph: "H" },
   { id: "lmg", name: "LMG team (gunner + number two)", side: "crown", mobility: "foot", move: 3, rangeM: 550,
     rangedAttack: 13, meleeAttack: 3, defense: 4, ammo: 10, crew: 2, firePenaltyMoved: 0.6, volley: 1.1, glyph: "M" },
   { id: "spats", name: "SPATS-25 section", side: "crown", mobility: "foot", move: 4, rangeM: 100,
@@ -75,16 +77,29 @@ export const CARRY = {
   heavy:    { ammo: 1.4, move: -1, water: 16, label: "Heavy" },
 } as const;
 
-/** Night Walkers roster in priority order; the first `tokens` are fielded. Marksman slot depends on loadout. */
-export const ROSTER = [
-  { id: "nw-hq", classId: "mk2", name: "Maj. Douglas's HQ team", commander: true },
-  { id: "nw-r1", classId: "mk2", name: "1st Section rifle team" },
-  { id: "nw-lmg", classId: "lmg", name: "LMG team" },
-  { id: "nw-spats", classId: "spats", name: "SPATS-25 section" },
-  { id: "nw-mark", classId: "MARKSMAN", name: "Marksman" },
-  { id: "nw-scout", classId: "scout", name: "Scout section" },
-  { id: "nw-pion", classId: "pioneer", name: "Pioneers" },
-  { id: "nw-r2", classId: "mk2", name: "2nd Section rifle team" },
-  { id: "nw-lmg2", classId: "lmg", name: "2nd LMG team" },
-  { id: "nw-mark2", classId: "mk3", name: "Second marksman (Mark 3)" },
+/** Command: HQ officers from Lt to Col. Units within `radius` hexes get +4% attack per rank; rank 3+ speeds suppression
+ *  recovery; rank 4 and 5 can issue orders (an extra action to a unit that has already acted). */
+export const HQ_RANKS = [
+  { rank: 1, title: "Lt.", cost: 8, radius: 2, orders: 0 },
+  { rank: 2, title: "Capt.", cost: 11, radius: 3, orders: 0 },
+  { rank: 3, title: "Maj.", cost: 14, radius: 4, orders: 0 },
+  { rank: 4, title: "Lt. Col.", cost: 18, radius: 5, orders: 1 },
+  { rank: 5, title: "Col.", cost: 22, radius: 6, orders: 2 },
 ] as const;
+
+/** Point-buy for the rest of the force (Flames of War style). Costs and limits are balance placeholders. */
+export const SQUAD = {
+  mk2:     { cost: 8,  max: 4 },
+  lmg:     { cost: 12, max: 2 },
+  spats:   { cost: 12, max: 2 },
+  mk3:     { cost: 12, max: 2 },
+  dsl14:   { cost: 11, max: 2 },
+  scout:   { cost: 8,  max: 2 },
+  pioneer: { cost: 8,  max: 2 },
+} as const;
+export const SQUAD_ORDER = ["mk2", "lmg", "spats", "mk3", "dsl14", "scout", "pioneer"] as const;
+export const REGULATOR_COST = 3;
+export const MAX_TOKENS = 12;       // limited by deployment hexes
+export const DEFAULT_BUDGET = 70;
+
+export const hqInfo = (rank: number) => HQ_RANKS[Math.min(5, Math.max(1, rank)) - 1]!;

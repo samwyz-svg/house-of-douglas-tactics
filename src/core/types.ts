@@ -94,12 +94,14 @@ export interface Scenario {
 }
 
 export type Carry = "light" | "standard" | "heavy";
+export type HqRank = 1 | 2 | 3 | 4 | 5;
 export interface Loadout {
-  tokens: number;          // Night Walkers tokens fielded (6 default)
+  budget: number;                  // points available this battle
+  hqRank: HqRank;                  // 1 Lt, 2 Capt, 3 Maj, 4 Lt Col, 5 Col
+  picks: Record<string, number>;   // squad class id -> number of teams
   carry: Carry;
-  marksman: "mk3" | "dsl14";
-  psi: number;             // DSL-14 charge pressure
-  regulator: boolean;      // Mark 3 / DSL regulator upgrade
+  psi: number;                     // DSL-14 charge pressure
+  regulator: boolean;              // regulator upgrade
 }
 
 export type Outcome = "ongoing" | "victory" | "defeat";
@@ -113,4 +115,5 @@ export interface GameState {
   seed: number;
   loadout: Loadout;
   water: number;
+  orders: number;          // HQ orders left this turn
 }

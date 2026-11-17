@@ -1,16 +1,16 @@
 import { abuKlea } from "../core/scenario_abuklea";
-import { cyclePower, cls, crewOf, createGame, DEFAULT_LOADOUT, digIn, inBounds, move, maxRange, previewAttack, reachable, targetsFor, terrainAt, toggleSquare, unitAt, attack } from "../core/game";
+import { armyCost, armyErrors, armyTokens, cyclePower, cls, crewOf, createGame, DEFAULT_LOADOUT, digIn, giveOrder, inBounds, move, maxRange, previewAttack, reachable, targetsFor, terrainAt, toggleSquare, unitAt, attack } from "../core/game";
 import { endPlayerTurn } from "../core/ai";
-import { CARRY, DSL } from "../core/data";
+import { CARRY, CLASSES, DEFAULT_BUDGET, DSL, HQ_RANKS, hqInfo, SQUAD, SQUAD_ORDER } from "../core/data";
 import { Rng } from "../core/rng";
 import { distance, fromPixel, key, toPixel, type Hex } from "../core/hex";
 import { drawIcon } from "./icons";
-import { CLASSES } from "../core/data";
 import type { GameState, Loadout, Unit } from "../core/types";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("c"), ctx = canvas.getContext("2d")!;
 const btnFire = $<HTMLButtonElement>("fire");
+const btnOrder = $<HTMLButtonElement>("order");
 const keyPanel = $("keypanel");
 const info = $("info"), btnEnd = $<HTMLButtonElement>("end"), btnAct = $<HTMLButtonElement>("act");
 
@@ -27,28 +27,45 @@ const cpKey = "hod-command-points";
 const getCP = () => { try { return Number(localStorage.getItem(cpKey) ?? 0); } catch { return 0; } };
 const setCP = (n: number) => { try { localStorage.setItem(cpKey, String(n)); } catch { /* storage unavailable */ } };
 
-const choice: Loadout = { ...DEFAULT_LOADOUT };
+const choice: Loadout = { ...DEFAULT_LOADOUT, picks: { ...DEFAULT_LOADOUT.picks } };
 function refreshStart() {
-  const cp = getCP(), tk = choice.tokens;
-  $("tk").textContent = String(tk);
-  const extra = Math.max(0, tk - 6);
-  $("cp").textContent = `Command points banked: ${cp}. ` + (tk < 6 ? `Fielding ${tk} saves ${6 - tk}.` : extra ? `Fielding ${tk} costs ${extra}.` : "");
-  $<HTMLButtonElement>("go").disabled = extra > cp;
+  const cp = getCP();
+  $("bud").textContent = String(choice.budget);
+  const extra = Math.max(0, choice.budget - DEFAULT_BUDGET), saved = Math.max(0, DEFAULT_BUDGET - choice.budget);
+  $("cp").textContent = `Command points banked: ${cp}. ` + (saved ? `Taking ${choice.budget} saves ${saved}.` : extra ? `Taking ${choice.budget} costs ${extra}.` : "");
+  const errs = armyErrors(choice);
+  const cost = armyCost(choice);
+  $("total").className = errs.length ? "bad" : "";
+  $("total").textContent = `${armyTokens(choice)} teams · ${cost}/${choice.budget} points` + (errs.length ? ` · ${errs[0]}` : "");
+  $<HTMLButtonElement>("go").disabled = errs.length > 0 || extra > cp;
+  $("hqrow").innerHTML = "HQ officer: " + HQ_RANKS.map(r =>
+    `<button class="hq${r.rank === choice.hqRank ? " sel" : ""}" data-r="${r.rank}">${r.title} (${r.cost})</button>`).join("") +
+    `<small>${hqInfo(choice.hqRank).radius}-hex command radius, +${4 * choice.hqRank}% attack` +
+    `${choice.hqRank >= 3 ? ", faster rally" : ""}${hqInfo(choice.hqRank).orders ? `, ${hqInfo(choice.hqRank).orders} order(s)/turn` : ""}</small>`;
+  $("squad").innerHTML = SQUAD_ORDER.map(id => {
+    const n = choice.picks[id] ?? 0;
+    return `<div class="sq"><span class="nm">${CLASSES[id]!.name} <small>(${SQUAD[id].cost} pts, max ${SQUAD[id].max})</small></span>` +
+      `<button data-id="${id}" data-d="-1">−</button><span class="ct">${n}</span><button data-id="${id}" data-d="1">+</button></div>`;
+  }).join("");
 }
+$("hqrow").onclick = e => { const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button.hq"); if (b) { choice.hqRank = Number(b.dataset.r) as Loadout["hqRank"]; refreshStart(); } };
+$("squad").onclick = e => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-id]");
+  if (!b) return;
+  const id = b.dataset.id!, n = (choice.picks[id] ?? 0) + Number(b.dataset.d);
+  choice.picks[id] = Math.max(0, Math.min(SQUAD[id as keyof typeof SQUAD].max, n));
+  refreshStart();
+};
 $("brief").textContent = abuKlea.briefing;
-$<HTMLInputElement>("tokens").oninput = e => { choice.tokens = Number((e.target as HTMLInputElement).value); refreshStart(); };
+$<HTMLInputElement>("tokens").oninput = e => { choice.budget = Number((e.target as HTMLInputElement).value); refreshStart(); };
+$<HTMLInputElement>("reg").onchange = e => { choice.regulator = (e.target as HTMLInputElement).checked; refreshStart(); };
 document.querySelectorAll<HTMLButtonElement>(".opt").forEach(b => b.onclick = () => {
   choice.carry = b.dataset.carry as Loadout["carry"];
   document.querySelectorAll(".opt").forEach(x => x.classList.toggle("sel", x === b));
 });
-document.querySelectorAll<HTMLButtonElement>(".opt2").forEach(b => b.onclick = () => {
-  choice.marksman = b.dataset.m as Loadout["marksman"];
-  document.querySelectorAll(".opt2").forEach(x => x.classList.toggle("sel", x === b));
-});
 $("go").onclick = () => {
-  const tk = choice.tokens;
-  setCP(Math.max(0, getCP() + (6 - tk)));
-  game = createGame(abuKlea, seed, { ...choice });
+  setCP(Math.max(0, getCP() + (DEFAULT_BUDGET - choice.budget)));
+  game = createGame(abuKlea, seed, { ...choice, picks: { ...choice.picks } });
   rng = new Rng(seed);
   $("start").style.display = "none";
   selected = undefined; panX = panY = 0;
@@ -149,11 +166,13 @@ function updateHud() {
     const dsl = c.dsl ? ` · ${DSL.fps[s.power]} fps · gas ${s.gas}` : "";
     desc = `<b>${s.name}</b> hp ${s.hp}/10 · ammo ${s.ammo}${c.ammo2 ? "+" + s.ammo2 + " slugs" : ""}${dsl}${c.crew ? " · crew " + crewOf(s) + "/" + c.crew : ""} · sup ${s.suppression}${s.square ? " · SQUARE" : ""}${s.jammed ? " · JAMMED" : ""} · ${terrainAt(game, s.pos).name}`;
   }
-  info.innerHTML = `Turn ${game.turn}/${game.scenario.objectives.turnLimit} · Water ${game.water} · ${CARRY[game.loadout.carry].label} · Foe ${foes} (${aware} alert)<br>${desc}<br><small>${last}</small>`;
+  info.innerHTML = `Turn ${game.turn}/${game.scenario.objectives.turnLimit} · Water ${game.water} · ${CARRY[game.loadout.carry].label} · Foe ${foes} (${aware} alert)${game.orders ? ` · Orders ${game.orders}` : ""}<br>${desc}<br><small>${last}</small>`;
   const can = s && s.controller === "player" && !s.acted;
   btnAct.style.display = can && (cls(s!).canSquare || cls(s!).dig || cls(s!).dsl) ? "" : "none";
   btnAct.textContent = s && cls(s).dsl ? `Power ${s.power + 1}/3` : s && cls(s).dig ? "Dig in" : "Square";
   btnEnd.disabled = game.outcome !== "ongoing";
+  btnOrder.style.display = game.orders > 0 && selected && selected.controller === "player" && selected.acted && selected.id !== "nw-hq" ? "" : "none";
+  btnOrder.textContent = `Order (${game.orders})`;
   btnFire.style.display = target && selected && selected.controller === "player" && !selected.acted ? "" : "none";
   btnFire.textContent = target ? "Fire" : "Fire";
 }
@@ -243,6 +262,7 @@ btnAct.onclick = () => {
   draw();
 };
 btnFire.onclick = fire;
+btnOrder.onclick = () => { if (selected && giveOrder(game, selected)) { hint = `${selected.name} acts again.`; } else hint = "No order available: the unit must be inside the HQ's command radius."; draw(); };
 btnEnd.onclick = () => { selected = undefined; target = undefined; hint = ""; endPlayerTurn(game, rng); draw(); };
 (window as unknown as { __tapHex: typeof tapHex }).__tapHex = tapHex;
 window.addEventListener("resize", layout);
@@ -251,7 +271,7 @@ layout();
 // --- key: every unit type with its icon ---
 const keyBtn = $("key");
 const groups: [string, string[]][] = [
-  ["Night Walkers (you)", ["mk2", "lmg", "spats", "mk3", "dsl14", "scout", "pioneer"]],
+  ["Night Walkers (you)", ["hq", "mk2", "lmg", "spats", "mk3", "dsl14", "scout", "pioneer"]],
   ["Crown allies (AI)", ["line", "naval", "camel", "hussar"]],
   ["Ansar (enemy)", ["spear", "rifle", "emir"]],
 ];

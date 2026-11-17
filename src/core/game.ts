@@ -1,9 +1,22 @@
-import { bottleGas, CARRY, CLASSES, DSL, ROSTER, TERRAIN } from "./data";
+import { bottleGas, CARRY, CLASSES, DSL, hqInfo, MAX_TOKENS, REGULATOR_COST, SQUAD, SQUAD_ORDER, TERRAIN } from "./data";
 import { distance, eq, key, neighbors, type Hex } from "./hex";
 import { Rng } from "./rng";
 import type { GameState, Loadout, Scenario, Side, TerrainDef, Unit, UnitClass } from "./types";
 
-export const DEFAULT_LOADOUT: Loadout = { tokens: 6, carry: "standard", marksman: "dsl14", psi: 5000, regulator: false };
+export const DEFAULT_LOADOUT: Loadout = {
+  budget: 70, hqRank: 3, picks: { mk2: 2, lmg: 1, spats: 1, dsl14: 1 }, carry: "standard", psi: 5000, regulator: false,
+};
+
+export const armyCost = (l: Loadout): number =>
+  hqInfo(l.hqRank).cost + SQUAD_ORDER.reduce((n, id) => n + (l.picks[id] ?? 0) * SQUAD[id].cost, 0) + (l.regulator ? REGULATOR_COST : 0);
+export const armyTokens = (l: Loadout): number => 1 + SQUAD_ORDER.reduce((n, id) => n + (l.picks[id] ?? 0), 0);
+export function armyErrors(l: Loadout): string[] {
+  const e: string[] = [];
+  if (armyCost(l) > l.budget) e.push(`Over budget by ${armyCost(l) - l.budget} points.`);
+  if (armyTokens(l) > MAX_TOKENS) e.push(`At most ${MAX_TOKENS} teams.`);
+  for (const id of SQUAD_ORDER) if ((l.picks[id] ?? 0) > SQUAD[id].max) e.push(`Too many ${CLASSES[id]!.name} (max ${SQUAD[id].max}).`);
+  return e;
+}
 
 export const cls = (u: Unit): UnitClass => {
   const c = CLASSES[u.classId];
@@ -26,17 +39,21 @@ export function createGame(scenario: Scenario, seed = 1, loadout: Loadout = DEFA
   const carry = CARRY[loadout.carry];
   const units: Unit[] = scenario.units.map(s =>
     mkUnit(s.id, s.classId, s.name, s.side, s.controller ?? "ai", s.pos, { alert: s.alert, commander: s.isCommander }));
-  const n = Math.min(loadout.tokens, ROSTER.length, scenario.deploy.length);
-  ROSTER.slice(0, n).forEach((r, i) => {
-    const classId = r.classId === "MARKSMAN" ? loadout.marksman : r.classId;
-    units.push(mkUnit(r.id, classId, r.name, "crown", "player", scenario.deploy[i]!, {
-      ammoMul: carry.ammo, moveMod: carry.move,
-      gas: classId === "dsl14" ? 2 * bottleGas(loadout.psi, loadout.regulator) : 0,
+  const hq = hqInfo(loadout.hqRank);
+  const place: { id: string; classId: string; name: string; commander?: boolean }[] = [
+    { id: "nw-hq", classId: "hq", name: `${hq.title} Douglas's HQ`, commander: true },
+  ];
+  for (const cid of SQUAD_ORDER)
+    for (let i = 1; i <= (loadout.picks[cid] ?? 0); i++) place.push({ id: `nw-${cid}-${i}`, classId: cid, name: `${CLASSES[cid]!.name} ${i}` });
+  place.slice(0, Math.min(MAX_TOKENS, scenario.deploy.length)).forEach((r, i) => {
+    units.push(mkUnit(r.id, r.classId, r.name, "crown", "player", scenario.deploy[i]!, {
+      ammoMul: carry.ammo, moveMod: carry.move, commander: false,
+      gas: r.classId === "dsl14" ? 2 * bottleGas(loadout.psi, loadout.regulator) : 0,
     }));
   });
   return {
     scenario, units, turn: 1, active: "crown", outcome: "ongoing", seed, loadout,
-    log: [scenario.briefing], water: carry.water,
+    log: [scenario.briefing], water: carry.water, orders: hqInfo(loadout.hqRank).orders,
   };
 }
 
@@ -121,7 +138,7 @@ function advanceFire(s: GameState, mover: Unit, rng: Rng) {
     if (!w) continue;
     d.ow++;
     spend(d, w);
-    const dmg = damage(rangedPower(d, w, dist) * 0.5, effDefense(s, mover, true, d.pos), rng);
+    const dmg = damage(rangedPower(d, w, dist, s) * 0.5, effDefense(s, mover, true, d.pos), rng);
     hit(s, mover, dmg, w.noise);
     s.log.push(`${d.name} opportunity fire on ${mover.name}: -${dmg}`);
     alertFrom(s, d, mover, w.noise);
@@ -194,11 +211,11 @@ export function previewAttack(s: GameState, att: Unit, def: Unit): Preview | nul
   if (d > 1 || (ac.pointBlank && weaponFor(att, 1))) {
     const w = weaponFor(att, d);
     if (!w) return null;
-    const r = span(rangedPower(att, w, d), effDefense(s, def, true, att.pos));
+    const r = span(rangedPower(att, w, d, s), effDefense(s, def, true, att.pos));
     return { ...r, mode: "ranged", noise: w.noise, d, cost: w.gas ? `1 round, ${w.gas} gas` : "1 round" };
   }
   const chg = ac.charge && att.moved >= 2 ? ac.charge * (def.square ? 0.8 : 1) : 1;
-  return { ...span(effAttack(att, ac.meleeAttack) * chg, effDefense(s, def, false, att.pos)), mode: "melee", noise: 2, d, cost: "melee" };
+  return { ...span(effAttack(att, ac.meleeAttack, s) * chg, effDefense(s, def, false, att.pos)), mode: "melee", noise: 2, d, cost: "melee" };
 }
 
 export function targetsFor(s: GameState, u: Unit): Unit[] {
@@ -209,16 +226,36 @@ export function targetsFor(s: GameState, u: Unit): Unit[] {
   });
 }
 
-const effAttack = (u: Unit, base: number) => {
+/** HQ command: units within the HQ's radius fight at +4% per rank. */
+export function commandBonus(s: GameState, u: Unit): number {
+  if (u.side !== "crown" || u.controller !== "player") return 0;
+  const hq = s.units.find(x => x.id === "nw-hq" && x.hp > 0);
+  if (!hq) return 0;
+  const info = hqInfo(s.loadout.hqRank);
+  return distance(hq.pos, u.pos) <= info.radius ? 0.04 * info.rank : 0;
+}
+
+/** An HQ order: a friendly unit within radius that has already acted gets another action. Rank 4 has 1 per turn, rank 5 has 2. */
+export function giveOrder(s: GameState, u: Unit): boolean {
+  const hq = s.units.find(x => x.id === "nw-hq" && x.hp > 0);
+  if (!hq || s.orders <= 0 || !u.acted || u.hp <= 0 || u.controller !== "player" || u.side !== "crown") return false;
+  if (distance(hq.pos, u.pos) > hqInfo(s.loadout.hqRank).radius) return false;
+  u.acted = false; s.orders--;
+  s.log.push(`${hq.name} orders ${u.name} into action.`);
+  return true;
+}
+
+const effAttack = (u: Unit, base: number, s?: GameState) => {
   const c = cls(u);
   let a = base;
+  if (s) a *= 1 + commandBonus(s, u);
   a *= 1 - 0.15 * u.suppression;
   a *= 0.4 + 0.06 * u.hp; // strength steps: 10 hp = 100%
   if (crewOf(u) < (c.crew ?? 1)) a *= 0.6;
   return a;
 };
-const rangedPower = (u: Unit, w: Weapon, d: number) =>
-  effAttack(u, w.attack) * (u.moved > 0 && cls(u).firePenaltyMoved ? cls(u).firePenaltyMoved! : 1) * falloff(d, w.range);
+const rangedPower = (u: Unit, w: Weapon, d: number, s?: GameState) =>
+  effAttack(u, w.attack, s) * (u.moved > 0 && cls(u).firePenaltyMoved ? cls(u).firePenaltyMoved! : 1) * falloff(d, w.range);
 
 function effDefense(s: GameState, u: Unit, ranged: boolean, from: Hex): number {
   const c = cls(u);
@@ -263,7 +300,7 @@ export function attack(s: GameState, att: Unit, def: Unit, rng: Rng): string {
       const m = `${att.name} jams!`; s.log.push(m); return m;
     }
     spend(att, w);
-    const dmg = damage(rangedPower(att, w, d), effDefense(s, def, true, att.pos), rng);
+    const dmg = damage(rangedPower(att, w, d, s), effDefense(s, def, true, att.pos), rng);
     hit(s, def, dmg, w.noise);
     lines.push(`${att.name} ${w.noise === 0 ? "fires silently on" : "fires on"} ${def.name}: -${dmg}`);
     if (ac.splash && dmg > 0 && d > 0) {
@@ -281,17 +318,17 @@ export function attack(s: GameState, att: Unit, def: Unit, rng: Rng): string {
     const vw = att.moved >= 1 ? weaponFor(def, 1) ?? (dc.range > 1 ? weaponFor(def, 2) : null) : null;
     if (vw) {
       spend(def, vw);
-      const vol = damage(rangedPower(def, vw, 1) * (dc.volley ?? 0.8), effDefense(s, att, true, def.pos), rng);
+      const vol = damage(rangedPower(def, vw, 1, s) * (dc.volley ?? 0.8), effDefense(s, att, true, def.pos), rng);
       hit(s, att, vol, vw.noise);
       lines.push(`${def.name} volley into ${att.name}: -${vol}`);
     }
     if (att.hp > 0) {
       const chg = ac.charge && att.moved >= 2 ? ac.charge * (def.square ? 0.8 : 1) : 1;
-      const dmg = damage(effAttack(att, ac.meleeAttack) * chg, effDefense(s, def, false, att.pos), rng);
+      const dmg = damage(effAttack(att, ac.meleeAttack, s) * chg, effDefense(s, def, false, att.pos), rng);
       hit(s, def, dmg);
       lines.push(`${att.name} strikes ${def.name}: -${dmg}`);
       if (def.hp > 0) {
-        const back = damage(effAttack(def, dc.meleeAttack) * (def.square ? 1.2 : 1), effDefense(s, att, false, def.pos), rng);
+        const back = damage(effAttack(def, dc.meleeAttack, s) * (def.square ? 1.2 : 1), effDefense(s, att, false, def.pos), rng);
         hit(s, att, back);
         lines.push(`${def.name} counters: -${back}`);
       }
@@ -336,10 +373,11 @@ export function endTurn(s: GameState): void {
   for (const u of s.units) {
     if (u.side !== next) continue;
     u.moved = 0; u.acted = false; u.ow = 0;
-    u.suppression = Math.max(0, u.suppression - 1);
+    u.suppression = Math.max(0, u.suppression - 1 - (commandBonus(s, u) > 0 && s.loadout.hqRank >= 3 ? 1 : 0));
     u.jammed = false;
   }
   if (next === "mahdist") runDetection(s);
+  if (next === "crown") s.orders = hqInfo(s.loadout.hqRank).orders;
   checkOutcome(s);
 }
 

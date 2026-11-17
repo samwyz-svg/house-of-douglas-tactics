@@ -18,6 +18,9 @@ const dots = (c: Ctx, u: number, n: number) => { for (let i = 0; i < n; i++) O(c
 
 const ICONS: Record<string, (c: Ctx, u: number) => void> = {
   // Night Walkers
+  hq:    (c, u) => { c.lineWidth = u * 0.12; L(c, -0.5 * u, 0.9 * u, -0.5 * u, -0.9 * u);                                   // pennant on a staff
+                     c.beginPath(); c.moveTo(-0.5 * u, -0.9 * u); c.lineTo(0.5 * u, -0.55 * u); c.lineTo(-0.5 * u, -0.2 * u); c.closePath(); c.fill();
+                     L(c, 0.15 * u, 0.9 * u, 0.9 * u, -0.1 * u); L(c, 0.05 * u, 0.55 * u, 0.4 * u, 0.7 * u); },                // sword
   mk2:   (c, u) => { rifle(c, u); dots(c, u, 3); },                                   // rifle + three men
   lmg:   (c, u) => { rifle(c, u, { thick: 1.3 }); c.lineWidth = u * 0.1;
                      L(c, 0.35 * u, -0.02 * u, 0.15 * u, 0.55 * u); L(c, 0.35 * u, -0.02 * u, 0.6 * u, 0.55 * u);   // bipod

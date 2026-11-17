@@ -42,7 +42,7 @@ export const abuKlea: Scenario = {
     "Reach the wells and hold them before the water runs out. The Ansar are unaware of you until they see or hear you.",
   width: W, height: H, terrain: t,
   units: [...allies, ...foes],
-  deploy: [at(4, 6), at(4, 8), at(5, 7), at(3, 9), at(4, 5), at(5, 9), at(3, 6), at(4, 10), at(5, 6), at(3, 7)],
+  deploy: [at(4, 6), at(4, 8), at(5, 7), at(3, 9), at(4, 5), at(5, 9), at(3, 6), at(4, 10), at(5, 6), at(3, 7), at(5, 8), at(5, 5)],
   visibility: 1,
   water: 12,
   objectives: { wells: [at(21, 7), at(21, 8), at(22, 8)], turnLimit: 14 },

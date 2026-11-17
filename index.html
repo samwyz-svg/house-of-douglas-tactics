@@ -24,21 +24,26 @@
     #start h2 { margin:0; } #start p { margin:0; font-size:14px; }
     #start .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
     #start input { width:100%; } #start label { display:block; font-size:14px; }
+    .sq { display:flex; gap:8px; align-items:center; font-size:13px; padding:3px 0; } .sq .nm { flex:1; } .sq .ct { min-width:18px; text-align:center; font-weight:bold; } .sq button { padding:4px 10px; }
+    #total { font-size:14px; } #total.bad { color:#ff9a8a; }
     button.sel { background:#a3262b; } #cp { font-size:13px; opacity:.85; }
   </style>
 </head>
 <body>
   <div id="app">
     <canvas id="c"></canvas>
-    <div id="hud"><div id="info"></div><div id="btns"><button id="key">Help</button><button id="fire" style="display:none">Fire</button><button id="act">Action</button><button id="end">End turn</button></div></div>
+    <div id="hud"><div id="info"></div><div id="btns"><button id="key">Help</button><button id="order" style="display:none">Order</button><button id="fire" style="display:none">Fire</button><button id="act">Action</button><button id="end">End turn</button></div></div>
     <div id="keypanel" hidden></div>
     <div id="start"><div class="card">
       <h2>Abu Klea, 1885</h2>
       <p id="brief"></p>
-      <label>Difficulty (tokens fielded) <b id="tk">6</b><input id="tokens" type="range" min="3" max="10" value="6"></label>
+      <label>Difficulty: points budget <b id="bud">70</b><input id="tokens" type="range" min="40" max="120" step="5" value="70"></label>
       <div id="cp"></div>
+      <div id="hqrow" class="row"></div>
+      <div id="squad"></div>
+      <div id="total"></div>
+      <div class="row"><label><input type="checkbox" id="reg"> Regulator upgrade (+3 pts): more DSL-14 shots per bottle</label></div>
       <div class="row">Carry: <button class="opt" data-carry="light">Light</button><button class="opt sel" data-carry="standard">Standard</button><button class="opt" data-carry="heavy">Heavy</button></div>
-      <div class="row">Marksman: <button class="opt2 sel" data-m="dsl14">DSL-14</button><button class="opt2" data-m="mk3">Mark 3</button></div>
       <button id="go">Deploy</button>
     </div></div>
   </div>

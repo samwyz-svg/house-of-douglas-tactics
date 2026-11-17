@@ -49,6 +49,16 @@ Stored expansion energy scales as P x ln(P / P0). Relative to a 5,000 psi charge
 One 500 cc bottle at 5,000 psi unregulated = 100 gas units. Shot cost: low (~600 fps) 4, mid (~1,000 fps) 11, top
 (~1,500 fps) 25, i.e. about 25 / 9 / 4 shots per bottle. A unit carries two bottles (200 units). Placeholders.
 
+## Order of battle: point-buy (user request, built)
+- Difficulty is a **points budget** (default 70, 40 to 120). Choosing less than 70 banks the difference as command points;
+  choosing more spends banked points.
+- **HQ is variable:** Lt (8 pts), Capt (11), Maj (14), Lt Col (18), Col (22). Higher rank means a larger command radius
+  (2 to 6 hexes), +4% attack per rank for units inside it, faster suppression recovery from Maj, and HQ **orders** (an extra
+  action for a unit that has already acted) at Lt Col (1 per turn) and Col (2). If the HQ falls, command bonuses stop.
+- **Teams** (placeholder costs/limits): Mark 2 rifle 8 (max 4), LMG 12 (2), SPATS 12 (2), Mark 3 marksman 12 (2),
+  DSL-14 marksman 11 (2), scouts 8 (2), pioneers 8 (2). Each marksman team picks its own weapon, so Mark 3 and DSL-14
+  teams can be fielded together. Regulator upgrade +3 pts. Up to 12 teams (deployment hexes).
+
 ## Cartridge
 .45 Douglas Express, shared by rifles and LMG. Type A 300 gr (ranging post calibrated to it); Type B V-steel 275 gr at
 2,680 fps, about 4,386 ft-lbs, "barrier blind" (cover and light plate give little protection).
