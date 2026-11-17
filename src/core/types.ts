@@ -44,6 +44,7 @@ export interface UnitClass {
   range2M?: number;
   range2?: number;
   attack2?: number;
+  shots?: number;          // bolts/rounds loosed per attack action (quick-firing weapons)
   gasPerShot?: number;     // nitrogen units per shot (DSL-CX crossbow turbine)
   alertHex?: number;       // how far a shot's noise alerts enemies (overrides the noise default)
   dsl?: boolean;           // pneumatic rifle with three power settings and a nitrogen supply

@@ -244,7 +244,7 @@ describe("DSL-14, silence and alerts", () => {
 });
 
 describe("DSL-CX crossbow scouts", () => {
-  it("reaches 2 hexes, spends a cassette round and nitrogen, and alerts only very close enemies", () => {
+  it("reaches 2 hexes, looses two bolts per action, spends cassette rounds and nitrogen, and alerts only very close enemies", () => {
     const g = createGame(abuKlea, 1, lo({ picks: { scout: 1 } })), rng = new Rng(3);
     const s = get(g, "nw-scout-1");
     expect(CLASSES.scout!.range).toBe(2);
@@ -253,7 +253,7 @@ describe("DSL-CX crossbow scouts", () => {
     foe.alert = near.alert = far.alert = false;
     const ammo = s.ammo, gas = s.gas;
     attack(g, s, foe, rng);
-    expect(s.ammo).toBe(ammo - 1); expect(s.gas).toBe(gas - 5);
+    expect(s.ammo).toBe(ammo - 2); expect(s.gas).toBe(gas - 10);   // a rapid volley of two bolts
     expect(far.alert).toBe(false);          // beyond the 2-hex noise radius
     s.gas = 2; s.acted = false; expect(weaponFor(s, 2)).toBeNull(); // turbine out of nitrogen
   });

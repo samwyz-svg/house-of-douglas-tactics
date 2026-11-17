@@ -189,6 +189,15 @@ export function weaponFor(u: Unit, d: number): Weapon | null {
   return null;
 }
 
+/** Rounds actually loosed in one attack: quick-firing weapons (shots > 1) are limited by ammunition and nitrogen. */
+const shotCount = (u: Unit, w: Weapon): number => {
+  const want = cls(u).shots ?? 1;
+  const byAmmo = u[w.slot];
+  const byGas = w.gas > 0 ? Math.floor(u.gas / w.gas) : Infinity;
+  return Math.max(1, Math.min(want, byAmmo, byGas));
+};
+const RAPID = 0.8; // each bolt of a rapid volley is a little less accurate
+
 const spend = (u: Unit, w: Weapon) => { u[w.slot]--; u.gas -= w.gas; };
 
 /** Full effect inside half range, falling to 50% at maximum range. */
@@ -212,8 +221,9 @@ export function previewAttack(s: GameState, att: Unit, def: Unit): Preview | nul
   if (d > 1 || (ac.pointBlank && weaponFor(att, 1))) {
     const w = weaponFor(att, d);
     if (!w) return null;
-    const r = span(rangedPower(att, w, d, s), effDefense(s, def, true, att.pos));
-    return { ...r, mode: "ranged", noise: w.noise, d, cost: w.gas ? `1 round, ${w.gas} gas` : "1 round" };
+    const n = shotCount(att, w), k = n > 1 ? n * RAPID : 1;
+    const r = span(rangedPower(att, w, d, s) * k, effDefense(s, def, true, att.pos));
+    return { ...r, mode: "ranged", noise: w.noise, d, cost: `${n} round${n > 1 ? "s" : ""}${w.gas ? `, ${w.gas * n} gas` : ""}` };
   }
   const chg = ac.charge && att.moved >= 2 ? ac.charge * (def.square ? 0.8 : 1) : 1;
   return { ...span(effAttack(att, ac.meleeAttack, s) * chg, effDefense(s, def, false, att.pos)), mode: "melee", noise: 2, d, cost: "melee" };
@@ -301,10 +311,18 @@ export function attack(s: GameState, att: Unit, def: Unit, rng: Rng): string {
       att.jammed = true; att.acted = true;
       const m = `${att.name} jams!`; s.log.push(m); return m;
     }
-    spend(att, w);
-    const dmg = damage(rangedPower(att, w, d, s), effDefense(s, def, true, att.pos), rng);
-    hit(s, def, dmg, w.noise);
-    lines.push(`${att.name} ${w.noise === 0 ? "fires silently on" : "fires on"} ${def.name}: -${dmg}`);
+    const n = shotCount(att, w);
+    let dmg = 0;
+    for (let i = 0; i < n; i++) {
+      const wi = weaponFor(att, d);
+      if (!wi) break;
+      spend(att, wi);
+      const one = damage(rangedPower(att, wi, d, s) * (n > 1 ? RAPID : 1), effDefense(s, def, true, att.pos), rng);
+      hit(s, def, one, w.noise);
+      dmg += one;
+      if (def.hp <= 0) break;
+    }
+    lines.push(`${att.name} ${w.noise === 0 ? "fires silently on" : n > 1 ? `looses ${n} bolts at` : "fires on"} ${def.name}: -${dmg}`);
     if (ac.splash && dmg > 0 && d > 0) {
       const next = neighbors(def.pos).map(h => unitAt(s, h)).find(o => o && o.side === def.side && o !== def);
       if (next) {
