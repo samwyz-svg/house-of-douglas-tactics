@@ -44,6 +44,8 @@ export interface UnitClass {
   range2M?: number;
   range2?: number;
   attack2?: number;
+  gasPerShot?: number;     // nitrogen units per shot (DSL-CX crossbow turbine)
+  alertHex?: number;       // how far a shot's noise alerts enemies (overrides the noise default)
   dsl?: boolean;           // pneumatic rifle with three power settings and a nitrogen supply
   dig?: boolean;           // can dig in as an action (engineers)
   glyph: string;

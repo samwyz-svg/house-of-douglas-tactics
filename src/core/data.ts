@@ -39,8 +39,9 @@ const defs: Input[] = [
     rangedAttack: 9, meleeAttack: 2, defense: 4, ammo: 10, noise: 1, glyph: "Q" },
   { id: "dsl14", name: "Marksman (DSL-14 pneumatic)", side: "crown", mobility: "foot", move: 4, rangeM: 150,
     rangedAttack: 6, meleeAttack: 2, defense: 4, ammo: 12, dsl: true, noise: 0, glyph: "D" },
-  { id: "scout", name: "Scouts (DSL-CX crossbow)", side: "crown", mobility: "foot", move: 6, rangeM: 100,
-    rangedAttack: 5, meleeAttack: 3, defense: 4, ammo: 10, noise: 0, glyph: "N" },
+  // DSL-CX: planning figures (300 lb draw, 1 s reset given; ~200 ft-lbs, 400 gr bolt assumed). Quiet, not silent.
+  { id: "scout", name: "Scouts (DSL-CX crossbow)", side: "crown", mobility: "foot", move: 6, rangeM: 90,
+    rangedAttack: 4, meleeAttack: 3, defense: 4, ammo: 12, noise: 1, alertHex: 2, gasPerShot: 5, glyph: "N" },
   { id: "pioneer", name: "Pioneers (engineers)", side: "crown", mobility: "foot", move: 4, rangeM: 400,
     rangedAttack: 6, meleeAttack: 4, defense: 5, ammo: 10, dig: true, glyph: "E" },
 

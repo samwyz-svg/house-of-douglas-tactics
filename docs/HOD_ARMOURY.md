@@ -103,6 +103,13 @@ Mark 3 regulator is described inconsistently (two positions vs three) **[TBC]**.
   lead sabot; operator carries two 500 cc nitrogen bottles plus a 5-litre refuel bottle. Companion is the DSL-CX repeating
   crossbow on the same nitrogen supply. Effective range, sighting and weight unknown. **Resolved:** the earlier ".50 air rifle" was a misremembering; the
   air rifleman is the DSL-14 (7 mm rod).
+- **DSL-CX repeating crossbow. PLANNING FIGURES, not canon.** Given in the papers: 300 lb draw, one-second reset,
+  nitrogen-driven. Assumed: ~14" power stroke and the bolt. Estimates: ~200 ft-lbs at the string (about 55-60% of
+  draw x stroke); 300 gr ~550 fps, 400 gr ~470 fps (planning bolt), 600 gr ~390 fps; 6-round cassette (~6 bolts in 6-8 s).
+  Effective range 75-100 yd (best inside 60), flat to 50 yd, ~1 ft low at 75, 3-4 ft low at 100; not aimed beyond
+  150 yd. Kills a man; will not defeat plate or hard cover like the .45E. Quiet, not silent (limbs, cams, nitrogen
+  turbine). Heavy (weight unknown). In game: range 2 hexes (full effect inside 1), attack 4, 12 rounds, 5 nitrogen per
+  shot, shots alert enemies only within 2 hexes.
 - **VX-7 Charger** (heavy weapon, 1 in issue, 9,000 rds) **[TBC: role]**.
 - **HVN-40:** 40 mm hypervelocity penetrator for existing naval guns. ACN-203 and TRP-450 torpedo in hand at Vickers
   Armstrong; electric rotary cannon family intended; dirigible programme not yet opened.

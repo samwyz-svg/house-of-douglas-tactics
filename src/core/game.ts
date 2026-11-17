@@ -48,7 +48,7 @@ export function createGame(scenario: Scenario, seed = 1, loadout: Loadout = DEFA
   place.slice(0, Math.min(MAX_TOKENS, scenario.deploy.length)).forEach((r, i) => {
     units.push(mkUnit(r.id, r.classId, r.name, "crown", "player", scenario.deploy[i]!, {
       ammoMul: carry.ammo, moveMod: carry.move, commander: false,
-      gas: r.classId === "dsl14" ? 2 * bottleGas(loadout.psi, loadout.regulator) : 0,
+      gas: r.classId === "dsl14" ? 2 * bottleGas(loadout.psi, loadout.regulator) : r.classId === "scout" ? bottleGas(loadout.psi, loadout.regulator) : 0,
     }));
   });
   return {
@@ -141,7 +141,7 @@ function advanceFire(s: GameState, mover: Unit, rng: Rng) {
     const dmg = damage(rangedPower(d, w, dist, s) * 0.5, effDefense(s, mover, true, d.pos), rng);
     hit(s, mover, dmg, w.noise);
     s.log.push(`${d.name} opportunity fire on ${mover.name}: -${dmg}`);
-    alertFrom(s, d, mover, w.noise);
+    alertFrom(s, d, mover, w);
   }
 }
 
@@ -168,7 +168,7 @@ export const crewOf = (u: Unit): number => {
   return n > 1 && u.hp <= 5 ? n - 1 : n;
 };
 
-export interface Weapon { attack: number; slot: "ammo" | "ammo2"; noise: 0 | 1 | 2; range: number; gas: number }
+export interface Weapon { attack: number; slot: "ammo" | "ammo2"; noise: 0 | 1 | 2; range: number; gas: number; alertHex?: number }
 
 /** Which weapon (if any) a unit can fire at distance d. */
 export function weaponFor(u: Unit, d: number): Weapon | null {
@@ -182,7 +182,8 @@ export function weaponFor(u: Unit, d: number): Weapon | null {
   }
   const maxR = u.square ? Math.min(2, c.range) : c.range;
   const pb = d === 1 && c.pointBlank;
-  if ((c.rangeM > 0 || pb) && d <= maxR && u.ammo > 0) return { attack: c.rangedAttack, slot: "ammo", noise, range: maxR, gas: 0 };
+  if ((c.rangeM > 0 || pb) && d <= maxR && u.ammo > 0 && u.gas >= (c.gasPerShot ?? 0))
+    return { attack: c.rangedAttack, slot: "ammo", noise, range: maxR, gas: c.gasPerShot ?? 0, alertHex: c.alertHex };
   if (c.range2 && c.attack2 && d <= c.range2 && u.ammo2 > 0 && !u.square)
     return { attack: c.attack2, slot: "ammo2", noise, range: c.range2, gas: 0 };
   return null;
@@ -280,9 +281,10 @@ function hit(s: GameState, u: Unit, dmg: number, noise: 0 | 1 | 2 = 2) {
 }
 
 /** Loud fire (noise 2) alerts enemies within 6 hexes, suppressed/cracking (1) within 3; silent shots alert no one else. */
-function alertFrom(s: GameState, shooter: Unit, victim: Unit, noise: 0 | 1 | 2) {
+function alertFrom(s: GameState, shooter: Unit, victim: Unit, w: Weapon) {
+  const noise = w.noise;
   if (noise === 0) return;
-  const radius = noise === 2 ? 6 : 3;
+  const radius = w.alertHex ?? (noise === 2 ? 6 : 3);
   for (const o of s.units) if (o.hp > 0 && o.side === "mahdist" && distance(o.pos, shooter.pos) <= radius) o.alert = true;
   if (victim.side === "mahdist" && victim.hp > 0) victim.alert = true;
 }
@@ -312,7 +314,7 @@ export function attack(s: GameState, att: Unit, def: Unit, rng: Rng): string {
         if (next.hp <= 0) lines.push(`${next.name} is destroyed!`);
       }
     }
-    alertFrom(s, att, def, w.noise);
+    alertFrom(s, att, def, w);
   } else {
     // Defensive volley before the shock lands.
     const vw = att.moved >= 1 ? weaponFor(def, 1) ?? (dc.range > 1 ? weaponFor(def, 2) : null) : null;
