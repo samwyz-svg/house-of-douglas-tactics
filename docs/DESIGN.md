@@ -39,6 +39,12 @@ The HoD universe is deliberately anachronistic; these are in `src/core/data.ts` 
 
 - **Standard HoD rifle:** a slightly faster .45-70 using smokeless nitro/brown powder, stiff but not hateful recoil.
   Currently a modest attack bump on the Douglas Highlanders (7 -> 8) over Martini-Henry line infantry.
+- **Douglas .45 Express (the standard HoD rifle), rules plan:** 10-round removable box magazine, also fed by stripper
+  clips. Doctrine is early-WW1: **clips are the norm** (top the magazine up quickly and cheaply, keep a steady aimed
+  rate), and **spare pre-loaded boxes are carried as the emergency option** (fastest reload, for a burst when a charge
+  arrives or a position is rushed). Planned model: ammo = rounds in box + clip reserve + spare boxes; clip top-up costs a
+  fraction of an action, a box swap costs less but spends a spare; *rapid fire* spends extra rounds for more power.
+  Not yet implemented (needs the ammo/supply rework below).
 - **Air rifleman** (.50 air rifle, sniper, totally quiet): range 5, attack 10, 4 shots. Shots never suppress the target,
   and the shooter stays **unseen by the enemy unless an enemy stands adjacent**. The enemy AI can't target an unseen unit.
   This is the one special unit in the base roster (an experimental Douglas detachment).
