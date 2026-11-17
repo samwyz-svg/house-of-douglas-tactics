@@ -38,6 +38,11 @@ Mark 3 regulator is described inconsistently (two positions vs three) **[TBC]**.
   drill; bayonet lug on every barrel. Close range 0-40 m **[TBC vs "man-sized at 100 yd"]**. Awaiting spring proof.
 - **DSL-14 rod rifle** (three power settings) and **DSL-CX repeating crossbow** (1 s reset): silent arms drawing
   nitrogen from the **Mist-Wagon** supply **Working assumption (user recalls it as correct): the ".50 air rifle" is the DSL-14.** Its shots draw on Mist-Wagon nitrogen; verify against the DSL-14 specification when available..
+- **DSL-14 Pneumatic Precision Rifle** (notes on the completed spec; the document itself is not in the Project files):
+  6-round detachable revolver drum; three regulator settings, about 600 / 1,000 / 1,500 fps; 7 mm hardened steel rod in a
+  lead sabot; operator carries two 500 cc nitrogen bottles plus a 5-litre refuel bottle. Companion is the DSL-CX repeating
+  crossbow on the same nitrogen supply. Effective range, sighting and weight unknown. **Conflict:** the 7 mm rod is not
+  ".50"; the user's earlier ".50 air rifle" may be a different weapon or a misremembering **[TBC]**.
 - **VX-7 Charger** (heavy weapon, 1 in issue, 9,000 rds) **[TBC: role]**.
 - **HVN-40:** 40 mm hypervelocity penetrator for existing naval guns. ACN-203 and TRP-450 torpedo in hand at Vickers
   Armstrong; electric rotary cannon family intended; dirigible programme not yet opened.
