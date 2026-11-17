@@ -1,4 +1,4 @@
-import { attack, cls, endTurn, move, reachable, targetsFor, terrainAt } from "./game";
+import { attack, cls, endTurn, move, reachable, targetsFor, terrainAt, visibleTo } from "./game";
 import { distance, fromKey } from "./hexutil";
 import { Rng } from "./rng";
 import type { GameState, Unit } from "./types";
@@ -7,8 +7,8 @@ import type { GameState, Unit } from "./types";
 export function runAI(s: GameState, rng: Rng): void {
   for (const u of s.units.filter(x => x.side === s.active && x.hp > 0)) {
     if (s.outcome !== "ongoing") return;
-    const foes = s.units.filter(o => o.hp > 0 && o.side !== u.side);
-    if (!foes.length) break;
+    const foes = s.units.filter(o => o.hp > 0 && o.side !== u.side && visibleTo(s, o, u.side));
+    if (!foes.length) continue;
     const score = (o: Unit) => distance(u.pos, o.pos) + (o.square ? 3 : 0) + o.hp * 0.2 - (o.isCommander ? 2 : 0);
     const goal = [...foes].sort((a, b) => score(a) - score(b))[0]!;
 

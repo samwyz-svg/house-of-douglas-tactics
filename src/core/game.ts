@@ -9,16 +9,20 @@ export const cls = (u: Unit): UnitClass => {
   return c;
 };
 
-export function createGame(scenario: Scenario, seed = 1): GameState {
-  const units: Unit[] = scenario.units.map(s => {
+/** Classes unlocked in the slice, standing in for the future tech tree (LMG and SPATS are the earliest techs). */
+export const DEFAULT_UNLOCKS = ["lmg", "spats"];
+
+export function createGame(scenario: Scenario, seed = 1, unlocked: string[] = DEFAULT_UNLOCKS): GameState {
+  const placements = [...scenario.units, ...(scenario.optional ?? []).filter(o => unlocked.includes(o.classId))];
+  const units: Unit[] = placements.map(s => {
     const c = CLASSES[s.classId]!;
     return {
       id: s.id, classId: s.classId, name: s.name, side: s.side, pos: { ...s.pos },
-      hp: s.hp ?? 10, ammo: c.ammo, suppression: 0, entrench: 0, square: false, jammed: false,
+      hp: s.hp ?? 10, ammo: c.ammo, ammo2: c.ammo2 ?? 0, suppression: 0, entrench: 0, square: false, jammed: false,
       moved: 0, acted: false, isCommander: s.isCommander,
     };
   });
-  return { scenario, units, turn: 1, active: "crown", outcome: "ongoing", log: [scenario.briefing], seed };
+  return { scenario, units, turn: 1, active: "crown", outcome: "ongoing", log: [scenario.briefing], seed, unlocked };
 }
 
 export const inBounds = (s: GameState, h: Hex) => {
@@ -82,24 +86,51 @@ export function toggleSquare(u: Unit): boolean {
   return true;
 }
 
+/** Surviving crew of a team weapon: both while strength > 5, one after that. */
+export const crewOf = (u: Unit): number => {
+  const n = cls(u).crew ?? 1;
+  return n > 1 && u.hp <= 5 ? n - 1 : n;
+};
+
+/** A silent shooter (air rifle) is unseen by the enemy unless an enemy stands next to it. */
+export function visibleTo(s: GameState, u: Unit, side: Side): boolean {
+  if (u.side === side || !cls(u).silent) return true;
+  return neighbors(u.pos).some(n => { const o = unitAt(s, n); return !!o && o.side === side; });
+}
+
+export interface Weapon { attack: number; slot: "ammo" | "ammo2" }
+
+/** Which weapon (if any) a unit can fire at distance d. Primary first; the secondary extends reach. */
+export function weaponFor(u: Unit, d: number): Weapon | null {
+  const c = cls(u);
+  if (u.hp <= 0 || u.jammed || (c.setup && u.moved > 0)) return null;
+  const pb = d === 1 && c.pointBlank;
+  const prim = c.range > 1 || pb;
+  if (prim && d <= (u.square ? Math.min(2, c.range) : c.range) && u.ammo > 0)
+    return { attack: c.rangedAttack, slot: "ammo" };
+  if (c.range2 && c.attack2 && d <= c.range2 && u.ammo2 > 0 && !u.square)
+    return { attack: c.attack2, slot: "ammo2" };
+  return null;
+}
+
 export function targetsFor(s: GameState, u: Unit): Unit[] {
   if (u.acted || u.hp <= 0) return [];
-  const c = cls(u);
-  const reach = u.square ? Math.min(2, c.range) : c.range;
-  const canShoot = c.range > 1 && u.ammo > 0 && !u.jammed;
-  return s.units.filter(o => o.hp > 0 && o.side !== u.side).filter(o => {
+  return s.units.filter(o => o.hp > 0 && o.side !== u.side && visibleTo(s, o, u.side)).filter(o => {
     const d = distance(u.pos, o.pos);
-    return d === 1 || (canShoot && d <= reach);
+    return d === 1 || (d > 1 && weaponFor(u, d) !== null);
   });
 }
 
-const effAttack = (u: Unit, ranged: boolean) => {
+const effAttack = (u: Unit, base: number) => {
   const c = cls(u);
-  let a = ranged ? c.rangedAttack : c.meleeAttack;
+  let a = base;
   a *= 1 - 0.15 * u.suppression;
   a *= 0.4 + 0.06 * u.hp; // strength steps: 10 hp = 100%
+  if (crewOf(u) < (c.crew ?? 1)) a *= 0.6; // a lone crewman serves the gun slowly
   return a;
 };
+const rangedPower = (u: Unit, w: Weapon) =>
+  effAttack(u, w.attack) * (u.moved > 0 && cls(u).firePenaltyMoved ? cls(u).firePenaltyMoved! : 1);
 
 function effDefense(s: GameState, u: Unit, ranged: boolean, from: Hex): number {
   const c = cls(u);
@@ -116,9 +147,9 @@ function damage(power: number, defense: number, rng: Rng): number {
   return Math.max(0, Math.round(raw));
 }
 
-function hit(s: GameState, u: Unit, dmg: number) {
+function hit(s: GameState, u: Unit, dmg: number, silent = false) {
   u.hp = Math.max(0, u.hp - dmg);
-  u.suppression = Math.min(3, u.suppression + (dmg >= 2 ? 1 : 0));
+  if (!silent) u.suppression = Math.min(3, u.suppression + (dmg >= 2 ? 1 : 0));
 }
 
 export function attack(s: GameState, att: Unit, def: Unit, rng: Rng): string {
@@ -128,30 +159,47 @@ export function attack(s: GameState, att: Unit, def: Unit, rng: Rng): string {
   const lines: string[] = [];
 
   if (ranged) {
+    const w = weaponFor(att, d);
+    if (!w) { const m = `${att.name} cannot fire.`; s.log.push(m); return m; }
     if (ac.jamChance && rng.next() < ac.jamChance) {
       att.jammed = true; att.acted = true;
       const m = `${att.name} jams!`;
       s.log.push(m); return m;
     }
-    att.ammo--;
-    const dmg = damage(effAttack(att, true), effDefense(s, def, true, att.pos), rng);
-    hit(s, def, dmg);
-    lines.push(`${att.name} fires on ${def.name}: -${dmg}`);
+    att[w.slot]--;
+    const defn = effDefense(s, def, true, att.pos);
+    const dmg = damage(rangedPower(att, w), defn, rng);
+    hit(s, def, dmg, !!ac.silent);
+    lines.push(`${att.name} ${ac.silent ? "fires silently on" : "fires on"} ${def.name}: -${dmg}`);
+    if (ac.splash && dmg > 0) {
+      const next = neighbors(def.pos).map(h => unitAt(s, h)).find(o => o && o.side === def.side && o !== def);
+      if (next) {
+        const sd = Math.round(dmg * ac.splash);
+        hit(s, next, sd);
+        if (sd > 0) lines.push(`Canister spreads to ${next.name}: -${sd}`);
+        if (next.hp <= 0) lines.push(`${next.name} is destroyed!`);
+      }
+    }
   } else {
     // Defensive volley before the shock lands (the Martini-Henry's whole job).
-    if (dc.range > 1 && def.ammo > 0 && !def.jammed && att.moved >= 1) {
-      def.ammo--;
-      const vol = damage(effAttack(def, true) * 0.8, effDefense(s, att, true, def.pos), rng);
-      hit(s, att, vol);
+    const vw = att.moved >= 1 ? weaponFor(def, 1) ?? (dc.range > 1 ? weaponFor(def, 2) : null) : null;
+    if (vw) {
+      def[vw.slot]--;
+      const vol = damage(rangedPower(def, vw) * (dc.volley ?? 0.8), effDefense(s, att, true, def.pos), rng);
+      hit(s, att, vol, !!dc.silent);
       lines.push(`${def.name} volley into ${att.name}: -${vol}`);
     }
     if (att.hp > 0) {
       const chg = ac.charge && att.moved >= 2 ? ac.charge * (def.square ? 0.8 : 1) : 1;
-      const dmg = damage(effAttack(att, false) * chg, effDefense(s, def, false, att.pos), rng);
+      // Point-blank weapons (SPATS, SMG) fire instead of striking, when they have ammo.
+      const pb = ac.pointBlank ? weaponFor(att, 1) : null;
+      if (pb) att[pb.slot]--;
+      const power = pb ? rangedPower(att, pb) : effAttack(att, ac.meleeAttack) * chg;
+      const dmg = damage(power, effDefense(s, def, false, att.pos), rng);
       hit(s, def, dmg);
-      lines.push(`${att.name} strikes ${def.name}: -${dmg}`);
+      lines.push(`${att.name} ${pb ? "fires point-blank at" : "strikes"} ${def.name}: -${dmg}`);
       if (def.hp > 0) {
-        const back = damage(effAttack(def, false) * (def.square ? 1.2 : 1), effDefense(s, att, false, def.pos), rng);
+        const back = damage(effAttack(def, dc.meleeAttack) * (def.square ? 1.2 : 1), effDefense(s, att, false, def.pos), rng);
         hit(s, att, back);
         lines.push(`${def.name} counters: -${back}`);
       }

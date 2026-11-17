@@ -27,6 +27,16 @@ export interface UnitClass {
   canSquare?: boolean;     // can form square (infantry)
   charge?: number;         // melee multiplier if it moved >= 2 hexes before striking
   jamChance?: number;      // mechanical-gun reliability
+  silent?: boolean;        // shots make no signature: no suppression, shooter stays hidden
+  crew?: number;           // 2 = two-person team (full effect only while both crew live)
+  setup?: boolean;         // must not have moved this turn to fire
+  firePenaltyMoved?: number; // ranged multiplier if the unit moved this turn
+  volley?: number;         // opportunity-fire multiplier vs a charge (default 0.8)
+  pointBlank?: boolean;    // uses its ranged weapon (and ammo) when adjacent, instead of melee
+  splash?: number;         // fraction of damage dealt to one enemy adjacent to the target
+  ammo2?: number;          // secondary ammo (e.g. SPATS slugs)
+  range2?: number;         // secondary weapon range
+  attack2?: number;        // secondary weapon attack
   glyph: string;
 }
 
@@ -38,6 +48,7 @@ export interface Unit {
   pos: Hex;
   hp: number;              // strength steps, max 10
   ammo: number;
+  ammo2: number;
   suppression: number;     // 0..3
   entrench: number;        // 0..2
   square: boolean;
@@ -56,6 +67,7 @@ export interface Scenario {
   height: number;
   terrain: TerrainId[][];  // [r][q]
   units: ScenarioUnit[];
+  optional?: ScenarioUnit[]; // placements for unlockable classes; used only if classId is unlocked
   objectives: { wells: Hex[]; turnLimit: number };
 }
 
@@ -72,4 +84,5 @@ export interface GameState {
   outcome: Outcome;
   log: string[];
   seed: number;
+  unlocked: string[];      // class ids unlocked via the (future) tech tree
 }

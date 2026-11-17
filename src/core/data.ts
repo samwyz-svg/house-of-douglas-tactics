@@ -16,8 +16,8 @@ export const CLASSES: Record<string, UnitClass> = {
     move: 3, range: 3, rangedAttack: 7, meleeAttack: 5, defense: 6, ammo: 6, canSquare: true, glyph: "I",
   },
   highland: {
-    id: "highland", name: "Highland infantry", side: "crown", mobility: "foot",
-    move: 3, range: 3, rangedAttack: 7, meleeAttack: 7, defense: 7, ammo: 6, canSquare: true, glyph: "H",
+    id: "highland", name: "Douglas Highlanders (HoD rifle)", side: "crown", mobility: "foot",
+    move: 3, range: 3, rangedAttack: 8, meleeAttack: 7, defense: 7, ammo: 6, canSquare: true, glyph: "H",
   },
   naval: {
     id: "naval", name: "Naval Brigade + Gardner gun", side: "crown", mobility: "gun",
@@ -30,6 +30,30 @@ export const CLASSES: Record<string, UnitClass> = {
   hussar: {
     id: "hussar", name: "Hussars (scouts)", side: "crown", mobility: "mounted",
     move: 6, range: 1, rangedAttack: 0, meleeAttack: 7, defense: 4, ammo: 0, charge: 1.3, glyph: "S",
+  },
+  airrifle: {
+    id: "airrifle", name: "Air rifleman (.50 air rifle)", side: "crown", mobility: "foot",
+    move: 3, range: 5, rangedAttack: 10, meleeAttack: 2, defense: 3, ammo: 4, silent: true, glyph: "Q",
+  },
+  lmg: {
+    id: "lmg", name: "Light machine gun team", side: "crown", mobility: "foot",
+    move: 3, range: 3, rangedAttack: 9, meleeAttack: 3, defense: 4, ammo: 8, crew: 2,
+    firePenaltyMoved: 0.7, volley: 1.1, glyph: "M",
+  },
+  ac20: {
+    id: "ac20", name: "20mm autocannon team", side: "crown", mobility: "gun",
+    move: 2, range: 4, rangedAttack: 13, meleeAttack: 2, defense: 4, ammo: 6, crew: 2,
+    setup: true, glyph: "K",
+  },
+  spats: {
+    id: "spats", name: "SPATS gunner (25mm canister/slug + pistol)", side: "crown", mobility: "foot",
+    move: 3, range: 2, rangedAttack: 12, meleeAttack: 6, defense: 4, ammo: 6, ammo2: 3, range2: 4, attack2: 14,
+    splash: 0.5, pointBlank: true, glyph: "P",
+  },
+  smg: {
+    id: "smg", name: "Submachine gunner", side: "crown", mobility: "foot",
+    move: 4, range: 2, rangedAttack: 8, meleeAttack: 4, defense: 4, ammo: 6,
+    pointBlank: true, volley: 1.2, glyph: "U",
   },
   spear: {
     id: "spear", name: "Ansar spearmen", side: "mahdist", mobility: "foot",

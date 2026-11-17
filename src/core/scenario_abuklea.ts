@@ -23,6 +23,12 @@ export const abuKlea: Scenario = {
     "The Desert Column must reach the wells before the water runs out. Brigadier Stewart is down to a few days of water; the Mahdi's Ansar hold the broken ground ahead. " +
     "Form square when the spearmen charge, keep the Gardner gun clear, and protect Stewart. Seize the wells within 14 turns.",
   width: W, height: H, terrain: t,
+  optional: [
+    { id: "lmg", classId: "lmg", name: "HoD light machine gun team", side: "crown", pos: at(3, 3) },
+    { id: "spats", classId: "spats", name: "HoD SPATS gunner", side: "crown", pos: at(3, 5) },
+    { id: "smg", classId: "smg", name: "HoD submachine gunner", side: "crown", pos: at(1, 4) },
+    { id: "ac20", classId: "ac20", name: "HoD 20mm autocannon team", side: "crown", pos: at(4, 5) },
+  ],
   objectives: { wells: [at(12, 4), at(12, 5)], turnLimit: 14 },
   units: [
     { id: "stewart", classId: "line", name: "Brig. Stewart's guard", side: "crown", pos: at(2, 4), isCommander: true },
@@ -31,6 +37,8 @@ export const abuKlea: Scenario = {
     { id: "gun", classId: "naval", name: "Naval Brigade, Gardner", side: "crown", pos: at(3, 4) },
     { id: "cc", classId: "camel", name: "Guards Camel Rgt", side: "crown", pos: at(1, 6) },
     { id: "hus", classId: "hussar", name: "19th Hussars", side: "crown", pos: at(1, 2) },
+    // The one special unit in the base roster: an experimental HoD detachment.
+    { id: "air", classId: "airrifle", name: "Air rifleman (Douglas detachment)", side: "crown", pos: at(3, 6) },
 
     { id: "a1", classId: "spear", name: "Hadendowa spearmen", side: "mahdist", pos: at(8, 3) },
     { id: "a2", classId: "spear", name: "Jaalin spearmen", side: "mahdist", pos: at(8, 5) },

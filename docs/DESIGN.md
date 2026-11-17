@@ -34,6 +34,31 @@ the Shangani Patrol), **Tirah / NW Frontier 1897** (mountain warfare, strong hei
   charge effect, range 2). Forming/breaking square uses the unit's action.
 - **Win/lose (Abu Klea slice):** hold the wells before turn limit, or destroy the enemy; lose if the commander falls.
 
+## House of Douglas (HoD) weapons and classes
+The HoD universe is deliberately anachronistic; these are in `src/core/data.ts` and tested.
+
+- **Standard HoD rifle:** a slightly faster .45-70 using smokeless nitro/brown powder, stiff but not hateful recoil.
+  Currently a modest attack bump on the Douglas Highlanders (7 -> 8) over Martini-Henry line infantry.
+- **Air rifleman** (.50 air rifle, sniper, totally quiet): range 5, attack 10, 4 shots. Shots never suppress the target,
+  and the shooter stays **unseen by the enemy unless an enemy stands adjacent**. The enemy AI can't target an unseen unit.
+  This is the one special unit in the base roster (an experimental Douglas detachment).
+- **Light machine gun team** (gunner + ammo bearer): 2 crew, ammo 8, strong volley; fires at 70% after moving.
+  Below half strength one crewman is lost and the gun fires at 60%.
+- **20mm autocannon team:** 2 crew, range 4, attack 13, must not move to fire. Heavy (gun mobility: no steep climbs).
+- **SPATS gunner** (25mm shotgun + pistol): canister to range 2 (splashes 50% onto an enemy next to the target, can fire
+  point-blank), and 3 tungsten/titanium **slugs** reaching range 4 with attack 14. Pistol/melee 6 as fallback.
+- **Submachine gunner:** range 2, move 4, fires point-blank, strong opportunity fire against charges.
+
+**Sidearms (lore, not yet implemented):** the standard pistol has a helical magazine of 40 rounds; an alternate .50 pistol
+carries 12 rounds ("not a magnum, but slow and deadly at close range"). Planned as officer/loadout choices.
+
+**Availability:** the tech tree isn't built yet. For now `createGame(scenario, seed, unlocked)` takes a list of unlocked
+classes; the slice unlocks LMG and SPATS by default (the earliest techs), and `?unlock=lmg,spats,smg,ac20` in the URL
+sets the list. The air rifleman is always present. Later, unlocks are paid for in Research and Crown Favour.
+
+Emergent behaviour worth noting: the AI avoids squares, so squaring your infantry pushes the charge onto your
+non-square specialists. Protect them with the square, don't just rely on it.
+
 ## Meta layer (planned)
 - **Crown Favour** (political capital) — earned by victories, press coverage, patrons; spent on reinforcements,
   new equipment, freedom of action. Lost to casualties, scandals, delay.
