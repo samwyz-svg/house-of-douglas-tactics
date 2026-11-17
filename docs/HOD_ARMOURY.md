@@ -27,6 +27,14 @@ Source material is the user's own lore. Items marked **[TBC]** are unresolved. N
 - **Water:** a **core mechanic**. Wells and wagons hold water, units and allies consume it each turn, losing the wells loses
   the mission, and scout/survey actions can find new sources.
 
+- **Armourer's truck (strategic asset):** one per detachment, diesel-electric (has crossed Australia). Not a battle token.
+  It sets the supply pool for a mission (ammunition, drums, nitrogen, barrels, demolition stocks) and repairs and refits
+  between battles; lost or cut off means a short-supplied next battle. In some scenarios it may appear as a parked asset.
+- **Loadout and carry level (user proposal, adopted):** before each engagement the player chooses equipment and carry
+  level. Light and fast means less ammunition (so it runs out sooner) and fewer heavy weapons; heavy means more
+  ammunition and heavy weapons but slower. Weight comes from the user's data (for example about 3.4 lb per 30 rounds,
+  Mark 2 combat load ~12 lb, LMG ~24 lb). Limits: the truck's carrying capacity, and Crown allotment.
+
 ## Cartridge
 .45 Douglas Express, shared by rifles and LMG. Type A 300 gr (ranging post calibrated to it); Type B V-steel 275 gr at
 2,680 fps, about 4,386 ft-lbs, "barrier blind" (cover and light plate give little protection).
