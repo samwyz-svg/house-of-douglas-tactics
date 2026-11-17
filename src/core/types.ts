@@ -2,6 +2,7 @@ import type { Hex } from "./hex";
 
 export type Side = "crown" | "mahdist";
 export type Mobility = "foot" | "mounted" | "gun" | "camel";
+export type Controller = "player" | "ai";
 
 export type TerrainId = "sand" | "scrub" | "rock" | "wadi" | "wells" | "ridge";
 
@@ -10,8 +11,12 @@ export interface TerrainDef {
   height: number;          // FFT-style elevation step
   moveCost: Record<Mobility, number>; // Infinity = impassable
   defense: number;         // multiplier for defender
+  conceal: number;         // detection-range multiplier for a unit standing here (lower = harder to spot)
   color: string;
 }
+
+/** Scale: one hex = 50 m (centre to centre). Ranges are authored in metres and converted. */
+export const HEX_M = 50;
 
 export interface UnitClass {
   id: string;
@@ -19,24 +24,28 @@ export interface UnitClass {
   side: Side;
   mobility: Mobility;
   move: number;
-  range: number;           // 1 = melee only
+  rangeM: number;          // 0 = melee only
+  range: number;           // derived, in hexes
   rangedAttack: number;
   meleeAttack: number;
   defense: number;
   ammo: number;            // shots (each ranged attack uses 1)
-  canSquare?: boolean;     // can form square (infantry)
-  charge?: number;         // melee multiplier if it moved >= 2 hexes before striking
-  jamChance?: number;      // mechanical-gun reliability
-  silent?: boolean;        // shots make no signature: no suppression, shooter stays hidden
-  crew?: number;           // 2 = two-person team (full effect only while both crew live)
-  setup?: boolean;         // must not have moved this turn to fire
-  firePenaltyMoved?: number; // ranged multiplier if the unit moved this turn
-  volley?: number;         // opportunity-fire multiplier vs a charge (default 0.8)
-  pointBlank?: boolean;    // uses its ranged weapon (and ammo) when adjacent, instead of melee
-  splash?: number;         // fraction of damage dealt to one enemy adjacent to the target
-  ammo2?: number;          // secondary ammo (e.g. SPATS slugs)
-  range2?: number;         // secondary weapon range
-  attack2?: number;        // secondary weapon attack
+  canSquare?: boolean;
+  charge?: number;
+  jamChance?: number;
+  noise?: 0 | 1 | 2;       // 0 silent, 1 suppressed/cracking, 2 loud (default)
+  crew?: number;
+  setup?: boolean;
+  firePenaltyMoved?: number;
+  volley?: number;
+  pointBlank?: boolean;
+  splash?: number;
+  ammo2?: number;
+  range2M?: number;
+  range2?: number;
+  attack2?: number;
+  dsl?: boolean;           // pneumatic rifle with three power settings and a nitrogen supply
+  dig?: boolean;           // can dig in as an action (engineers)
   glyph: string;
 }
 
@@ -45,17 +54,28 @@ export interface Unit {
   classId: string;
   name: string;
   side: Side;
+  controller: Controller;
   pos: Hex;
   hp: number;              // strength steps, max 10
   ammo: number;
   ammo2: number;
+  gas: number;             // nitrogen units (DSL-14)
+  power: 0 | 1 | 2;        // DSL-14 regulator setting
+  moveMod: number;         // carry level effect on movement
   suppression: number;     // 0..3
   entrench: number;        // 0..2
   square: boolean;
   jammed: boolean;
-  moved: number;           // hexes moved this turn
+  alert: boolean;          // enemy awareness
+  ow: number;              // opportunity-fire shots used this enemy turn
+  moved: number;
   acted: boolean;
   isCommander?: boolean;
+}
+
+export interface ScenarioUnit {
+  id: string; classId: string; name: string; side: Side; pos: Hex;
+  controller?: Controller; alert?: boolean; isCommander?: boolean;
 }
 
 export interface Scenario {
@@ -65,14 +85,21 @@ export interface Scenario {
   briefing: string;
   width: number;
   height: number;
-  terrain: TerrainId[][];  // [r][q]
-  units: ScenarioUnit[];
-  optional?: ScenarioUnit[]; // placements for unlockable classes; used only if classId is unlocked
+  terrain: TerrainId[][];  // [row][column] (offset layout); axial q = column - floor(row/2)
+  units: ScenarioUnit[];   // allies and enemies; the Night Walkers are added from the roster
+  deploy: Hex[];           // Night Walkers deployment hexes, in roster order
+  visibility: number;      // 1 = day, lower = dusk/night (scales detection range)
+  water: number;           // column water stock in turns
   objectives: { wells: Hex[]; turnLimit: number };
 }
 
-export interface ScenarioUnit {
-  id: string; classId: string; name: string; side: Side; pos: Hex; hp?: number; isCommander?: boolean;
+export type Carry = "light" | "standard" | "heavy";
+export interface Loadout {
+  tokens: number;          // Night Walkers tokens fielded (6 default)
+  carry: Carry;
+  marksman: "mk3" | "dsl14";
+  psi: number;             // DSL-14 charge pressure
+  regulator: boolean;      // Mark 3 / DSL regulator upgrade
 }
 
 export type Outcome = "ongoing" | "victory" | "defeat";
@@ -84,5 +111,6 @@ export interface GameState {
   outcome: Outcome;
   log: string[];
   seed: number;
-  unlocked: string[];      // class ids unlocked via the (future) tech tree
+  loadout: Loadout;
+  water: number;
 }

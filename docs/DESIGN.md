@@ -78,6 +78,15 @@ non-square specialists. Protect them with the square, don't just rely on it.
 - **Characters:** Douglas officers with traits and promotion paths; jobs (line, Highland, gunner, scout, staff).
 - **Core army** persists with veterancy and equipment; wounded/dead matter.
 
+## Implementation status (rework 1)
+Built: 50 m hexes with metre-based ranges; 24 x 16 Abu Klea; pan/zoom; Night Walkers roster (up to 10 tokens, default 6,
+difficulty slider with banked command points in localStorage); carry levels (ammo, move, water); water as a core meter;
+DSL-14 with three power settings, nitrogen gas, and a pressure/regulator model; SPATS canister and slug; alert and
+detection with terrain concealment; opportunity (advance) fire; AI Crown allies that hold ground; Ansar start unaware.
+Not yet built: preparation phase, equipment choices beyond carry level and marksman, night/dusk scenarios, local training,
+the armourer's truck as a campaign asset, regulator toggle in the UI, "body discovered" alerts, Omdurman.
+Balance: checked only against scripted bots (6 tokens loses to a naive advance, 8 tokens wins); needs human playtesting.
+
 ## Roadmap
 1. ✅ Vertical slice: Abu Klea, 8 unit classes, AI, tests, phone-ready canvas UI.
 2. Second Sudan scenario (Omdurman) to prove the tech/unit delta; save/load; scenario data in JSON.

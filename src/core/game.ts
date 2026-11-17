@@ -1,7 +1,9 @@
-import { CLASSES, TERRAIN } from "./data";
+import { bottleGas, CARRY, CLASSES, DSL, ROSTER, TERRAIN } from "./data";
 import { distance, eq, key, neighbors, type Hex } from "./hex";
 import { Rng } from "./rng";
-import type { GameState, Scenario, Side, TerrainDef, Unit, UnitClass } from "./types";
+import type { GameState, Loadout, Scenario, Side, TerrainDef, Unit, UnitClass } from "./types";
+
+export const DEFAULT_LOADOUT: Loadout = { tokens: 6, carry: "standard", marksman: "dsl14", psi: 5000, regulator: false };
 
 export const cls = (u: Unit): UnitClass => {
   const c = CLASSES[u.classId];
@@ -9,20 +11,33 @@ export const cls = (u: Unit): UnitClass => {
   return c;
 };
 
-/** Classes unlocked in the slice, standing in for the future tech tree (LMG and SPATS are the earliest techs). */
-export const DEFAULT_UNLOCKS = ["lmg", "spats"];
+const mkUnit = (id: string, classId: string, name: string, side: Side, controller: "player" | "ai", pos: Hex,
+  o: { alert?: boolean; commander?: boolean; ammoMul?: number; moveMod?: number; gas?: number } = {}): Unit => {
+  const c = CLASSES[classId]!;
+  return {
+    id, classId, name, side, controller, pos: { ...pos }, hp: 10,
+    ammo: Math.max(c.ammo ? 1 : 0, Math.round(c.ammo * (o.ammoMul ?? 1))), ammo2: c.ammo2 ?? 0,
+    gas: o.gas ?? 0, power: 1, moveMod: o.moveMod ?? 0, suppression: 0, entrench: 0, square: false, jammed: false,
+    alert: o.alert ?? true, ow: 0, moved: 0, acted: false, isCommander: o.commander,
+  };
+};
 
-export function createGame(scenario: Scenario, seed = 1, unlocked: string[] = DEFAULT_UNLOCKS): GameState {
-  const placements = [...scenario.units, ...(scenario.optional ?? []).filter(o => unlocked.includes(o.classId))];
-  const units: Unit[] = placements.map(s => {
-    const c = CLASSES[s.classId]!;
-    return {
-      id: s.id, classId: s.classId, name: s.name, side: s.side, pos: { ...s.pos },
-      hp: s.hp ?? 10, ammo: c.ammo, ammo2: c.ammo2 ?? 0, suppression: 0, entrench: 0, square: false, jammed: false,
-      moved: 0, acted: false, isCommander: s.isCommander,
-    };
+export function createGame(scenario: Scenario, seed = 1, loadout: Loadout = DEFAULT_LOADOUT): GameState {
+  const carry = CARRY[loadout.carry];
+  const units: Unit[] = scenario.units.map(s =>
+    mkUnit(s.id, s.classId, s.name, s.side, s.controller ?? "ai", s.pos, { alert: s.alert, commander: s.isCommander }));
+  const n = Math.min(loadout.tokens, ROSTER.length, scenario.deploy.length);
+  ROSTER.slice(0, n).forEach((r, i) => {
+    const classId = r.classId === "MARKSMAN" ? loadout.marksman : r.classId;
+    units.push(mkUnit(r.id, classId, r.name, "crown", "player", scenario.deploy[i]!, {
+      ammoMul: carry.ammo, moveMod: carry.move,
+      gas: classId === "dsl14" ? 2 * bottleGas(loadout.psi, loadout.regulator) : 0,
+    }));
   });
-  return { scenario, units, turn: 1, active: "crown", outcome: "ongoing", log: [scenario.briefing], seed, unlocked };
+  return {
+    scenario, units, turn: 1, active: "crown", outcome: "ongoing", seed, loadout,
+    log: [scenario.briefing], water: carry.water,
+  };
 }
 
 export const inBounds = (s: GameState, h: Hex) => {
@@ -35,48 +50,82 @@ export const terrainAt = (s: GameState, h: Hex): TerrainDef => {
   return TERRAIN[id ?? "sand"];
 };
 export const unitAt = (s: GameState, h: Hex) => s.units.find(u => u.hp > 0 && eq(u.pos, h));
-const foeOf = (side: Side): Side => (side === "crown" ? "mahdist" : "crown");
-
-/** Hexes a unit can reach this turn, mapped to remaining move points. Entering an enemy-adjacent hex ends movement. */
-export function reachable(s: GameState, u: Unit): Map<string, number> {
-  const c = cls(u);
-  const out = new Map<string, number>();
-  if (u.square || u.acted) return out;
-  const budget = c.move - u.moved;
-  const best = new Map<string, number>([[key(u.pos), budget]]);
-  const frontier: { h: Hex; left: number }[] = [{ h: u.pos, left: budget }];
-  while (frontier.length) {
-    frontier.sort((a, b) => b.left - a.left);
-    const { h, left } = frontier.shift()!;
-    if (left < (best.get(key(h)) ?? -1)) continue;
-    if (!eq(h, u.pos) && adjacentEnemy(s, h, u.side)) continue; // ZOC: must stop
-    for (const n of neighbors(h)) {
-      if (!inBounds(s, n) || unitAt(s, n)) continue;
-      const cost = terrainAt(s, n).moveCost[c.mobility];
-      const dh = terrainAt(s, n).height - terrainAt(s, h).height;
-      if (dh > 1 && c.mobility !== "foot") continue; // FFT-style: steep climbs bar guns & mounts
-      const rem = left - cost;
-      if (rem < 0 || rem <= (best.get(key(n)) ?? -1)) continue;
-      best.set(key(n), rem);
-      out.set(key(n), rem);
-      frontier.push({ h: n, left: rem });
-    }
-  }
-  return out;
-}
+export const foeOf = (side: Side): Side => (side === "crown" ? "mahdist" : "crown");
 
 const adjacentEnemy = (s: GameState, h: Hex, side: Side) =>
   neighbors(h).some(n => { const o = unitAt(s, n); return o && o.side !== side; });
 
-export function move(s: GameState, u: Unit, to: Hex): boolean {
-  const r = reachable(s, u);
-  const left = r.get(key(to));
-  if (left === undefined) return false;
-  u.moved = cls(u).move - left;
-  // leaving a square / digging in resets
+interface Step { left: number; prev: string | null }
+function search(s: GameState, u: Unit): Map<string, Step> {
+  const c = cls(u);
+  const best = new Map<string, Step>();
+  if (u.square || u.acted) return best;
+  const budget = Math.max(1, c.move + u.moveMod) - u.moved;
+  best.set(key(u.pos), { left: budget, prev: null });
+  const frontier: { h: Hex; left: number }[] = [{ h: u.pos, left: budget }];
+  while (frontier.length) {
+    frontier.sort((a, b) => b.left - a.left);
+    const { h, left } = frontier.shift()!;
+    if (left < (best.get(key(h))?.left ?? -1)) continue;
+    if (!eq(h, u.pos) && adjacentEnemy(s, h, u.side)) continue; // ZOC: must stop
+    for (const n of neighbors(h)) {
+      if (!inBounds(s, n) || unitAt(s, n)) continue;
+      const tn = terrainAt(s, n);
+      const dh = tn.height - terrainAt(s, h).height;
+      if (dh > 1 && c.mobility !== "foot") continue; // steep climbs bar guns and mounts
+      const rem = left - tn.moveCost[c.mobility];
+      if (rem < 0 || rem <= (best.get(key(n))?.left ?? -1)) continue;
+      best.set(key(n), { left: rem, prev: key(h) });
+      frontier.push({ h: n, left: rem });
+    }
+  }
+  return best;
+}
+
+/** Hexes a unit can reach this turn, mapped to remaining move points. */
+export function reachable(s: GameState, u: Unit): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const [k, v] of search(s, u)) if (k !== key(u.pos)) out.set(k, v.left);
+  return out;
+}
+
+const parse = (k: string): Hex => { const [q, r] = k.split(",").map(Number); return { q: q!, r: r! }; };
+
+/** Moves along the cheapest path; units with ammo in range take opportunity fire as the mover advances. */
+export function move(s: GameState, u: Unit, to: Hex, rng?: Rng): boolean {
+  const st = search(s, u);
+  const dest = st.get(key(to));
+  if (!dest || eq(u.pos, to)) return false;
+  const path: Hex[] = [];
+  for (let k: string | null = key(to); k && k !== key(u.pos); k = st.get(k)?.prev ?? null) path.unshift(parse(k));
   u.entrench = 0;
-  u.pos = { ...to };
+  for (const h of path) {
+    u.pos = { ...h };
+    if (rng) advanceFire(s, u, rng);
+    if (u.hp <= 0) break;
+  }
+  u.moved = Math.max(1, cls(u).move + u.moveMod) - dest.left;
+  checkOutcome(s);
   return true;
+}
+
+/** Opportunity fire: up to two defenders' volleys at 50% power on a unit that has just entered a hex. */
+function advanceFire(s: GameState, mover: Unit, rng: Rng) {
+  for (const d of s.units) {
+    if (mover.hp <= 0) return;
+    if (d.hp <= 0 || d.side === mover.side || d.ow >= 2 || d.suppression >= 2) continue;
+    if (d.side === "mahdist" && !d.alert) continue;
+    const dist = distance(d.pos, mover.pos);
+    if (dist < 2) continue; // adjacent contact is resolved by melee
+    const w = weaponFor(d, dist);
+    if (!w) continue;
+    d.ow++;
+    spend(d, w);
+    const dmg = damage(rangedPower(d, w, dist) * 0.5, effDefense(s, mover, true, d.pos), rng);
+    hit(s, mover, dmg, w.noise);
+    s.log.push(`${d.name} opportunity fire on ${mover.name}: -${dmg}`);
+    alertFrom(s, d, mover, w.noise);
+  }
 }
 
 export function toggleSquare(u: Unit): boolean {
@@ -86,36 +135,50 @@ export function toggleSquare(u: Unit): boolean {
   return true;
 }
 
+export function digIn(u: Unit): boolean {
+  if (!cls(u).dig || u.acted || u.hp <= 0) return false;
+  u.entrench = 2; u.acted = true;
+  return true;
+}
+
+export function cyclePower(u: Unit): void {
+  if (cls(u).dsl) u.power = ((u.power + 1) % 3) as 0 | 1 | 2;
+}
+
 /** Surviving crew of a team weapon: both while strength > 5, one after that. */
 export const crewOf = (u: Unit): number => {
   const n = cls(u).crew ?? 1;
   return n > 1 && u.hp <= 5 ? n - 1 : n;
 };
 
-/** A silent shooter (air rifle) is unseen by the enemy unless an enemy stands next to it. */
-export function visibleTo(s: GameState, u: Unit, side: Side): boolean {
-  if (u.side === side || !cls(u).silent) return true;
-  return neighbors(u.pos).some(n => { const o = unitAt(s, n); return !!o && o.side === side; });
-}
+export interface Weapon { attack: number; slot: "ammo" | "ammo2"; noise: 0 | 1 | 2; range: number; gas: number }
 
-export interface Weapon { attack: number; slot: "ammo" | "ammo2" }
-
-/** Which weapon (if any) a unit can fire at distance d. Primary first; the secondary extends reach. */
+/** Which weapon (if any) a unit can fire at distance d. */
 export function weaponFor(u: Unit, d: number): Weapon | null {
   const c = cls(u);
   if (u.hp <= 0 || u.jammed || (c.setup && u.moved > 0)) return null;
+  const noise = c.noise ?? 2;
+  if (c.dsl) {
+    const range = DSL.rangeHex[u.power]!, gas = DSL.gasCost[u.power]!;
+    if (d > range || u.ammo <= 0 || u.gas < gas) return null;
+    return { attack: DSL.attack[u.power]!, slot: "ammo", noise: u.power === 2 ? 1 : 0, range, gas };
+  }
+  const maxR = u.square ? Math.min(2, c.range) : c.range;
   const pb = d === 1 && c.pointBlank;
-  const prim = c.range > 1 || pb;
-  if (prim && d <= (u.square ? Math.min(2, c.range) : c.range) && u.ammo > 0)
-    return { attack: c.rangedAttack, slot: "ammo" };
+  if ((c.rangeM > 0 || pb) && d <= maxR && u.ammo > 0) return { attack: c.rangedAttack, slot: "ammo", noise, range: maxR, gas: 0 };
   if (c.range2 && c.attack2 && d <= c.range2 && u.ammo2 > 0 && !u.square)
-    return { attack: c.attack2, slot: "ammo2" };
+    return { attack: c.attack2, slot: "ammo2", noise, range: c.range2, gas: 0 };
   return null;
 }
 
+const spend = (u: Unit, w: Weapon) => { u[w.slot]--; u.gas -= w.gas; };
+
+/** Full effect inside half range, falling to 50% at maximum range. */
+const falloff = (d: number, range: number) => (d * 2 <= range ? 1 : Math.max(0.5, 1 - 0.5 * ((d - range / 2) / (range / 2))));
+
 export function targetsFor(s: GameState, u: Unit): Unit[] {
   if (u.acted || u.hp <= 0) return [];
-  return s.units.filter(o => o.hp > 0 && o.side !== u.side && visibleTo(s, o, u.side)).filter(o => {
+  return s.units.filter(o => o.hp > 0 && o.side !== u.side).filter(o => {
     const d = distance(u.pos, o.pos);
     return d === 1 || (d > 1 && weaponFor(u, d) !== null);
   });
@@ -126,18 +189,18 @@ const effAttack = (u: Unit, base: number) => {
   let a = base;
   a *= 1 - 0.15 * u.suppression;
   a *= 0.4 + 0.06 * u.hp; // strength steps: 10 hp = 100%
-  if (crewOf(u) < (c.crew ?? 1)) a *= 0.6; // a lone crewman serves the gun slowly
+  if (crewOf(u) < (c.crew ?? 1)) a *= 0.6;
   return a;
 };
-const rangedPower = (u: Unit, w: Weapon) =>
-  effAttack(u, w.attack) * (u.moved > 0 && cls(u).firePenaltyMoved ? cls(u).firePenaltyMoved! : 1);
+const rangedPower = (u: Unit, w: Weapon, d: number) =>
+  effAttack(u, w.attack) * (u.moved > 0 && cls(u).firePenaltyMoved ? cls(u).firePenaltyMoved! : 1) * falloff(d, w.range);
 
 function effDefense(s: GameState, u: Unit, ranged: boolean, from: Hex): number {
   const c = cls(u);
   const t = terrainAt(s, u.pos);
   let d = c.defense * t.defense * (1 + 0.15 * u.entrench);
   const att = terrainAt(s, from);
-  d *= 1 + 0.12 * Math.max(-2, Math.min(2, t.height - att.height)); // high ground
+  d *= 1 + 0.12 * Math.max(-2, Math.min(2, t.height - att.height));
   if (u.square) d *= ranged ? 1.2 : 1.6;
   return d;
 }
@@ -147,31 +210,38 @@ function damage(power: number, defense: number, rng: Rng): number {
   return Math.max(0, Math.round(raw));
 }
 
-function hit(s: GameState, u: Unit, dmg: number, silent = false) {
+/** Silent hits (noise 0) never suppress. A surviving victim knows it is under attack. */
+function hit(s: GameState, u: Unit, dmg: number, noise: 0 | 1 | 2 = 2) {
   u.hp = Math.max(0, u.hp - dmg);
-  if (!silent) u.suppression = Math.min(3, u.suppression + (dmg >= 2 ? 1 : 0));
+  if (noise > 0) u.suppression = Math.min(3, u.suppression + (dmg >= 2 ? 1 : 0));
+  if (u.hp > 0 && dmg > 0 && u.side === "mahdist") u.alert = true;
+}
+
+/** Loud fire (noise 2) alerts enemies within 6 hexes, suppressed/cracking (1) within 3; silent shots alert no one else. */
+function alertFrom(s: GameState, shooter: Unit, victim: Unit, noise: 0 | 1 | 2) {
+  if (noise === 0) return;
+  const radius = noise === 2 ? 6 : 3;
+  for (const o of s.units) if (o.hp > 0 && o.side === "mahdist" && distance(o.pos, shooter.pos) <= radius) o.alert = true;
+  if (victim.side === "mahdist" && victim.hp > 0) victim.alert = true;
 }
 
 export function attack(s: GameState, att: Unit, def: Unit, rng: Rng): string {
   const d = distance(att.pos, def.pos);
   const ac = cls(att), dc = cls(def);
-  const ranged = d > 1;
   const lines: string[] = [];
 
-  if (ranged) {
+  if (d > 1 || (ac.pointBlank && weaponFor(att, 1))) {
     const w = weaponFor(att, d);
     if (!w) { const m = `${att.name} cannot fire.`; s.log.push(m); return m; }
     if (ac.jamChance && rng.next() < ac.jamChance) {
       att.jammed = true; att.acted = true;
-      const m = `${att.name} jams!`;
-      s.log.push(m); return m;
+      const m = `${att.name} jams!`; s.log.push(m); return m;
     }
-    att[w.slot]--;
-    const defn = effDefense(s, def, true, att.pos);
-    const dmg = damage(rangedPower(att, w), defn, rng);
-    hit(s, def, dmg, !!ac.silent);
-    lines.push(`${att.name} ${ac.silent ? "fires silently on" : "fires on"} ${def.name}: -${dmg}`);
-    if (ac.splash && dmg > 0) {
+    spend(att, w);
+    const dmg = damage(rangedPower(att, w, d), effDefense(s, def, true, att.pos), rng);
+    hit(s, def, dmg, w.noise);
+    lines.push(`${att.name} ${w.noise === 0 ? "fires silently on" : "fires on"} ${def.name}: -${dmg}`);
+    if (ac.splash && dmg > 0 && d > 0) {
       const next = neighbors(def.pos).map(h => unitAt(s, h)).find(o => o && o.side === def.side && o !== def);
       if (next) {
         const sd = Math.round(dmg * ac.splash);
@@ -180,24 +250,21 @@ export function attack(s: GameState, att: Unit, def: Unit, rng: Rng): string {
         if (next.hp <= 0) lines.push(`${next.name} is destroyed!`);
       }
     }
+    alertFrom(s, att, def, w.noise);
   } else {
-    // Defensive volley before the shock lands (the Martini-Henry's whole job).
+    // Defensive volley before the shock lands.
     const vw = att.moved >= 1 ? weaponFor(def, 1) ?? (dc.range > 1 ? weaponFor(def, 2) : null) : null;
     if (vw) {
-      def[vw.slot]--;
-      const vol = damage(rangedPower(def, vw) * (dc.volley ?? 0.8), effDefense(s, att, true, def.pos), rng);
-      hit(s, att, vol, !!dc.silent);
+      spend(def, vw);
+      const vol = damage(rangedPower(def, vw, 1) * (dc.volley ?? 0.8), effDefense(s, att, true, def.pos), rng);
+      hit(s, att, vol, vw.noise);
       lines.push(`${def.name} volley into ${att.name}: -${vol}`);
     }
     if (att.hp > 0) {
       const chg = ac.charge && att.moved >= 2 ? ac.charge * (def.square ? 0.8 : 1) : 1;
-      // Point-blank weapons (SPATS, SMG) fire instead of striking, when they have ammo.
-      const pb = ac.pointBlank ? weaponFor(att, 1) : null;
-      if (pb) att[pb.slot]--;
-      const power = pb ? rangedPower(att, pb) : effAttack(att, ac.meleeAttack) * chg;
-      const dmg = damage(power, effDefense(s, def, false, att.pos), rng);
+      const dmg = damage(effAttack(att, ac.meleeAttack) * chg, effDefense(s, def, false, att.pos), rng);
       hit(s, def, dmg);
-      lines.push(`${att.name} ${pb ? "fires point-blank at" : "strikes"} ${def.name}: -${dmg}`);
+      lines.push(`${att.name} strikes ${def.name}: -${dmg}`);
       if (def.hp > 0) {
         const back = damage(effAttack(def, dc.meleeAttack) * (def.square ? 1.2 : 1), effDefense(s, att, false, def.pos), rng);
         hit(s, att, back);
@@ -212,21 +279,42 @@ export function attack(s: GameState, att: Unit, def: Unit, rng: Rng): string {
   return lines.join(" ");
 }
 
+/** Enemy units notice nearby crown units: range 7 hexes x terrain concealment x light. */
+export function detectionRange(s: GameState, target: Unit): number {
+  return 7 * terrainAt(s, target.pos).conceal * s.scenario.visibility;
+}
+export function runDetection(s: GameState) {
+  for (const u of s.units) {
+    if (u.hp <= 0 || u.side !== "mahdist" || u.alert) continue;
+    if (s.units.some(o => o.hp > 0 && o.side === "crown" && distance(o.pos, u.pos) <= detectionRange(s, o))) {
+      u.alert = true;
+      s.log.push(`${u.name} spot movement.`);
+    }
+  }
+}
+
 export function endTurn(s: GameState): void {
   const next = foeOf(s.active);
-  if (s.active === "mahdist") s.turn++;
+  if (s.active === "mahdist") {
+    s.turn++;
+    // Water: the column drinks one turn's ration; units on the wells refill it.
+    const wells = s.scenario.objectives.wells;
+    const held = s.units.filter(u => u.hp > 0 && u.side === "crown" && wells.some(w => eq(u.pos, w))).length;
+    const foeOn = s.units.some(u => u.hp > 0 && u.side === "mahdist" && wells.some(w => eq(u.pos, w)));
+    s.water = Math.max(0, s.water - 1 + (foeOn ? 0 : Math.min(3, held * 2)));
+  }
   for (const u of s.units) {
     if (u.side !== s.active) continue;
-    // units that did not move dig in; everyone recovers one suppression level
     if (u.moved === 0 && !u.acted) u.entrench = Math.min(2, u.entrench + 1);
   }
   s.active = next;
   for (const u of s.units) {
     if (u.side !== next) continue;
-    u.moved = 0; u.acted = false;
+    u.moved = 0; u.acted = false; u.ow = 0;
     u.suppression = Math.max(0, u.suppression - 1);
-    u.jammed = false; // cleared by the crew between turns (historically, rather optimistic)
+    u.jammed = false;
   }
+  if (next === "mahdist") runDetection(s);
   checkOutcome(s);
 }
 
@@ -234,12 +322,11 @@ export function checkOutcome(s: GameState): void {
   if (s.outcome !== "ongoing") return;
   const crown = s.units.filter(u => u.side === "crown" && u.hp > 0);
   const foe = s.units.filter(u => u.side === "mahdist" && u.hp > 0);
-  const cmd = s.units.find(u => u.isCommander);
-  if (!cmd || cmd.hp <= 0 || crown.length === 0) { s.outcome = "defeat"; s.log.push("The column is lost."); return; }
-  const held = s.scenario.objectives.wells.some(w =>
-    crown.some(u => eq(u.pos, w) && cls(u).mobility !== "mounted"));
-  if (foe.length === 0 || held) { s.outcome = "victory"; s.log.push("The wells are secured."); return; }
-  if (s.turn > s.scenario.objectives.turnLimit) { s.outcome = "defeat"; s.log.push("Water has run out."); }
+  const nw = crown.filter(u => u.controller === "player");
+  const cmd = s.units.find(u => u.isCommander && u.side === "crown" && u.controller === "ai");
+  if ((cmd && cmd.hp <= 0) || nw.length === 0) { s.outcome = "defeat"; s.log.push("The column is lost."); return; }
+  const held = s.scenario.objectives.wells.some(w => crown.some(u => eq(u.pos, w) && cls(u).mobility !== "mounted"));
+  if (foe.length === 0 || (held && s.water > 0)) { s.outcome = "victory"; s.log.push("The wells are secured."); return; }
+  if (s.water <= 0) { s.outcome = "defeat"; s.log.push("The water has run out."); return; }
+  if (s.turn > s.scenario.objectives.turnLimit) { s.outcome = "defeat"; s.log.push("Out of time."); }
 }
-
-export { foeOf };
