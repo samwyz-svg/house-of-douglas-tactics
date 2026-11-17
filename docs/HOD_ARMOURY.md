@@ -14,6 +14,19 @@ Source material is the user's own lore. Items marked **[TBC]** are unresolved. N
 | Scale | 50 m hex proposed; rework not yet approved **[TBC]** |
 | Map token | One token = a fire team (3) or section (12), c. 14-20 tokens in the fighting echelon |
 
+## Force character and design implications (from the user)
+- The Night Walkers are a **skilled engineering brigade**, deployed mainly to **train locals in combat tactics, find water
+  and defend wells**. They are not a general line force.
+- **Concentration:** the overall force is about 130 men, but only a smaller slice can be concentrated at one place and time
+  (remainder guard fixed sites, wagons, water works and so on). Roster of c. 14-20 tokens; each mission has a deployment
+  cap (about 6-8 tokens suggested for Abu Klea) **[TBC: what limits concentration]**.
+- **Preparation phase:** **per scenario**. Scenario data carries an optional `prep` block (turns, engineering points)
+  for digging in, dugouts, charges, water towers and wire; some scenarios have none.
+- **Training locals:** campaign layer. Instructors are assigned between missions; trained locals arrive later as stronger
+  AI-controlled allies. The player commands the Night Walkers only.
+- **Water:** a **core mechanic**. Wells and wagons hold water, units and allies consume it each turn, losing the wells loses
+  the mission, and scout/survey actions can find new sources.
+
 ## Cartridge
 .45 Douglas Express, shared by rifles and LMG. Type A 300 gr (ranging post calibrated to it); Type B V-steel 275 gr at
 2,680 fps, about 4,386 ft-lbs, "barrier blind" (cover and light plate give little protection).
