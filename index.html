@@ -7,11 +7,15 @@
   <style>
     html, body { margin:0; height:100%; background:#1b140c; color:#e8d9b5; font-family: Georgia, serif; overflow:hidden; touch-action:none; }
     #app { display:flex; flex-direction:column; height:100%; }
-    canvas { flex:1; width:100%; min-height:0; display:block; }
+    #c { flex:1; width:100%; min-height:0; display:block; }
     #hud { padding:6px 10px calc(6px + env(safe-area-inset-bottom)); background:#2a1f12; display:flex; gap:8px; align-items:center; font-size:14px; }
     #info { flex:1; line-height:1.25; max-height:110px; overflow:hidden; }
     button { background:#7a5a2a; color:#fff3d6; border:1px solid #c9a45c; padding:10px 12px; font:inherit; border-radius:4px; }
     button:disabled { opacity:.4; }
+    #keypanel { position:fixed; inset:0; background:rgba(15,10,5,.96); overflow:auto; padding:12px; z-index:5; }
+    #keypanel h3 { margin:10px 0 4px; font-size:14px; color:#c9a45c; }
+    .kr { display:flex; gap:10px; align-items:center; font-size:14px; padding:2px 0; } .kr canvas { width:36px; height:36px; }
+    .kn { font-size:12px; opacity:.8; }
     #btns { display:flex; gap:6px; }
     #start { position:fixed; inset:0; background:rgba(15,10,5,.92); display:flex; align-items:center; justify-content:center; padding:12px; overflow:auto; }
     #start .card { max-width:420px; display:flex; flex-direction:column; gap:10px; }
@@ -24,7 +28,8 @@
 <body>
   <div id="app">
     <canvas id="c"></canvas>
-    <div id="hud"><div id="info"></div><div id="btns"><button id="act">Action</button><button id="end">End turn</button></div></div>
+    <div id="hud"><div id="info"></div><div id="btns"><button id="key">Key</button><button id="act">Action</button><button id="end">End turn</button></div></div>
+    <div id="keypanel" hidden></div>
     <div id="start"><div class="card">
       <h2>Abu Klea, 1885</h2>
       <p id="brief"></p>

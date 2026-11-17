@@ -4,6 +4,8 @@ import { endPlayerTurn } from "../core/ai";
 import { CARRY, DSL } from "../core/data";
 import { Rng } from "../core/rng";
 import { fromPixel, key, toPixel, type Hex } from "../core/hex";
+import { drawIcon } from "./icons";
+import { CLASSES } from "../core/data";
 import type { GameState, Loadout, Unit } from "../core/types";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -113,8 +115,9 @@ function draw() {
     ctx.fillStyle = crown ? (ally ? "#5a6f8f" : "#a3262b") : "#222"; ctx.fill();
     ctx.lineWidth = u === selected ? 3 : 1.5;
     ctx.strokeStyle = u === selected ? "#ffe27a" : crown ? "#f2d6d6" : u.alert ? "#ff8a3a" : "#cfae6a"; ctx.stroke(); ctx.lineWidth = 1;
-    ctx.fillStyle = "#fff"; ctx.font = `bold ${S * 0.7}px Georgia`; ctx.textAlign = "center";
-    ctx.fillText(cls(u).glyph + (u.square ? "□" : ""), x, y + S * 0.25);
+    drawIcon(ctx, u.classId, x, y, S * 0.62);
+    if (u.square) { ctx.strokeStyle = "#fff"; ctx.strokeRect(x - S * 0.7, y - S * 0.7, S * 1.4, S * 1.4); }
+    if (u === selected) { ctx.font = `bold ${Math.max(10, S * 0.5)}px Georgia`; ctx.textAlign = "center"; ctx.fillStyle = "#ffe9b0"; ctx.fillText(u.name, x, y - S * 0.95); }
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#7fe08a"; ctx.fillRect(x - S * 0.55, y + S * 0.6, S * 1.1 * (u.hp / 10), 3);
     if (targets.includes(u)) { ctx.beginPath(); ctx.arc(x, y, S * 0.8, 0, 7); ctx.strokeStyle = "#ff4a3a"; ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 1; }
@@ -194,3 +197,22 @@ btnAct.onclick = () => {
 btnEnd.onclick = () => { selected = undefined; endPlayerTurn(game, rng); draw(); };
 window.addEventListener("resize", layout);
 layout();
+
+// --- key: every unit type with its icon ---
+const keyBtn = $("key"), keyPanel = $("keypanel");
+const groups: [string, string[]][] = [
+  ["Night Walkers (you)", ["mk2", "lmg", "spats", "mk3", "dsl14", "scout", "pioneer"]],
+  ["Crown allies (AI)", ["line", "naval", "camel", "hussar"]],
+  ["Ansar (enemy)", ["spear", "rifle", "emir"]],
+];
+keyPanel.innerHTML = groups.map(([g, ids]) => `<h3>${g}</h3>` + ids.map(id =>
+  `<div class="kr"><canvas width="72" height="72" data-icon="${id}"></canvas><span>${CLASSES[id]!.name}</span></div>`).join("")).join("") +
+  `<p class="kn">Dark enemy ring = unaware; orange ring = alert. Square outline = in square. Green bar = strength.</p><button id="keyx">Close</button>`;
+keyPanel.querySelectorAll<HTMLCanvasElement>("canvas").forEach(cv => {
+  const g = cv.getContext("2d")!, id = cv.dataset.icon!, side = CLASSES[id]!.side;
+  g.fillStyle = side === "mahdist" ? "#222" : ["line", "naval", "camel", "hussar"].includes(id) ? "#5a6f8f" : "#a3262b";
+  g.beginPath(); g.arc(36, 36, 32, 0, 7); g.fill();
+  drawIcon(g, id, 36, 36, 32);
+});
+keyBtn.onclick = () => { keyPanel.hidden = !keyPanel.hidden; };
+$("keyx").onclick = () => { keyPanel.hidden = true; };
