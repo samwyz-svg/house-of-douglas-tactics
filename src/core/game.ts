@@ -176,6 +176,31 @@ const spend = (u: Unit, w: Weapon) => { u[w.slot]--; u.gas -= w.gas; };
 /** Full effect inside half range, falling to 50% at maximum range. */
 const falloff = (d: number, range: number) => (d * 2 <= range ? 1 : Math.max(0.5, 1 - 0.5 * ((d - range / 2) / (range / 2))));
 
+/** Longest distance (hexes) at which the unit can currently fire; 0 if it has no ranged option. */
+export function maxRange(u: Unit): number {
+  let m = 0;
+  for (let d = 2; d <= 30; d++) if (weaponFor(u, d)) m = d;
+  return m;
+}
+
+export interface Preview { min: number; max: number; avg: number; mode: "ranged" | "melee"; noise: 0 | 1 | 2; d: number; cost: string }
+/** Expected damage (strength steps) of an attack, using the same formulas as `attack` without rolling dice. */
+export function previewAttack(s: GameState, att: Unit, def: Unit): Preview | null {
+  const d = distance(att.pos, def.pos), ac = cls(att);
+  const span = (p: number, df: number) => {
+    const base = 8 * (p / (p + df));
+    return { min: Math.max(0, Math.round(base * 0.7)), max: Math.max(0, Math.round(base * 1.3)), avg: Math.round(base * 10) / 10 };
+  };
+  if (d > 1 || (ac.pointBlank && weaponFor(att, 1))) {
+    const w = weaponFor(att, d);
+    if (!w) return null;
+    const r = span(rangedPower(att, w, d), effDefense(s, def, true, att.pos));
+    return { ...r, mode: "ranged", noise: w.noise, d, cost: w.gas ? `1 round, ${w.gas} gas` : "1 round" };
+  }
+  const chg = ac.charge && att.moved >= 2 ? ac.charge * (def.square ? 0.8 : 1) : 1;
+  return { ...span(effAttack(att, ac.meleeAttack) * chg, effDefense(s, def, false, att.pos)), mode: "melee", noise: 2, d, cost: "melee" };
+}
+
 export function targetsFor(s: GameState, u: Unit): Unit[] {
   if (u.acted || u.hp <= 0) return [];
   return s.units.filter(o => o.hp > 0 && o.side !== u.side).filter(o => {

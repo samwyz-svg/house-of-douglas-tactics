@@ -4,6 +4,7 @@ import {
   attack, createGame, crewOf, DEFAULT_LOADOUT, detectionRange, endTurn, move, reachable, runDetection, targetsFor,
   terrainAt, toggleSquare, unitAt, weaponFor, cyclePower, digIn, cls,
 } from "../src/core/game";
+import { maxRange, previewAttack } from "../src/core/game";
 import { runAI, endPlayerTurn } from "../src/core/ai";
 import { bottleGas, CLASSES, DSL } from "../src/core/data";
 import { Rng } from "../src/core/rng";
@@ -228,5 +229,19 @@ describe("water and turns", () => {
     const g = createGame(abuKlea);
     const u = get(g, "nw-r1");
     expect(targetsFor(g, u).every(t => t.side === "mahdist")).toBe(true);
+  });
+});
+
+describe("shooting help", () => {
+  it("maxRange matches weapons; preview matches the attack range", () => {
+    const g = createGame(abuKlea);
+    expect(maxRange(get(g, "nw-r1"))).toBe(14);
+    expect(maxRange(get(g, "a1"))).toBe(0);
+    const d = get(g, "nw-mark"); d.power = 0; expect(maxRange(d)).toBe(2);
+    const foe = place(g, "a1", "nw-r1", 5);
+    const p = previewAttack(g, get(g, "nw-r1"), foe)!;
+    expect(p.mode).toBe("ranged");
+    expect(p.min).toBeLessThanOrEqual(p.max);
+    expect(previewAttack(g, get(g, "nw-r1"), place(g, "a2", "nw-r1", 20))).toBeNull();
   });
 });

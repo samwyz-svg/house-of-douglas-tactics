@@ -1,21 +1,25 @@
 import { abuKlea } from "../core/scenario_abuklea";
-import { cyclePower, cls, crewOf, createGame, DEFAULT_LOADOUT, digIn, inBounds, move, reachable, targetsFor, terrainAt, toggleSquare, unitAt, attack } from "../core/game";
+import { cyclePower, cls, crewOf, createGame, DEFAULT_LOADOUT, digIn, inBounds, move, maxRange, previewAttack, reachable, targetsFor, terrainAt, toggleSquare, unitAt, attack } from "../core/game";
 import { endPlayerTurn } from "../core/ai";
 import { CARRY, DSL } from "../core/data";
 import { Rng } from "../core/rng";
-import { fromPixel, key, toPixel, type Hex } from "../core/hex";
+import { distance, fromPixel, key, toPixel, type Hex } from "../core/hex";
 import { drawIcon } from "./icons";
 import { CLASSES } from "../core/data";
 import type { GameState, Loadout, Unit } from "../core/types";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("c"), ctx = canvas.getContext("2d")!;
+const btnFire = $<HTMLButtonElement>("fire");
+const keyPanel = $("keypanel");
 const info = $("info"), btnEnd = $<HTMLButtonElement>("end"), btnAct = $<HTMLButtonElement>("act");
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get("seed") ?? Date.now() % 100000);
 let game: GameState, rng: Rng;
 let selected: Unit | undefined;
+let target: Unit | undefined;
+let hint = "";
 let zoom = 1, panX = 0, panY = 0, base = 10;
 
 // Command points: fielding fewer than 6 tokens banks points, spendable on more than 6 later.
@@ -57,6 +61,7 @@ $("go").onclick = () => {
   panY = canvas.clientHeight / 2 - cy - size();
   draw();
   (window as unknown as { __game: GameState }).__game = game;
+  try { if (!localStorage.getItem("hod-help-seen")) { keyPanel.hidden = false; localStorage.setItem("hod-help-seen", "1"); } } catch { /* show help next time */ }
 };
 refreshStart();
 
@@ -92,6 +97,7 @@ function draw() {
   const reach = mine ? reachable(game, selected!) : new Map<string, number>();
   const targets = mine ? targetsFor(game, selected!) : [];
   const wells = new Set(game.scenario.objectives.wells.map(key));
+  const mr = mine ? maxRange(selected!) : 0;
   for (let r = 0; r < game.scenario.height; r++) {
     for (let c = 0; c < game.scenario.width; c++) {
       const hx = { q: c - Math.floor(r / 2), r };
@@ -102,6 +108,7 @@ function draw() {
       ctx.fillStyle = t.color; ctx.fill();
       if (t.height !== 0) { ctx.fillStyle = t.height > 0 ? `rgba(255,255,255,${0.08 * t.height})` : "rgba(0,0,0,0.12)"; ctx.fill(); }
       ctx.strokeStyle = "rgba(60,40,10,.35)"; ctx.stroke();
+      if (mr > 0 && distance(selected!.pos, hx) <= mr && distance(selected!.pos, hx) >= 1) { hexPath(x, y, S - 1); ctx.fillStyle = "rgba(70,130,230,.18)"; ctx.fill(); }
       if (reach.has(key(hx))) { hexPath(x, y, S - 2); ctx.fillStyle = "rgba(80,200,90,.35)"; ctx.fill(); }
       if (wells.has(key(hx))) { ctx.fillStyle = "#fff"; ctx.font = `${S * 0.6}px serif`; ctx.textAlign = "center"; ctx.fillText("≈", x, y + S * 0.2); }
     }
@@ -120,7 +127,8 @@ function draw() {
     if (u === selected) { ctx.font = `bold ${Math.max(10, S * 0.5)}px Georgia`; ctx.textAlign = "center"; ctx.fillStyle = "#ffe9b0"; ctx.fillText(u.name, x, y - S * 0.95); }
     ctx.globalAlpha = 1;
     ctx.fillStyle = "#7fe08a"; ctx.fillRect(x - S * 0.55, y + S * 0.6, S * 1.1 * (u.hp / 10), 3);
-    if (targets.includes(u)) { ctx.beginPath(); ctx.arc(x, y, S * 0.8, 0, 7); ctx.strokeStyle = "#ff4a3a"; ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 1; }
+    if (u === target) { ctx.beginPath(); ctx.arc(x, y, S * 0.85, 0, 7); ctx.strokeStyle = "#ffd34a"; ctx.lineWidth = 4; ctx.stroke(); ctx.lineWidth = 1; }
+    else if (targets.includes(u)) { ctx.beginPath(); ctx.arc(x, y, S * 0.8, 0, 7); ctx.strokeStyle = "#ff4a3a"; ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 1; }
   }
   if (game.outcome !== "ongoing") {
     ctx.fillStyle = "rgba(0,0,0,.65)"; ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
@@ -132,7 +140,7 @@ function draw() {
 
 function updateHud() {
   const s = selected;
-  const last = game.log.length > 1 ? game.log.slice(-2).join(" · ") : "";
+  const last = hint || (game.log.length > 1 ? game.log.slice(-2).join(" · ") : "");
   const aware = game.units.filter(u => u.hp > 0 && u.side === "mahdist" && u.alert).length;
   const foes = game.units.filter(u => u.hp > 0 && u.side === "mahdist").length;
   let desc = `${game.scenario.name}, ${game.scenario.date}. Tap a unit; drag to pan, pinch or wheel to zoom.`;
@@ -146,6 +154,8 @@ function updateHud() {
   btnAct.style.display = can && (cls(s!).canSquare || cls(s!).dig || cls(s!).dsl) ? "" : "none";
   btnAct.textContent = s && cls(s).dsl ? `Power ${s.power + 1}/3` : s && cls(s).dig ? "Dig in" : "Square";
   btnEnd.disabled = game.outcome !== "ongoing";
+  btnFire.style.display = target && selected && selected.controller === "player" && !selected.acted ? "" : "none";
+  btnFire.textContent = target ? "Fire" : "Fire";
 }
 
 // --- input: tap to act, drag to pan, pinch/wheel to zoom ---
@@ -177,14 +187,52 @@ canvas.addEventListener("wheel", e => { e.preventDefault(); zoom = Math.min(4, M
 function tap(e: PointerEvent) {
   if (!game || game.outcome !== "ongoing" || game.active !== "crown") return;
   const rect = canvas.getBoundingClientRect();
-  const h = hexAt(e.clientX - rect.left, e.clientY - rect.top);
-  if (!inBounds(game, h)) { selected = undefined; return draw(); }
+  tapHex(hexAt(e.clientX - rect.left, e.clientY - rect.top));
+}
+
+function tapHex(h: Hex) {
+  if (!game || game.outcome !== "ongoing" || game.active !== "crown") return;
+  if (!inBounds(game, h)) { selected = undefined; target = undefined; return draw(); }
   const there = unitAt(game, h);
-  if (selected && selected.controller === "player") {
-    if (there && targetsFor(game, selected).includes(there)) { attack(game, selected, there, rng); return draw(); }
-    if (!there && move(game, selected, h, rng)) return draw();
+  const sel = selected && selected.controller === "player" ? selected : undefined;
+  if (sel && there && there.side !== sel.side) {
+    if (targetsFor(game, sel).includes(there)) {
+      if (target === there) return fire();
+      target = there; hint = previewText(sel, there);
+      return draw();
+    }
+    target = undefined;
+    hint = whyNot(sel, there);
+    return draw();
   }
-  selected = there;
+  if (sel && !there && move(game, sel, h, rng)) { target = undefined; hint = ""; return draw(); }
+  selected = there; target = undefined;
+  hint = there ? "" : "";
+  draw();
+}
+
+function previewText(a: Unit, d: Unit): string {
+  const p = previewAttack(game, a, d);
+  if (!p) return "";
+  const dmg = p.min === p.max ? `${p.min}` : `${p.min}-${p.max}`;
+  return `Target: ${d.name} (hp ${d.hp}, ${p.d} hex${p.d > 1 ? "es" : ""}). Expected damage ${dmg} of ${d.hp} · ${p.cost}${p.noise === 0 ? " · silent" : ""}. Tap it again or press Fire.`;
+}
+
+function whyNot(a: Unit, d: Unit): string {
+  const dist = distance(a.pos, d.pos), c = cls(a), mr = maxRange(a);
+  const who = `${d.name} (hp ${d.hp}, ${dist} hexes away)`;
+  if (a.acted) return `${a.name} has already acted this turn. ${who}`;
+  if (a.jammed) return `${a.name} is jammed. ${who}`;
+  if (c.setup && a.moved > 0) return `${a.name} cannot fire after moving. ${who}`;
+  if (mr === 0) return `${a.name} has no ranged shot${a.ammo <= 0 && c.rangeM > 0 ? " (out of ammo)" : ""}; move next to ${d.name} to attack in melee. ${who}`;
+  if (dist > mr) return `Out of range: ${who}, but ${a.name} reaches ${mr}. Move closer (green hexes) so the target is inside the blue area.`;
+  return `Cannot target ${who}.`;
+}
+
+function fire() {
+  if (!selected || !target || selected.acted) return;
+  attack(game, selected, target, rng);
+  target = undefined; hint = "";
   draw();
 }
 
@@ -194,18 +242,27 @@ btnAct.onclick = () => {
   if (c.dsl) cyclePower(selected); else if (c.dig) digIn(selected); else toggleSquare(selected);
   draw();
 };
-btnEnd.onclick = () => { selected = undefined; endPlayerTurn(game, rng); draw(); };
+btnFire.onclick = fire;
+btnEnd.onclick = () => { selected = undefined; target = undefined; hint = ""; endPlayerTurn(game, rng); draw(); };
+(window as unknown as { __tapHex: typeof tapHex }).__tapHex = tapHex;
 window.addEventListener("resize", layout);
 layout();
 
 // --- key: every unit type with its icon ---
-const keyBtn = $("key"), keyPanel = $("keypanel");
+const keyBtn = $("key");
 const groups: [string, string[]][] = [
   ["Night Walkers (you)", ["mk2", "lmg", "spats", "mk3", "dsl14", "scout", "pioneer"]],
   ["Crown allies (AI)", ["line", "naval", "camel", "hussar"]],
   ["Ansar (enemy)", ["spear", "rifle", "emir"]],
 ];
-keyPanel.innerHTML = groups.map(([g, ids]) => `<h3>${g}</h3>` + ids.map(id =>
+const HELP = `<h3>How to play</h3><ol class="hp">
+<li><b>Select</b> one of your red units by tapping it. Green hexes show where it can move; the blue area shows how far it can shoot.</li>
+<li><b>Move</b> by tapping a green hex. A unit can move and then fire, but not fire and then move.</li>
+<li><b>Shoot</b> by tapping an enemy inside the blue area. A red ring marks enemies you can hit. The first tap shows the expected damage; tap it again or press <b>Fire</b>.</li>
+<li><b>Can't shoot?</b> Tap the enemy anyway and the bar at the bottom tells you why (out of range, no ammo, jammed, or already acted).</li>
+<li><b>Action</b> button: change DSL-14 power, dig in (pioneers) or form square (infantry). <b>End turn</b> lets everyone else move.</li>
+<li><b>Win</b> by holding a wells hex (the blue ≈ hexes) before the water meter runs out. Unaware (dim) enemies notice you at about 7 hexes, less in scrub, wadi or rock. Loud shots wake nearby enemies; the DSL-14 on low or medium power does not.</li></ol>`;
+keyPanel.innerHTML = HELP + groups.map(([g, ids]) => `<h3>${g}</h3>` + ids.map(id =>
   `<div class="kr"><canvas width="72" height="72" data-icon="${id}"></canvas><span>${CLASSES[id]!.name}</span></div>`).join("")).join("") +
   `<p class="kn">Dark enemy ring = unaware; orange ring = alert. Square outline = in square. Green bar = strength.</p><button id="keyx">Close</button>`;
 keyPanel.querySelectorAll<HTMLCanvasElement>("canvas").forEach(cv => {
