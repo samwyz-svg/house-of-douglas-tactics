@@ -10,6 +10,7 @@ Source material is the user's own lore. Items marked **[TBC]** are unresolved. N
 | Rifle issue | **Mark 2 for most riflemen, Mark 3 for DSL-14 designated marksmen** (the ToE currently says all Mark 3; to be corrected) |
 | Magazine | **30-round top magazine** on the Mark series. The earlier 10-round box/clip notes are superseded **[TBC: which gen is .45E?]** |
 | Force character | Very few, VERY well equipped: "the Zulu problem, multiplied". Challenge is numbers, ammunition and logistics, not gun duels |
+| Air rifle | The air rifleman class is the **DSL-14**, nitrogen-fed, silent (user's recollection, to verify) |
 | Scale | 50 m hex proposed; rework not yet approved **[TBC]** |
 | Map token | One token = a fire team (3) or section (12), c. 14-20 tokens in the fighting echelon |
 
@@ -36,7 +37,7 @@ Mark 3 regulator is described inconsistently (two positions vs three) **[TBC]**.
 - **SPATS-25:** 25 mm; canister, breaching slug, HE-frag (controlled), AP-25C (controlled); gas or pump with one clearance
   drill; bayonet lug on every barrel. Close range 0-40 m **[TBC vs "man-sized at 100 yd"]**. Awaiting spring proof.
 - **DSL-14 rod rifle** (three power settings) and **DSL-CX repeating crossbow** (1 s reset): silent arms drawing
-  nitrogen from the **Mist-Wagon** supply **[TBC: is the ".50 air rifle" the DSL-14?]**.
+  nitrogen from the **Mist-Wagon** supply **Working assumption (user recalls it as correct): the ".50 air rifle" is the DSL-14.** Its shots draw on Mist-Wagon nitrogen; verify against the DSL-14 specification when available..
 - **VX-7 Charger** (heavy weapon, 1 in issue, 9,000 rds) **[TBC: role]**.
 - **HVN-40:** 40 mm hypervelocity penetrator for existing naval guns. ACN-203 and TRP-450 torpedo in hand at Vickers
   Armstrong; electric rotary cannon family intended; dirigible programme not yet opened.
