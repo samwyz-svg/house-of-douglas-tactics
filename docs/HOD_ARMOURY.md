@@ -35,6 +35,20 @@ Source material is the user's own lore. Items marked **[TBC]** are unresolved. N
   ammunition and heavy weapons but slower. Weight comes from the user's data (for example about 3.4 lb per 30 rounds,
   Mark 2 combat load ~12 lb, LMG ~24 lb). Limits: the truck's carrying capacity, and Crown allotment.
 
+## Rulings from the last question round
+- **Token cap is a difficulty setting; default 6.** Fielding fewer than 6 saves command points that accumulate and can be
+  spent later to field more than 6 in bigger battles.
+- **SPATS-25:** both by round type: canister short (full effect adjacent, falling off to 2 hexes), slug long (5 hexes).
+- **Heavy carry** slows movement only (no fatigue).
+- **Mist-Wagon = the armourer's / supply truck** (the strategic asset; it supplies nitrogen and kit).
+- **Mark 3 regulator is an upgrade.** Pressure vs shots uses the stored-gas model below.
+
+## Pressure and gas model (used in code: `bottleGas`)
+Stored expansion energy scales as P x ln(P / P0). Relative to a 5,000 psi charge: 4,500 psi = 0.88, 3,000 psi = 0.55,
+2,000 psi = 0.34. A regulator is modelled as +25% usable shots per bottle (steadier pressure, less wasted blow-down).
+One 500 cc bottle at 5,000 psi unregulated = 100 gas units. Shot cost: low (~600 fps) 4, mid (~1,000 fps) 11, top
+(~1,500 fps) 25, i.e. about 25 / 9 / 4 shots per bottle. A unit carries two bottles (200 units). Placeholders.
+
 ## Cartridge
 .45 Douglas Express, shared by rifles and LMG. Type A 300 gr (ranging post calibrated to it); Type B V-steel 275 gr at
 2,680 fps, about 4,386 ft-lbs, "barrier blind" (cover and light plate give little protection).
