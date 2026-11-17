@@ -4,7 +4,7 @@ import { Rng } from "./rng";
 import type { GameState, Loadout, Scenario, Side, TerrainDef, Unit, UnitClass } from "./types";
 
 export const DEFAULT_LOADOUT: Loadout = {
-  budget: 70, hqRank: 3, picks: { mk2: 2, lmg: 1, spats: 1, dsl14: 1 }, carry: "standard", psi: 5000, regulator: false,
+  budget: 70, hqRank: 3, picks: { mk2: 2, lmg: 1, spats: 1, dsl14: 1 }, carry: "standard", psi: 5000, regulator: false, acclim: 0,
 };
 
 export const armyCost = (l: Loadout): number =>
@@ -53,7 +53,7 @@ export function createGame(scenario: Scenario, seed = 1, loadout: Loadout = DEFA
   });
   return {
     scenario, units, turn: 1, active: "crown", outcome: "ongoing", seed, loadout,
-    log: [scenario.briefing], water: carry.water, orders: hqInfo(loadout.hqRank).orders,
+    log: [scenario.briefing], water: carry.water, orders: hqInfo(loadout.hqRank).orders, pending: [], reinforced: 0,
   };
 }
 
@@ -77,7 +77,7 @@ function search(s: GameState, u: Unit): Map<string, Step> {
   const c = cls(u);
   const best = new Map<string, Step>();
   if (u.square || u.acted) return best;
-  const budget = Math.max(1, c.move + u.moveMod) - u.moved;
+  const budget = Math.max(1, c.move + u.moveMod - heatMove(s, u)) - u.moved;
   best.set(key(u.pos), { left: budget, prev: null });
   const frontier: { h: Hex; left: number }[] = [{ h: u.pos, left: budget }];
   while (frontier.length) {
@@ -121,7 +121,7 @@ export function move(s: GameState, u: Unit, to: Hex, rng?: Rng): boolean {
     if (rng) advanceFire(s, u, rng);
     if (u.hp <= 0) break;
   }
-  u.moved = Math.max(1, cls(u).move + u.moveMod) - dest.left;
+  u.moved = Math.max(1, cls(u).move + u.moveMod - heatMove(s, u)) - dest.left;
   checkOutcome(s);
   return true;
 }
@@ -259,7 +259,7 @@ export function giveOrder(s: GameState, u: Unit): boolean {
 const effAttack = (u: Unit, base: number, s?: GameState) => {
   const c = cls(u);
   let a = base;
-  if (s) a *= 1 + commandBonus(s, u);
+  if (s) a *= (1 + commandBonus(s, u)) * heatAttack(s, u);
   a *= 1 - 0.15 * u.suppression;
   a *= 0.4 + 0.06 * u.hp; // strength steps: 10 hp = 100%
   if (crewOf(u) < (c.crew ?? 1)) a *= 0.6;
@@ -375,6 +375,58 @@ export function runDetection(s: GameState) {
   }
 }
 
+// --- Climate and acclimatization: the heat of the day weighs on troops not yet used to the Sudan. ---
+export const isHot = (s: GameState) => s.turn >= (s.scenario.heatFromTurn ?? Infinity);
+const heatApplies = (s: GameState, u: Unit) => isHot(s) && u.side === "crown" && u.controller === "player";
+/** Attack multiplier: fresh 0.85, seasoned 0.95, hardened 1. */
+export const heatAttack = (s: GameState, u: Unit) => (heatApplies(s, u) ? [0.85, 0.95, 1][s.loadout.acclim]! : 1);
+/** Movement penalty: fresh troops lose a hex of movement in the heat. */
+export const heatMove = (s: GameState, u: Unit) => (heatApplies(s, u) && s.loadout.acclim === 0 ? 1 : 0);
+/** Extra water drunk per round: fresh +1 each hot turn, seasoned +1 every other hot turn, hardened none. */
+export const heatThirst = (s: GameState) =>
+  !isHot(s) ? 0 : s.loadout.acclim === 0 ? 1 : s.loadout.acclim === 1 && s.turn % 2 === 0 ? 1 : 0;
+
+// --- Enemy reinforcements: announced by dust one enemy turn ahead, then they arrive alert. ---
+const nearestFree = (s: GameState, from: Hex): Hex | null => {
+  const seen = new Set([key(from)]); const q = [from];
+  while (q.length) {
+    const h = q.shift()!;
+    if (inBounds(s, h) && !unitAt(s, h)) return h;
+    for (const n of neighbors(h)) if (!seen.has(key(n)) && inBounds(s, n)) { seen.add(key(n)); q.push(n); }
+  }
+  return null;
+};
+const quarter = (s: GameState, h: Hex) => {
+  const c = h.q + Math.floor(h.r / 2);
+  if (h.r < s.scenario.height / 4) return "north";
+  if (h.r > (s.scenario.height * 3) / 4) return "south";
+  return c > s.scenario.width / 2 ? "east" : "west";
+};
+export function reinforcements(s: GameState, rng: Rng): void {
+  const r = s.scenario.reinforce, spawns = s.scenario.spawns ?? [];
+  if (!r || !spawns.length) return;
+  for (const p of s.pending) {
+    for (const classId of p.classes) {
+      const h = nearestFree(s, p.hex);
+      if (!h) break;
+      s.reinforced++;
+      s.units.push(mkUnit(`r${s.reinforced}`, classId, `${CLASSES[classId]!.name} (reinforcement)`, "mahdist", "ai", h, { alert: true }));
+    }
+    s.log.push(`Ansar reinforcements arrive from the ${quarter(s, p.hex)}!`);
+  }
+  s.pending = [];
+  const left = r.max - s.reinforced;
+  if (s.turn < r.from || left <= 0 || rng.next() >= r.chance) return;
+  // Holding an entry point denies it.
+  const open = spawns.filter(h => !s.units.some(u => u.hp > 0 && u.side === "crown" && eq(u.pos, h)));
+  if (!open.length) return;
+  const hex = open[Math.floor(rng.next() * open.length)]!;
+  const n = Math.min(left, 1 + Math.floor(rng.next() * 3));
+  const classes = Array.from({ length: n }, () => { const x = rng.next(); return x < 0.7 ? "spear" : x < 0.92 ? "rifle" : "emir"; });
+  s.pending.push({ hex, classes });
+  s.log.push(`Dust rises to the ${quarter(s, hex)}: more Ansar are coming.`);
+}
+
 export function endTurn(s: GameState): void {
   const next = foeOf(s.active);
   if (s.active === "mahdist") {
@@ -383,7 +435,7 @@ export function endTurn(s: GameState): void {
     const wells = s.scenario.objectives.wells;
     const held = s.units.filter(u => u.hp > 0 && u.side === "crown" && wells.some(w => eq(u.pos, w))).length;
     const foeOn = s.units.some(u => u.hp > 0 && u.side === "mahdist" && wells.some(w => eq(u.pos, w)));
-    s.water = Math.max(0, s.water - 1 + (foeOn ? 0 : Math.min(3, held * 2)));
+    s.water = Math.max(0, s.water - 1 - heatThirst(s) + (foeOn ? 0 : Math.min(3, held * 2)));
   }
   for (const u of s.units) {
     if (u.side !== s.active) continue;

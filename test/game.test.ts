@@ -4,7 +4,7 @@ import {
   attack, createGame, crewOf, DEFAULT_LOADOUT, detectionRange, endTurn, move, reachable, runDetection, targetsFor,
   terrainAt, toggleSquare, unitAt, weaponFor, cyclePower, digIn, cls,
 } from "../src/core/game";
-import { maxRange, previewAttack } from "../src/core/game";
+import { maxRange, previewAttack, reinforcements, heatAttack, heatMove, heatThirst, isHot } from "../src/core/game";
 import { runAI, endPlayerTurn } from "../src/core/ai";
 import { bottleGas, CLASSES, DSL } from "../src/core/data";
 import { Rng } from "../src/core/rng";
@@ -297,5 +297,60 @@ describe("shooting help", () => {
     expect(p.mode).toBe("ranged");
     expect(p.min).toBeLessThanOrEqual(p.max);
     expect(previewAttack(g, get(g, "nw-mk2-1"), place(g, "a2", "nw-mk2-1", 20))).toBeNull();
+  });
+});
+
+describe("reinforcements", () => {
+  it("are announced by dust a turn ahead, then arrive alert, and never exceed the cap", () => {
+    const g = createGame(abuKlea, 1);
+    g.turn = 5;
+    const always = { ...g.scenario, reinforce: { from: 1, chance: 1, max: 4 } };
+    g.scenario = always;
+    const before = g.units.length;
+    reinforcements(g, new Rng(1));
+    expect(g.pending.length).toBe(1);
+    expect(g.units.length).toBe(before);              // warned, not yet arrived
+    expect(g.log.at(-1)).toMatch(/Dust rises/);
+    const n = g.pending[0]!.classes.length;
+    reinforcements(g, new Rng(2));
+    const arrived = g.units.filter(u => u.id.startsWith("r"));
+    expect(arrived.length).toBe(n);
+    expect(arrived.every(u => u.alert && u.side === "mahdist")).toBe(true);
+    for (let i = 0; i < 10; i++) reinforcements(g, new Rng(10 + i));
+    expect(g.units.filter(u => u.id.startsWith("r")).length).toBeLessThanOrEqual(4);
+  });
+  it("holding every entry point denies reinforcements", () => {
+    const g = createGame(abuKlea, 1);
+    g.turn = 5;
+    g.scenario = { ...g.scenario, reinforce: { from: 1, chance: 1, max: 9 } };
+    const mine = g.units.filter(u => u.controller === "player");
+    g.scenario.spawns!.forEach((h, i) => { mine[i]!.pos = { ...h }; });
+    reinforcements(g, new Rng(1));
+    expect(g.pending.length).toBe(0);
+  });
+  it("do not start before their turn", () => {
+    const g = createGame(abuKlea, 1);
+    g.scenario = { ...g.scenario, reinforce: { from: 6, chance: 1, max: 9 } };
+    g.turn = 2;
+    reinforcements(g, new Rng(1));
+    expect(g.pending.length).toBe(0);
+  });
+});
+
+describe("acclimatization", () => {
+  it("fresh troops fight worse, move less and drink more in the heat; hardened troops do not", () => {
+    const fresh = createGame(abuKlea, 1, lo({ acclim: 0 })), hard = createGame(abuKlea, 1, lo({ acclim: 2 }));
+    const u = get(fresh, "nw-mk2-1"), v = get(hard, "nw-mk2-1");
+    expect(isHot(fresh)).toBe(false);
+    expect(heatAttack(fresh, u)).toBe(1);
+    fresh.turn = hard.turn = 6;
+    expect(isHot(fresh)).toBe(true);
+    expect(heatAttack(fresh, u)).toBeLessThan(1);
+    expect(heatMove(fresh, u)).toBe(1);
+    expect(heatThirst(fresh)).toBe(1);
+    expect(heatAttack(hard, v)).toBe(1);
+    expect(heatMove(hard, v)).toBe(0);
+    expect(heatThirst(hard)).toBe(0);
+    expect(heatAttack(fresh, get(fresh, "stewart"))).toBe(1); // only the Canadians are new to the climate
   });
 });

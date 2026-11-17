@@ -1,5 +1,5 @@
 import { abuKlea } from "../core/scenario_abuklea";
-import { armyCost, armyErrors, armyTokens, cyclePower, cls, crewOf, createGame, DEFAULT_LOADOUT, digIn, giveOrder, inBounds, move, maxRange, previewAttack, reachable, targetsFor, terrainAt, toggleSquare, unitAt, attack } from "../core/game";
+import { armyCost, armyErrors, armyTokens, isHot, cyclePower, cls, crewOf, createGame, DEFAULT_LOADOUT, digIn, giveOrder, inBounds, move, maxRange, previewAttack, reachable, targetsFor, terrainAt, toggleSquare, unitAt, attack } from "../core/game";
 import { endPlayerTurn } from "../core/ai";
 import { CARRY, CLASSES, DEFAULT_BUDGET, DSL, HQ_RANKS, hqInfo, SQUAD, SQUAD_ORDER } from "../core/data";
 import { Rng } from "../core/rng";
@@ -59,6 +59,10 @@ $("squad").onclick = e => {
 $("brief").textContent = abuKlea.briefing;
 $<HTMLInputElement>("tokens").oninput = e => { choice.budget = Number((e.target as HTMLInputElement).value); refreshStart(); };
 $<HTMLInputElement>("reg").onchange = e => { choice.regulator = (e.target as HTMLInputElement).checked; refreshStart(); };
+document.querySelectorAll<HTMLButtonElement>(".acc").forEach(b => b.onclick = () => {
+  choice.acclim = Number(b.dataset.a) as Loadout["acclim"];
+  document.querySelectorAll(".acc").forEach(x => x.classList.toggle("sel", x === b));
+});
 document.querySelectorAll<HTMLButtonElement>(".opt").forEach(b => b.onclick = () => {
   choice.carry = b.dataset.carry as Loadout["carry"];
   document.querySelectorAll(".opt").forEach(x => x.classList.toggle("sel", x === b));
@@ -147,6 +151,12 @@ function draw() {
     if (u === target) { ctx.beginPath(); ctx.arc(x, y, S * 0.85, 0, 7); ctx.strokeStyle = "#ffd34a"; ctx.lineWidth = 4; ctx.stroke(); ctx.lineWidth = 1; }
     else if (targets.includes(u)) { ctx.beginPath(); ctx.arc(x, y, S * 0.8, 0, 7); ctx.strokeStyle = "#ff4a3a"; ctx.lineWidth = 3; ctx.stroke(); ctx.lineWidth = 1; }
   }
+  for (const p of game.pending) { // dust cloud: reinforcements arrive here next enemy turn
+    const { x, y } = center(p.hex);
+    ctx.beginPath(); ctx.arc(x, y, S * 0.9, 0, 7); ctx.fillStyle = "rgba(150,110,60,.55)"; ctx.fill();
+    ctx.strokeStyle = "#ff8a3a"; ctx.setLineDash([4, 3]); ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+    ctx.fillStyle = "#fff"; ctx.font = `bold ${S * 0.55}px Georgia`; ctx.textAlign = "center"; ctx.fillText(`+${p.classes.length}`, x, y + S * 0.2);
+  }
   if (game.outcome !== "ongoing") {
     ctx.fillStyle = "rgba(0,0,0,.65)"; ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
     ctx.fillStyle = "#ffe9b0"; ctx.font = "bold 32px Georgia"; ctx.textAlign = "center";
@@ -166,7 +176,7 @@ function updateHud() {
     const dsl = c.dsl ? ` · ${DSL.fps[s.power]} fps · gas ${s.gas}` : "";
     desc = `<b>${s.name}</b> hp ${s.hp}/10 · ammo ${s.ammo}${c.ammo2 ? "+" + s.ammo2 + " slugs" : ""}${dsl}${c.crew ? " · crew " + crewOf(s) + "/" + c.crew : ""} · sup ${s.suppression}${s.square ? " · SQUARE" : ""}${s.jammed ? " · JAMMED" : ""} · ${terrainAt(game, s.pos).name}`;
   }
-  info.innerHTML = `Turn ${game.turn}/${game.scenario.objectives.turnLimit} · Water ${game.water} · ${CARRY[game.loadout.carry].label} · Foe ${foes} (${aware} alert)${game.orders ? ` · Orders ${game.orders}` : ""}<br>${desc}<br><small>${last}</small>`;
+  info.innerHTML = `Turn ${game.turn}/${game.scenario.objectives.turnLimit} · Water ${game.water} · ${CARRY[game.loadout.carry].label} · ${isHot(game) ? "Heat of the day · " : ""}Foe ${foes} (${aware} alert)${game.orders ? ` · Orders ${game.orders}` : ""}<br>${desc}<br><small>${last}</small>`;
   const can = s && s.controller === "player" && !s.acted;
   btnAct.style.display = can && (cls(s!).canSquare || cls(s!).dig || cls(s!).dsl) ? "" : "none";
   btnAct.textContent = s && cls(s).dsl ? `Power ${s.power + 1}/3` : s && cls(s).dig ? "Dig in" : "Square";
@@ -281,6 +291,8 @@ const HELP = `<h3>How to play</h3><ol class="hp">
 <li><b>Shoot</b> by tapping an enemy inside the blue area. A red ring marks enemies you can hit. The first tap shows the expected damage; tap it again or press <b>Fire</b>.</li>
 <li><b>Can't shoot?</b> Tap the enemy anyway and the bar at the bottom tells you why (out of range, no ammo, jammed, or already acted).</li>
 <li><b>Action</b> button: change DSL-14 power, dig in (pioneers) or form square (infantry). <b>End turn</b> lets everyone else move.</li>
+<li><b>Dust clouds</b> (+N) mark Ansar reinforcements arriving next turn. Stand on an entry point to deny it.</li>
+<li><b>Heat:</b> from mid-morning, troops fresh from Canada fight worse, move a hex less and drink more water. Seasoned and hardened troops suffer less.</li>
 <li><b>Win</b> by holding a wells hex (the blue ≈ hexes) before the water meter runs out. Unaware (dim) enemies notice you at about 7 hexes, less in scrub, wadi or rock. Loud shots wake nearby enemies; the DSL-14 on low or medium power does not.</li></ol>`;
 keyPanel.innerHTML = HELP + groups.map(([g, ids]) => `<h3>${g}</h3>` + ids.map(id =>
   `<div class="kr"><canvas width="72" height="72" data-icon="${id}"></canvas><span>${CLASSES[id]!.name}</span></div>`).join("")).join("") +

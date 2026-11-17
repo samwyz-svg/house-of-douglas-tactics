@@ -46,4 +46,8 @@ export const abuKlea: Scenario = {
   visibility: 1,
   water: 12,
   objectives: { wells: [at(21, 7), at(21, 8), at(22, 8)], turnLimit: 14 },
+  // The wadi runs on beyond the map at both ends, and the far side of the wells is open desert.
+  spawns: [at(13, 0), at(14, 15), at(23, 3), at(23, 12)],
+  reinforce: { from: 3, chance: 0.4, max: 9 },
+  heatFromTurn: 5, // the square advanced about 10 a.m.; the fight runs into the heat of the day
 };

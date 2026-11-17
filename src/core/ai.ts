@@ -1,4 +1,4 @@
-import { attack, cls, endTurn, foeOf, move, reachable, targetsFor, terrainAt, toggleSquare } from "./game";
+import { attack, cls, endTurn, foeOf, move, reachable, reinforcements, targetsFor, terrainAt, toggleSquare } from "./game";
 import { distance } from "./hex";
 import { Rng } from "./rng";
 import type { GameState, Unit } from "./types";
@@ -41,6 +41,7 @@ export function endPlayerTurn(s: GameState, rng: Rng): void {
   runAI(s, rng);
   endTurn(s);
   if (s.outcome !== "ongoing") return;
+  reinforcements(s, rng);
   runAI(s, rng);
   endTurn(s);
 }

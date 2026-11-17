@@ -87,6 +87,19 @@ Not yet built: preparation phase, equipment choices beyond carry level and marks
 the armourer's truck as a campaign asset, regulator toggle in the UI, "body discovered" alerts, Omdurman.
 Balance: checked only against scripted bots (6 tokens loses to a naive advance, 8 tokens wins); needs human playtesting.
 
+## Reinforcements and acclimatization (built)
+- **Enemy reinforcements:** from a scenario's start turn, each enemy turn has a chance to announce a wave with a dust
+  cloud on an entry point (map edges, wadi ends). The wave (1-3 tokens, mostly spearmen, sometimes riflemen or an
+  emir's guard) arrives alert on the next enemy turn. A per-battle cap limits the total. A crown unit standing on an entry
+  point denies it. Abu Klea: from turn 3, 40% per turn, 9 tokens maximum.
+- **Acclimatization:** campaign state with three levels (fresh from Canada, seasoned, hardened). From the scenario's
+  "heat of the day" turn, fresh troops fight at 85%, move a hex less and drink an extra water each round; seasoned troops
+  fight at 95% and drink extra every other round; hardened troops are unaffected. Crown regulars are already used to the
+  climate.
+- **Campaign opening (planned):** the campaign starts with the Canadians struggling to acclimatize. The first missions
+  should teach heat, water and fatigue, and acclimatization rises as missions are completed (and perhaps through
+  training with local guides between missions).
+
 ## Roadmap
 1. ✅ Vertical slice: Abu Klea, 8 unit classes, AI, tests, phone-ready canvas UI.
 2. Second Sudan scenario (Omdurman) to prove the tech/unit delta; save/load; scenario data in JSON.

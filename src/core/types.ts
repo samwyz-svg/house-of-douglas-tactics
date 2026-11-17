@@ -94,6 +94,9 @@ export interface Scenario {
   visibility: number;      // 1 = day, lower = dusk/night (scales detection range)
   water: number;           // column water stock in turns
   objectives: { wells: Hex[]; turnLimit: number };
+  spawns?: Hex[];          // where enemy reinforcements can appear
+  reinforce?: { from: number; chance: number; max: number }; // first turn, chance per enemy turn, total cap (tokens)
+  heatFromTurn?: number;   // from this turn on it is the heat of the day
 }
 
 export type Carry = "light" | "standard" | "heavy";
@@ -105,6 +108,7 @@ export interface Loadout {
   carry: Carry;
   psi: number;                     // DSL-14 charge pressure
   regulator: boolean;              // regulator upgrade
+  acclim: 0 | 1 | 2;               // campaign state: 0 fresh from Canada, 1 seasoned, 2 hardened
 }
 
 export type Outcome = "ongoing" | "victory" | "defeat";
@@ -119,4 +123,6 @@ export interface GameState {
   loadout: Loadout;
   water: number;
   orders: number;          // HQ orders left this turn
+  pending: { hex: Hex; classes: string[] }[]; // reinforcements announced by dust, arriving next enemy turn
+  reinforced: number;      // reinforcement tokens spawned so far
 }
