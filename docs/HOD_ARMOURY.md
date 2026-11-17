@@ -10,7 +10,7 @@ Source material is the user's own lore. Items marked **[TBC]** are unresolved. N
 | Rifle issue | **Mark 2 for most riflemen, Mark 3 for DSL-14 designated marksmen** (the ToE currently says all Mark 3; to be corrected) |
 | Magazine | **30-round top magazine** on the Mark series. The earlier 10-round box/clip notes are superseded **[TBC: which gen is .45E?]** |
 | Force character | Very few, VERY well equipped: "the Zulu problem, multiplied". Challenge is numbers, ammunition and logistics, not gun duels |
-| Air rifle | The air rifleman class is the **DSL-14**, nitrogen-fed, silent (user's recollection, to verify) |
+| Air rifle | The air rifleman class is the **DSL-14**, nitrogen-fed, silent (confirmed by the user: the ".50" was misremembered) |
 | Scale | 50 m hex proposed; rework not yet approved **[TBC]** |
 | Map token | One token = a fire team (3) or section (12), c. 14-20 tokens in the fighting echelon |
 
@@ -41,8 +41,8 @@ Mark 3 regulator is described inconsistently (two positions vs three) **[TBC]**.
 - **DSL-14 Pneumatic Precision Rifle** (notes on the completed spec; the document itself is not in the Project files):
   6-round detachable revolver drum; three regulator settings, about 600 / 1,000 / 1,500 fps; 7 mm hardened steel rod in a
   lead sabot; operator carries two 500 cc nitrogen bottles plus a 5-litre refuel bottle. Companion is the DSL-CX repeating
-  crossbow on the same nitrogen supply. Effective range, sighting and weight unknown. **Conflict:** the 7 mm rod is not
-  ".50"; the user's earlier ".50 air rifle" may be a different weapon or a misremembering **[TBC]**.
+  crossbow on the same nitrogen supply. Effective range, sighting and weight unknown. **Resolved:** the earlier ".50 air rifle" was a misremembering; the
+  air rifleman is the DSL-14 (7 mm rod).
 - **VX-7 Charger** (heavy weapon, 1 in issue, 9,000 rds) **[TBC: role]**.
 - **HVN-40:** 40 mm hypervelocity penetrator for existing naval guns. ACN-203 and TRP-450 torpedo in hand at Vickers
   Armstrong; electric rotary cannon family intended; dirigible programme not yet opened.
