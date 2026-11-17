@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>House of Douglas: Tactics</title>
+  <style>
+    html, body { margin:0; height:100%; background:#1b140c; color:#e8d9b5; font-family: Georgia, serif; overflow:hidden; touch-action:none; }
+    #app { display:flex; flex-direction:column; height:100%; }
+    canvas { flex:1; width:100%; min-height:0; display:block; }
+    #hud { padding:6px 10px calc(6px + env(safe-area-inset-bottom)); background:#2a1f12; display:flex; gap:8px; align-items:center; font-size:14px; }
+    #info { flex:1; line-height:1.25; max-height:110px; overflow:hidden; }
+    button { background:#7a5a2a; color:#fff3d6; border:1px solid #c9a45c; padding:10px 12px; font:inherit; border-radius:4px; }
+    button:disabled { opacity:.4; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="c"></canvas>
+    <div id="hud"><div id="info"></div><button id="sq">Square</button><button id="end">End turn</button></div>
+  </div>
+  <script type="module" src="/src/ui/main.ts"></script>
+</body>
+</html>
