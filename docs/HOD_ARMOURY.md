@@ -66,7 +66,10 @@ Mark 3 regulator is described inconsistently (two positions vs three) **[TBC]**.
   range: 50-75 yd / 100-150 yd / 200-250 yd (300 yd outside limit). At 50 m per hex: ~1 / 2-3 / 4 hexes (max ~5-6).
   Drag sheds rod speed fast; past ~250 yd drop and wind outrun judgement. At the top setting it carries about a quarter of
   the Type B's energy: lethal to a man but does not defeat hard cover as the .45 does. Top setting drains the 500 cc bottle
-  quickly; 1,000 fps is the expected working setting. **Shots per bottle at each setting: unsettled**; use placeholders.
+  quickly; 1,000 fps is the expected working setting. **Charge pressure (user's design intent): about 5,000 psi (~345 bar), at the top of modern hunting-airgun practice.**
+  Crude estimate for one 500 cc bottle (isothermal ~100 kJ, assuming 5-8% delivered): top setting ~3-5 shots, 1,000 fps
+  ~7-11, 600 fps ~20-30 (two bottles double that); +-50%. Placeholders until real data. A 15 g rod at 1,500 fps would
+  exceed the best modern big-bore airguns, so the top setting is a stretch.
   Settings 600 and 1,000 fps are subsonic (speed of sound ~1,125 fps), 1,500 fps is supersonic and therefore not silent.
   Relayed spec notes:
   6-round detachable revolver drum; three regulator settings, about 600 / 1,000 / 1,500 fps; 7 mm hardened steel rod in a
