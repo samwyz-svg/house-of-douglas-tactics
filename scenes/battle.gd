@@ -12,7 +12,9 @@ var _hover_box: MeshInstance3D
 
 func _ready() -> void:
 	data = GameData.load_all()
-	if not data.ok():
+	if data.ok():
+		print("data ok: %d weapons" % data.weapons.size())
+	else:
 		printerr("DATA ERRORS: ", data.errors)
 	var t0 := Time.get_ticks_msec()
 	grid = VillageEdgeMap.build(data)
