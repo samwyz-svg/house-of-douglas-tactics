@@ -80,7 +80,7 @@ func _build_ui(data: GameData) -> void:
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	var title := Label.new()
-	title.text = "House of Douglas  |  Test range  |  milestone 0"
+	title.text = "House of Douglas  |  Test range  |  Tab: back to the village"
 	title.add_theme_font_size_override("font_size", 22)
 	box.add_child(title)
 	var sub := Label.new()
@@ -131,3 +131,8 @@ func _energy(w: Dictionary) -> int:
 		var am: Dictionary = _data.ammo.get(a, {})
 		best = maxi(best, int(am.get("energy", am.get("energy_total", 0))))
 	return best
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode == KEY_TAB:
+		get_tree().change_scene_to_file("res://scenes/battle.tscn")

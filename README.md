@@ -11,7 +11,8 @@ First playable battle in progress, milestone by milestone. See `docs/README.md` 
 | Milestone | Status |
 | --- | --- |
 | 0. Foundation: project, data files, tests, Windows export | done |
-| 1. Voxel map and camera | next |
+| 1. Voxel map and camera | done |
+| 2. Units and turns | next |
 
 ## Layout
 
