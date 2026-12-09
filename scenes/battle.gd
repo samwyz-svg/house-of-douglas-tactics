@@ -42,7 +42,7 @@ func _build_environment() -> void:
 	e.background_color = Color("cfe0ea")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("fff1d8")
-	e.ambient_light_energy = 0.45
+	e.ambient_light_energy = 0.34
 	e.fog_enabled = true
 	e.fog_light_color = Color("e6d9bc")
 	e.fog_density = 0.0015
@@ -50,11 +50,13 @@ func _build_environment() -> void:
 	add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -35, 0)
-	sun.light_energy = 0.75
+	sun.light_energy = 0.5
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 200.0
-	sun.shadow_normal_bias = 2.5
-	sun.shadow_bias = 0.15
+	sun.directional_shadow_max_distance = 120.0
+	sun.shadow_normal_bias = 3.0
+	sun.shadow_bias = 0.2
+	sun.shadow_opacity = 0.75
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sun)
 	# Hover marker: a wire-ish box around the voxel under the mouse.
 	_hover_box = MeshInstance3D.new()

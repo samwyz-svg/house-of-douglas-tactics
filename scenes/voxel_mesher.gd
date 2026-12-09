@@ -1,23 +1,35 @@
-## Turns one chunk of a VoxelGrid into a mesh: one quad per visible face,
-## coloured by material, with simple per-face shading and a little
-## per-voxel colour noise so walls don't look flat. Presentation only.
+## Turns one chunk of a VoxelGrid into a mesh. Presentation only: the rules
+## still see 0.5 m voxels; this only decides how they look.
+## Three ways to draw a material (the "render" field in materials.json):
+##   terrain  ground drawn as one smooth surface over the earth columns
+##   smooth   rounded, slightly uneven shapes (adobe walls, sandbags)
+##   block    hard-edged pieces (timber, stone, iron, thorn)
 class_name VoxelMesher
 extends RefCounted
 
+const BLOCK := 0
+const SMOOTH := 1
+const TERRAIN := 2
+
 const FACES := [
-	# normal, 4 corner offsets (counter-clockwise seen from outside), shade
-	[Vector3i(0, 1, 0), [Vector3(0, 1, 0), Vector3(1, 1, 0), Vector3(1, 1, 1), Vector3(0, 1, 1)], 1.0],
-	[Vector3i(0, -1, 0), [Vector3(0, 0, 1), Vector3(1, 0, 1), Vector3(1, 0, 0), Vector3(0, 0, 0)], 0.55],
-	[Vector3i(1, 0, 0), [Vector3(1, 0, 0), Vector3(1, 0, 1), Vector3(1, 1, 1), Vector3(1, 1, 0)], 0.8],
-	[Vector3i(-1, 0, 0), [Vector3(0, 0, 1), Vector3(0, 0, 0), Vector3(0, 1, 0), Vector3(0, 1, 1)], 0.72],
-	[Vector3i(0, 0, 1), [Vector3(1, 0, 1), Vector3(0, 0, 1), Vector3(0, 1, 1), Vector3(1, 1, 1)], 0.86],
-	[Vector3i(0, 0, -1), [Vector3(0, 0, 0), Vector3(1, 0, 0), Vector3(1, 1, 0), Vector3(0, 1, 0)], 0.66],
+	# normal, 4 corner offsets, shade for hard-edged blocks
+	[Vector3i(0, 1, 0), [Vector3i(0, 1, 0), Vector3i(1, 1, 0), Vector3i(1, 1, 1), Vector3i(0, 1, 1)], 1.0],
+	[Vector3i(0, -1, 0), [Vector3i(0, 0, 1), Vector3i(1, 0, 1), Vector3i(1, 0, 0), Vector3i(0, 0, 0)], 0.55],
+	[Vector3i(1, 0, 0), [Vector3i(1, 0, 0), Vector3i(1, 0, 1), Vector3i(1, 1, 1), Vector3i(1, 1, 0)], 0.8],
+	[Vector3i(-1, 0, 0), [Vector3i(0, 0, 1), Vector3i(0, 0, 0), Vector3i(0, 1, 0), Vector3i(0, 1, 1)], 0.72],
+	[Vector3i(0, 0, 1), [Vector3i(1, 0, 1), Vector3i(0, 0, 1), Vector3i(0, 1, 1), Vector3i(1, 1, 1)], 0.86],
+	[Vector3i(0, 0, -1), [Vector3i(0, 0, 0), Vector3i(1, 0, 0), Vector3i(1, 1, 0), Vector3i(0, 1, 0)], 0.66],
 ]
 
 var grid: VoxelGrid
 var colors: Array[Color] = []
+var modes: PackedByteArray = []
+var wobble: PackedFloat32Array = []
 var voxel_m: float
 var ground_id := 1
+var _noise := FastNoiseLite.new()
+var _noise_fine := FastNoiseLite.new()
+var _noise_wall := FastNoiseLite.new()
 
 
 func _init(g: VoxelGrid, materials: Array, voxel_size_m: float) -> void:
@@ -25,13 +37,134 @@ func _init(g: VoxelGrid, materials: Array, voxel_size_m: float) -> void:
 	voxel_m = voxel_size_m
 	for mt in materials:
 		colors.append(Color.html(mt["color"]))
+		wobble.append(float(mt.get("render_wobble", 0.0)))
+		match mt.get("render", "block"):
+			"terrain":
+				modes.append(TERRAIN)
+				ground_id = int(mt["id"])
+			"smooth":
+				modes.append(SMOOTH)
+			_:
+				modes.append(BLOCK)
+	_noise.seed = 1898
+	_noise.frequency = 0.035
+	_noise_fine.seed = 7
+	_noise_fine.frequency = 0.6
+	_noise_wall.seed = 31
+	_noise_wall.frequency = 0.12
 
 
-## Returns null for a chunk with no visible faces.
+## Returns null for a chunk with nothing to draw.
 func build_chunk(c: Vector3i) -> ArrayMesh:
-	var verts := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var cols := PackedColorArray()
+	var st := {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray()}
+	if c.y == 0:
+		_terrain(c, st)
+	_voxels(c, st)
+	var verts: PackedVector3Array = st["v"]
+	if verts.is_empty():
+		return null
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = st["n"]
+	arrays[Mesh.ARRAY_COLOR] = st["c"]
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+# --- ground ------------------------------------------------------------------
+
+## Height of the earth column (number of earth voxels from the bottom).
+func _ground_h(x: int, z: int) -> float:
+	x = clampi(x, 0, grid.sx - 1)
+	z = clampi(z, 0, grid.sz - 1)
+	var y := 0
+	var mat := grid.mat
+	while y < grid.sy and mat[grid.idx(x, y, z)] == ground_id:
+		y += 1
+	return float(y)
+
+
+func _terrain(c: Vector3i, st: Dictionary) -> void:
+	var n := grid.chunk
+	var x0 := c.x * n
+	var z0 := c.z * n
+	var x1 := mini(x0 + n, grid.sx)
+	var z1 := mini(z0 + n, grid.sz)
+	# Column heights with a 3-voxel margin, then corner heights (average of
+	# the 4 touching columns), then one blur pass so steps become slopes.
+	var m := 3
+	var w := (x1 - x0) + 2 * m
+	var d := (z1 - z0) + 2 * m
+	var col_h := PackedFloat32Array()
+	col_h.resize(w * d)
+	for j in d:
+		for i in w:
+			col_h[i + j * w] = _ground_h(x0 - m + i, z0 - m + j)
+	var raw := PackedFloat32Array()
+	raw.resize(w * d)
+	for j in range(1, d):
+		for i in range(1, w):
+			raw[i + j * w] = (col_h[i + j * w] + col_h[i - 1 + j * w] + col_h[i + (j - 1) * w] + col_h[i - 1 + (j - 1) * w]) * 0.25
+	var hgt := PackedFloat32Array()
+	hgt.resize(w * d)
+	for j in range(2, d - 1):
+		for i in range(2, w - 1):
+			var t := raw[i + j * w] * 4.0
+			t += raw[i - 1 + j * w] + raw[i + 1 + j * w] + raw[i + (j - 1) * w] + raw[i + (j + 1) * w]
+			hgt[i + j * w] = t / 8.0
+	var verts: PackedVector3Array = st["v"]
+	var norms: PackedVector3Array = st["n"]
+	var cols: PackedColorArray = st["c"]
+	var base := colors[ground_id]
+	# Per-corner position, normal and colour.
+	var cw := (x1 - x0) + 1
+	var cd := (z1 - z0) + 1
+	var cp := []
+	var cn := []
+	var cc := []
+	for zz in cd:
+		for xx in cw:
+			var i := xx + m
+			var j := zz + m
+			var hy := hgt[i + j * w]
+			var hx := hgt[i + 1 + j * w] - hgt[i - 1 + j * w]
+			var hz := hgt[i + (j + 1) * w] - hgt[i + (j - 1) * w]
+			var nrm := Vector3(-hx, 2.0, -hz).normalized()
+			var qx := float(x0 + xx)
+			var qz := float(z0 + zz)
+			var patch := _noise.get_noise_2d(qx, qz) * 0.07
+			var grain := _noise_fine.get_noise_2d(qx, qz) * 0.035
+			var depth := clampf(0.72 + 0.07 * hy, 0.72, 1.0)
+			var slope := lerpf(0.82, 1.0, nrm.y)
+			# Contact shading where walls and objects meet the ground.
+			var contact := 0
+			var gy := int(round(hy))
+			for dz in range(-1, 1):
+				for dx in range(-1, 1):
+					var vx := x0 + xx + dx
+					var vz := z0 + zz + dz
+					var id := grid.get_mat(vx, gy, vz)
+					if id != 0 and id != ground_id:
+						contact += 1
+			var shade := depth * slope * (1.0 - 0.09 * contact) + patch + grain
+			var col := base * shade
+			col.a = 1.0
+			cp.append(Vector3(qx, hy, qz))
+			cn.append(nrm)
+			cc.append(col)
+	for zz in cd - 1:
+		for xx in cw - 1:
+			var a := xx + zz * cw
+			var ids := [a, a + 1, a + 1 + cw, a + cw]
+			_quad(verts, norms, cols, [cp[ids[0]], cp[ids[1]], cp[ids[2]], cp[ids[3]]],
+				[cn[ids[0]], cn[ids[1]], cn[ids[2]], cn[ids[3]]], [cc[ids[0]], cc[ids[1]], cc[ids[2]], cc[ids[3]]])
+
+
+# --- walls and objects ---------------------------------------------------------
+
+func _voxels(c: Vector3i, st: Dictionary) -> void:
 	var g := grid
 	var n := g.chunk
 	var x0 := c.x * n
@@ -42,49 +175,99 @@ func build_chunk(c: Vector3i) -> ArrayMesh:
 	var z1 := mini(z0 + n, g.sz)
 	var mat := g.mat
 	var layer := g.sx * g.sz
+	var lattice := {}          # smoothed corner positions shared within the chunk
+	var verts: PackedVector3Array = st["v"]
+	var norms: PackedVector3Array = st["n"]
+	var cols: PackedColorArray = st["c"]
 	for y in range(y0, y1):
 		for z in range(z0, z1):
 			var row := z * g.sx + y * layer
 			for x in range(x0, x1):
 				var id := mat[row + x]
-				if id == 0:
+				if id == 0 or modes[id] == TERRAIN:
 					continue
-				var base := colors[id]
-				# Deterministic per-voxel brightness jitter of +-4%.
+				var smooth := modes[id] == SMOOTH
 				var h := ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) & 0xFF
-				var jitter := 0.96 + float(h) / 255.0 * 0.08
-				if id == ground_id:
-					# Deeper ground is darker, so ditches and the stream bed read clearly.
-					jitter *= clampf(0.7 + 0.075 * y, 0.7, 1.0) + float(h & 0x0F) / 255.0
+				var jitter := 0.95 + float(h) / 255.0 * 0.1
 				for f in FACES:
 					var nrm: Vector3i = f[0]
 					var nx := x + nrm.x
 					var ny := y + nrm.y
 					var nz := z + nrm.z
 					if ny < 0:
-						continue    # never draw the underside of the world
+						continue
 					if nx >= 0 and nz >= 0 and ny < g.sy and nx < g.sx and nz < g.sz:
 						if mat[nx + nz * g.sx + ny * layer] != 0:
 							continue
-					var col: Color = base * (f[2] * jitter)
-					col.a = 1.0
 					var corners: Array = f[1]
-					var p := Vector3(x, y, z)
-					var a: Vector3 = (p + corners[0]) * voxel_m
-					var b: Vector3 = (p + corners[1]) * voxel_m
-					var cc: Vector3 = (p + corners[2]) * voxel_m
-					var d: Vector3 = (p + corners[3]) * voxel_m
-					verts.append_array([a, cc, b, a, d, cc])
-					var nv := Vector3(nrm)
-					normals.append_array([nv, nv, nv, nv, nv, nv])
-					cols.append_array([col, col, col, col, col, col])
-	if verts.is_empty():
-		return null
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_NORMAL] = normals
-	arrays[Mesh.ARRAY_COLOR] = cols
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return mesh
+					var p := []
+					var nr := []
+					var cl := []
+					if smooth:
+						for k in corners:
+							var L: Vector3i = Vector3i(x, y, z) + k
+							var info: Array = _lattice(L, lattice)
+							p.append(info[0])
+							nr.append(info[1])
+							# Lighter on top, plaster-like streaks down the walls.
+							var streak := _noise_wall.get_noise_3d(L.x, L.y * 0.3, L.z) * 0.08
+							var col: Color = colors[id] * (0.97 + streak + 0.04 * info[1].y)
+							col.a = 1.0
+							cl.append(col)
+					else:
+						var col: Color = colors[id] * (f[2] * jitter)
+						col.a = 1.0
+						var nv := Vector3(nrm)
+						for k in corners:
+							p.append(Vector3(Vector3i(x, y, z) + k))
+							nr.append(nv)
+							cl.append(col)
+					_quad(verts, norms, cols, p, nr, cl)
+
+
+## Surface-nets style corner: the corner moves to the average of the
+## solid/air crossings among the 8 voxels around it, which rounds every
+## edge and corner of a wall while flat faces stay flat. A small fixed
+## wobble per corner gives a hand-built look. Returns [position, normal].
+func _lattice(L: Vector3i, cache: Dictionary) -> Array:
+	if cache.has(L):
+		return cache[L]
+	var g := grid
+	var solid := []
+	var wob := 0.0      # the roughest material at this corner decides the wobble
+	for i in 8:
+		var v := Vector3i(L.x - 1 + (i & 1), L.y - 1 + ((i >> 1) & 1), L.z - 1 + ((i >> 2) & 1))
+		var id := g.get_mat(v.x, v.y, v.z)
+		solid.append(id != 0 or v.y < 0)
+		wob = maxf(wob, wobble[id])
+	var sum := Vector3.ZERO
+	var count := 0
+	var grad := Vector3.ZERO
+	for i in 8:
+		var pi := Vector3(i & 1, (i >> 1) & 1, (i >> 2) & 1)
+		if not solid[i]:
+			grad += pi - Vector3(0.5, 0.5, 0.5)
+		for axis in 3:
+			var j: int = i | (1 << axis)
+			if j == i:
+				continue
+			if solid[i] != solid[j]:
+				var pj := Vector3(j & 1, (j >> 1) & 1, (j >> 2) & 1)
+				sum += (pi + pj) * 0.5
+				count += 1
+	var pos := Vector3(L)
+	if count > 0:
+		pos = Vector3(L) - Vector3(0.5, 0.5, 0.5) + sum / count
+	var hsh := ((L.x * 73856093) ^ (L.y * 19349663) ^ (L.z * 83492791)) & 0xFFFF
+	pos += Vector3(float(hsh & 0xF) - 7.5, float((hsh >> 4) & 0xF) - 7.5, float((hsh >> 8) & 0xF) - 7.5) * (wob / 7.5)
+	var nrm := grad.normalized() if grad.length_squared() > 0.0 else Vector3.UP
+	var out := [pos, nrm]
+	cache[L] = out
+	return out
+
+
+func _quad(verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, p: Array, nr: Array, cl: Array) -> void:
+	for i in [0, 1, 2, 0, 2, 3]:
+		verts.append(p[i] * voxel_m)
+		norms.append(nr[i])
+		cols.append(cl[i])

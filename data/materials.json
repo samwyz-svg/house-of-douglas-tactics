@@ -1,5 +1,5 @@
 {
-  "_about": "One material model for voxels, alloys, armour and flesh. resistance = game energy lost per voxel (0.5 m) passed; hardness_deg = impacts shallower than this angle deflect with half energy (0 = never); durability = hit points per voxel; density in kg per cubic metre. id 0 is always air. Values marked 'assumed' are placeholders until Samuel approves numbers.",
+  "_about": "One material model for voxels, alloys, armour and flesh. resistance = game energy lost per voxel (0.5 m) passed; hardness_deg = impacts shallower than this angle deflect with half energy (0 = never); durability = hit points per voxel; density in kg per cubic metre. id 0 is always air. Values marked 'assumed' are placeholders until Samuel approves numbers. render = how the voxel is drawn (terrain: smooth ground surface; smooth: rounded adobe-style shapes; block: hard-edged pieces). Drawing never changes the rules.",
   "materials": [
     {
       "id": 0,
@@ -12,7 +12,9 @@
       "solid": false,
       "walkable": false,
       "color": "#00000000",
-      "source": "fixed"
+      "source": "fixed",
+      "render": "block",
+      "render_wobble": 0.0
     },
     {
       "id": 1,
@@ -24,9 +26,11 @@
       "density": 1600,
       "solid": true,
       "walkable": true,
-      "color": "#c9a66b",
+      "color": "#b89a70",
       "source": "assumed",
-      "note": "Dunes and ditches: cannot be shot through, can be blasted."
+      "note": "Dunes and ditches: cannot be shot through, can be blasted.",
+      "render": "terrain",
+      "render_wobble": 0.0
     },
     {
       "id": 2,
@@ -40,7 +44,9 @@
       "walkable": true,
       "color": "#a8784a",
       "source": "doc",
-      "note": "Resistance 45 from the combat doc; still a guess, no sourced adobe figures found."
+      "note": "Resistance 45 from the combat doc; still a guess, no sourced adobe figures found.",
+      "render": "smooth",
+      "render_wobble": 0.05
     },
     {
       "id": 3,
@@ -54,7 +60,9 @@
       "walkable": true,
       "color": "#6b4a2b",
       "source": "doc",
-      "note": "Door plank resistance 20 from the combat doc example."
+      "note": "Door plank resistance 20 from the combat doc example.",
+      "render": "block",
+      "render_wobble": 0.0
     },
     {
       "id": 4,
@@ -67,7 +75,9 @@
       "solid": true,
       "walkable": true,
       "color": "#9a958c",
-      "source": "assumed"
+      "source": "assumed",
+      "render": "smooth",
+      "render_wobble": 0.18
     },
     {
       "id": 5,
@@ -80,7 +90,9 @@
       "solid": true,
       "walkable": true,
       "color": "#8c7d5c",
-      "source": "assumed"
+      "source": "assumed",
+      "render": "smooth",
+      "render_wobble": 0.12
     },
     {
       "id": 6,
@@ -94,7 +106,9 @@
       "walkable": true,
       "color": "#5d6266",
       "source": "assumed",
-      "note": "Stops pistol rounds, not rifle rounds; deflects at shallow angles (doc)."
+      "note": "Stops pistol rounds, not rifle rounds; deflects at shallow angles (doc).",
+      "render": "block",
+      "render_wobble": 0.0
     },
     {
       "id": 7,
@@ -108,7 +122,9 @@
       "walkable": false,
       "color": "#5e6b2f",
       "source": "assumed",
-      "note": "Blocks movement and charges, not bullets (doc)."
+      "note": "Blocks movement and charges, not bullets (doc).",
+      "render": "smooth",
+      "render_wobble": 0.35
     },
     {
       "id": 8,
@@ -122,7 +138,9 @@
       "walkable": false,
       "color": "#b0503c",
       "source": "assumed",
-      "note": "Used for body zones, never placed as a voxel."
+      "note": "Used for body zones, never placed as a voxel.",
+      "render": "block",
+      "render_wobble": 0.0
     },
     {
       "id": 9,
@@ -136,7 +154,9 @@
       "walkable": true,
       "color": "#7b8a99",
       "source": "assumed",
-      "note": "Steel with V, a touch of Ti and W. Licensed from Carnegie (canon)."
+      "note": "Steel with V, a touch of Ti and W. Licensed from Carnegie (canon).",
+      "render": "block",
+      "render_wobble": 0.0
     },
     {
       "id": 10,
@@ -150,7 +170,9 @@
       "walkable": true,
       "color": "#8c7f6a",
       "source": "assumed",
-      "note": "Canon: high temperature tolerance, high wear resistance, slow heat soak. Density is an open question for Samuel."
+      "note": "Canon: high temperature tolerance, high wear resistance, slow heat soak. Density is an open question for Samuel.",
+      "render": "block",
+      "render_wobble": 0.0
     }
   ]
 }
