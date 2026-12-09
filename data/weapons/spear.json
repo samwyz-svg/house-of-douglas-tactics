@@ -1,0 +1,5 @@
+{
+  "key": "spear", "name": "Spear (thrusting, about 3 m)", "users": ["mahdist_spear_mob", "mahdist_rider"],
+  "melee": true, "melee_damage": 45, "melee_ap": 1, "reach_m": 2.5, "weight_kg": 2.0,
+  "sources": {"key": "sourced: ten-foot spears (Warlord Games history)", "melee_damage": "assumed", "weight_kg": "assumed"}
+}

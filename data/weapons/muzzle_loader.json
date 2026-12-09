@@ -1,0 +1,7 @@
+{
+  "key": "muzzle_loader", "name": "Percussion muzzle-loader", "users": ["mahdist_old_gun_mob"],
+  "energy": 96, "energy_ftlb": 1840, "ap_per_shot": 1, "reload": {"ap": 19}, "shots_per_turn": 0.2, "magazine": 1,
+  "spread": 5.0, "weight_kg": 4.3, "rounds_carried": 15, "jam_chance_per_10000": 500,
+  "effective_range_m": 270, "projectiles": 1,
+  "sources": {"energy": "calculated from the Pattern 1853 Enfield as a stand-in: 530 gr at 1,250 ft/s", "reload": "sourced rate 3-4 rounds a minute, so about 5 turns", "weight_kg": "sourced (Pattern 1853, 4.3 kg)", "effective_range_m": "sourced (300 yd)", "spread": "assumed", "jam_chance_per_10000": "assumed (misfires)"}
+}

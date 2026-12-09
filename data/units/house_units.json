@@ -1,0 +1,18 @@
+{
+  "_about": "The House's 5 units in the first battle (approved plan, question 3). Teams act as one unit with several bodies.",
+  "units": [
+    {"key": "hero_marksman", "name": "Hero (officer)", "kind": "hero", "nerve": 18, "members": [{"role": "officer", "weapon": "express_mk3", "armour": "buff_coat"}], "abilities": ["rally", "steady_hand"]},
+    {"key": "hero_rifleman", "name": "Hero (NCO)", "kind": "hero", "nerve": 16, "members": [{"role": "nco", "weapon": "express_mk1", "armour": "buff_coat"}], "abilities": ["point_blank"]},
+    {"key": "fire_team", "name": "Fire team", "kind": "team", "nerve": 15, "members": [
+      {"role": "lmg_gunner", "weapon": "express_lmg", "armour": "buff_coat"},
+      {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"},
+      {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}]},
+    {"key": "spats_team", "name": "Spats team", "kind": "team", "nerve": 14, "members": [
+      {"role": "gunner", "weapon": "spats_25a", "armour": "buff_coat", "ammo": ["spats25_canister", "spats25_slug"]},
+      {"role": "loader", "weapon": "express_mk1", "armour": "buff_coat"}]},
+    {"key": "scout_pair", "name": "Scout pair", "kind": "team", "nerve": 16, "members": [
+      {"role": "scout", "weapon": "dsl_cx", "armour": "buff_coat"},
+      {"role": "scout", "weapon": "express_mk1", "armour": "buff_coat"}]}
+  ],
+  "sources": {"nerve": "assumed (doc: about 10 to 20)"}
+}

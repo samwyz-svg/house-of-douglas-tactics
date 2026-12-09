@@ -1,0 +1,2 @@
+{"key": "express_type_a", "name": ".45 Express Type A (300 gr partition)", "energy": 209, "energy_ftlb": 4000, "energy_at_200yd": 165, "projectiles": 1, "penetrator": false, "round_weight_kg": 0.04,
+ "sources": {"energy": "canon", "energy_at_200yd": "estimate [E]", "round_weight_kg": "assumed"}}

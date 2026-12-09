@@ -1,0 +1,2 @@
+{"key": "express_type_b", "name": ".45 Express Type B (275 gr Vanadium Steel core)", "energy": 230, "energy_ftlb": 4387, "energy_at_200yd": 191, "projectiles": 1, "penetrator": true, "round_weight_kg": 0.04,
+ "sources": {"energy": "canon", "energy_at_200yd": "estimate [E]", "round_weight_kg": "assumed"}}

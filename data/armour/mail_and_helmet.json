@@ -1,0 +1,2 @@
+{"key": "mail_and_helmet", "name": "Chain mail and steel helmet", "zones": ["torso", "head"], "material": "sheet_iron", "resistance": 15, "weight_kg": 9.0,
+ "sources": {"key": "sourced: some Mahdists wore chain mail and steel helmets (World History Encyclopedia)", "resistance": "assumed", "weight_kg": "assumed"}}

@@ -1,0 +1,8 @@
+{
+  "key": "spats_25a", "name": "Spats-25A (25 mm pump)", "users": ["house"],
+  "ap_per_shot": 1, "pump_ap": 1, "shots_per_turn": 2, "magazine": 5, "chamber": 1,
+  "reload": {"shells_per_ap": 1, "with_loader_shells_per_ap": 2}, "recoil": 1.5, "standing_recoil_nerve": 1,
+  "weight_kg": 5.0, "shell_weight_kg": 0.1, "ammo": ["spats25_canister", "spats25_slug"],
+  "sources": {"magazine": "doc (5+1, KS-23 scaled to 25 mm)", "weight_kg": "doc (about 5 kg)", "recoil": "doc (standing widens next shot by half)"},
+  "note": "Slice ammo: canister and slug only (approved plan)."
+}
