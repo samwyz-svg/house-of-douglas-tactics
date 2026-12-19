@@ -40,6 +40,7 @@ func _build() -> void:
 	_scrub()
 	_stores_enclosure()
 	_redoubt()
+	_trucks()
 	_rocks()
 
 
@@ -93,7 +94,7 @@ func _stores_enclosure() -> void:
 	g.fill_box(x0, GROUND, 30, x0 + 1, GROUND + 2, 33, VoxelGrid.AIR)  # west gate
 	g.fill_box(150, GROUND, z1 - 1, 153, GROUND + 2, z1, VoxelGrid.AIR) # south gate
 	# Stores in rows: crates (timber) and sacks of grain (sandbag material).
-	for row in 4:
+	for row in 2:
 		for k in 6:
 			var x := 116 + k * 12
 			var z := 10 + row * 14
@@ -133,6 +134,78 @@ func _redoubt() -> void:
 	# Bush cut and dragged in, waiting to be stacked.
 	for p in [[30, 100], [34, 118], [26, 126], [70, 146], [84, 150], [56, 144]]:
 		g.fill_box(p[0], GROUND, p[1], p[0] + 3, GROUND, p[1] + 2, thorn)
+
+
+## Transport (alternate history: horses, horse-drawn wagons and one rare
+## two-ton truck instead of the real camel train). Trucks are scarce and soft
+## sand and scrub suit wagons better, so the camp has three wagons and one
+## truck. A truck is 2 m wide, 5.5 m long, 2.5 m high:
+## a sheet iron cab and bonnet over a cast iron engine block, a timber cargo
+## bed loaded with crates and sacks, cast iron axles. Most of it stops pistol
+## rounds only; the engine block and the load stop rifle rounds.
+## facing: 0 = bonnet to the north, 1 = bonnet to the east.
+func _trucks() -> void:
+	_wagon(120, 46, 1)
+	_wagon(150, 40, 0)
+	_wagon(168, 52, 1)
+	_truck(100, 108, 0)       # the one truck, parked just east of the House's redoubt
+
+
+## A freight wagon: 2 m wide, 4 m long, timber body and wheels with iron
+## tyres and axles, loaded with crates and sacks to about 1.5 m.
+func _wagon(x0: int, z0: int, facing: int) -> void:
+	var wood: int = m["timber"]
+	var cast: int = m["cast_iron"]
+	var y := GROUND
+	for along in 8:
+		for across in 4:
+			var cells: Array = []
+			if (along == 1 or along == 6) and (across == 0 or across == 3):
+				cells.append([y, cast])                     # wheel and axle
+			cells.append([y + 1, wood])                     # wagon bed
+			if across in [0, 3] or along in [0, 7]:
+				cells.append([y + 2, wood])                 # sides
+			elif (along * 3 + across) % 4 != 0:
+				cells.append([y + 2, m["sandbag"] if along % 2 == 0 else wood])   # load
+			for c in cells:
+				var x := x0 + across if facing == 0 else x0 + along
+				var z := z0 + along if facing == 0 else z0 + across
+				g.set_mat(x, c[0], z, c[1])
+
+
+func _truck(x0: int, z0: int, facing: int) -> void:
+	# Built in local (across, along) coordinates: across 0..3, along 0..10, bonnet at along 0.
+	var iron: int = m["sheet_iron"]
+	var cast: int = m["cast_iron"]
+	var wood: int = m["timber"]
+	var y := GROUND
+	for along in 11:
+		for across in 4:
+			var cells: Array = []
+			if along == 1 or along == 8:
+				if across == 0 or across == 3:
+					cells.append([y, cast])                 # wheels
+			if along <= 2:
+				cells.append([y + 1, cast if across in [1, 2] else iron])   # engine in the bonnet
+				cells.append([y + 2, iron])
+			elif along <= 4:
+				cells.append([y + 1, iron])                 # cab
+				cells.append([y + 2, iron if across in [0, 3] or along == 4 else 0])
+				cells.append([y + 3, iron])                 # cab roof
+			else:
+				cells.append([y + 1, wood])                 # cargo bed
+				if across in [0, 3] or along == 10:
+					cells.append([y + 2, wood])             # bed sides
+				elif (along + across) % 3 != 0:
+					cells.append([y + 2, m["sandbag"] if along % 2 == 0 else wood])   # load
+					if along % 3 == 0:
+						cells.append([y + 3, wood])
+			for c in cells:
+				if c[1] == 0:
+					continue
+				var x := x0 + across if facing == 0 else x0 + along
+				var z := z0 + along if facing == 0 else z0 + across
+				g.set_mat(x, c[0], z, c[1])
 
 
 func _rocks() -> void:

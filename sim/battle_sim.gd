@@ -20,6 +20,8 @@ extends RefCounted
 
 const HOUSE := 0
 const ENEMY := 1
+const NEUTRAL := 2         # animals: block, can be hit, panic
+const PANIC_RADIUS_M := 10.0
 const ONGOING := 0
 const WON := 1
 const LOST := 2
@@ -82,6 +84,7 @@ var turn := 1
 var seed_value := 1
 var shot_counter := 0
 var outcome := ONGOING
+var herd_panicked := false
 var ap_per_turn := 4
 var _spread_mult := 3.0
 
@@ -131,6 +134,23 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 			band.members.append(u.id)
 		band.start_count = band.members.size()
 		bands.append(band)
+	if b.has("herd"):
+		var hd: Dictionary = b["herd"]
+		var def: Dictionary = data.units["horse"]
+		for i in int(hd["count"]):
+			var u := Unit.new()
+			u.id = units.size()
+			u.side = NEUTRAL
+			u.key = "horse"
+			u.name = "Horse %d" % (i + 1)
+			u.kind = "horse"
+			u.hp_max = int(def["hp_per_body"])
+			u.hp = u.hp_max
+			u.move_m = float(def["move_m"])
+			u.radius = 0.5
+			u.height = 1.7
+			u.cell = _free_cell_near(Vector2i(int(hd["at"][0]), int(hd["at"][1])))
+			units.append(u)
 	for u in units:
 		_update_crouch(u)
 	_start_turn(HOUSE)
@@ -338,15 +358,20 @@ func shoot(u: Unit, target: Unit) -> Array:
 		rounds = mini(int(e["w"]["rounds_per_burst"]), e["mag"])
 	var destroyed: Array = []
 	var hits_on_target := 0
+	var ends: Array = []
+	var horse_hit := false
 	for r in rounds:
 		e["mag"] -= 1
 		var rng := SimRng.for_shot(seed_value, shot_counter)
 		shot_counter += 1
 		for res in _fire_round(u, target, r, rng, true):
 			events.append({"t": "shot", "id": u.id, "from": res["from"], "to": res["end"]})
+			ends.append(res["end"])
 			destroyed.append_array(res["voxels"])
 			for h in res["hits"]:
 				var victim: Unit = units[h[0]]
+				if victim.side == NEUTRAL:
+					horse_hit = true
 				if victim == target:
 					hits_on_target += 1
 				events.append_array(_wound(victim, _bullet_wound(e, h[1], victim), u))
@@ -359,8 +384,45 @@ func shoot(u: Unit, target: Unit) -> Array:
 	var label := "hits" if hits_on_target != 1 else "hit"
 	events.push_front({"t": "log", "text": "%s fires the %s at %s: %d %s." % [u.name, e["w"]["name"], target.name, hits_on_target, label]})
 	events.append_array(_check_morale())
+	events.append_array(_panic_from_shot(u, ends, horse_hit))
 	_check_outcome()
 	return events
+
+
+## The herd bolts when a horse is hit, a shot is fired within PANIC_RADIUS_M
+## of one, or a bullet lands within 3 m of one.
+func _panic_from_shot(shooter: Unit, ends: Array, horse_hit: bool) -> Array:
+	if herd_panicked:
+		return []
+	var scare := horse_hit
+	for hz in units:
+		if scare:
+			break
+		if hz.side != NEUTRAL or not hz.active():
+			continue
+		if distance_m(shooter, hz) <= PANIC_RADIUS_M:
+			scare = true
+		for e in ends:
+			if feet(hz).distance_to(e) <= 3.0:
+				scare = true
+	return _panic() if scare else []
+
+
+func _panic() -> Array:
+	herd_panicked = true
+	return [{"t": "log", "text": "The horses panic and stampede!"}]
+
+
+func _panic_from_enemies() -> Array:
+	if herd_panicked:
+		return []
+	for hz in units:
+		if hz.side != NEUTRAL or not hz.active():
+			continue
+		for e in living(ENEMY):
+			if distance_m(e, hz) <= PANIC_RADIUS_M:
+				return _panic()
+	return []
 
 
 ## Chance (0..1) that the next action hits the target at least once, and the
@@ -395,6 +457,10 @@ func end_turn() -> Array:
 	_start_turn(ENEMY)
 	events.append_array(_bring_in_waves())
 	events.append_array(EnemyAI.new(self).run())
+	events.append_array(_panic_from_enemies())
+	if herd_panicked and not living(NEUTRAL).is_empty():
+		events.append_array(EnemyAI.new(self).stampede())
+		events.append({"t": "group"})
 	events.append_array(_check_morale())
 	_check_outcome()
 	if outcome == ONGOING:

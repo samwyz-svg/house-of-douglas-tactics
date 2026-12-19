@@ -157,6 +157,9 @@ func _make_figure(u: BattleSim.Unit) -> void:
 		root.visible = false
 	else:
 		root.position = sim.feet(u)
+	if u.kind == "horse":
+		_make_horse(u, root)
+		return
 	var body := MeshInstance3D.new()
 	var cap := CapsuleMesh.new()
 	cap.radius = 0.28
@@ -213,9 +216,41 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	_pose(u)
 
 
+## A loose horse: body, neck and head as boxes, in a few coat colours.
+func _make_horse(u: BattleSim.Unit, root: Node3D) -> void:
+	var coats := [Color("7a5230"), Color("4a3524"), Color("a5876a"), Color("2f2a26")]
+	var coat: Color = coats[u.id % coats.size()]
+	var body := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.55, 0.7, 1.7)
+	body.mesh = bm
+	body.material_override = _flat_mat(coat)
+	body.position = Vector3(0, 1.15, 0)
+	root.add_child(body)
+	for p in [Vector3(-0.2, 0.4, 0.65), Vector3(0.2, 0.4, 0.65), Vector3(-0.2, 0.4, -0.65), Vector3(0.2, 0.4, -0.65)]:
+		var leg := MeshInstance3D.new()
+		var lm := BoxMesh.new()
+		lm.size = Vector3(0.14, 0.8, 0.14)
+		leg.mesh = lm
+		leg.material_override = body.material_override
+		leg.position = p
+		root.add_child(leg)
+	var head := MeshInstance3D.new()
+	var hm := BoxMesh.new()
+	hm.size = Vector3(0.3, 0.75, 0.35)
+	head.mesh = hm
+	head.material_override = body.material_override
+	head.position = Vector3(0, 1.65, -0.95)
+	head.rotation_degrees = Vector3(-30, 0, 0)
+	root.add_child(head)
+	root.rotation_degrees = Vector3(0, float((u.id * 47) % 360), 0)
+	_bodies[u.id] = body
+	_figures[u.id] = root
+
+
 func _pose(u: BattleSim.Unit) -> void:
 	var root: Node3D = _figures[u.id]
-	if u.kind != "riders":
+	if u.kind != "riders" and u.kind != "horse":
 		root.scale = Vector3(1, u.height / 1.8, 1)
 	if _labels.has(u.id):
 		var l: Label3D = _labels[u.id]
@@ -432,6 +467,8 @@ func _update_hover() -> void:
 		var u: BattleSim.Unit = pick["unit"]
 		if u.side == BattleSim.HOUSE:
 			text = "%s  HP %d/%d  AP %d  (click to select)" % [u.name, u.hp, u.hp_max, u.ap]
+		elif u.side == BattleSim.NEUTRAL:
+			text = "Horse" + ("  (bolting)" if sim.herd_panicked else "  (shots nearby will make the herd bolt)")
 		else:
 			text = u.name + ("  (fleeing)" if sim.bands[u.band].broken else "")
 			if _selected != null and not _selected.weapons.is_empty():
@@ -660,6 +697,8 @@ func _flash(id: int) -> void:
 	if _flashes.has(id):
 		_flashes[id].kill()
 		base = HOUSE_COLOR if sim.units[id].side == BattleSim.HOUSE else ENEMY_COLOR
+		if sim.units[id].side == BattleSim.NEUTRAL:
+			base = Color("7a5230")
 	mat.albedo_color = Color("ff3020")
 	var tw := create_tween()
 	tw.tween_property(mat, "albedo_color", base, 0.4)

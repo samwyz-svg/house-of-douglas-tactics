@@ -36,6 +36,10 @@ Stand-in figures and bare-bones controls only. Graphics and UI come later.
 - A band that has just come out of the scrub forms up; from the next turn,
   once close, it **charges** at double speed and strikes. Riflemen stand and
   fire when they can see you. Bands must go round the hedge, through its gaps.
+- The camp's transport (an alternate-history change: horses, three wagons and
+  one rare two-ton truck) is cover. Wagons stop pistol rounds only; the
+  truck's engine block and loads stop rifle rounds. Shooting near the horses,
+  or enemies getting close, makes the herd **bolt** north off the map.
 - A band that loses **half its men breaks** and runs for the north edge.
 - **Win**: every band broken or dead, including the late one. **Lose**: every House unit down.
   "Fight again" restarts.
@@ -49,5 +53,5 @@ Stand-in figures and bare-bones controls only. Graphics and UI come later.
 5. Anything that breaks, gets stuck, or is confusing.
 
 Known limits: teams are one figure each (their extra members add health),
-no overwatch or suppression yet, no throwing spears, no stampeding animals,
+no overwatch or suppression yet, no throwing spears, horses don't trample,
 and friendly fire is on (bullets hit whoever is in the way).

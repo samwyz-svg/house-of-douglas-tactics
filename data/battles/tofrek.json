@@ -1,29 +1,128 @@
 {
-  "_about": "Tofrek, 22 March 1885 (see docs/reference/research_notes/tofrek_1885.md). The House, a mercenary company marching with the column, holds the half-built south-west redoubt. Two of its teams are outside cutting scrub when the alarm goes up. The attack comes out of the scrub from the west first, then the south. Positions in metres on the 96 m map (x east, z south). enter_turn = the enemy turn on which a band steps out of the scrub at its 'at' point.",
+  "_about": "Tofrek, 22 March 1885 (see docs/reference/research_notes/tofrek_1885.md). The House, a mercenary company marching with the column, holds the half-built south-west redoubt. Two of its teams are outside cutting scrub when the alarm goes up. The attack comes out of the scrub from the west first, then the south. Positions in metres on the 96 m map (x east, z south). enter_turn = the enemy turn on which a band steps out of the scrub at its 'at' point. Transport (alternate history, Samuel 19 Dec): horses, horse-drawn wagons and one rare two-ton truck instead of the real camels. The herd panics when shooting or enemies come near and bolts north.",
   "key": "tofrek",
   "name": "Tofrek, 1885",
   "map": "tofrek",
   "seed": 1885,
   "briefing": "Six miles out from the coast the column halted in a clearing in the thorn scrub to build a fortified camp. The House holds the south-west corner, still half built. Two teams are out cutting scrub. Scouts have just galloped in: the enemy is massing in the bush to the west and south. Get everyone inside the hedge and hold.",
   "house": [
-    {"unit": "hero_marksman", "at": [26, 45]},
-    {"unit": "hero_rifleman", "at": [36, 64]},
-    {"unit": "spats_team", "at": [24, 56]},
-    {"unit": "fire_team", "at": [15, 52]},
-    {"unit": "scout_pair", "at": [16, 60]}
+    {
+      "unit": "hero_marksman",
+      "at": [
+        26,
+        45
+      ]
+    },
+    {
+      "unit": "hero_rifleman",
+      "at": [
+        36,
+        64
+      ]
+    },
+    {
+      "unit": "spats_team",
+      "at": [
+        24,
+        56
+      ]
+    },
+    {
+      "unit": "fire_team",
+      "at": [
+        15,
+        52
+      ]
+    },
+    {
+      "unit": "scout_pair",
+      "at": [
+        16,
+        60
+      ]
+    }
   ],
   "bands": [
-    {"unit": "mahdist_spear_mob", "name": "West band A", "count": 12, "at": [2, 46], "color": "#c9452e", "enter_turn": 1, "leader": true},
-    {"unit": "mahdist_spear_mob", "name": "West band B", "count": 12, "at": [2, 62], "color": "#d9a22b", "enter_turn": 1},
-    {"unit": "mahdist_rifle_mob", "name": "Riflemen", "count": 5, "at": [3, 36], "color": "#3f7fbf", "enter_turn": 1},
-    {"unit": "mahdist_spear_mob", "name": "South band A", "count": 12, "at": [28, 94], "color": "#e07b39", "enter_turn": 2},
-    {"unit": "mahdist_spear_mob", "name": "South band B", "count": 12, "at": [46, 94], "color": "#8b5a2b", "enter_turn": 2},
-    {"unit": "mahdist_spear_mob", "name": "Late band", "count": 10, "at": [70, 94], "color": "#7d4fa8", "enter_turn": 4}
+    {
+      "unit": "mahdist_spear_mob",
+      "name": "West band A",
+      "count": 12,
+      "at": [
+        2,
+        46
+      ],
+      "color": "#c9452e",
+      "enter_turn": 1,
+      "leader": true
+    },
+    {
+      "unit": "mahdist_spear_mob",
+      "name": "West band B",
+      "count": 12,
+      "at": [
+        2,
+        62
+      ],
+      "color": "#d9a22b",
+      "enter_turn": 1
+    },
+    {
+      "unit": "mahdist_rifle_mob",
+      "name": "Riflemen",
+      "count": 5,
+      "at": [
+        3,
+        36
+      ],
+      "color": "#3f7fbf",
+      "enter_turn": 1
+    },
+    {
+      "unit": "mahdist_spear_mob",
+      "name": "South band A",
+      "count": 12,
+      "at": [
+        28,
+        94
+      ],
+      "color": "#e07b39",
+      "enter_turn": 2
+    },
+    {
+      "unit": "mahdist_spear_mob",
+      "name": "South band B",
+      "count": 12,
+      "at": [
+        46,
+        94
+      ],
+      "color": "#8b5a2b",
+      "enter_turn": 2
+    },
+    {
+      "unit": "mahdist_spear_mob",
+      "name": "Late band",
+      "count": 10,
+      "at": [
+        70,
+        94
+      ],
+      "color": "#7d4fa8",
+      "enter_turn": 4
+    }
   ],
   "sources": {
     "layout": "1rtr.net/tofrek.html (three thorn zaribas: stores 120 yd square, two 65 yd redoubts at SW and NE corners, hedges about 4 ft); compressed to fit the map",
     "attack": "Wikipedia 'Battle of Tofrek' and 1rtr.net: from the scrub to the west and south, working parties caught outside, about 20 to 25 minutes of close fighting",
     "enemy": "few firearms, mostly swords and spears (1rtr.net); counts are a game choice",
-    "house": "fictional: the House fights inside the real campaign; real units are never shown"
+    "house": "fictional: the House fights inside the real campaign; real units are never shown",
+    "transport": "deliberate alternate-history departure: the real column used camels and mules (1rtr.net, Wikipedia)"
+  },
+  "herd": {
+    "count": 10,
+    "at": [
+      64,
+      20
+    ]
   }
 }

@@ -45,7 +45,7 @@ Each code item is one PR on top of the last.
 | D6 | Engine and look decisions: stay on Godot (Wicked test), adobe quality bar, Sculta rejected | `docs/tech/`, `docs/art/` |
 | D7 | B1: PRs #2 to #4 merged into `main` (19 Dec) | `main` |
 | D8 | B2 to B9: first playable fight. Units as stand-in figures, 1 m walk grid and pathfinding, 4 AP turns, click to select/move/shoot, bullets traced through voxels with hit chance shown, melee, enemy turn (charges, volleys, riders), mob morale, win/lose/restart. 28 tests incl. a full auto-played battle | branch `claude/project-thread-xx4dhx`, `sim/battle_sim.gd`, `sim/enemy_ai.gd`, `docs/HOW_TO_PLAY.md` |
-| D9 | First fight moved to Tofrek (22 Mar 1885): scrub, half-built redoubt, stores enclosure, waves from the west and south, House teams caught outside. Sources in `docs/reference/research_notes/tofrek_1885.md` | `sim/maps/tofrek.gd`, `data/battles/tofrek.json` |
+| D9 | First fight moved to Tofrek (22 Mar 1885): scrub, half-built redoubt, stores enclosure, waves from the west and south, House teams caught outside. Transport is alt-history by choice: horses (a herd that panics and bolts), three wagons and one rare two-ton truck. Sources in `docs/reference/research_notes/tofrek_1885.md` | `sim/maps/tofrek.gd`, `data/battles/tofrek.json` |
 
 ## Critical path (in order)
 

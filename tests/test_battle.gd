@@ -178,3 +178,31 @@ func test_tofrek_full_battle_ends() -> void:
 		s.end_turn()
 	print("    Tofrek ended on turn %d, outcome %d, House left %d" % [s.turn, s.outcome, s.living(BattleSim.HOUSE).size()])
 	check(s.outcome != BattleSim.ONGOING, "the battle ends")
+
+
+func test_tofrek_transport_and_stampede() -> void:
+	var s := _tofrek()
+	var horses := s.living(BattleSim.NEUTRAL)
+	check_eq(horses.size(), 10, "10 horses in the camp")
+	for h in horses:
+		check(s.walk.walkable(h.cell), "horse stands on walkable ground")
+	# The truck east of the redoubt: its engine block stops a rifle round,
+	# its sheet iron cab does not stop an Express round.
+	var cast := _mat("cast_iron")
+	var found := false
+	for x in range(100, 104):
+		for z in range(108, 111):
+			if s.grid.get_mat(x, VillageEdgeMap.GROUND + 1, z) == cast:
+				found = true
+	check(found, "the truck has a cast iron engine block")
+	check(not s.herd_panicked, "calm before any shooting")
+	# A shot from near the herd scares it.
+	var u: BattleSim.Unit = s.units[0]
+	u.cell = s._free_cell_near(horses[0].cell + Vector2i(4, 0))
+	var target: BattleSim.Unit = horses[1]
+	s.shoot(u, target)
+	check(s.herd_panicked, "shooting next to the horses panics them")
+	var before: Vector2i = horses[2].cell
+	s.end_turn()
+	check(horses[2].cell != before or horses[2].fled or not horses[2].alive, "a panicked horse bolts on the enemy turn")
+	check(horses[2].cell.y <= before.y or horses[2].fled, "it runs north")

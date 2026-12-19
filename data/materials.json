@@ -192,6 +192,22 @@
       "note": "Tofrek bush: dense mimosa, about head height (a lance pennant showed above it). Men push through it slowly; it hides them but barely slows a bullet.",
       "render": "smooth",
       "render_wobble": 0.4
+    },
+    {
+      "id": 12,
+      "key": "cast_iron",
+      "name": "Cast iron (engine block, axles)",
+      "resistance": 250,
+      "hardness_deg": 20,
+      "durability": 500,
+      "density": 7200,
+      "solid": true,
+      "walkable": true,
+      "color": "#3b3a38",
+      "source": "assumed",
+      "note": "Truck engine blocks and axles: the one part of a truck that stops a rifle round.",
+      "render": "block",
+      "render_wobble": 0.0
     }
   ]
 }

@@ -96,6 +96,19 @@ func _act(u: BattleSim.Unit, b: BattleSim.Band, field: Dictionary) -> Array:
 	return ev
 
 
+## Panicked horses bolt for the north edge (toward the coast, as the real
+## transport animals did), weaving round anything in the way, and leave the map.
+func stampede() -> Array:
+	for u in sim.units:
+		if u.active():
+			_occupied[sim.walk.idx(u.cell)] = u.id
+	var flee := _field_to_north()
+	var ev: Array = []
+	for u in sim.living(BattleSim.NEUTRAL):
+		ev.append_array(_flee(u, flee, u.move_m * 10.0))
+	return ev
+
+
 func _summary(b: BattleSim.Band, ev: Array) -> Array:
 	var shots := 0
 	var hits := 0
@@ -130,9 +143,9 @@ func _shoot(u: BattleSim.Unit, target: BattleSim.Unit) -> Array:
 	return ev.filter(func(e): return e["t"] != "log")
 
 
-func _flee(u: BattleSim.Unit, flee: Dictionary) -> Array:
+func _flee(u: BattleSim.Unit, flee: Dictionary, budget := -1.0) -> Array:
 	var dist: PackedInt32Array = flee["dist"]
-	var path := _step_down(u, dist, u.ap * sim.leg_cost(u))
+	var path := _step_down(u, dist, int(budget) if budget >= 0.0 else u.ap * sim.leg_cost(u))
 	var ev: Array = []
 	if path.size() > 1:
 		_move(u, path)
@@ -183,7 +196,7 @@ func _step_down(u: BattleSim.Unit, dist: PackedInt32Array, budget: int) -> Array
 		spent += best_cost
 		c = best
 		path.append(c)
-		if _foe_in_reach_at(u, c):
+		if u.side == BattleSim.ENEMY and _foe_in_reach_at(u, c):
 			break
 	return path
 

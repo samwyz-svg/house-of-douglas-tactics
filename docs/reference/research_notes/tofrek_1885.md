@@ -44,9 +44,21 @@ Sources disagree on several details; both versions are noted.
   the scrub: west first, south next turn, a late band later. A band that has
   just stepped out does not charge that turn (game choice, so the player
   gets one turn to react).
+- **Transport is a deliberate alternate-history change** (Samuel, 19 Dec
+  2026). The real column's transport was camels and mules. In the game it is
+  horses, horse-drawn freight wagons and one two-ton truck. Trucks are scarce
+  and wagons suit soft sand and scrub better, so the camp has three wagons and
+  a single truck, parked east of the House's redoubt as a rare prize. Wagons
+  are timber with iron axles (stop pistol rounds, not rifle rounds); the
+  truck's cast iron engine block and its load stop rifle rounds, its sheet
+  iron cab does not.
+- **The herd** (10 horses in the stores enclosure) panics when a horse is hit,
+  a shot is fired within 10 m, a bullet lands within 3 m, or an enemy comes
+  within 10 m. Then it bolts north each enemy turn, weaving round obstacles,
+  and leaves the map, as the real animals fled toward Suakin. No trampling yet.
 - Enemies are approximations per the combat doc: sword-and-spear bands and a
-  few riflemen. No horsemen. The stampede of the transport animals and the
-  Gardner guns are not in this build.
+  few riflemen. No horsemen. The camp's Gardner-type guns are not in this
+  build.
 - Scrub (`scrub` in `data/materials.json`) is walkable at half speed, hides
   men and barely slows a bullet (resistance 4 per 0.5 m, assumed).
 

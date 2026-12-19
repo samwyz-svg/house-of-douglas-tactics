@@ -1,0 +1,7 @@
+{
+  "_about": "Animals in the camp. They belong to neither side: they block movement, can be hit, and panic.",
+  "units": [
+    {"key": "horse", "name": "Horse", "kind": "horse", "hp_per_body": 80, "move_m": 24, "weapons": [], "armour": null}
+  ],
+  "sources": {"hp_per_body": "assumed", "move_m": "assumed (a bolting horse covers far more than this in 3 s; capped so the herd stays on the map a turn or two)"}
+}
