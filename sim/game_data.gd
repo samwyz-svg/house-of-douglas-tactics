@@ -1,0 +1,85 @@
+## Loads every stat file under res://data into plain dictionaries.
+## Part of the simulation: no scene tree access, no physics.
+class_name GameData
+extends RefCounted
+
+const DATA_DIR := "res://data"
+
+var rules: Dictionary = {}
+var materials: Array = []          # index = material id
+var material_by_key: Dictionary = {}
+var weapons: Dictionary = {}       # key -> dict
+var ammo: Dictionary = {}
+var armour: Dictionary = {}
+var units: Dictionary = {}
+var errors: PackedStringArray = []
+
+
+static func load_all() -> GameData:
+	var d := GameData.new()
+	d._load()
+	return d
+
+
+func ok() -> bool:
+	return errors.is_empty()
+
+
+func rule(key: String):
+	return rules.get(key, {}).get("value")
+
+
+func _load() -> void:
+	rules = _read_json(DATA_DIR + "/rules.json")
+	var mats: Dictionary = _read_json(DATA_DIR + "/materials.json")
+	for m in mats.get("materials", []):
+		var id := int(m["id"])
+		while materials.size() <= id:
+			materials.append(null)
+		materials[id] = m
+		material_by_key[m["key"]] = m
+	weapons = _read_dir(DATA_DIR + "/weapons")
+	ammo = _read_dir(DATA_DIR + "/ammo")
+	armour = _read_dir(DATA_DIR + "/armour")
+	for f in _list_json(DATA_DIR + "/units"):
+		var u: Dictionary = _read_json(f)
+		for entry in u.get("units", []):
+			units[entry["key"]] = entry
+
+
+func _read_dir(dir: String) -> Dictionary:
+	var out := {}
+	for f in _list_json(dir):
+		var d: Dictionary = _read_json(f)
+		if d.has("key"):
+			out[d["key"]] = d
+		else:
+			errors.append("%s: missing 'key'" % f)
+	return out
+
+
+func _list_json(dir: String) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var names := DirAccess.get_files_at(dir)
+	names.sort()
+	for n in names:
+		if n.ends_with(".json"):
+			out.append(dir + "/" + n)
+	if names.is_empty():
+		errors.append("%s: no files found" % dir)
+	return out
+
+
+func _read_json(path: String) -> Dictionary:
+	var text := FileAccess.get_file_as_string(path)
+	if text.is_empty():
+		errors.append("%s: missing or empty" % path)
+		return {}
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		errors.append("%s: line %d: %s" % [path, json.get_error_line(), json.get_error_message()])
+		return {}
+	if typeof(json.data) != TYPE_DICTIONARY:
+		errors.append("%s: top level must be an object" % path)
+		return {}
+	return json.data

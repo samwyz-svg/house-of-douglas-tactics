@@ -1,0 +1,7 @@
+{
+  "key": "dsl_cx", "name": "DSL-CX pneumatic crossbow", "users": ["house"],
+  "energy": 5, "energy_ftlb": 97, "ap_per_shot": 2, "magazine": 1, "reload": {"ap": 1},
+  "silent": true, "spread": 1.2, "weight_kg": null, "effective_range_m": 50, "projectiles": 1,
+  "wound_bonus": 40,
+  "sources": {"energy": "estimate [E]", "effective_range_m": "estimate [E] (about 55 yd)", "ap_per_shot": "assumed (rate TBD in files)", "wound_bonus": "assumed (doc: wound damage set separately from penetration)", "weight_kg": "TBD"}
+}

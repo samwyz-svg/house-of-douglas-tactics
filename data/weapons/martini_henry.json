@@ -1,0 +1,7 @@
+{
+  "key": "martini_henry", "name": "Martini-Henry .577/450 (captured)", "users": ["mahdist_marksman"],
+  "energy": 95, "energy_ftlb": 1820, "ap_per_shot": 1, "reload": {"ap": 3}, "shots_per_turn": 1, "magazine": 1,
+  "spread": 1.3, "weight_kg": 3.83, "rounds_carried": 40, "jam_chance_per_10000": 150,
+  "effective_range_m": 370, "projectiles": 1,
+  "sources": {"energy": "calculated: 485 gr at 1,300 ft/s (Wikipedia)", "shots_per_turn": "sourced: 12 rounds a minute", "weight_kg": "sourced: 3.83 kg", "effective_range_m": "sourced: 400 yd", "jam_chance_per_10000": "assumed (cartridge sticking in fouled chambers is sourced, the rate is not)", "spread": "assumed (marksmen aim properly)", "rounds_carried": "assumed"}
+}

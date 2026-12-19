@@ -1,0 +1,2 @@
+{"key": "spats25_slug", "name": "Spats-25 slug", "energy": 115, "energy_ftlb": 2200, "projectiles": 1, "effective_range_m": 100, "round_weight_kg": 0.1,
+ "sources": {"energy": "estimate [E] (doc: worth a second look)", "effective_range_m": "doc"}}

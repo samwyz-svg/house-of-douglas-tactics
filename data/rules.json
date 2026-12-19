@@ -1,0 +1,25 @@
+{
+  "_about": "Global combat settings. Every value here is a single tuning knob. 'source' says where a value comes from: doc = combat design doc v0.1, canon = Samuel's files, assumed = placeholder until playtested.",
+  "seconds_per_turn": {"value": 3, "source": "doc"},
+  "ap_per_turn": {"value": 4, "source": "doc"},
+  "energy_scale_ftlb_per_point": {"value": 19.1, "source": "doc", "note": "Game energy = ft-lb / 19.1, so the Lee-Enfield is 100."},
+  "voxel_size_mm": {"value": 500, "source": "plan", "note": "0.5 m voxels (approved plan, question 2)."},
+  "map_size_voxels": {"value": [192, 32, 192], "source": "plan", "note": "x, y (height), z. 96 m x 16 m x 96 m."},
+  "chunk_size_voxels": {"value": 16, "source": "doc"},
+  "max_mob_size": {"value": 12, "source": "doc", "note": "Fallback for playtesting: 8."},
+  "mob_shaken_loss_fraction": {"value": 0.25, "source": "doc"},
+  "mob_broken_loss_fraction": {"value": 0.5, "source": "doc"},
+  "move_bands": {
+    "source": "doc",
+    "note": "Move per full turn of moving, by carried load. Each AP spent on something else removes a quarter of Move.",
+    "value": [
+      {"name": "Light", "max_kg": 15, "move_m": 18},
+      {"name": "Medium", "max_kg": 25, "move_m": 16},
+      {"name": "Heavy", "max_kg": 35, "move_m": 12},
+      {"name": "Very heavy", "max_kg": 45, "move_m": 8},
+      {"name": "Overloaded", "max_kg": 9999, "move_m": 4}
+    ]
+  },
+  "suppression_radius_m": {"value": 1.5, "source": "doc"},
+  "nerve_rest_recovery": {"value": 1, "source": "doc", "note": "End a turn with 2+ AP unspent and no enemy in sight."}
+}

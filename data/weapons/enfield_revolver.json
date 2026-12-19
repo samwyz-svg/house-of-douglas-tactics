@@ -1,0 +1,7 @@
+{
+  "key": "enfield_revolver", "name": "Captured service revolver (Enfield Mk II type)", "users": ["mahdist_rider"],
+  "energy": 11, "energy_ftlb": 212, "ap_per_shot": 1, "magazine": 6, "reload": {"ap": 4}, "spread": 6.0,
+  "weight_kg": 1.1, "rounds_carried": 6, "effective_range_m": 22, "projectiles": 1, "jam_chance_per_10000": 50,
+  "sources": {"magazine": "sourced: 6-round cylinder (Wikipedia, Enfield revolver)", "effective_range_m": "sourced: 25 yd", "energy": "calculated: 600 ft/s with an assumed 265 gr bullet", "spread": "assumed (from horseback, twice a mob rifle)", "rounds_carried": "assumed", "weight_kg": "assumed"},
+  "note": "Game choice approved by Samuel: one rider in three. No source read shows Mahdist horsemen using revolvers."
+}

@@ -1,0 +1,8 @@
+{
+  "key": "lee_enfield", "name": "Lee-Enfield .303", "users": ["test_range", "english_allies"],
+  "energy": 100, "energy_ftlb": 1900, "ap_per_shot": 2, "shots_per_turn": 2, "magazine": 10,
+  "reload": {"rounds_per_ap": 2}, "spread": 1.0, "recoil": 1.0, "weight_kg": 4.2,
+  "effective_range_m": 9999, "projectiles": 1, "jam_chance_per_10000": 0,
+  "sources": {"energy": "doc (baseline, defines the scale)", "ap_per_shot": "doc", "magazine": "doc (real)", "reload": "assumed (doc)", "spread": "assumed (doc, baseline)", "weight_kg": "doc"},
+  "note": "The baseline every other weapon is measured against. In the slice it appears only on the test range; later it is the rifle of English allies."
+}
