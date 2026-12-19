@@ -1,0 +1,5 @@
+{
+  "key": "sword", "name": "Straight double-edged cross-hilt sword", "users": ["mahdist_spear_mob", "mahdist_rider", "mahdist_leader"],
+  "melee": true, "melee_damage": 50, "melee_ap": 1, "reach_m": 1.2, "weight_kg": 1.3,
+  "sources": {"key": "sourced (Courier guide to Mahdist armies)", "melee_damage": "assumed", "weight_kg": "assumed"}
+}

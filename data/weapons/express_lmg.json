@@ -1,0 +1,8 @@
+{
+  "key": "express_lmg", "name": ".45 Douglas Express LMG", "users": ["house"],
+  "energy": 201, "energy_ftlb": 3840, "ap_per_burst": 2, "rounds_per_burst": 15, "max_rounds_per_turn": 29,
+  "magazine": 100, "reload": {"swap_box_ap": 3}, "bipod_setup_ap": 1, "spread": 1.6, "recoil": 1.0,
+  "weight_kg": 14, "heat_turns_before_pause": 12, "jam_chance_per_10000": 5,
+  "effective_range_m": 550, "projectiles": 1, "ammo": ["express_type_a"],
+  "sources": {"energy": "estimate [E]", "max_rounds_per_turn": "doc (about 575 rpm)", "magazine": "canon (100-round box)", "reload": "assumed", "weight_kg": "doc (gun 14 kg, example)", "heat_turns_before_pause": "doc historical calibration (12-14 turns)", "effective_range_m": "canon (about 600 yd)"}
+}

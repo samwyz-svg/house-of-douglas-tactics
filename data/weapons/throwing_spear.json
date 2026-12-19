@@ -1,0 +1,6 @@
+{
+  "key": "throwing_spear", "name": "Throwing spear", "users": ["mahdist_spear_mob", "mahdist_rider"],
+  "energy": 4, "ap_per_shot": 1, "magazine": 1, "rounds_carried": 2, "spread": 3.0, "effective_range_m": 20,
+  "wound_bonus": 35, "weight_kg": 0.8, "projectiles": 1,
+  "sources": {"key": "sourced: short throwing spears (Warlord Games; Churchill at Omdurman)", "effective_range_m": "assumed", "energy": "assumed", "rounds_carried": "assumed"}
+}

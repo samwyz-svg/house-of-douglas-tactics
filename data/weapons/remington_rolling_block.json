@@ -1,0 +1,7 @@
+{
+  "key": "remington_rolling_block", "name": "Remington rolling-block (.43 Egyptian)", "users": ["mahdist_rifle_mob"],
+  "energy": 82, "energy_ftlb": 1570, "ap_per_shot": 1, "reload": {"ap": 3}, "shots_per_turn": 1, "magazine": 1,
+  "spread": 4.0, "weight_kg": 4.2, "rounds_carried": 30, "jam_chance_per_10000": 200,
+  "effective_range_m": 370, "projectiles": 1,
+  "sources": {"energy": "sourced: .43 Egyptian, 400 gr at 1,330 ft/s, 1,570 ft-lb (Wikipedia)", "weight_kg": "sourced: 9.25 lb (Wikipedia)", "ap_per_shot": "assumed from the Martini-Henry's 12 rounds a minute", "spread": "assumed (no sourced Mahdist marksmanship figures)", "rounds_carried": "assumed (one or two bandoliers is sourced, the count is not)", "jam_chance_per_10000": "assumed (worn rifles and poor ammunition are sourced, the rate is not)", "effective_range_m": "assumed, similar to the Martini-Henry"}
+}

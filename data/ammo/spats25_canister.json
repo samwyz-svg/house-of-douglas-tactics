@@ -1,0 +1,2 @@
+{"key": "spats25_canister", "name": "Spats-25 canister", "energy_per_pellet": 6, "energy_total": 92, "projectiles": 16, "effective_range_m": 25, "pattern_m_at_10m": 0.6, "pattern_m_at_30m": 1.8, "round_weight_kg": 0.1,
+ "sources": {"energy_total": "estimate [E]", "projectiles": "doc", "pattern_m_at_10m": "doc", "effective_range_m": "doc"}}

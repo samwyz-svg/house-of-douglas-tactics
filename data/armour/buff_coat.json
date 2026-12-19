@@ -1,0 +1,2 @@
+{"key": "buff_coat", "name": "Hard leather buff coat", "zones": ["torso", "left_arm", "right_arm"], "material": "flesh", "resistance": 10, "weight_kg": 3.0,
+ "sources": {"key": "canon (starting armour)", "resistance": "assumed", "weight_kg": "assumed"}}
