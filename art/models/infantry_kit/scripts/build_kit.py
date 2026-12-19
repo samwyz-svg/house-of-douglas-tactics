@@ -143,7 +143,8 @@ head_ob.modifiers.new("Armature", "ARMATURE").object = arm
 set_mat(head_ob, "Skin", rough=0.7)
 for o in (head_ob,):
     for p_ in o.data.polygons: p_.use_smooth = True
-RATIO = {"Hands": 0.22, "Head": 0.6, "Sleeves": 0.6, "Trousers": 0.6, "Boots": 0.6, "Vest": 0.8, "Puttees": 0.8}
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "head_sculpt.py")).read())
+RATIO = {"Hands": 0.22, "Head": 0.9, "Sleeves": 0.6, "Trousers": 0.6, "Boots": 0.6, "Vest": 0.8, "Puttees": 0.8}
 for nm, r in RATIO.items():
     ob = bpy.data.objects[nm]
     bpy.context.view_layer.objects.active = ob; bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True)
@@ -154,6 +155,7 @@ for nm, r in RATIO.items():
     print(nm, "after decimate", sum(len(p.vertices)-2 for p in ob.data.polygons))
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit_items.py")).read())
 
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "head_face.py")).read())
 # ---- stats, render, export
 tris = 0
 for o in bpy.data.objects:

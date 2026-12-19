@@ -18,6 +18,15 @@ def shot(name, az):
     cam.rotation_euler = (math.radians(90), 0, a)
     sc.render.filepath = os.path.join(OUT, name); bpy.ops.render.render(write_still=True)
 for n, az in (("front.png", 0), ("side.png", 90), ("back.png", 180)): shot(n, az)
+# close-ups of the face, hat hidden
+for o in (bpy.data.objects.get("Hat"), bpy.data.objects.get("HatBand")): o.hide_render = True
+cam.data.ortho_scale = 0.46; sc.render.resolution_x = 520; sc.render.resolution_y = 520
+for n, az in (("face_front.png", 180), ("face_side.png", 90), ("face_34.png", 145)):
+    r_ = 5.0; a_ = math.radians(az)
+    cam.location = (r_*math.sin(a_), -r_*math.cos(a_), 1.65); cam.rotation_euler = (math.radians(90), 0, a_)
+    sc.render.filepath = os.path.join(OUT, n); bpy.ops.render.render(write_still=True)
+for o in (bpy.data.objects.get("Hat"), bpy.data.objects.get("HatBand")): o.hide_render = False
+cam.data.ortho_scale = 2.05; sc.render.resolution_x = 520; sc.render.resolution_y = 760
 sc.camera = None
 for o in (sun, cam): bpy.data.objects.remove(o, do_unlink=True)
 bpy.ops.object.select_all(action='DESELECT')
