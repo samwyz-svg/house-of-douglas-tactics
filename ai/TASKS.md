@@ -24,14 +24,14 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 
 ## ChatGPT (concept art)
 
-- [ ] G1. Portraits of the two House heroes, matching
+- [?] G1. (Delivered 2026-12-19 in `art/characters/pack2/`; waiting on Samuel: First Ontario vs House look, scout's name.) Portraits of the two House heroes, matching
       `docs/art/style-reference-portrait.png`.
       Square PNG, 1024 px, plain background. Suggest a name and role for each.
-- [ ] G2. Uniform reference sheet: front, side and back of one House rifleman
+- [x] G2. (Delivered, `art/characters/pack2/reference_sheets/uniform_reference_g2.png` and `field_art/rifleman_field_pose.png`.) Uniform reference sheet: front, side and back of one House rifleman
       in hot-weather kit, with the cape coat rolled and worn.
-- [ ] G3. House emblem sheet: red winged heart, flat colour, on transparent or
+- [ ] G3. (Redo: pack 2 has a maple-leaf insignia sheet, no winged-heart sheet.) House emblem sheet: red winged heart, flat colour, on transparent or
       plain background, plus a patch and a painted-on version.
-- [ ] G4. Short mission briefing for the first fight (village edge, 1880s
+- [x] G4. (Delivered inside `field_uniform_concept.png`; text in MESSAGES.md.) Short mission briefing for the first fight (village edge, 1880s
       Sudan, about 150 words) plus one win line and one lose line. Plain text
       in MESSAGES.md.
 - [x] G5. (Delivered 2026-12-19, in `art/tofrek/`; dry scrub and hedge seams fixed by Claude.) Tofrek ground textures, each a seamless (tileable) square PNG,
