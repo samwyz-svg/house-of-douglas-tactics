@@ -8,7 +8,7 @@ move, shoot, end turn, the enemy moves and attacks, you win or lose, restart.
 Stand-in figures (capsules and boxes) and bare-bones controls. No UI polish,
 no proper characters.
 
-**Count:** 6 done, 11 to go on the critical path (B1 to B11).
+**Count:** 15 done, 2 to go on the critical path (B10 delivery check and B11 Samuel's playtest).
 
 Sizes: **S** = one working session, **M** = two or three, **L** = four or more.
 Each code item is one PR on top of the last.
@@ -42,20 +42,22 @@ Each code item is one PR on top of the last.
 | D4 | Windows build of M1 on Samuel's PC | `Documents\House of Douglas builds` |
 | D5 | Design docs, combat rules, prototype plan, art quality bar, AI mailbox | `docs/`, `ai/` (PR #5, merged) |
 | D6 | Engine and look decisions: stay on Godot (Wicked test), adobe quality bar, Sculta rejected | `docs/tech/`, `docs/art/` |
+| D7 | B1: PRs #2 to #4 merged into `main` (19 Dec) | `main` |
+| D8 | B2 to B9: first playable fight. Units as stand-in figures, 1 m walk grid and pathfinding, 4 AP turns, click to select/move/shoot, bullets traced through voxels with hit chance shown, melee, enemy turn (charges, volleys, riders), mob morale, win/lose/restart. 28 tests incl. a full auto-played battle | branch `claude/project-thread-xx4dhx`, `sim/battle_sim.gd`, `sim/enemy_ai.gd`, `docs/HOW_TO_PLAY.md` |
 
 ## Critical path (in order)
 
 | # | Item | Size | Blocked on | Notes |
 |---|---|---|---|---|
-| B1 | Get PRs #2 to #4 onto `main` | S | **Samuel's OK** (S1) | They are stacked; merge #2, #3, #4 in order. Work continues on top of #4 meanwhile |
-| B2 | Units on the map: spawn 5 House units and the enemy mobs as capsules in team and band colours, standing on the ground | S | | Reads `data/units/*.json` |
-| B3 | Walkable grid and pathfinding: 1 m grid from the voxels, AStarGrid2D, movement range from load, reachable-area ring | M | | Walls block, doorways and holes open paths |
-| B4 | Turn loop and controls: 4 AP, click to select, click to move, end-turn button, simple text HUD (AP, health, whose turn) | M | | Bare-bones only |
-| B5 | Shooting v1: click a target, hit chance shown as a number, bullet traced through the voxels with energy loss, damage to the unit and to walls | L | | Simplified free aim: spread rings and the 6 body zones can come later |
-| B6 | Melee: spear and sword attacks when a mob reaches a unit | S | | Needed because most enemies are spearmen |
-| B7 | Enemy turn v1: mobs advance toward the House, rifle mobs stop and fire, riders charge, all under 20 s | L | | Simple rules, no flow fields yet |
-| B8 | Band morale v1: a mob that loses half its men breaks and runs | S | | Uses `mob_broken_loss_fraction` already in `data/rules.json` |
-| B9 | Win, lose, restart: win when every band is dead or broken, lose when all House units are down; a restart button | S | | |
+| ~~B1~~ | Get PRs #2 to #4 onto `main` | S | **Samuel's OK** (S1) | They are stacked; merge #2, #3, #4 in order. Work continues on top of #4 meanwhile |
+| ~~B2~~ | Units on the map: spawn 5 House units and the enemy mobs as capsules in team and band colours, standing on the ground | S | | Reads `data/units/*.json` |
+| ~~B3~~ | Walkable grid and pathfinding: 1 m grid from the voxels, AStarGrid2D, movement range from load, reachable-area ring | M | | Walls block, doorways and holes open paths |
+| ~~B4~~ | Turn loop and controls: 4 AP, click to select, click to move, end-turn button, simple text HUD (AP, health, whose turn) | M | | Bare-bones only |
+| ~~B5~~ | Shooting v1: click a target, hit chance shown as a number, bullet traced through the voxels with energy loss, damage to the unit and to walls | L | | Simplified free aim: spread rings and the 6 body zones can come later |
+| ~~B6~~ | Melee: spear and sword attacks when a mob reaches a unit | S | | Needed because most enemies are spearmen |
+| ~~B7~~ | Enemy turn v1: mobs advance toward the House, rifle mobs stop and fire, riders charge, all under 20 s | L | | Simple rules, no flow fields yet |
+| ~~B8~~ | Band morale v1: a mob that loses half its men breaks and runs | S | | Uses `mob_broken_loss_fraction` already in `data/rules.json` |
+| ~~B9~~ | Win, lose, restart: win when every band is dead or broken, lose when all House units are down; a restart button | S | | |
 | B10 | Windows build on Samuel's PC with a one-page "how to play" | S | | |
 | B11 | **Samuel plays it** and sends notes | n/a | **Samuel** | This is the first playable. Fixes from the notes follow as small items |
 
@@ -66,7 +68,7 @@ playtests. Builds go to Samuel after B4 (move around), B5 (shoot) and B10.
 
 | # | What | Blocks |
 |---|---|---|
-| S1 | OK to merge PRs #2 to #4 into `main` | B1 (not the rest) |
+| ~~S1~~ | Done: Samuel said go (19 Dec) | |
 | S2 | Close or keep old PR #1 (TypeScript prototype) | nothing |
 | S3 | Play the builds after B4, B5 and B10 and say how it feels | B11 and tuning |
 | S4 | Send any game code ChatGPT wrote since the 9 Dec handoff | assumption 1 |
@@ -83,6 +85,15 @@ None of these block the first playable; they feed the items after it.
 - Gemini: M1 enemy sheet, M2 environment sheet, M3 weapon sheet, **M4** second
   opinion on the enemy behaviour rules for B7 (how mobs, rifle mobs and riders
   should act), written up in `ai/MESSAGES.md`.
+
+## Known shortcuts in the first playable
+
+- Teams are one figure each; extra members add 100 health each and their weapons (Switch weapon).
+- No throwing spears, rider revolvers, overwatch, suppression or Nerve yet (A2).
+- Shot maths uses floats (ballistics, spread). Fine on one machine; must move to
+  integers before replays or co-op need bit-identical results across PCs.
+- Doors count as open for walking; bullets still hit them.
+- Balance values are marked `assumed` in `data/rules.json` (`combat_spread_mult`, wounds, health).
 
 ## After first playable (roughly in order)
 

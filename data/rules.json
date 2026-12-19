@@ -21,5 +21,11 @@
     ]
   },
   "suppression_radius_m": {"value": 1.5, "source": "doc"},
-  "nerve_rest_recovery": {"value": 1, "source": "doc", "note": "End a turn with 2+ AP unspent and no enemy in sight."}
+  "nerve_rest_recovery": {"value": 1, "source": "doc", "note": "End a turn with 2+ AP unspent and no enemy in sight."},
+  "combat_spread_mult": {"value": 5, "source": "assumed", "note": "Spread in battle versus the calm test range. 3 means a volley of 10 old rifles lands about 1 to 2 hits at 50 m (doc target)."},
+  "house_hp_per_body": {"value": 100, "source": "assumed"},
+  "base_kit_kg": {"value": 12, "source": "assumed", "note": "Water, food, cape coat, tools. Weapons with weight TBD count as 4 kg."},
+  "wound_energy_factor": {"value": 0.5, "source": "assumed", "note": "Wound = energy on arrival (capped at 150) x this + weapon wound_bonus - armour."},
+  "min_wound": {"value": 12, "source": "assumed"},
+  "wound_per_pellet": {"value": 20, "source": "assumed", "note": "Canister pellets carry little energy but still wound (doc: wound damage is set apart from penetration)."}
 }

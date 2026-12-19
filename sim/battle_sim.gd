@@ -1,0 +1,585 @@
+## One battle: the units, whose turn it is, and every action's result.
+## Simulation code: no scene tree. Every action returns a list of events
+## (plain dictionaries) that the battle scene plays back as visuals.
+##
+## Event types:
+##   {t: "move", id, path: [Vector2i]}
+##   {t: "shot", id, from: Vector3, to: Vector3}        one per bullet or pellet
+##   {t: "hit", id, by, dmg, hp}                         a figure takes a wound
+##   {t: "death", id}
+##   {t: "melee", id, target, dmg}
+##   {t: "reload", id}
+##   {t: "broken", band}                                 a mob breaks and runs
+##   {t: "fled", id}                                     a runner left the map
+##   {t: "walls"}                                        voxels were destroyed
+##   {t: "log", text}
+##   {t: "group"}                                        playback pause between steps
+class_name BattleSim
+extends RefCounted
+
+const HOUSE := 0
+const ENEMY := 1
+const ONGOING := 0
+const WON := 1
+const LOST := 2
+const HIT_SAMPLES := 40
+
+
+class Unit:
+	var id: int
+	var side: int
+	var key: String
+	var name: String
+	var kind: String
+	var band := -1
+	var cell: Vector2i
+	var hp: int
+	var hp_max: int
+	var ap := 0
+	var move_m := 16.0
+	var members := 1
+	var weapons: Array = []     # {key, w, ammo, mag, mag_max}
+	var wi := 0
+	var melee: Dictionary = {}
+	var armour_res := 0
+	var shots_this_turn := 0
+	var alive := true
+	var fled := false
+	var crouched := false
+	var radius := 0.3
+	var height := 1.8
+
+	func weapon() -> Dictionary:
+		return weapons[wi] if not weapons.is_empty() else {}
+
+	func active() -> bool:
+		return alive and not fled
+
+
+class Band:
+	var id: int
+	var key: String
+	var name: String
+	var kind: String
+	var color: String
+	var members: Array = []
+	var start_count := 0
+	var broken := false
+
+
+var data: GameData
+var grid: VoxelGrid
+var walk: WalkGrid
+var bal: Ballistics
+var units: Array = []
+var bands: Array = []
+var side_to_move := HOUSE
+var turn := 1
+var seed_value := 1
+var shot_counter := 0
+var outcome := ONGOING
+var ap_per_turn := 4
+var _spread_mult := 3.0
+
+
+static func create(d: GameData, battle_key: String, map: VoxelGrid) -> BattleSim:
+	var s := BattleSim.new()
+	s._setup(d, battle_key, map)
+	return s
+
+
+func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
+	data = d
+	grid = map
+	walk = WalkGrid.build(grid, data)
+	bal = Ballistics.new(grid, data)
+	ap_per_turn = int(data.rule("ap_per_turn"))
+	_spread_mult = float(data.rule("combat_spread_mult"))
+	var b: Dictionary = data.battles[battle_key]
+	seed_value = int(b.get("seed", 1))
+	for h in b["house"]:
+		var u := _make_house_unit(data.units[h["unit"]])
+		u.cell = _free_cell_near(Vector2i(int(h["at"][0]), int(h["at"][1])))
+		units.append(u)
+	for bd in b["bands"]:
+		var band := Band.new()
+		band.id = bands.size()
+		band.key = bd["unit"]
+		band.name = bd["name"]
+		band.color = bd.get("color", "#ffffff")
+		var def: Dictionary = data.units[band.key]
+		band.kind = def["kind"]
+		var centre := Vector2i(int(bd["at"][0]), int(bd["at"][1]))
+		var count := int(bd.get("count", def.get("members", 1)))
+		for i in count:
+			var key: String = band.key
+			if i == 0 and bd.get("leader", false):
+				key = "mahdist_leader"
+			var u := _make_enemy_unit(data.units[key], band, i)
+			u.cell = _free_cell_near(centre)
+			units.append(u)
+			band.members.append(u.id)
+		band.start_count = band.members.size()
+		bands.append(band)
+	for u in units:
+		_update_crouch(u)
+	_start_turn(HOUSE)
+
+
+# --- unit setup ----------------------------------------------------------------
+
+func _make_house_unit(def: Dictionary) -> Unit:
+	var u := Unit.new()
+	u.id = units.size()
+	u.side = HOUSE
+	u.key = def["key"]
+	u.name = def["name"]
+	u.kind = def["kind"]
+	u.members = def["members"].size()
+	u.hp_max = int(data.rule("house_hp_per_body")) * u.members
+	u.hp = u.hp_max
+	var slowest := 999.0
+	var seen := {}
+	for m in def["members"]:
+		var kg := float(data.rule("base_kit_kg"))
+		var wd: Dictionary = data.weapons[m["weapon"]]
+		kg += _kg(wd.get("weight_kg"))
+		if m.has("armour"):
+			kg += _kg(data.armour[m["armour"]].get("weight_kg"))
+			u.armour_res = maxi(u.armour_res, int(data.armour[m["armour"]]["resistance"]))
+		slowest = minf(slowest, _move_for_load(kg))
+		if not seen.has(m["weapon"]):
+			seen[m["weapon"]] = true
+			var ammo_key: String = ""
+			if m.has("ammo"):
+				ammo_key = m["ammo"][0]
+			elif wd.has("ammo"):
+				ammo_key = wd["ammo"][0]
+			u.weapons.append(_weapon_entry(m["weapon"], ammo_key))
+	u.move_m = slowest
+	return u
+
+
+func _make_enemy_unit(def: Dictionary, band: Band, i: int) -> Unit:
+	var u := Unit.new()
+	u.id = units.size()
+	u.side = ENEMY
+	u.key = def["key"]
+	u.name = "%s %d" % [band.name, i + 1]
+	u.kind = def["kind"]
+	u.band = band.id
+	u.hp_max = int(def.get("hp_per_body", 60))
+	u.hp = u.hp_max
+	u.move_m = float(def.get("gallop_m", def.get("move_m", 16)))
+	if def.get("armour") != null:
+		u.armour_res = int(data.armour[def["armour"]]["resistance"])
+	for wk in def["weapons"]:
+		var wd: Dictionary = data.weapons[wk]
+		if wd.get("melee", false):
+			if u.melee.is_empty() or float(wd["reach_m"]) > float(u.melee["reach_m"]):
+				u.melee = wd
+		elif wk != "throwing_spear":
+			u.weapons.append(_weapon_entry(wk, ""))
+	if u.kind == "riders":
+		u.radius = 0.6
+		u.height = 2.5
+	return u
+
+
+func _weapon_entry(key: String, ammo_key: String) -> Dictionary:
+	var wd: Dictionary = data.weapons[key]
+	var mag := int(wd.get("magazine", 1)) + int(wd.get("chamber", 0))
+	return {"key": key, "w": wd, "ammo": data.ammo.get(ammo_key, {}), "mag": mag, "mag_max": mag}
+
+
+func _kg(v) -> float:
+	return 4.0 if v == null else float(v)
+
+
+func _move_for_load(kg: float) -> float:
+	for band in data.rule("move_bands"):
+		if kg <= float(band["max_kg"]):
+			return float(band["move_m"])
+	return 4.0
+
+
+# --- queries --------------------------------------------------------------------
+
+func unit(id: int) -> Unit:
+	return units[id]
+
+
+func unit_at(c: Vector2i) -> Unit:
+	for u in units:
+		if u.active() and u.cell == c:
+			return u
+	return null
+
+
+func living(side: int) -> Array:
+	return units.filter(func(u): return u.side == side and u.active())
+
+
+func feet(u: Unit) -> Vector3:
+	return walk.world_pos(u.cell)
+
+
+## Where shooters aim: the chest, or head and shoulders above cover.
+func aim_point(u: Unit) -> Vector3:
+	if u.crouched:
+		return feet(u) + Vector3(0, u.height - 0.2, 0)
+	return feet(u) + Vector3(0, u.height * 0.65, 0)
+
+
+func eye(u: Unit) -> Vector3:
+	return feet(u) + Vector3(0, u.height - 0.15, 0)
+
+
+func distance_m(a: Unit, b: Unit) -> float:
+	return Vector2(a.cell - b.cell).length()
+
+
+func leg_cost(u: Unit) -> int:
+	return maxi(1, int(u.move_m * 10.0 / 4.0))
+
+
+func can_see(a: Unit, b: Unit) -> bool:
+	return bal.clear_line(eye(a), aim_point(b))
+
+
+## Cells the unit can reach with its AP left: {dist, prev} plus "legs" per cell.
+func reachable(u: Unit) -> Dictionary:
+	return walk.search([u.cell], u.ap * leg_cost(u), _occupied_except(u))
+
+
+func move_ap(u: Unit, result: Dictionary, c: Vector2i) -> int:
+	var d: int = result["dist"][walk.idx(c)]
+	if d >= WalkGrid.INF or d == 0:
+		return -1
+	return ceili(float(d) / leg_cost(u))
+
+
+func shot_ap(u: Unit) -> int:
+	var w: Dictionary = u.weapon()["w"]
+	if w.has("ap_per_burst"):
+		return int(w["ap_per_burst"])
+	return int(w.get("ap_per_shot", 1)) + int(w.get("pump_ap", 0))
+
+
+func reload_ap(u: Unit) -> int:
+	var w: Dictionary = u.weapon()["w"]
+	var r: Dictionary = w.get("reload", {})
+	if r.has("swap_magazine_ap"):
+		return int(r["swap_magazine_ap"])
+	if r.has("swap_box_ap"):
+		return int(r["swap_box_ap"])
+	if r.has("shells_per_ap"):
+		return mini(ap_per_turn, ceili(float(u.weapon()["mag_max"] - u.weapon()["mag"]) / int(r["shells_per_ap"])))
+	if r.has("rounds_per_ap"):
+		return ceili(float(u.weapon()["mag_max"]) / int(r["rounds_per_ap"]))
+	return int(r.get("ap", 2))
+
+
+# --- player actions ---------------------------------------------------------------
+
+func move_to(u: Unit, c: Vector2i) -> Array:
+	if not _can_act(u):
+		return []
+	var r := reachable(u)
+	var cost := move_ap(u, r, c)
+	if cost < 0 or cost > u.ap:
+		return []
+	var path := walk.path_to(r, c)
+	u.ap -= cost
+	u.cell = c
+	_update_crouch(u)
+	return [{"t": "move", "id": u.id, "path": path}]
+
+
+func reload(u: Unit) -> Array:
+	if not _can_act(u) or u.weapons.is_empty():
+		return []
+	var e: Dictionary = u.weapon()
+	var cost := reload_ap(u)
+	if e["mag"] >= e["mag_max"] or cost > u.ap:
+		return []
+	u.ap -= cost
+	e["mag"] = e["mag_max"]
+	return [{"t": "reload", "id": u.id}, {"t": "log", "text": "%s reloads (%d AP)." % [u.name, cost]}]
+
+
+func switch_weapon(u: Unit) -> void:
+	if u.weapons.size() > 1:
+		u.wi = (u.wi + 1) % u.weapons.size()
+
+
+## Fires the unit's current weapon at a target figure.
+func shoot(u: Unit, target: Unit) -> Array:
+	if not _can_act(u) or u.weapons.is_empty() or not target.active():
+		return []
+	var e: Dictionary = u.weapon()
+	var cost := shot_ap(u)
+	if cost > u.ap or e["mag"] <= 0:
+		return []
+	u.ap -= cost
+	var events: Array = []
+	var rounds := 1
+	if e["w"].has("rounds_per_burst"):
+		rounds = mini(int(e["w"]["rounds_per_burst"]), e["mag"])
+	var destroyed: Array = []
+	var hits_on_target := 0
+	for r in rounds:
+		e["mag"] -= 1
+		var rng := SimRng.for_shot(seed_value, shot_counter)
+		shot_counter += 1
+		for res in _fire_round(u, target, r, rng, true):
+			events.append({"t": "shot", "id": u.id, "from": res["from"], "to": res["end"]})
+			destroyed.append_array(res["voxels"])
+			for h in res["hits"]:
+				var victim: Unit = units[h[0]]
+				if victim == target:
+					hits_on_target += 1
+				events.append_array(_wound(victim, _bullet_wound(e, h[1], victim), u))
+	u.shots_this_turn += 1
+	if not destroyed.is_empty():
+		walk.update_voxels(destroyed)
+		for x in units:
+			_update_crouch(x)
+		events.append({"t": "walls"})
+	var label := "hits" if hits_on_target != 1 else "hit"
+	events.push_front({"t": "log", "text": "%s fires the %s at %s: %d %s." % [u.name, e["w"]["name"], target.name, hits_on_target, label]})
+	events.append_array(_check_morale())
+	_check_outcome()
+	return events
+
+
+## Chance (0..1) that the next action hits the target at least once, and the
+## expected number of hits. Uses the same trace as a real shot, damaging nothing.
+func hit_estimate(u: Unit, target: Unit) -> Dictionary:
+	if u.weapons.is_empty():
+		return {"chance": 0.0, "expected": 0.0, "rounds": 0}
+	var e: Dictionary = u.weapon()
+	var rounds := 1
+	if e["w"].has("rounds_per_burst"):
+		rounds = mini(int(e["w"]["rounds_per_burst"]), maxi(e["mag"], 1))
+	var any := 0
+	var total := 0
+	for s in HIT_SAMPLES:
+		var hit_this := false
+		for r in rounds:
+			var rng := SimRng.new(0x51A7 + s * 131 + r * 7 + u.id * 1009 + target.id * 17)
+			for res in _fire_round(u, target, r, rng, false):
+				for h in res["hits"]:
+					if h[0] == target.id:
+						total += 1
+						hit_this = true
+		if hit_this:
+			any += 1
+	return {"chance": float(any) / HIT_SAMPLES, "expected": float(total) / HIT_SAMPLES, "rounds": rounds}
+
+
+func end_turn() -> Array:
+	if outcome != ONGOING or side_to_move != HOUSE:
+		return []
+	var events: Array = [{"t": "log", "text": "-- Enemy turn %d --" % turn}]
+	_start_turn(ENEMY)
+	events.append_array(EnemyAI.new(self).run())
+	events.append_array(_check_morale())
+	_check_outcome()
+	if outcome == ONGOING:
+		turn += 1
+		_start_turn(HOUSE)
+		events.append({"t": "log", "text": "-- Your turn %d --" % turn})
+	return events
+
+
+# --- internals used by the enemy AI ----------------------------------------------------
+
+func _start_turn(side: int) -> void:
+	side_to_move = side
+	for u in units:
+		if u.side == side:
+			u.ap = ap_per_turn
+			u.shots_this_turn = 0
+
+
+func _can_act(u: Unit) -> bool:
+	return outcome == ONGOING and u.active() and u.side == side_to_move
+
+
+func _occupied_except(u: Unit) -> Dictionary:
+	var out := {}
+	for x in units:
+		if x != u and x.active():
+			out[walk.idx(x.cell)] = true
+	return out
+
+
+## One bullet (or one load of pellets). Returns trace results.
+func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bool) -> Array:
+	var e: Dictionary = u.weapon()
+	var w: Dictionary = e["w"]
+	var origin := eye(u)
+	var aim := aim_point(target)
+	var to := aim - origin
+	var dist := to.length()
+	var dir := to / dist
+	var spread := float(w.get("spread", 1.5)) * _spread_mult
+	var follow: Array = w.get("follow_up_spread", [])
+	if not follow.is_empty():
+		spread *= float(follow[mini(u.shots_this_turn, follow.size() - 1)])
+	if w.has("rounds_per_burst"):
+		spread *= 1.0 + 0.08 * round_index      # recoil climbs during a burst
+	if u.crouched:
+		spread *= 0.85                           # braced on cover
+	# Half of all shots land inside the inner ring: 0.15 m per point of spread at 100 m.
+	var r50 := spread * 0.0015
+	dir = _jitter(dir, r50 * sqrt(2.0), rng)
+	var ammo: Dictionary = e["ammo"]
+	var pellets := int(ammo.get("projectiles", w.get("projectiles", 1)))
+	var energy := int(ammo.get("energy", w.get("energy", 50)))
+	if pellets > 1:
+		energy = int(ammo.get("energy_per_pellet", 6))
+	var max_m := minf(float(ammo.get("effective_range_m", w.get("effective_range_m", 150))) * 2.0, 160.0)
+	var bodies := _bodies(u)
+	var out: Array = []
+	for p in pellets:
+		var d := dir
+		if pellets > 1:
+			d = _jitter(dir, float(ammo.get("pattern_m_at_10m", 0.6)) * 0.5 / 10.0, rng)
+		var res := bal.trace(origin, d, energy, max_m, bodies, apply)
+		res["from"] = origin
+		out.append(res)
+	return out
+
+
+func _jitter(dir: Vector3, radius: float, rng: SimRng) -> Vector3:
+	var side := dir.cross(Vector3.UP)
+	if side.length() < 0.01:
+		side = Vector3.RIGHT
+	side = side.normalized()
+	var up := side.cross(dir).normalized()
+	var a := float(rng.range_int(3600)) / 3600.0 * TAU
+	var r := radius * sqrt(float(rng.range_int(10000)) / 10000.0)
+	return (dir + side * cos(a) * r + up * sin(a) * r).normalized()
+
+
+func _bodies(shooter: Unit) -> Array:
+	var out: Array = []
+	for x in units:
+		if x != shooter and x.active():
+			out.append([x.id, feet(x), x.radius, x.height])
+	return out
+
+
+func _bullet_wound(e: Dictionary, energy: int, victim: Unit) -> int:
+	var w: Dictionary = e["w"]
+	var ammo: Dictionary = e["ammo"]
+	var dmg: int
+	if int(ammo.get("projectiles", 1)) > 1:
+		dmg = int(data.rule("wound_per_pellet"))
+	else:
+		dmg = int(minf(energy, 150) * float(data.rule("wound_energy_factor"))) + int(w.get("wound_bonus", 0))
+	return maxi(int(data.rule("min_wound")), dmg - victim.armour_res)
+
+
+func _wound(victim: Unit, dmg: int, by: Unit) -> Array:
+	if not victim.active():
+		return []
+	victim.hp = maxi(0, victim.hp - dmg)
+	var ev: Array = [{"t": "hit", "id": victim.id, "by": by.id, "dmg": dmg, "hp": victim.hp}]
+	if victim.hp == 0:
+		victim.alive = false
+		ev.append({"t": "death", "id": victim.id})
+		if victim.side == HOUSE:
+			ev.append({"t": "log", "text": "%s is down!" % victim.name})
+	return ev
+
+
+func melee_attack(u: Unit, target: Unit) -> Array:
+	var w := u.melee
+	if w.is_empty() or not target.active():
+		return []
+	u.ap -= int(w.get("melee_ap", 1))
+	var dmg := maxi(int(data.rule("min_wound")), int(w["melee_damage"]) - target.armour_res)
+	var ev: Array = [{"t": "melee", "id": u.id, "target": target.id, "dmg": dmg}]
+	ev.append_array(_wound(target, dmg, u))
+	return ev
+
+
+func in_reach(u: Unit, target: Unit) -> bool:
+	if u.melee.is_empty():
+		return distance_m(u, target) <= 1.5
+	return distance_m(u, target) <= float(u.melee["reach_m"]) + 0.5
+
+
+func _check_morale() -> Array:
+	var ev: Array = []
+	var frac := float(data.rule("mob_broken_loss_fraction"))
+	for b in bands:
+		if b.broken:
+			continue
+		var alive := 0
+		for id in b.members:
+			if units[id].active():
+				alive += 1
+		if alive > 0 and alive <= int(floor(b.start_count * (1.0 - frac))):
+			b.broken = true
+			ev.append({"t": "broken", "band": b.id})
+			ev.append({"t": "log", "text": "%s breaks and runs!" % b.name})
+	return ev
+
+
+func band_alive(b: Band) -> int:
+	var n := 0
+	for id in b.members:
+		if units[id].active():
+			n += 1
+	return n
+
+
+func _check_outcome() -> void:
+	if outcome != ONGOING:
+		return
+	if living(HOUSE).is_empty():
+		outcome = LOST
+		return
+	for b in bands:
+		if not b.broken and band_alive(b) > 0:
+			return
+	outcome = WON
+
+
+func _update_crouch(u: Unit) -> void:
+	# Crouch behind cover: anything bullet-stopping 0.5 to 1 m high next to the cell.
+	var base := u.height if u.kind == "riders" else 1.8
+	u.height = base
+	u.crouched = false
+	if u.kind == "riders" or not walk.walkable(u.cell):
+		return
+	var fy: int = walk.floor_y[walk.idx(u.cell)]
+	for dz in range(-1, 3):
+		for dx in range(-1, 3):
+			var x := u.cell.x * 2 + dx
+			var z := u.cell.y * 2 + dz
+			for y in [fy, fy + 1]:
+				var m := grid.get_mat(x, y, z)
+				if m != VoxelGrid.AIR and bal.resistance[m] >= Ballistics.SIGHT_BLOCK_RESISTANCE:
+					u.crouched = true
+					u.height = 1.3
+					return
+
+
+func _free_cell_near(c: Vector2i) -> Vector2i:
+	var taken := {}
+	for u in units:
+		taken[u.cell] = true
+	for r in 12:
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dz)) != r:
+					continue
+				var p := c + Vector2i(dx, dz)
+				if walk.walkable(p) and not taken.has(p):
+					return p
+	return c

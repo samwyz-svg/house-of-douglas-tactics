@@ -1,0 +1,139 @@
+## Walk grid, ballistics and the battle rules, run headless.
+extends TestBase
+
+var data: GameData
+var _grid: VoxelGrid
+
+
+func _data() -> GameData:
+	if data == null:
+		data = GameData.load_all()
+	return data
+
+
+func _sim() -> BattleSim:
+	return BattleSim.create(_data(), "village_edge", VillageEdgeMap.build(_data()))
+
+
+func _mat(key: String) -> int:
+	return int(_data().material_by_key[key]["id"])
+
+
+func test_walk_grid_open_ground_and_walls() -> void:
+	var g := VillageEdgeMap.build(_data())
+	var w := WalkGrid.build(g, _data())
+	check_eq([w.w, w.h], [96, 96], "1 m cells")
+	check(w.walkable(Vector2i(10, 45)), "open ground is walkable")
+	check_eq(w.floor_y[w.idx(Vector2i(10, 45))], VillageEdgeMap.GROUND, "floor at ground level")
+	# Inside house wall at voxel (56..57, 96..107) -> cell (28, 50) is wall.
+	check(not w.walkable(Vector2i(28, 50)) or w.floor_y[w.idx(Vector2i(28, 50))] > VillageEdgeMap.GROUND + 2, "a 3 m wall is not ground")
+	check(w.walkable(Vector2i(31, 52)), "inside a house is walkable")
+
+
+func test_path_goes_round_a_wall() -> void:
+	var g := VoxelGrid.new(40, 12, 40, 8, _data().materials)
+	g.fill_box(0, 0, 0, 39, 1, 39, _mat("earth"))
+	g.fill_box(10, 2, 0, 11, 6, 31, _mat("mud_brick"))   # wall along z, gap at the far end
+	var w := WalkGrid.build(g, _data())
+	var r := w.search([Vector2i(2, 2)], WalkGrid.INF - 1, {})
+	var p := w.path_to(r, Vector2i(10, 2))
+	check(p.size() > 0, "far side reachable")
+	var went_round := false
+	for c in p:
+		if c.y >= 16:
+			went_round = true
+	check(went_round, "path goes round the end of the wall")
+	check(r["dist"][w.idx(Vector2i(10, 2))] > 280, "longer than the straight line")
+
+
+func test_bullet_loses_energy_in_mud_brick() -> void:
+	var g := VoxelGrid.new(40, 8, 8, 8, _data().materials)
+	g.fill_box(10, 0, 0, 11, 7, 7, _mat("mud_brick"))   # 1 m wall
+	var b := Ballistics.new(g, _data())
+	var lee := b.trace(Vector3(1, 2, 2), Vector3.RIGHT, 100, 30.0, [], false)
+	check_eq(lee["energy_left"], 10, "Lee-Enfield: 100 - 2 x 45")
+	var weak := b.trace(Vector3(1, 2, 2), Vector3.RIGHT, 80, 30.0, [], false)
+	check_eq(weak["energy_left"], 0, "80 energy is stopped by 1 m of mud brick")
+	var body := b.trace(Vector3(1, 2, 2), Vector3.RIGHT, 209, 30.0, [[7, Vector3(3, 1.0, 2), 0.3, 1.8]], true)
+	check_eq(body["hits"].size(), 1, "the figure in front is hit")
+	check_eq(body["energy_left"], 209 - 60 - 90, "through a man and the wall")
+	check(g.hp[g.idx(10, 4, 4)] < 60, "the wall took damage")
+
+
+func test_battle_setup() -> void:
+	var s := _sim()
+	check_eq(s.living(BattleSim.HOUSE).size(), 5, "5 House units")
+	check_eq(s.living(BattleSim.ENEMY).size(), 49, "49 enemies in 6 bands")
+	for u in s.units:
+		check(s.walk.walkable(u.cell), "%s stands on walkable ground" % u.name)
+	var ft: BattleSim.Unit = s.units[2]
+	check_eq(ft.key, "fire_team", "fire team")
+	check_eq(ft.move_m, 12.0, "the LMG load slows the fire team to 12 m")
+
+
+func test_move_costs_ap() -> void:
+	var s := _sim()
+	var u: BattleSim.Unit = s.units[0]
+	var dest := u.cell + Vector2i(0, 3)
+	var r := s.reachable(u)
+	var cost := s.move_ap(u, r, dest)
+	check(cost >= 1, "a 3 m move costs AP")
+	var ev := s.move_to(u, dest)
+	check_eq(ev.size(), 1, "move event")
+	check_eq(u.cell, dest, "moved")
+	check_eq(u.ap, 4 - cost, "AP spent")
+
+
+func test_shoot_is_deterministic() -> void:
+	var a := _sim()
+	var b := _sim()
+	var target_a: BattleSim.Unit = a.units[20]
+	var target_b: BattleSim.Unit = b.units[20]
+	var ea := a.shoot(a.units[0], target_a)
+	var eb := b.shoot(b.units[0], target_b)
+	check_eq(str(ea), str(eb), "same events from the same state")
+	check_eq(a.units[0].ap, 3, "a Mk3 shot costs 1 AP")
+
+
+func test_morale_breaks_at_half() -> void:
+	var s := _sim()
+	var band: BattleSim.Band = s.bands[3]   # rifle mob of 10
+	for i in 5:
+		s.units[band.members[i]].alive = false
+	s._check_morale()
+	check(band.broken, "half lost: the mob breaks")
+
+
+## Plays whole battles with a simple House player. Each must end in a win or
+## a loss within 25 turns, and an enemy turn must stay fast.
+func test_full_battle_ends() -> void:
+	var s := _sim()
+	var worst_ms := 0
+	while s.outcome == BattleSim.ONGOING and s.turn <= 25:
+		for u in s.living(BattleSim.HOUSE):
+			var guard := 0
+			while u.ap > 0 and guard < 8 and s.outcome == BattleSim.ONGOING:
+				guard += 1
+				var t := _nearest_visible(s, u)
+				if u.weapon()["mag"] <= 0:
+					if s.reload(u).is_empty():
+						break
+				elif t != null and u.ap >= s.shot_ap(u):
+					s.shoot(u, t)
+				else:
+					break
+		var t0 := Time.get_ticks_msec()
+		s.end_turn()
+		worst_ms = maxi(worst_ms, Time.get_ticks_msec() - t0)
+	print("    battle ended on turn %d, outcome %d, House left %d, enemies left %d, slowest enemy turn %d ms" % [
+		s.turn, s.outcome, s.living(BattleSim.HOUSE).size(), s.living(BattleSim.ENEMY).size(), worst_ms])
+	check(s.outcome != BattleSim.ONGOING, "the battle ends")
+	check(worst_ms < 3000, "enemy turn under 3 s of thinking")
+
+
+func _nearest_visible(s: BattleSim, u: BattleSim.Unit) -> BattleSim.Unit:
+	var best: BattleSim.Unit = null
+	for e in s.living(BattleSim.ENEMY):
+		if s.can_see(u, e) and (best == null or s.distance_m(u, e) < s.distance_m(u, best)):
+			best = e
+	return best
