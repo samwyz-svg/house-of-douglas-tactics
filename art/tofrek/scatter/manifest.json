@@ -1,0 +1,242 @@
+[
+  {
+    "file": "tofrek_scrub_01.png",
+    "source_bounds": [
+      12,
+      16,
+      557,
+      365
+    ],
+    "alpha_area": 105550
+  },
+  {
+    "file": "tofrek_scrub_02.png",
+    "source_bounds": [
+      491,
+      20,
+      756,
+      369
+    ],
+    "alpha_area": 125627
+  },
+  {
+    "file": "tofrek_scrub_03.png",
+    "source_bounds": [
+      1204,
+      110,
+      306,
+      268
+    ],
+    "alpha_area": 42856
+  },
+  {
+    "file": "tofrek_scrub_04.png",
+    "source_bounds": [
+      19,
+      404,
+      355,
+      246
+    ],
+    "alpha_area": 49541
+  },
+  {
+    "file": "tofrek_scrub_05.png",
+    "source_bounds": [
+      350,
+      416,
+      276,
+      239
+    ],
+    "alpha_area": 33982
+  },
+  {
+    "file": "tofrek_scrub_06.png",
+    "source_bounds": [
+      646,
+      408,
+      284,
+      240
+    ],
+    "alpha_area": 43063
+  },
+  {
+    "file": "tofrek_scrub_07.png",
+    "source_bounds": [
+      1249,
+      409,
+      265,
+      239
+    ],
+    "alpha_area": 27555
+  },
+  {
+    "file": "tofrek_scrub_08.png",
+    "source_bounds": [
+      951,
+      432,
+      277,
+      218
+    ],
+    "alpha_area": 36305
+  },
+  {
+    "file": "tofrek_scrub_09.png",
+    "source_bounds": [
+      23,
+      680,
+      297,
+      161
+    ],
+    "alpha_area": 27280
+  },
+  {
+    "file": "tofrek_scrub_10.png",
+    "source_bounds": [
+      857,
+      677,
+      171,
+      160
+    ],
+    "alpha_area": 16060
+  },
+  {
+    "file": "tofrek_scrub_11.png",
+    "source_bounds": [
+      337,
+      692,
+      291,
+      152
+    ],
+    "alpha_area": 25112
+  },
+  {
+    "file": "tofrek_scrub_12.png",
+    "source_bounds": [
+      648,
+      709,
+      185,
+      123
+    ],
+    "alpha_area": 11201
+  },
+  {
+    "file": "tofrek_scrub_13.png",
+    "source_bounds": [
+      1049,
+      711,
+      114,
+      117
+    ],
+    "alpha_area": 8685
+  },
+  {
+    "file": "tofrek_scrub_14.png",
+    "source_bounds": [
+      1185,
+      711,
+      189,
+      119
+    ],
+    "alpha_area": 7987
+  },
+  {
+    "file": "tofrek_scrub_15.png",
+    "source_bounds": [
+      1333,
+      753,
+      77,
+      61
+    ],
+    "alpha_area": 3405
+  },
+  {
+    "file": "tofrek_scrub_16.png",
+    "source_bounds": [
+      1427,
+      753,
+      83,
+      64
+    ],
+    "alpha_area": 3453
+  },
+  {
+    "file": "tofrek_scrub_17.png",
+    "source_bounds": [
+      1284,
+      833,
+      64,
+      26
+    ],
+    "alpha_area": 1121
+  },
+  {
+    "file": "tofrek_scrub_18.png",
+    "source_bounds": [
+      1371,
+      818,
+      63,
+      28
+    ],
+    "alpha_area": 1051
+  },
+  {
+    "file": "tofrek_scrub_19.png",
+    "source_bounds": [
+      643,
+      869,
+      159,
+      116
+    ],
+    "alpha_area": 3826
+  },
+  {
+    "file": "tofrek_scrub_20.png",
+    "source_bounds": [
+      24,
+      878,
+      329,
+      122
+    ],
+    "alpha_area": 19671
+  },
+  {
+    "file": "tofrek_scrub_21.png",
+    "source_bounds": [
+      379,
+      874,
+      261,
+      100
+    ],
+    "alpha_area": 2897
+  },
+  {
+    "file": "tofrek_scrub_22.png",
+    "source_bounds": [
+      817,
+      886,
+      297,
+      102
+    ],
+    "alpha_area": 20243
+  },
+  {
+    "file": "tofrek_scrub_23.png",
+    "source_bounds": [
+      1139,
+      905,
+      161,
+      71
+    ],
+    "alpha_area": 7209
+  },
+  {
+    "file": "tofrek_scrub_24.png",
+    "source_bounds": [
+      1327,
+      922,
+      159,
+      54
+    ],
+    "alpha_area": 5525
+  }
+]
