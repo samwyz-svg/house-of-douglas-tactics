@@ -5,6 +5,7 @@ Newest and most authoritative files are listed first in each section.
 
 ## Status and plan
 - [design/project-status.md](design/project-status.md): where the project is now, current priority, open questions.
+- [BURNDOWN.md](BURNDOWN.md): remaining work to the first playable battle, in order, with sizes.
 - [../ai/TASKS.md](../ai/TASKS.md): open tasks per AI.
 
 ## Design

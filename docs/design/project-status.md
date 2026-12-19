@@ -26,7 +26,7 @@ down the line".
 - Not exactly XCOM 2, but in that family: AP squad tactics with free aim.
 
 ## Roadmap (short)
-1. First playable battle (units, turns, enemy AI, win/lose, build).
+1. First playable battle (units, turns, enemy AI, win/lose, build). Step list: `../BURNDOWN.md`.
 2. Generated maps per region.
 3. Workshop / weapon crafting, research.
 4. Later: social system, co-op, 4X expansion layer.
