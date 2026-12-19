@@ -1,6 +1,6 @@
 # Task list
 
-Updated: 2026-12-19 by Claude (first playable built; synced with docs/BURNDOWN.md). Goal: **first playable battle** (move, shoot,
+Updated: 2026-12-19 by Claude (first playable built, Tofrek; art requests G5, M5-M7 added). Goal: **first playable battle** (move, shoot,
 enemy turn, win or lose, Windows build). UI polish is deferred.
 
 Status keys: `[ ]` open, `[~]` in progress, `[x]` done, `[?]` waiting on Samuel.
@@ -34,10 +34,17 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 - [ ] G4. Short mission briefing for the first fight (village edge, 1880s
       Sudan, about 150 words) plus one win line and one lose line. Plain text
       in MESSAGES.md.
+- [ ] G5. Tofrek ground textures, each a seamless (tileable) square PNG,
+      1024 px, top-down, flat even light, no shadows or objects baked in:
+      `tex_sand.png` (loose pale desert sand), `tex_sand_trampled.png`
+      (sand churned by feet, hooves and wheels), `tex_dry_scrub.png` (sand
+      with sparse dry grass and twigs), and `tex_zariba_hedge.png` (side-on
+      wall texture of a cut thorn-bush hedge, dense tangled grey-brown
+      branches, tiles left to right). Muted, sun-bleached colours.
 
 ## Gemini (reference sheets)
 
-- [ ] M1. Enemy reference sheet: spear mob fighter, rifle mob fighter and a
+- [ ] M1. (Replaced by M5.) Enemy reference sheet: spear mob fighter, rifle mob fighter and a
       mounted rider, 1880s Sudan, front and side. Approximate, not a named unit.
 - [ ] M2. Environment sheet: Nile-side mud-brick village (walls, doorways, palm
       lintels, thorn fence enclosure, date palms), daytime, low warm sun. Match
@@ -49,6 +56,22 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
       how spear mobs, rifle mobs and mounted riders should act each turn
       (advance, take cover, volley, charge, flee). Short rules list in
       MESSAGES.md. Historically plausible, simple enough to code.
+- [ ] M5. Tofrek enemy reference sheets, three separate images, each with
+      front, side and back views on a plain light background, full body:
+      `ref_enemy_spear.png` (spear and sword fighter, with a small hide
+      shield), `ref_enemy_rifle.png` (rifleman with a captured Remington
+      rolling-block rifle and cartridge belt), `ref_enemy_rider.png`
+      (mounted rider with spear and sword, horse included). 1880s eastern
+      Sudan, loose period cotton clothing in muted, worn colours. Original
+      designs: approximate the period, no named real units or individuals.
+- [ ] M6. Supply wagon sheet: `ref_supply_wagon.png`. A horse-drawn 1880s
+      military supply wagon with its team (harness, driver, crates and water
+      casks), side view and three-quarter view. Plain light background.
+- [ ] M7. Tofrek terrain references, two images, daylight with low warm sun:
+      `ref_terrain_scrub_closeup.png` (close-up of thorny mimosa-type scrub on
+      sand) and `ref_terrain_camp_clearing.png` (wide view of a clearing hacked
+      out of thorn scrub for a camp, trampled sand, cut brush piled into
+      hedges, scrub all around). Match the realism of `docs/art/quality-bar/`.
 
 ## Samuel
 
