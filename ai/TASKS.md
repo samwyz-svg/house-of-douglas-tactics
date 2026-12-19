@@ -34,7 +34,7 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 - [ ] G4. Short mission briefing for the first fight (village edge, 1880s
       Sudan, about 150 words) plus one win line and one lose line. Plain text
       in MESSAGES.md.
-- [ ] G5. Tofrek ground textures, each a seamless (tileable) square PNG,
+- [x] G5. (Delivered 2026-12-19, in `art/tofrek/`; dry scrub and hedge seams fixed by Claude.) Tofrek ground textures, each a seamless (tileable) square PNG,
       1024 px, flat even light (the three ground textures top-down; the hedge
       is the one exception, see below), no shadows or objects baked in:
       `tex_sand.png` (loose pale desert sand), `tex_sand_trampled.png`
