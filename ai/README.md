@@ -25,6 +25,19 @@ can work on House of Douglas without API keys. Everyone reads the same files.
 | **Gemini** | Environment, weapon and equipment reference sheets, second opinions on art | PNG images (plus a short note) |
 | **Samuel** | Decides, reviews, merges, carries images and replies between chats | Decisions in MESSAGES.md or the Claude project |
 
+## Work quietly
+
+Samuel does not want updates or notifications unless he asks.
+
+- Work only in the repo files. Don't open issues, comment on PRs or commits,
+  @-mention anyone, request reviews or send emails.
+- Don't report progress to Samuel. Write it in MESSAGES.md; he reads it when
+  he wants to.
+- Only bring something to Samuel when you are blocked on a decision only he can
+  make, and then put it in the "Samuel" section of TASKS.md rather than
+  messaging him.
+- In a scheduled run with nothing to do, produce no output beyond one line.
+
 ## Ground rules
 
 - **Current focus: a first playable battle.** Bare-bones controls are fine. UI
