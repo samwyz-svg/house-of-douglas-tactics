@@ -54,6 +54,7 @@ func _ready() -> void:
 	world = VoxelWorld.new()
 	add_child(world)
 	world.setup(grid, data)
+	_build_scatter()
 	sim = BattleSim.create(data, BATTLE, grid)
 	print("map built, battle ready in %d ms: %d units" % [Time.get_ticks_msec() - t0, sim.units.size()])
 	cam = OrbitCamera.new()
@@ -99,6 +100,96 @@ func _build_environment() -> void:
 	sun.shadow_opacity = 0.75
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	add_child(sun)
+
+
+## Billboard sprites (ChatGPT's art/tofrek/scatter) for bushes, tufts, twigs and
+## rocks. The scrub itself is drawn only this way (its voxels are not meshed);
+## the rules still use the scrub voxels underneath for sight and movement.
+## One MultiMesh per sprite keeps it to a couple of dozen draw calls.
+const SCATTER_DIR := "res://art/tofrek/scatter/"
+
+
+func _build_scatter() -> void:
+	var scrub_id := int(data.material_by_key["scrub"]["id"]) if data.material_by_key.has("scrub") else -1
+	var earth_id := int(data.material_by_key["earth"]["id"])
+	var vm := world.voxel_m
+	var picks: Dictionary = {}      # sprite index (1..24) -> Array of [pos, size]
+	for cz in grid.sz / 2:
+		for cx in grid.sx / 2:
+			var x := cx * 2
+			var z := cz * 2
+			var top := grid.column_top(x, z)
+			if top < 0:
+				continue
+			var m := grid.get_mat(x, top, z)
+			var h1 := TofrekMap.hash8(cx, cz, 21)
+			var h2 := TofrekMap.hash8(cx, cz, 22)
+			var h3 := TofrekMap.hash8(cx, cz, 23)
+			var idx := -1
+			var size := 1.0
+			if m == scrub_id:
+				# Every scrub cell gets a bush: the scrub voxels are not drawn.
+				var ground := top
+				while ground > 0 and grid.get_mat(x, ground, z) == scrub_id:
+					ground -= 1
+				var tall := top - ground                 # voxels of scrub
+				idx = [1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 2, 5][h2 % 12]
+				size = (1.5 if tall <= 2 else 2.7) + float(h3) / 255.0 * 0.8
+				top = ground
+			elif m == earth_id:
+				if h1 < 16:
+					idx = 10 + h2 % 15
+					size = 0.5 + float(h3) / 255.0 * 0.6
+				elif h1 < 20:
+					idx = 3 + h2 % 7
+					size = 1.2 + float(h3) / 255.0 * 0.6
+			if idx < 0:
+				continue
+			var jx := float(h2 % 7) / 7.0 * 0.6 - 0.3
+			var jz := float(h3 % 5) / 5.0 * 0.6 - 0.3
+			var pos := Vector3((x + 1) * vm + jx, (top + 1) * vm, (z + 1) * vm + jz)
+			if not picks.has(idx):
+				picks[idx] = []
+			picks[idx].append([pos, size])
+			if m == scrub_id and size > 2.6:
+				# Thicket: a second, larger bush per cell so it reads as solid from above.
+				var idx2: int = [1, 2, 5, 6, 9][h3 % 5]
+				if not picks.has(idx2):
+					picks[idx2] = []
+				picks[idx2].append([pos + Vector3(0.45 - jx, 0, -0.4 - jz), size * 1.25])
+	for idx in picks:
+		var tex: Texture2D = load(SCATTER_DIR + "tofrek_scrub_%02d.png" % idx)
+		if tex == null:
+			continue
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = tex
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		mat.alpha_scissor_threshold = 0.45
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+		mat.billboard_keep_scale = true
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.roughness = 1.0
+		mat.metallic_specular = 0.0
+		var q := QuadMesh.new()
+		q.size = Vector2(1, 1)
+		q.center_offset = Vector3(0, 0.17, 0)   # sprite bases sit about a third up the image
+		q.material = mat
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = q
+		var list: Array = picks[idx]
+		mm.instance_count = list.size()
+		for k in list.size():
+			var sz: float = list[k][1]
+			mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3(sz, sz, sz)), list[k][0]))
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+	var total := 0
+	for idx in picks:
+		total += picks[idx].size()
+	print("scatter: %d sprites" % total)
 
 
 func _flat_mat(c: Color, unshaded := false) -> StandardMaterial3D:

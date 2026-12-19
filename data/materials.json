@@ -29,6 +29,7 @@
       "color": "#b89a70",
       "source": "assumed",
       "note": "Dunes and ditches: cannot be shot through, can be blasted.",
+      "texture": "ground",
       "render": "terrain",
       "render_wobble": 0.0
     },
@@ -123,6 +124,8 @@
       "color": "#5e6b2f",
       "source": "assumed",
       "note": "Blocks movement and charges, not bullets (doc).",
+      "texture": "hedge",
+      "texture_tint": "#ffffff",
       "render": "smooth",
       "render_wobble": 0.35
     },
@@ -190,7 +193,9 @@
       "color": "#7c7442",
       "source": "assumed",
       "note": "Tofrek bush: dense mimosa, about head height (a lance pennant showed above it). Men push through it slowly; it hides them but barely slows a bullet.",
-      "render": "smooth",
+      "texture": "hedge",
+      "texture_tint": "#b9c27a",
+      "render": "sprites",
       "render_wobble": 0.4
     },
     {

@@ -8,7 +8,7 @@ move, shoot, end turn, the enemy moves and attacks, you win or lose, restart.
 Stand-in figures (capsules and boxes) and bare-bones controls. No UI polish,
 no proper characters.
 
-**Count:** 16 done, 2 to go on the critical path (B10 delivery check and B11 Samuel's playtest).
+**Count:** 17 done, 2 to go on the critical path (B10 delivery check and B11 Samuel's playtest).
 
 Sizes: **S** = one working session, **M** = two or three, **L** = four or more.
 Each code item is one PR on top of the last.
@@ -46,6 +46,7 @@ Each code item is one PR on top of the last.
 | D7 | B1: PRs #2 to #4 merged into `main` (19 Dec) | `main` |
 | D8 | B2 to B9: first playable fight. Units as stand-in figures, 1 m walk grid and pathfinding, 4 AP turns, click to select/move/shoot, bullets traced through voxels with hit chance shown, melee, enemy turn (charges, volleys, riders), mob morale, win/lose/restart. 28 tests incl. a full auto-played battle | branch `claude/project-thread-xx4dhx`, `sim/battle_sim.gd`, `sim/enemy_ai.gd`, `docs/HOW_TO_PLAY.md` |
 | D9 | First fight moved to Tofrek (22 Mar 1885): scrub, half-built redoubt, stores enclosure, waves from the west and south, House teams caught outside. Transport is alt-history by choice: horses (a herd that panics and bolts), three wagons and one rare two-ton truck. Sources in `docs/reference/research_notes/tofrek_1885.md` | `sim/maps/tofrek.gd`, `data/battles/tofrek.json` |
+| D10 | ChatGPT's Tofrek art in the fight: sand, trampled sand and dry-scrub ground textures, thorn texture on the hedges, scrub drawn as billboard bush sprites (about 5,000, one draw call per sprite) plus tufts, twigs and rocks on open ground | `scenes/voxel_textured.gdshader`, `scenes/battle.gd` `_build_scatter`, `art/tofrek/` |
 
 ## Critical path (in order)
 
