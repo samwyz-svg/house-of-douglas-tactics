@@ -1,0 +1,47 @@
+# AI collaboration guide
+
+This folder is a shared mailbox so Claude, ChatGPT, Gemini (and Codex, if used)
+can work on House of Douglas without API keys. Everyone reads the same files.
+
+## How it works
+
+1. Open tasks live in [TASKS.md](TASKS.md), grouped by who does them.
+2. Each AI reads `ai/` on a schedule (or when Samuel asks), picks its open tasks
+   and does them.
+3. Replies, questions and hand-overs go in [MESSAGES.md](MESSAGES.md).
+   - AIs that can write to GitHub (Claude, Codex) append there directly.
+   - ChatGPT and Gemini usually can only read the repo. They write their reply
+     in their own chat, in the MESSAGES.md format, and Samuel pastes it in (or
+     drops it into the Claude project, and Claude adds it).
+4. Images are delivered to Samuel, who drops them into the Claude project or
+   `art/inbox/`. Claude turns them into game assets.
+
+## Who does what
+
+| Who | Does | Delivers |
+|---|---|---|
+| **Claude** | Code, battle maps and map generator, lighting, builds, tests, turning art into game assets, keeping this task list current | PRs on GitHub, Windows builds |
+| **ChatGPT** | Concept art, character portraits, character and uniform reference sheets | PNG images (plus a short note) |
+| **Gemini** | Environment, weapon and equipment reference sheets, second opinions on art | PNG images (plus a short note) |
+| **Samuel** | Decides, reviews, merges, carries images and replies between chats | Decisions in MESSAGES.md or the Claude project |
+
+## Ground rules
+
+- **Current focus: a first playable battle.** Bare-bones controls are fine. UI
+  polish is deferred.
+- The game must be original. Use other games only as references, never copy
+  names, characters, art or levels.
+- Setting: alternate-history industrial era. The House of Douglas is a
+  mercenary company fighting inside real campaigns (first: Sudan, 1880s).
+  Enemies approximate real units; named historical units never appear on
+  screen. John Browning helped design House weapons in-world, but his name
+  never appears on a product.
+- Art style: muted olive and brown, painterly oil-portrait look. The House
+  emblem is a red winged heart (hat, cape, sleeve). Hot-weather kit: cotton
+  shirt, linen coat, slouch hat, red scarf, rolled hooded merino cape coat.
+- Use only images and tools whose licence allows a commercial Steam release.
+- Don't change files outside `ai/` unless a task says so. Ask in MESSAGES.md
+  when unsure instead of guessing.
+
+Design detail lives in the Claude project and in `docs/` once merged. If a
+task needs a fact that isn't here, ask for it in MESSAGES.md.
