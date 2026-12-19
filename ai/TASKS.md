@@ -35,7 +35,8 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
       Sudan, about 150 words) plus one win line and one lose line. Plain text
       in MESSAGES.md.
 - [ ] G5. Tofrek ground textures, each a seamless (tileable) square PNG,
-      1024 px, top-down, flat even light, no shadows or objects baked in:
+      1024 px, flat even light (the three ground textures top-down; the hedge
+      is the one exception, see below), no shadows or objects baked in:
       `tex_sand.png` (loose pale desert sand), `tex_sand_trampled.png`
       (sand churned by feet, hooves and wheels), `tex_dry_scrub.png` (sand
       with sparse dry grass and twigs), and `tex_zariba_hedge.png` (side-on
