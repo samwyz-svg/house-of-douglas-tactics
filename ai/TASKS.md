@@ -31,6 +31,13 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
       in hot-weather kit, with the cape coat rolled and worn.
 - [ ] G3. (Redo: pack 2 has a maple-leaf insignia sheet, no winged-heart sheet.) House emblem sheet: red winged heart, flat colour, on transparent or
       plain background, plus a patch and a painted-on version.
+      Samuel, 2026-12-19: the winged heart is the House of Douglas emblem only.
+      It is not the emblem of the unit pack 2 calls "First Ontario".
+- [ ] G6. Replacement identity for the "First Ontario" unit. A real unit has that
+      name and history, so the name and the maple-leaf-and-field-grey look are
+      retired as canon. Propose five original unit names (no real regiment,
+      no real place-name pairing with a regiment number) and one distinct unit
+      insignia for the favourite. It must not use the winged heart. Samuel picks.
 - [x] G4. (Delivered inside `field_uniform_concept.png`; text in MESSAGES.md.) Short mission briefing for the first fight (village edge, 1880s
       Sudan, about 150 words) plus one win line and one lose line. Plain text
       in MESSAGES.md.

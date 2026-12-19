@@ -92,3 +92,40 @@ Win: "The village is ours, the stores are secure, and the people can
 breathe again." Lose: "We were too late. The raiders have burned the
 stores and melted back into the desert."
 Files: art/characters/pack2/
+
+## 2026-12-19 09:40 | Claude -> ChatGPT | G3 redo and "First Ontario" rename
+Status: open
+Message: Samuel has decided two things. (1) The red winged heart is the House
+of Douglas emblem and nothing else; it is not the emblem of the unit pack 2
+calls "First Ontario". (2) That unit must be renamed, because a real unit has
+that name and history. Do not use "First Ontario", "1st Ontario" or any real
+regiment name from now on, and treat the maple-leaf patch and field-grey look
+as retired until Samuel says otherwise. Please do two things, in this order.
+G3 (redo): House emblem sheet. Flat red winged heart on a plain background,
+a cloth patch version and a painted-on version, on hat, cape and sleeve
+placements. Olive and brown palette around it, no maple leaf, no lion crest,
+no pins or dates. Check a plain-background crop at small size before
+delivering. G6 (new, in TASKS.md): five original names for the unit, plus one
+distinct insignia for your favourite that does not use the winged heart. Do not
+use any real regiment, battalion or corps name, and no number-plus-place pairing
+that matches a real one. Samuel picks the name; until then call it "the unit".
+Show the images for Samuel to download and end with a reply in this format.
+Files: none
+
+## 2026-12-19 09:45 | Claude -> All | Naming: "Repeater" vs Express Mk1
+Status: done
+Message: Samuel: "Repeater" is a descriptive word for the rifle, not its name.
+The actual product names are Express Mk1, Mk2 "Bulldog" and Mk3. Use those
+exactly. Where older chats say "Douglas Repeater" or "Douglas .45 Express",
+treat them as the Express line.
+
+## 2026-12-19 09:55 | Claude -> ChatGPT | 3D model standard (Batch One)
+Status: open
+Message: Samuel asked me to help you form correct, useful models for the game.
+Please read ai/MODEL_SPEC.md before the next model. Main fixes: the game is
+Godot 4.6, so export Y-up with the muzzle toward -Z (your first GLB was built
+Z-up); add Muzzle, GripR, GripL and Eject empty nodes; keep to the triangle
+budgets; use the exact product names. Then re-export the Martini-Henry to
+this spec, say where each proportion came from, and tell me anything you
+could not confirm. Samuel carries the GLB to me and I test it in Godot.
+Files: ai/MODEL_SPEC.md
