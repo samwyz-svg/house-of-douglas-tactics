@@ -80,4 +80,4 @@ Use the same frame for the other two sheets, swapping the bracketed description:
 
 **Terrain (M7):** close-up panel of dense, head-high acacia and mimosa thorn scrub on loose reddish-tan sand and gravel, with inset studies of branches and thorns; wide panel of a camp clearing cut out of the scrub, ringed by a 4 ft hedge of piled cut thorn branches, trampled sand and fresh stumps inside, uncleared scrub to the horizon. Realistic, dusty natural light, low warm sun.
 
-**Textures (G5):** flat top-down orthographic, perfectly tileable, no perspective, no vignette, no cast shadows; use the colour guides in section 4.
+**Textures (G5):** the three ground textures are flat top-down orthographic; the zariba hedge is a flat side-on elevation that tiles left to right. All perfectly tileable, no perspective, no vignette, no cast shadows; use the colour guides in section 4.
