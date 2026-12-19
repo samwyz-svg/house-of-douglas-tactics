@@ -22,7 +22,8 @@ When you finish or start a task, say so in MESSAGES.md. Claude updates this list
 
 ## ChatGPT (concept art)
 
-- [ ] G1. Portraits of the two House heroes, in the house style (see README).
+- [ ] G1. Portraits of the two House heroes, matching
+      `docs/art/style-reference-portrait.png`.
       Square PNG, 1024 px, plain background. Suggest a name and role for each.
 - [ ] G2. Uniform reference sheet: front, side and back of one House rifleman
       in hot-weather kit, with the cape coat rolled and worn.
@@ -34,7 +35,8 @@ When you finish or start a task, say so in MESSAGES.md. Claude updates this list
 - [ ] M1. Enemy reference sheet: spear mob fighter, rifle mob fighter and a
       mounted rider, 1880s Sudan, front and side. Approximate, not a named unit.
 - [ ] M2. Environment sheet: Nile-side mud-brick village (walls, doorways, palm
-      lintels, thorn fence enclosure, date palms), daytime, low warm sun.
+      lintels, thorn fence enclosure, date palms), daytime, low warm sun. Match
+      `docs/art/quality-bar/`.
 - [ ] M3. Weapon sheet: Spats-25A pump shotgun (25 mm, 5+1 tube) and the
       Express Mk1 semi-auto rifle, side view with a scale bar. Ask in
       MESSAGES.md for specs before drawing if unsure.

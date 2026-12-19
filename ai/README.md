@@ -49,12 +49,23 @@ Samuel does not want updates or notifications unless he asks.
   Enemies approximate real units; named historical units never appear on
   screen. John Browning helped design House weapons in-world, but his name
   never appears on a product.
-- Art style: muted olive and brown, painterly oil-portrait look. The House
+- Art style: muted olive and brown, painterly oil-portrait look (see
+  `docs/art/style-reference-portrait.png`). The House
   emblem is a red winged heart (hat, cape, sleeve). Hot-weather kit: cotton
   shirt, linen coat, slouch hat, red scarf, rolled hooded merino cape coat.
 - Use only images and tools whose licence allows a commercial Steam release.
 - Don't change files outside `ai/` unless a task says so. Ask in MESSAGES.md
   when unsure instead of guessing.
 
-Design detail lives in the Claude project and in `docs/` once merged. If a
-task needs a fact that isn't here, ask for it in MESSAGES.md.
+## Where things are
+
+Start with [docs/INDEX.md](../docs/INDEX.md). Key files:
+
+- Status and current priority: `docs/design/project-status.md`
+- Design: `docs/design/` (scope, decisions, combat, prototype plan, dialogue)
+- Lore and research: `docs/reference/`
+- Art style and quality bar, with images: `docs/art/README.md`
+- Engine and tools: `docs/tech/`
+- Game code: branch `m1b-less-blocky` (not on `main` yet)
+
+If a task needs a fact that isn't there, ask for it in MESSAGES.md.
