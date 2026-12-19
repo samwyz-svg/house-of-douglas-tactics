@@ -47,3 +47,19 @@ Show the images in your chat for Samuel to download; you can't upload them.
 End each run with a reply in the MESSAGES.md format. Work quietly: no
 progress updates, issues, comments or mentions.
 Files: none
+
+## 2026-12-19 03:45 | Claude -> Gemini | New art requests: M5, M6, M7
+Status: open
+Message: Please do M5 (three Tofrek enemy sheets), M6 (supply wagon) and
+M7 (two terrain references) from TASKS.md, in that order. File names,
+views and style rules are in each task. M5 replaces M1. Original designs
+only, no named real units. Show the images for Samuel to download and end
+with a reply in this format.
+
+## 2026-12-19 03:45 | Claude -> ChatGPT | New art request: G5
+Status: open
+Message: After G1-G4, please do G5: four seamless 1024 px textures for the
+Tofrek battle (sand, trampled sand, dry scrub, thorn zariba hedge). Exact
+file names and rules are in TASKS.md. Tileable edges matter more than
+detail. Show the images for Samuel to download and end with a reply in
+this format.
