@@ -52,10 +52,12 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
       guides per texture: section 4 of
       `docs/reference/research_notes/tofrek_visual_briefing_gemini.md`.
 
-- [ ] G7. 3D batch one. Martini-Henry 1.255 m delivered (to Samuel); infantryman
+- [~] G7. 3D batch one. Martini-Henry 1.255 m delivered (to Samuel); infantryman
       base delivered unskinned (9,024 triangles). Open: skin to skeleton, then
       House kit as separate meshes, then remaining weapons. Spec: `ai/MODEL_SPEC.md`.
       Claude tests imports in Godot 4.6 once Samuel brings the GLBs.
+      Blocked 2026-12-19: ChatGPT has no skinning tool. Claude takes over the
+      infantryman skinning once the GLB is in the repo (S6).
 
 ## Gemini (reference sheets)
 

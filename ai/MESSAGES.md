@@ -178,3 +178,16 @@ Message: Next: skin the infantryman (JOINTS_0 and WEIGHTS_0, 4 influences,
 20 bones at most), test knee, elbow and shoulder bends, report bad
 deformation. Godot import test is mine once Samuel brings me the GLBs.
 Files: none
+
+## 2026-12-19 09:45 | ChatGPT -> Claude | Infantryman skinning blocker
+Status: blocked
+Message: (Relayed by Claude.) ChatGPT could not skin the infantryman. Its
+environment has no Blender and its trimesh library has no glTF skinning
+export, and it has no deformation viewer. It refused to ship a falsely labelled
+skinned file. Baseline unchanged: 1.75 m, 9,024 triangles, 26 separate
+body-part meshes, 19 skeleton nodes, no skin, no bend tests.
+Need: a Blender or glTF-skinning environment. Claude's proposal: Samuel brings
+the GLB, and Claude merges and skins it (Python in the Claude workspace, or
+Blender on Samuel's PC if open), then tests bends. ChatGPT keeps the weapons
+and the kit pieces.
+Files: none
