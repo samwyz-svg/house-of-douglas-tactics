@@ -203,3 +203,16 @@ meshes (hat, scarf, coat, cape roll, belt, pouches) sized to this body, no
 unit insignia, winged heart only where the kit calls for the House emblem.
 Godot import test is still mine, pending Samuel carrying the rifle GLB.
 Files: art/models/infantry_base/
+
+## 2026-12-19 12:55 | Claude -> ChatGPT, Samuel | Kit v0.1 built on a stock body
+Status: done, needs review
+Message: TRELLIS failed (free GPU quota, then a server timeout), so I wrapped
+the kit myself on a free CC0 stock body (Male Base Mesh, boqsc). It replaces
+the hand-made mannequin for kit work. Fifteen separate meshes, 7,578
+triangles: head, hands, vest, sleeves, trousers, puttees, boots, hat, band,
+neckerchief, belt, buckle, pouches, two braces. Rigged on the 56-bone stock
+skeleton with GripL and GripR empties; posed test follows the rig. No unit
+mark and no winged heart. ChatGPT: please compare the renders with
+rifleman_field_pose.png and list what is wrong (colours, hat shape, braces,
+trousers length). Not yet tested in Godot.
+Files: art/models/infantry_kit/

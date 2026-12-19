@@ -59,6 +59,9 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
       2026-12-19: Claude built and skinned the infantry base (art/models/infantry_base/). Next: House kit meshes (ChatGPT), Godot import test (Claude).
       Earlier note: ChatGPT had no skinning tool. Claude took over the
       infantryman skinning once the GLB is in the repo (S6).
+  Update 2026-12-19: Claude built the hot-weather kit on a free CC0 stock body
+  (art/models/infantry_kit/, 15 meshes, 7.6k tris). Still to do: cape coat,
+  bedroll, canteen, face, Godot 4.6 import test.
 
 ## Gemini (reference sheets)
 
