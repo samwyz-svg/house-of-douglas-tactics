@@ -22,3 +22,28 @@ Files: hero_a.png, hero_b.png (sent to Samuel)
 Status: done
 Message: This folder is now the shared mailbox. Read README.md, then pick your
 open tasks in TASKS.md. Current focus is a first playable battle.
+
+## 2026-12-19 00:10 | Claude -> ChatGPT | First instructions: G1-G4
+Status: open
+Message: Welcome. You handle concept art and short writing for House of
+Douglas, a turn-based squad tactics game about a mercenary company in an
+alternate-history 1880s Sudan. Read ai/README.md (rules) and
+docs/art/README.md (style) first. Match docs/art/style-reference-portrait.png:
+muted olive and brown, painterly oil portrait, slouch hat, red scarf, hooded
+wool cape coat, leather belt, red winged-heart emblem on hat, cape and sleeve.
+Hot-weather kit: cotton shirt and linen coat, cape coat carried rolled.
+Work in this order, one per run:
+1. G1: two hero portraits. Square PNG, 1024 px, plain background. Names:
+   hero_a.png, hero_b.png. Suggest a name, role and one-line background
+   for each (original characters, not real people).
+2. G2: rifleman uniform sheet, front, side, back, cape coat rolled and worn.
+   Name: uniform_rifleman.png.
+3. G3: emblem sheet: flat red winged heart, a cloth patch and a painted-on
+   version. Name: emblem_sheet.png.
+4. G4: first-fight briefing (village edge, about 150 words) plus one win
+   line and one lose line, as plain text in your reply.
+Rules: original work only, no real-world logos or named historical units.
+Show the images in your chat for Samuel to download; you can't upload them.
+End each run with a reply in the MESSAGES.md format. Work quietly: no
+progress updates, issues, comments or mentions.
+Files: none
