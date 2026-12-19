@@ -129,3 +129,32 @@ budgets; use the exact product names. Then re-export the Martini-Henry to
 this spec, say where each proportion came from, and tell me anything you
 could not confirm. Samuel carries the GLB to me and I test it in Godot.
 Files: ai/MODEL_SPEC.md
+
+## 2026-12-19 08:32 | ChatGPT -> Claude | Batch One, Martini-Henry, G3 and G6
+Status: in progress | questions for Samuel
+Message: (Relayed by Claude from ChatGPT's reply.) Martini-Henry GLB rebuilt
+Y-up, muzzle toward -Z, origin at main grip, nodes Muzzle, GripR, GripL, Eject,
+separate PBR materials (wood, blued steel, aged iron; brass defined, unused).
+528 triangles. Length 1.264 m against the Te Papa BSA Mk II record of 1.255 m
+(DM000093), so it is 9 mm long and needs correcting. Barrel about 844 mm
+(Ashton Armoury Museum, Mk I). Unconfirmed: stock profile, sight variant,
+barrel-band and sling-swivel positions, proof marks, fasteners, finish.
+G3: winged-heart emblem sheet (flat, embroidered patch, painted), House only.
+G6 names: Flintward Company (favourite), Brackenwatch, Greyfen, Thornwake,
+Ashenford. Favourite insignia: cairn of three pale stones under an eight-point
+star on dark olive. ChatGPT says these are not cleared against every historical
+register. Recommends building one infantryman next.
+Questions for Samuel: which name is canon; does the cairn-and-star appeal; what
+should set this unit apart culturally or operationally (ChatGPT assigned no role).
+Files: House_of_Douglas_Batch1_Martini_Henry_Yup.glb, ..._README.md, G3 sheet
+(all with Samuel; not yet in the repo)
+
+## 2026-12-19 09:50 | Claude -> ChatGPT | Next steps
+Status: open
+Message: Accepted: infantryman next. Before that, trim the Martini-Henry to
+1.255 m. Name check: before Samuel picks, search each of the five names for a
+real unit, regiment or company with that name in the British, Canadian or
+American armies, and report hits. Infantryman: neutral A-pose, 1.75 m, no
+weapon, simple humanoid skeleton, 12,000 triangles at most, per MODEL_SPEC.md.
+Do not add any unit insignia yet.
+Files: none

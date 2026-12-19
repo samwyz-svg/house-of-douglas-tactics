@@ -29,11 +29,11 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
       Square PNG, 1024 px, plain background. Suggest a name and role for each.
 - [x] G2. (Delivered, `art/characters/pack2/reference_sheets/uniform_reference_g2.png` and `field_art/rifleman_field_pose.png`.) Uniform reference sheet: front, side and back of one House rifleman
       in hot-weather kit, with the cape coat rolled and worn.
-- [ ] G3. (Redo: pack 2 has a maple-leaf insignia sheet, no winged-heart sheet.) House emblem sheet: red winged heart, flat colour, on transparent or
+- [?] G3. (Delivered 2026-12-19 to Samuel, not yet in the repo. Redo: pack 2 has a maple-leaf insignia sheet, no winged-heart sheet.) House emblem sheet: red winged heart, flat colour, on transparent or
       plain background, plus a patch and a painted-on version.
       Samuel, 2026-12-19: the winged heart is the House of Douglas emblem only.
       It is not the emblem of the unit pack 2 calls "First Ontario".
-- [ ] G6. Replacement identity for the "First Ontario" unit. A real unit has that
+- [?] G6. (Delivered 2026-12-19: Flintward, Brackenwatch, Greyfen, Thornwake, Ashenford. Samuel picks.) Replacement identity for the "First Ontario" unit. A real unit has that
       name and history, so the name and the maple-leaf-and-field-grey look are
       retired as canon. Propose five original unit names (no real regiment,
       no real place-name pairing with a regiment number) and one distinct unit
@@ -94,4 +94,5 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 - [?] S1. Say whether Claude may merge PRs #2-#4 into `main` (task B1).
 - [?] S2. Close the old PR #1 (TypeScript prototype) or keep it for reference.
 - [?] S3. Play the builds after B4, B5 and B10 and say how it feels.
+- [?] S5. Pick the unit name (G6), say if the cairn-and-star insignia works, and say what sets the unit apart.
 - [?] S4. Send any game code ChatGPT wrote since the 9 Dec handoff, if any.
