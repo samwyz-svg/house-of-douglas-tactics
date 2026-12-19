@@ -16,6 +16,7 @@ Newest and most authoritative files are listed first in each section.
 - [design/dialogue-system.md](design/dialogue-system.md): dialogue approach.
 - [reference/HOD_ARMOURY.md](reference/HOD_ARMOURY.md): Samuel's armoury lore.
 - [reference/research_notes/](reference/research_notes/): Sudan campaign research.
+- [reference/research_notes/tofrek_visual_briefing_gemini.md](reference/research_notes/tofrek_visual_briefing_gemini.md): Tofrek visual briefing (Gemini-written, with Claude's corrections).
 - [reference/OLD_TS_PROTOTYPE_DESIGN.md](reference/OLD_TS_PROTOTYPE_DESIGN.md): superseded early design, context only.
 
 ## Art

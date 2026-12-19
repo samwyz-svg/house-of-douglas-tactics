@@ -40,7 +40,9 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
       (sand churned by feet, hooves and wheels), `tex_dry_scrub.png` (sand
       with sparse dry grass and twigs), and `tex_zariba_hedge.png` (side-on
       wall texture of a cut thorn-bush hedge, dense tangled grey-brown
-      branches, tiles left to right). Muted, sun-bleached colours.
+      branches, tiles left to right). Muted, sun-bleached colours. Colour
+      guides per texture: section 4 of
+      `docs/reference/research_notes/tofrek_visual_briefing_gemini.md`.
 
 ## Gemini (reference sheets)
 
@@ -58,20 +60,26 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
       MESSAGES.md. Historically plausible, simple enough to code.
 - [ ] M5. Tofrek enemy reference sheets, three separate images, each with
       front, side and back views on a plain light background, full body:
-      `ref_enemy_spear.png` (spear and sword fighter, with a small hide
-      shield), `ref_enemy_rifle.png` (rifleman with a captured Remington
+      `ref_enemy_spear.png` (spear and sword fighter: teased hair with wooden
+      pins, round hide shield with a boss, straight kaskara sword, curved
+      dagger strapped to the upper arm, leather amulets), `ref_enemy_rifle.png` (rifleman with a captured Remington
       rolling-block rifle and cartridge belt), `ref_enemy_rider.png`
       (mounted rider with spear and sword, horse included). 1880s eastern
       Sudan, loose period cotton clothing in muted, worn colours. Original
       designs: approximate the period, no named real units or individuals.
+      Details and corrections: `docs/reference/research_notes/tofrek_visual_briefing_gemini.md`
+      (read its Corrections table first). Keep labels generic, no real names.
 - [ ] M6. Supply wagon sheet: `ref_supply_wagon.png`. A horse-drawn 1880s
       military supply wagon with its team (harness, driver, crates and water
       casks), side view and three-quarter view. Plain light background.
+      This is the House's own wagon (the real Tofrek convoy was camels), so
+      the driver wears House kit. No "Suakin" or unit labels.
 - [ ] M7. Tofrek terrain references, two images, daylight with low warm sun:
       `ref_terrain_scrub_closeup.png` (close-up of thorny mimosa-type scrub on
       sand) and `ref_terrain_camp_clearing.png` (wide view of a clearing hacked
       out of thorn scrub for a camp, trampled sand, cut brush piled into
-      hedges, scrub all around). Match the realism of `docs/art/quality-bar/`.
+      hedges about 4 ft high, scrub all around). Match the realism of
+      `docs/art/quality-bar/`.
 
 ## Samuel
 
