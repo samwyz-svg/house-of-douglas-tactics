@@ -8,7 +8,7 @@ move, shoot, end turn, the enemy moves and attacks, you win or lose, restart.
 Stand-in figures (capsules and boxes) and bare-bones controls. No UI polish,
 no proper characters.
 
-**Count:** 15 done, 2 to go on the critical path (B10 delivery check and B11 Samuel's playtest).
+**Count:** 16 done, 2 to go on the critical path (B10 delivery check and B11 Samuel's playtest).
 
 Sizes: **S** = one working session, **M** = two or three, **L** = four or more.
 Each code item is one PR on top of the last.
@@ -19,8 +19,9 @@ Each code item is one PR on top of the last.
    `m1b-less-blocky` (9 Dec). Nothing newer is in the repo or the Claude
    project. If ChatGPT wrote code from the 9 Dec handoff ZIP, it needs to come
    back into the repo before B2, or it will be rebuilt from scratch.
-2. **One fight** for the first playable: the village-edge map, 5 House units
-   against about 40 enemies in mobs. More fights come after.
+2. **One fight** for the first playable: **Tofrek, 1885** (Samuel, 19 Dec: use a
+   real battle of this campaign), 5 House units against 63 enemies in waves.
+   The village-edge map stays for tests. More fights come after.
 3. **Simple graphics first.** Keep the current smoothed voxel look (M1b) and
    placeholder figures. The adobe look (quality bar in `docs/art/quality-bar/`)
    and the 1 m modular wall pieces come after the first playable.
@@ -44,6 +45,7 @@ Each code item is one PR on top of the last.
 | D6 | Engine and look decisions: stay on Godot (Wicked test), adobe quality bar, Sculta rejected | `docs/tech/`, `docs/art/` |
 | D7 | B1: PRs #2 to #4 merged into `main` (19 Dec) | `main` |
 | D8 | B2 to B9: first playable fight. Units as stand-in figures, 1 m walk grid and pathfinding, 4 AP turns, click to select/move/shoot, bullets traced through voxels with hit chance shown, melee, enemy turn (charges, volleys, riders), mob morale, win/lose/restart. 28 tests incl. a full auto-played battle | branch `claude/project-thread-xx4dhx`, `sim/battle_sim.gd`, `sim/enemy_ai.gd`, `docs/HOW_TO_PLAY.md` |
+| D9 | First fight moved to Tofrek (22 Mar 1885): scrub, half-built redoubt, stores enclosure, waves from the west and south, House teams caught outside. Sources in `docs/reference/research_notes/tofrek_1885.md` | `sim/maps/tofrek.gd`, `data/battles/tofrek.json` |
 
 ## Critical path (in order)
 

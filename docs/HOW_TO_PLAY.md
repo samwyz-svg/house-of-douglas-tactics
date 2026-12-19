@@ -1,9 +1,13 @@
-# How to play: first playable (village edge)
+# How to play: first playable (Tofrek, 1885)
 
-One fight. The House of Douglas (5 units, green figures with a red sash and a
-flat hat) holds a thorn hedge near the south edge of a Sudanese village. About
-50 enemies come at you in 6 mobs (pale figures; the colour on top of the head
-shows which mob). Break the mobs before they reach you.
+One fight, based on the real battle of Tofrek near Suakin (22 March 1885). The
+House of Douglas (5 units, green figures with a red sash and a flat hat) holds
+the half-built south-west corner of a thorn-hedge camp in a clearing in the
+scrub. Two of your teams start outside, cutting scrub. 63 enemies come out of
+the scrub in waves: from the west on the first enemy turn, from the south on
+the second, and a late band after that (pale figures; the colour on top of
+the head shows which band). You cannot see into the scrub. Get everyone
+behind the hedge and break the bands. Background: `docs/reference/research_notes/tofrek_1885.md`.
 
 Stand-in figures and bare-bones controls only. Graphics and UI come later.
 
@@ -24,16 +28,16 @@ Stand-in figures and bare-bones controls only. Graphics and UI come later.
 
 - Each unit has **4 AP** a turn. Moving costs 1 AP per quarter of the unit's
   Move (set by what it carries: the fire team's machine gun slows it to 12 m).
-- Every bullet is traced through the voxels. Mud brick, sandbags and stone
-  soak up energy; the thorn hedge stops charges but not bullets. Walls chip
-  and can be holed.
+- Every bullet is traced through the voxels. Sandbags, crates and stone soak
+  up energy; the thorn hedge stops charges but not bullets. Scrub hides men
+  and halves their speed but barely slows a bullet.
 - Units next to cover (sandbags, walls) crouch: they show less of themselves
   and shoot a little steadier. The status panel says "(in cover)".
-- Spear mobs advance and, once close, **charge** at double speed and strike.
-  Riders gallop up to 40 m. Rifle mobs and marksmen stand and fire when they
-  can see you.
-- A mob that loses **half its men breaks** and runs for the north edge.
-- **Win**: every mob broken or dead. **Lose**: every House unit down.
+- A band that has just come out of the scrub forms up; from the next turn,
+  once close, it **charges** at double speed and strikes. Riflemen stand and
+  fire when they can see you. Bands must go round the hedge, through its gaps.
+- A band that loses **half its men breaks** and runs for the north edge.
+- **Win**: every band broken or dead, including the late one. **Lose**: every House unit down.
   "Fight again" restarts.
 
 ## What to look for when testing
@@ -45,5 +49,5 @@ Stand-in figures and bare-bones controls only. Graphics and UI come later.
 5. Anything that breaks, gets stuck, or is confusing.
 
 Known limits: teams are one figure each (their extra members add health),
-no overwatch or suppression yet, no throwing spears or rider revolvers yet,
+no overwatch or suppression yet, no throwing spears, no stampeding animals,
 and friendly fire is on (bullets hit whoever is in the way).

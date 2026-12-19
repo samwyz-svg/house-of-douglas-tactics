@@ -137,3 +137,44 @@ func _nearest_visible(s: BattleSim, u: BattleSim.Unit) -> BattleSim.Unit:
 		if s.can_see(u, e) and (best == null or s.distance_m(u, e) < s.distance_m(u, best)):
 			best = e
 	return best
+
+
+func _tofrek() -> BattleSim:
+	return BattleSim.create(_data(), "tofrek", MapLibrary.for_battle("tofrek", _data()))
+
+
+func test_tofrek_map_and_waves() -> void:
+	var s := _tofrek()
+	check_eq(s.living(BattleSim.HOUSE).size(), 5, "5 House units")
+	check_eq(s.living(BattleSim.ENEMY).size(), 0, "no enemy on the map before the first enemy turn")
+	for u in s.living(BattleSim.HOUSE):
+		check(s.walk.walkable(u.cell), "%s stands on walkable ground" % u.name)
+	# Scrub: walkable but slow, and it hides men.
+	var bush := Vector2i(4, 50)
+	check(s.walk.walkable(bush), "men can push through scrub")
+	check_eq(s.walk.cell_mult[s.walk.idx(bush)], 2, "scrub doubles the cost of moving")
+	check(not s.bal.clear_line(Vector3(20, 3.5, 50.5), Vector3(1, 3.5, 50.5)), "you cannot see into the scrub")
+	s.end_turn()
+	var on_map := s.living(BattleSim.ENEMY).size()
+	check_eq(on_map, 29, "the west wave (12 + 12 + 5) is on the map after enemy turn 1")
+	check(s.outcome == BattleSim.ONGOING, "later waves keep the battle going")
+
+
+func test_tofrek_full_battle_ends() -> void:
+	var s := _tofrek()
+	while s.outcome == BattleSim.ONGOING and s.turn <= 30:
+		for u in s.living(BattleSim.HOUSE):
+			var guard := 0
+			while u.ap > 0 and guard < 8 and s.outcome == BattleSim.ONGOING:
+				guard += 1
+				var t := _nearest_visible(s, u)
+				if u.weapon()["mag"] <= 0:
+					if s.reload(u).is_empty():
+						break
+				elif t != null and u.ap >= s.shot_ap(u):
+					s.shoot(u, t)
+				else:
+					break
+		s.end_turn()
+	print("    Tofrek ended on turn %d, outcome %d, House left %d" % [s.turn, s.outcome, s.living(BattleSim.HOUSE).size()])
+	check(s.outcome != BattleSim.ONGOING, "the battle ends")

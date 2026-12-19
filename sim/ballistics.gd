@@ -12,6 +12,7 @@ var g: VoxelGrid
 var voxel_m := 0.5
 var resistance: PackedInt32Array
 var no_bullet_damage: PackedByteArray   # materials bullets cannot chip (earth)
+var blocks_sight: PackedByteArray
 
 
 func _init(grid: VoxelGrid, data: GameData) -> void:
@@ -19,9 +20,11 @@ func _init(grid: VoxelGrid, data: GameData) -> void:
 	voxel_m = float(data.rule("voxel_size_mm")) / 1000.0
 	resistance.resize(data.materials.size())
 	no_bullet_damage.resize(data.materials.size())
+	blocks_sight.resize(data.materials.size())
 	for m in data.materials:
 		resistance[int(m["id"])] = int(m["resistance"])
 		no_bullet_damage[int(m["id"])] = 1 if m["key"] == "earth" else 0
+		blocks_sight[int(m["id"])] = 1 if (int(m["resistance"]) >= SIGHT_BLOCK_RESISTANCE or bool(m.get("blocks_sight", false))) else 0
 
 
 ## Distance along the unit ray (o, d) to where it enters an upright cylinder
@@ -143,7 +146,7 @@ func clear_line(a: Vector3, b: Vector3) -> bool:
 	var max_t := length / voxel_m
 	while t < max_t:
 		if g.in_bounds(p.x, p.y, p.z):
-			if resistance[g.mat[g.idx(p.x, p.y, p.z)]] >= SIGHT_BLOCK_RESISTANCE:
+			if blocks_sight[g.mat[g.idx(p.x, p.y, p.z)]] == 1:
 				return false
 		var axis := 0
 		if t_max.y < t_max[axis]:

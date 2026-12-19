@@ -4,6 +4,7 @@
 ## - Rifle mobs and marksmen stand and fire a volley when they can see a House
 ##   unit in range, reloading as needed; otherwise they advance.
 ## - Riders gallop straight at the nearest House unit and strike.
+## - A band that has just stepped onto the map does not charge that turn.
 ## - A broken band runs for the north edge and leaves the map.
 ## Every member is still a separate body that bullets can hit.
 class_name EnemyAI
@@ -33,7 +34,7 @@ func run() -> Array:
 		var band_events: Array = []
 		for id in b.members:
 			var u: BattleSim.Unit = sim.units[id]
-			if not u.active():
+			if not u.active() or u.ap <= 0:
 				continue
 			if b.broken:
 				band_events.append_array(_flee(u, flee))
@@ -79,7 +80,8 @@ func _act(u: BattleSim.Unit, b: BattleSim.Band, field: Dictionary) -> Array:
 	var dist: PackedInt32Array = field["dist"]
 	var here: int = dist[sim.walk.idx(u.cell)]
 	var budget := u.ap * sim.leg_cost(u)
-	var charging := b.kind == "riders" or (u.weapons.is_empty() and here <= budget * 2)
+	var fresh := b.enter_turn == sim.turn      # a band just out of the scrub forms up first
+	var charging := not fresh and (b.kind == "riders" or (u.weapons.is_empty() and here <= budget * 2))
 	if charging and b.kind != "riders":
 		budget *= 2
 	var path := _step_down(u, dist, budget)

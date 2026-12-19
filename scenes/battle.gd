@@ -1,4 +1,4 @@
-## The first playable battle: village edge.
+## The first playable battle (Tofrek, 1885; the village edge map is kept for tests).
 ## Presentation only. Every rule lives in sim/BattleSim; this scene turns
 ## clicks into sim actions and plays back the events the sim returns.
 ##
@@ -12,6 +12,7 @@ const HOUSE_SASH := Color("b3261e")
 const ENEMY_COLOR := Color("e6dcc4")
 const DEAD_COLOR := Color("5a4f45")
 const MOVE_STEP_S := 0.07
+const BATTLE := "tofrek"
 
 var data: GameData
 var grid: VoxelGrid
@@ -48,26 +49,27 @@ func _ready() -> void:
 	else:
 		printerr("DATA ERRORS: ", data.errors)
 	var t0 := Time.get_ticks_msec()
-	grid = VillageEdgeMap.build(data)
+	grid = MapLibrary.for_battle(BATTLE, data)
 	_build_environment()
 	world = VoxelWorld.new()
 	add_child(world)
 	world.setup(grid, data)
-	sim = BattleSim.create(data, "village_edge", grid)
+	sim = BattleSim.create(data, BATTLE, grid)
 	print("map built, battle ready in %d ms: %d units" % [Time.get_ticks_msec() - t0, sim.units.size()])
 	cam = OrbitCamera.new()
 	cam.bounds = AABB(Vector3.ZERO, Vector3(grid.sx, 0, grid.sz) * world.voxel_m)
-	cam.target = Vector3(48, 2, 70)
-	cam.yaw_deg = 0.0
-	cam.pitch_deg = 50.0
-	cam.distance = 36.0
+	cam.target = Vector3(32, 2, 54)
+	cam.yaw_deg = -35.0
+	cam.pitch_deg = 52.0
+	cam.distance = 40.0
 	cam.far = 600.0
 	add_child(cam)
 	_build_markers()
 	for u in sim.units:
 		_make_figure(u)
 	_build_ui()
-	_log_line("[b]The village edge.[/b] Hold the hedge. Break the mobs before they reach you.")
+	var b: Dictionary = data.battles[BATTLE]
+	_log_line("[b]%s.[/b] %s" % [b["name"], b.get("briefing", "Break the mobs before they reach you.")])
 	_log_line("Click a House soldier (green, red sash) to select. Click ground to move, an enemy to shoot.")
 	_select(sim.units[0])
 
@@ -151,7 +153,10 @@ func _build_markers() -> void:
 func _make_figure(u: BattleSim.Unit) -> void:
 	var root := Node3D.new()
 	add_child(root)
-	root.position = sim.feet(u)
+	if u.waiting:
+		root.visible = false
+	else:
+		root.position = sim.feet(u)
 	var body := MeshInstance3D.new()
 	var cap := CapsuleMesh.new()
 	cap.radius = 0.28
@@ -353,7 +358,7 @@ func _refresh() -> void:
 func _update_status() -> void:
 	var lines: PackedStringArray = []
 	var whose := "Your turn" if sim.side_to_move == BattleSim.HOUSE else "Enemy turn"
-	lines.append("House of Douglas  |  Village edge  |  Turn %d  |  %s" % [sim.turn, whose])
+	lines.append("House of Douglas  |  %s  |  Turn %d  |  %s" % [data.battles[BATTLE]["name"], sim.turn, whose])
 	if _selected != null:
 		var u := _selected
 		lines.append("%s   HP %d/%d   AP %d/%d   Move %d m%s" % [u.name, u.hp, u.hp_max, u.ap, sim.ap_per_turn, int(u.move_m), "   (in cover)" if u.crouched else ""])
@@ -576,6 +581,17 @@ func _play_chunk(chunk: Array) -> void:
 		return
 	var longest := 0.0
 	for e in chunk:
+		if e["t"] == "enter":
+			# Place at the spawn cell: the first move event starts from there.
+			var fig: Node3D = _figures[e["id"]]
+			var first: Vector2i = sim.units[e["id"]].cell
+			for m in chunk:
+				if m["t"] == "move" and m["id"] == e["id"]:
+					first = m["path"][0]
+					break
+			fig.position = sim.walk.world_pos(first)
+			fig.visible = true
+	for e in chunk:
 		if e["t"] == "move":
 			longest = maxf(longest, _animate_move(e))
 	if longest > 0.0:
@@ -600,6 +616,7 @@ func _play_chunk(chunk: Array) -> void:
 				_fall(e["id"])
 			"fled":
 				_figures[e["id"]].visible = false
+
 			"log":
 				var txt: String = e["text"]
 				_log_line("[color=#a0e0a0]%s[/color]" % txt if txt.ends_with("runs!") else txt)
@@ -665,7 +682,7 @@ func _fall(id: int) -> void:
 func _show_end() -> void:
 	_end_panel.visible = true
 	if sim.outcome == BattleSim.WON:
-		_end_label.text = "Victory\nThe mobs are broken. The House holds the village edge."
+		_end_label.text = "Victory\nThe bands are broken and the camp holds."
 	else:
-		_end_label.text = "Defeat\nThe House has fallen at the hedge."
+		_end_label.text = "Defeat\nThe House is overrun in the half-built redoubt."
 	_log_line("[b]%s on turn %d.[/b]" % ["Victory" if sim.outcome == BattleSim.WON else "Defeat", sim.turn])

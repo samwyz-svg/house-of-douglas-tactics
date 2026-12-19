@@ -173,6 +173,25 @@
       "note": "Canon: high temperature tolerance, high wear resistance, slow heat soak. Density is an open question for Samuel.",
       "render": "block",
       "render_wobble": 0.0
+    },
+    {
+      "id": 11,
+      "key": "scrub",
+      "name": "Mimosa thorn scrub",
+      "resistance": 4,
+      "hardness_deg": 0,
+      "durability": 10,
+      "density": 150,
+      "solid": true,
+      "walkable": false,
+      "passable": true,
+      "blocks_sight": true,
+      "move_cost_mult": 2,
+      "color": "#7c7442",
+      "source": "assumed",
+      "note": "Tofrek bush: dense mimosa, about head height (a lance pennant showed above it). Men push through it slowly; it hides them but barely slows a bullet.",
+      "render": "smooth",
+      "render_wobble": 0.4
     }
   ]
 }

@@ -20,6 +20,9 @@ var col_floor: PackedInt32Array   # per voxel column
 var floor_y: PackedInt32Array     # per cell: voxel y of the feet, or NONE
 var _walk_mat: PackedByteArray    # 1 if a figure can stand on it
 var _pass_mat: PackedByteArray    # 1 if a figure can walk through it
+var _mult_mat: PackedByteArray    # movement cost multiplier (scrub is slow)
+var col_mult: PackedByteArray     # per voxel column
+var cell_mult: PackedByteArray    # per cell
 
 
 static func build(grid: VoxelGrid, data: GameData) -> WalkGrid:
@@ -29,12 +32,16 @@ static func build(grid: VoxelGrid, data: GameData) -> WalkGrid:
 	wg.h = grid.sz / 2
 	wg._walk_mat.resize(data.materials.size())
 	wg._pass_mat.resize(data.materials.size())
+	wg._mult_mat.resize(data.materials.size())
 	for m in data.materials:
 		var id := int(m["id"])
 		wg._walk_mat[id] = 1 if bool(m.get("walkable", false)) else 0
-		wg._pass_mat[id] = 1 if (id == VoxelGrid.AIR or m["key"] == "timber") else 0
+		wg._pass_mat[id] = 1 if (id == VoxelGrid.AIR or m["key"] == "timber" or bool(m.get("passable", false))) else 0
+		wg._mult_mat[id] = int(m.get("move_cost_mult", 1))
 	wg.col_floor.resize(grid.sx * grid.sz)
+	wg.col_mult.resize(grid.sx * grid.sz)
 	wg.floor_y.resize(wg.w * wg.h)
+	wg.cell_mult.resize(wg.w * wg.h)
 	for z in grid.sz:
 		for x in grid.sx:
 			wg._update_column(x, z)
@@ -89,13 +96,20 @@ func _update_column(x: int, z: int) -> void:
 		if run >= CLEARANCE and _walk_mat[g.mat[g.idx(x, y - 1, z)]] == 1:
 			best = y                  # keep going: we want the lowest surface
 	col_floor[x + z * g.sx] = best
+	var mult := 1
+	if best != NONE:
+		for y in range(best, mini(best + CLEARANCE, g.sy)):
+			mult = maxi(mult, _mult_mat[g.mat[g.idx(x, y, z)]])
+	col_mult[x + z * g.sx] = mult
 
 
 func _update_cell(cx: int, cz: int) -> void:
 	var lo := INF
 	var hi := -INF
+	var mult := 1
 	for dz in 2:
 		for dx in 2:
+			mult = maxi(mult, col_mult[(cx * 2 + dx) + (cz * 2 + dz) * g.sx])
 			var f: int = col_floor[(cx * 2 + dx) + (cz * 2 + dz) * g.sx]
 			if f == NONE:
 				floor_y[cx + cz * w] = NONE
@@ -103,6 +117,7 @@ func _update_cell(cx: int, cz: int) -> void:
 			lo = mini(lo, f)
 			hi = maxi(hi, f)
 	floor_y[cx + cz * w] = hi if hi - lo <= 1 else NONE
+	cell_mult[cx + cz * w] = mult
 
 
 ## Cost of stepping from a to its neighbour b, or -1 if not allowed.
@@ -119,8 +134,8 @@ func edge_cost(a: Vector2i, b: Vector2i) -> int:
 		# No cutting corners round walls.
 		if edge_cost_straight(a, Vector2i(b.x, a.y)) < 0 or edge_cost_straight(a, Vector2i(a.x, b.y)) < 0:
 			return -1
-		return 14 + STEP_COST * step
-	return 10 + STEP_COST * step
+		return (14 + STEP_COST * step) * cell_mult[idx(b)]
+	return (10 + STEP_COST * step) * cell_mult[idx(b)]
 
 
 func edge_cost_straight(a: Vector2i, b: Vector2i) -> int:

@@ -11,6 +11,7 @@
 ##   {t: "reload", id}
 ##   {t: "broken", band}                                 a mob breaks and runs
 ##   {t: "fled", id}                                     a runner left the map
+##   {t: "enter", id}                                    a later wave steps onto the map
 ##   {t: "walls"}                                        voxels were destroyed
 ##   {t: "log", text}
 ##   {t: "group"}                                        playback pause between steps
@@ -45,6 +46,7 @@ class Unit:
 	var shots_this_turn := 0
 	var alive := true
 	var fled := false
+	var waiting := false        # not on the map yet (a later wave)
 	var crouched := false
 	var radius := 0.3
 	var height := 1.8
@@ -53,7 +55,7 @@ class Unit:
 		return weapons[wi] if not weapons.is_empty() else {}
 
 	func active() -> bool:
-		return alive and not fled
+		return alive and not fled and not waiting
 
 
 class Band:
@@ -65,6 +67,8 @@ class Band:
 	var members: Array = []
 	var start_count := 0
 	var broken := false
+	var enter_turn := 0
+	var spawn := Vector2i.ZERO
 
 
 var data: GameData
@@ -110,13 +114,19 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 		var def: Dictionary = data.units[band.key]
 		band.kind = def["kind"]
 		var centre := Vector2i(int(bd["at"][0]), int(bd["at"][1]))
+		band.spawn = centre
+		band.enter_turn = int(bd.get("enter_turn", 0))
 		var count := int(bd.get("count", def.get("members", 1)))
 		for i in count:
 			var key: String = band.key
 			if i == 0 and bd.get("leader", false):
 				key = "mahdist_leader"
 			var u := _make_enemy_unit(data.units[key], band, i)
-			u.cell = _free_cell_near(centre)
+			if band.enter_turn > 0:
+				u.waiting = true
+				u.cell = Vector2i(-1, -1)
+			else:
+				u.cell = _free_cell_near(centre)
 			units.append(u)
 			band.members.append(u.id)
 		band.start_count = band.members.size()
@@ -383,6 +393,7 @@ func end_turn() -> Array:
 		return []
 	var events: Array = [{"t": "log", "text": "-- Enemy turn %d --" % turn}]
 	_start_turn(ENEMY)
+	events.append_array(_bring_in_waves())
 	events.append_array(EnemyAI.new(self).run())
 	events.append_array(_check_morale())
 	_check_outcome()
@@ -394,6 +405,23 @@ func end_turn() -> Array:
 
 
 # --- internals used by the enemy AI ----------------------------------------------------
+
+## Bands due this turn step onto the map at their spawn point.
+func _bring_in_waves() -> Array:
+	var ev: Array = []
+	for b in bands:
+		if b.enter_turn <= 0 or b.enter_turn != turn:
+			continue
+		for id in b.members:
+			var u: Unit = units[id]
+			if u.waiting and u.alive:
+				u.cell = _free_cell_near(b.spawn)
+				u.waiting = false
+				_update_crouch(u)
+				ev.append({"t": "enter", "id": u.id})
+		ev.append({"t": "log", "text": "%s comes out of the scrub!" % b.name})
+	return ev
+
 
 func _start_turn(side: int) -> void:
 	side_to_move = side
@@ -519,10 +547,7 @@ func _check_morale() -> Array:
 	for b in bands:
 		if b.broken:
 			continue
-		var alive := 0
-		for id in b.members:
-			if units[id].active():
-				alive += 1
+		var alive := band_alive(b)
 		if alive > 0 and alive <= int(floor(b.start_count * (1.0 - frac))):
 			b.broken = true
 			ev.append({"t": "broken", "band": b.id})
@@ -530,10 +555,11 @@ func _check_morale() -> Array:
 	return ev
 
 
+## Members still in the fight, including any not yet on the map.
 func band_alive(b: Band) -> int:
 	var n := 0
 	for id in b.members:
-		if units[id].active():
+		if units[id].alive and not units[id].fled:
 			n += 1
 	return n
 
@@ -573,7 +599,8 @@ func _update_crouch(u: Unit) -> void:
 func _free_cell_near(c: Vector2i) -> Vector2i:
 	var taken := {}
 	for u in units:
-		taken[u.cell] = true
+		if u.active():
+			taken[u.cell] = true
 	for r in 12:
 		for dz in range(-r, r + 1):
 			for dx in range(-r, r + 1):
