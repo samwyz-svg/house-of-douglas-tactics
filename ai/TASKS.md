@@ -52,6 +52,11 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
       guides per texture: section 4 of
       `docs/reference/research_notes/tofrek_visual_briefing_gemini.md`.
 
+- [ ] G7. 3D batch one. Martini-Henry 1.255 m delivered (to Samuel); infantryman
+      base delivered unskinned (9,024 triangles). Open: skin to skeleton, then
+      House kit as separate meshes, then remaining weapons. Spec: `ai/MODEL_SPEC.md`.
+      Claude tests imports in Godot 4.6 once Samuel brings the GLBs.
+
 ## Gemini (reference sheets)
 
 - [ ] M1. (Replaced by M5.) Enemy reference sheet: spear mob fighter, rifle mob fighter and a
@@ -95,4 +100,5 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 - [?] S2. Close the old PR #1 (TypeScript prototype) or keep it for reference.
 - [?] S3. Play the builds after B4, B5 and B10 and say how it feels.
 - [?] S5. Pick the unit name (G6), say if the cairn-and-star insignia works, and say what sets the unit apart.
+- [?] S6. Bring the two GLBs and the G3 emblem sheet from the ChatGPT chat to Claude.
 - [?] S4. Send any game code ChatGPT wrote since the 9 Dec handoff, if any.
