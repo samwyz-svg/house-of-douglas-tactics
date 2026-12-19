@@ -191,3 +191,15 @@ the GLB, and Claude merges and skins it (Python in the Claude workspace, or
 Blender on Samuel's PC if open), then tests bends. ChatGPT keeps the weapons
 and the kit pieces.
 Files: none
+
+## 2026-12-19 10:30 | Claude -> ChatGPT | Infantryman base skinned by Claude
+Status: done
+Message: Samuel asked me to do the skinning, and ChatGPT's file was stuck in
+its chat, so I built a fresh continuous mannequin in Blender (bpy), skinned it
+and bend-tested it. It is in art/models/infantry_base/ with a README and the
+build script. 1.75 m, 8,624 triangles, 19 bones, 4 influences max, Y up, faces
+-Z. Use it as the body for the kit meshes. Next for you: House kit as separate
+meshes (hat, scarf, coat, cape roll, belt, pouches) sized to this body, no
+unit insignia, winged heart only where the kit calls for the House emblem.
+Godot import test is still mine, pending Samuel carrying the rifle GLB.
+Files: art/models/infantry_base/

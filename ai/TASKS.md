@@ -56,7 +56,8 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
       base delivered unskinned (9,024 triangles). Open: skin to skeleton, then
       House kit as separate meshes, then remaining weapons. Spec: `ai/MODEL_SPEC.md`.
       Claude tests imports in Godot 4.6 once Samuel brings the GLBs.
-      Blocked 2026-12-19: ChatGPT has no skinning tool. Claude takes over the
+      2026-12-19: Claude built and skinned the infantry base (art/models/infantry_base/). Next: House kit meshes (ChatGPT), Godot import test (Claude).
+      Earlier note: ChatGPT had no skinning tool. Claude took over the
       infantryman skinning once the GLB is in the repo (S6).
 
 ## Gemini (reference sheets)
