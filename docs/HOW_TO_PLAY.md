@@ -11,6 +11,24 @@ behind the hedge and break the bands. Background: `docs/reference/research_notes
 
 Prototype characters (one generation pass) and bare-bones controls only. Graphics and UI come later.
 
+## Deployment (before turn 1)
+
+The battle opens in a **deployment phase**. The enemy is still in the scrub and
+cannot act, so you can set your men up first.
+
+- Click a soldier, then click a **blue** cell to put him there. Bright blue is
+  where the selected soldier may go; faint blue is the rest of the zone.
+- The three units inside the redoubt may go anywhere inside its hedge.
+- The two working parties outside (Fire team, Scout pair) may be placed within
+  **6 m** of where they were caught, outside the hedge. They still have to run
+  in once the battle starts.
+- **Shift-click** a comrade to swap places (only if both stay in their areas).
+  No two units can share a cell; hedges, walls, wagons and horses block cells.
+- **R** turns the selected soldier 45 degrees (looks only; facing has no rule
+  effect yet).
+- **Start battle** (or **Enter**) begins turn 1 with full AP. After that the
+  normal rules apply.
+
 ## Controls
 
 | Do this | How |

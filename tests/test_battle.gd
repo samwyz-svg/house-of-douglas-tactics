@@ -139,8 +139,131 @@ func _nearest_visible(s: BattleSim, u: BattleSim.Unit) -> BattleSim.Unit:
 	return best
 
 
+## Tofrek with deployment already finished (the battle under way).
 func _tofrek() -> BattleSim:
+	var s := _tofrek_deploying()
+	s.start_battle()
+	return s
+
+
+## Tofrek as it opens: in the deployment phase.
+func _tofrek_deploying() -> BattleSim:
 	return BattleSim.create(_data(), "tofrek", MapLibrary.for_battle("tofrek", _data()))
+
+
+func _house(s: BattleSim, key: String) -> BattleSim.Unit:
+	for u in s.living(BattleSim.HOUSE):
+		if u.key == key:
+			return u
+	return null
+
+
+func test_deploy_phase_opens_tofrek() -> void:
+	var s := _tofrek_deploying()
+	check(s.deploying, "Tofrek opens in deployment")
+	check_eq(s.living(BattleSim.ENEMY).size(), 0, "no enemy on the map while deploying")
+	var u := _house(s, "hero_rifleman")
+	var ap := u.ap
+	check(s.move_to(u, u.cell + Vector2i(1, 0)).is_empty(), "no normal moves while deploying")
+	check(s.reload(u).is_empty(), "no reloading while deploying")
+	check(s.end_turn().is_empty(), "the turn cannot end while deploying")
+	check_eq(s.turn, 1, "still turn 1")
+	check_eq(u.ap, ap, "AP untouched")
+	check(not _village_deploys(), "battles without a deploy block skip the phase")
+
+
+func _village_deploys() -> bool:
+	return _sim().deploying
+
+
+func test_deploy_camp_units_stay_in_camp() -> void:
+	var s := _tofrek_deploying()
+	var u := _house(s, "hero_rifleman")
+	check(s.deploys_in_camp(u), "the rifleman starts inside the redoubt")
+	var cells := s.deploy_cells(u)
+	check(cells.size() > 300, "plenty of room in the redoubt (%d cells)" % cells.size())
+	for c in cells:
+		check(s.deploy_camp.has_point(c) and s.walk.walkable(c), "camp cell %s is inside and walkable" % c)
+	# Pick a free camp cell away from everyone and place him there.
+	var dest := Vector2i(-1, -1)
+	for c in cells:
+		if s.unit_at(c) == null and Vector2(c - u.cell).length() > 10:
+			dest = c
+			break
+	var ev := s.deploy_place(u, dest)
+	check_eq(ev.size(), 1, "placed")
+	check_eq(u.cell, dest, "moved without a path or AP")
+	check_eq(u.ap, s.ap_per_turn, "deployment costs no AP")
+	check(s.deploy_place(u, Vector2i(10, 55)).is_empty(), "cannot leave the redoubt")
+	check(s.deploy_place(u, Vector2i(80, 80)).is_empty(), "cannot go to the far side of the map")
+
+
+func test_deploy_outside_teams_keep_to_their_ring() -> void:
+	var s := _tofrek_deploying()
+	var ft := _house(s, "fire_team")
+	check(not s.deploys_in_camp(ft), "the fire team starts outside, cutting scrub")
+	var home := ft.cell
+	var cells := s.deploy_cells(ft)
+	check(cells.size() > 20, "some room around the working party")
+	for c in cells:
+		check(Vector2(c - home).length() <= s.deploy_ring_m and not s.deploy_camp.has_point(c), "ring cell %s" % c)
+	check(s.deploy_place(ft, Vector2i(30, 55)).is_empty(), "cannot come inside the hedge by default")
+	s.deploy_outside_may_enter = true
+	var inside := Vector2i(-1, -1)
+	for c in s.deploy_cells(_house(s, "hero_rifleman")):
+		if s.unit_at(c) == null:
+			inside = c
+			break
+	check(not s.deploy_place(ft, inside).is_empty(), "with outside_may_enter on, it may come inside")
+	check(s.deploy_camp.has_point(ft.cell), "now inside the hedge")
+
+
+func test_deploy_no_stacking_and_swaps() -> void:
+	var s := _tofrek_deploying()
+	var a := _house(s, "hero_rifleman")
+	var b := _house(s, "hero_marksman")
+	var ca := a.cell
+	var cb := b.cell
+	var ev := s.deploy_place(a, cb)
+	check_eq(ev.size(), 2, "dropping on a comrade swaps the two")
+	check_eq([a.cell, b.cell], [cb, ca], "swapped")
+	var seen := {}
+	for u in s.living(BattleSim.HOUSE):
+		check(not seen.has(u.cell), "no two units share a cell")
+		seen[u.cell] = true
+	# An outside team cannot be swapped into the camp.
+	var ft := _house(s, "fire_team")
+	check(s.deploy_place(a, ft.cell).is_empty(), "camp unit cannot take an outside team's cell")
+	# A horse blocks its cell.
+	var horse: BattleSim.Unit = s.living(BattleSim.NEUTRAL)[0]
+	check(s.deploy_place(a, horse.cell).is_empty(), "cannot stand on a horse")
+	# Walls and thorn hedge are not walkable, so never offered.
+	for c in s.deploy_cells(a):
+		check(s.walk.walkable(c), "only walkable cells offered")
+
+
+func test_deploy_then_battle_runs_normally() -> void:
+	var s := _tofrek_deploying()
+	var u := _house(s, "hero_rifleman")
+	var cells := s.deploy_cells(u)
+	var dest: Vector2i = cells[cells.size() / 2]
+	if s.unit_at(dest) == null:
+		s.deploy_place(u, dest)
+	var ev := s.start_battle()
+	check(not s.deploying, "deployment over")
+	check(ev.size() == 1, "one log line")
+	check(s.deploy_place(u, cells[0]).is_empty(), "no deploying once the battle starts")
+	check(s.start_battle().is_empty(), "start only once")
+	check_eq(u.ap, s.ap_per_turn, "full AP on turn 1")
+	var r := s.reachable(u)
+	var step := Vector2i(-1, -1)
+	for c in cells:
+		if s.move_ap(u, r, c) == 1:
+			step = c
+			break
+	check(not s.move_to(u, step).is_empty(), "normal moves allowed after deployment")
+	s.end_turn()
+	check_eq(s.living(BattleSim.ENEMY).size(), 29, "the west wave arrives on enemy turn 1 as before")
 
 
 func test_tofrek_map_and_waves() -> void:

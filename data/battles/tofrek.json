@@ -118,6 +118,12 @@
     "house": "fictional: the House fights inside the real campaign; real units are never shown",
     "transport": "deliberate alternate-history departure: the real column used camels and mules (1rtr.net, Wikipedia)"
   },
+  "deploy": {
+    "_about": "Pre-battle deployment. camp = cells [x0, z0, x1, z1] inside the House's redoubt hedge; units that start there deploy anywhere in it. Units that start outside (the two working parties) deploy within ring_m of their start, outside the hedge, unless outside_may_enter.",
+    "camp": [23, 43, 46, 66],
+    "ring_m": 6,
+    "outside_may_enter": false
+  },
   "herd": {
     "count": 10,
     "at": [
