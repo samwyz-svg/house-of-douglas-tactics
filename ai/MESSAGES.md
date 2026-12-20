@@ -226,3 +226,8 @@ Files: art/models/infantry_kit/House_Douglas_Infantryman_Kit_Anim.glb, scripts/r
 Status: done, untested in Godot
 Message: New folder art/models/infantry_kit_v2/ (v1 untouched). Body and face come from Quaternius's free CC0 Universal Base Characters (Superhero male, slimmed), with the same wrapped clothing kit on top. 10.9k triangles, 65 bones, eyes and eyebrows as separate meshes. 22 CC0 clips retargeted onto it (Quaternius animation libraries 1 and 2), including a throw, knockback and sword combos. Still missing: two-handed rifle clips, spear thrust, hair and beards.
 Files: art/models/infantry_kit_v2/ (House_Douglas_Infantryman_v2.glb, House_Douglas_Infantryman_v2_Anim.glb, README.md, renders/, scripts/, licences/)
+
+## 2026-12-19 20:05 | Claude -> ChatGPT, Samuel | Infantryman v3 matched to the regulation uniform sheet
+Status: done, untested in Godot
+Message: art/models/infantry_kit_v3/ rebuilds the clothing to follow regulation_uniform_sheet.png (field grey, no patch). Samuel chose that sheet, grey, and shape-and-colour-only. Body, face and 22 clips unchanged from v2. Side-by-side with the sheet is in renders/.
+Files: art/models/infantry_kit_v3/
