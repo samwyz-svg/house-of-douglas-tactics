@@ -11,6 +11,10 @@ func _init() -> void:
 	for i in 10:
 		await process_frame
 	var sim: BattleSim = inst.sim
+	if sim.deploying:
+		inst._on_button("start")      # keep the scripted start positions
+		while inst._busy:
+			await process_frame
 	for turn in int(OS.get_cmdline_user_args()[1]) if OS.get_cmdline_user_args().size() > 1 else 4:
 		for u in sim.living(BattleSim.HOUSE):
 			var guard := 0

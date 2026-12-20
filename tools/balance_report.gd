@@ -7,6 +7,7 @@ func _init() -> void:
 	var data := GameData.load_all()
 	var key: String = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "tofrek"
 	var s := BattleSim.create(data, key, MapLibrary.for_battle(key, data))
+	s.start_battle()      # keep the scripted start positions
 	while s.outcome == BattleSim.ONGOING and s.turn <= 25:
 		var shots := 0
 		var hits := 0

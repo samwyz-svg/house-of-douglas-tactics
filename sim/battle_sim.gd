@@ -12,6 +12,7 @@
 ##   {t: "broken", band}                                 a mob breaks and runs
 ##   {t: "fled", id}                                     a runner left the map
 ##   {t: "enter", id}                                    a later wave steps onto the map
+##   {t: "place", id, cell: Vector2i}                    deployment: a unit is set down
 ##   {t: "walls"}                                        voxels were destroyed
 ##   {t: "log", text}
 ##   {t: "group"}                                        playback pause between steps
@@ -87,6 +88,13 @@ var outcome := ONGOING
 var herd_panicked := false
 var ap_per_turn := 4
 var _spread_mult := 3.0
+## Deployment: before the first turn the player may place House units inside
+## the deployment zone. Only battles with a "deploy" block have this phase.
+var deploying := false
+var deploy_camp := Rect2i()             # cells, inclusive on both ends
+var deploy_ring_m := 6.0
+var deploy_outside_may_enter := false
+var deploy_home: Dictionary = {}        # unit id -> start cell
 
 
 static func create(d: GameData, battle_key: String, map: VoxelGrid) -> BattleSim:
@@ -153,6 +161,15 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 			units.append(u)
 	for u in units:
 		_update_crouch(u)
+	if b.has("deploy"):
+		var dp: Dictionary = b["deploy"]
+		var r: Array = dp["camp"]
+		deploy_camp = Rect2i(int(r[0]), int(r[1]), int(r[2]) - int(r[0]) + 1, int(r[3]) - int(r[1]) + 1)
+		deploy_ring_m = float(dp.get("ring_m", 6.0))
+		deploy_outside_may_enter = bool(dp.get("outside_may_enter", false))
+		for u in living(HOUSE):
+			deploy_home[u.id] = u.cell
+		deploying = true
 	_start_turn(HOUSE)
 
 
@@ -310,6 +327,75 @@ func reload_ap(u: Unit) -> int:
 	return int(r.get("ap", 2))
 
 
+# --- deployment -------------------------------------------------------------------
+
+## True if the unit started inside the camp (and so deploys anywhere in it).
+func deploys_in_camp(u: Unit) -> bool:
+	return deploy_camp.has_point(deploy_home.get(u.id, u.cell))
+
+
+## May this House unit be placed on cell c during deployment? Ignores who
+## stands there now; see deploy_place for stacking.
+func deploy_allowed(u: Unit, c: Vector2i) -> bool:
+	if not deploying or u.side != HOUSE or not u.active() or not walk.walkable(c):
+		return false
+	var in_camp := deploy_camp.has_point(c)
+	if deploys_in_camp(u):
+		return in_camp
+	if in_camp and deploy_outside_may_enter:
+		return true
+	var home: Vector2i = deploy_home.get(u.id, u.cell)
+	return not in_camp and Vector2(c - home).length() <= deploy_ring_m
+
+
+## Every cell the unit may be deployed to (occupied or not).
+func deploy_cells(u: Unit) -> Array:
+	var out: Array = []
+	if not deploying:
+		return out
+	var home: Vector2i = deploy_home.get(u.id, u.cell)
+	var area := deploy_camp
+	var ring := int(ceil(deploy_ring_m))
+	if not deploys_in_camp(u):
+		var around := Rect2i(home - Vector2i(ring, ring), Vector2i(ring * 2 + 1, ring * 2 + 1))
+		area = around.merge(deploy_camp) if deploy_outside_may_enter else around
+	for z in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			var c := Vector2i(x, z)
+			if deploy_allowed(u, c):
+				out.append(c)
+	return out
+
+
+## Puts a House unit on cell c. A cell held by another House unit swaps the
+## two if each is allowed on the other's cell; any other unit blocks it.
+## Returns the events (empty if refused). Costs no AP.
+func deploy_place(u: Unit, c: Vector2i) -> Array:
+	if not deploy_allowed(u, c) or c == u.cell:
+		return []
+	var other := unit_at(c)
+	if other != null:
+		if other.side != HOUSE or not deploy_allowed(other, u.cell):
+			return []
+		other.cell = u.cell
+		u.cell = c
+		_update_crouch(u)
+		_update_crouch(other)
+		return [{"t": "place", "id": u.id, "cell": c}, {"t": "place", "id": other.id, "cell": other.cell}]
+	u.cell = c
+	_update_crouch(u)
+	return [{"t": "place", "id": u.id, "cell": c}]
+
+
+## Ends deployment. From here the normal rules apply.
+func start_battle() -> Array:
+	if not deploying:
+		return []
+	deploying = false
+	_start_turn(HOUSE)
+	return [{"t": "log", "text": "Deployment done. The battle begins."}]
+
+
 # --- player actions ---------------------------------------------------------------
 
 func move_to(u: Unit, c: Vector2i) -> Array:
@@ -451,7 +537,7 @@ func hit_estimate(u: Unit, target: Unit) -> Dictionary:
 
 
 func end_turn() -> Array:
-	if outcome != ONGOING or side_to_move != HOUSE:
+	if deploying or outcome != ONGOING or side_to_move != HOUSE:
 		return []
 	var events: Array = [{"t": "log", "text": "-- Enemy turn %d --" % turn}]
 	_start_turn(ENEMY)
@@ -498,7 +584,7 @@ func _start_turn(side: int) -> void:
 
 
 func _can_act(u: Unit) -> bool:
-	return outcome == ONGOING and u.active() and u.side == side_to_move
+	return not deploying and outcome == ONGOING and u.active() and u.side == side_to_move
 
 
 func _occupied_except(u: Unit) -> Dictionary:

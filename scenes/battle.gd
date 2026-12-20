@@ -5,6 +5,11 @@
 ## Controls: left-click a House unit to select it, left-click ground to move,
 ## left-click an enemy to shoot. Space ends the turn, Tab picks the next unit,
 ## F reloads, X switches weapon. Camera: WASD, Q/E, wheel, right-drag, Home.
+##
+## Deployment (battles with a "deploy" block, e.g. Tofrek): before turn 1 the
+## enemy is not on the map. Click a soldier, then a highlighted cell to put him
+## there; Shift-click a comrade to swap places; R turns the selected soldier
+## 45 degrees. "Start battle" (Enter) begins turn 1.
 extends Node3D
 
 const HOUSE_COLOR := Color("4f5a34")
@@ -39,6 +44,9 @@ var _log: RichTextLabel
 var _end_panel: PanelContainer
 var _end_label: Label
 var _buttons: Dictionary = {}
+var _bar: HBoxContainer
+var _deploy_bar: HBoxContainer
+var _deploy_any: Dictionary = {}    # cell -> true: where any House unit may deploy
 var dressing: TofrekDressing
 var fx: BattleFx
 
@@ -79,7 +87,13 @@ func _ready() -> void:
 	_build_ui()
 	var b: Dictionary = data.battles[BATTLE]
 	_log_line("[b]%s.[/b] %s" % [b["name"], b.get("briefing", "Break the mobs before they reach you.")])
-	_log_line("Click a House soldier (slouch hat, red scarf) to select. Click ground to move, an enemy to shoot.")
+	if sim.deploying:
+		for u in sim.living(BattleSim.HOUSE):
+			for c in sim.deploy_cells(u):
+				_deploy_any[c] = true
+		_log_line("[color=#ffe08a]Deployment.[/color] The enemy is not in sight yet. Click a soldier, then a highlighted cell to place him (Shift-click a comrade to swap, R to turn). Press Start battle when ready.")
+	else:
+		_log_line("Click a House soldier (slouch hat, red scarf) to select. Click ground to move, an enemy to shoot.")
 	_select(sim.units[0])
 
 
@@ -328,6 +342,7 @@ func _build_ui() -> void:
 	logp.add_child(_log)
 
 	var bar := HBoxContainer.new()
+	_bar = bar
 	bar.anchor_left = 0.5
 	bar.anchor_right = 0.5
 	bar.anchor_top = 1.0
@@ -347,6 +362,29 @@ func _build_ui() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		bar.add_child(b)
 		_buttons[spec[0]] = b
+
+	# Deployment bar: shown instead of the turn buttons until the battle starts.
+	_deploy_bar = HBoxContainer.new()
+	_deploy_bar.anchor_left = 0.5
+	_deploy_bar.anchor_right = 0.5
+	_deploy_bar.anchor_top = 1.0
+	_deploy_bar.anchor_bottom = 1.0
+	_deploy_bar.offset_left = -170
+	_deploy_bar.offset_right = 170
+	_deploy_bar.offset_top = -64
+	_deploy_bar.offset_bottom = -16
+	_deploy_bar.add_theme_constant_override("separation", 10)
+	layer.add_child(_deploy_bar)
+	for spec in [["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
+		var b := Button.new()
+		b.text = spec[1]
+		b.custom_minimum_size = Vector2(160, 44)
+		b.add_theme_font_size_override("font_size", 16)
+		b.pressed.connect(_on_button.bind(spec[0]))
+		b.focus_mode = Control.FOCUS_NONE
+		_deploy_bar.add_child(b)
+	bar.visible = not sim.deploying
+	_deploy_bar.visible = sim.deploying
 
 	_tip = Label.new()
 	_tip.add_theme_font_size_override("font_size", 16)
@@ -408,6 +446,9 @@ func _refresh() -> void:
 			break
 	_reach = {}
 	var mm := _reach_mm.multimesh
+	if sim.deploying:
+		_show_deploy_zone(mm)
+		return
 	if _selected != null and sim.side_to_move == BattleSim.HOUSE and sim.outcome == BattleSim.ONGOING and _selected.ap > 0:
 		_reach = sim.reachable(_selected)
 	var cells: Array = []
@@ -429,9 +470,30 @@ func _refresh() -> void:
 	_update_status()
 
 
+## Deployment highlight: the selected soldier's cells bright blue, the rest of
+## the zone (other soldiers' cells) faint.
+func _show_deploy_zone(mm: MultiMesh) -> void:
+	var mine := {}
+	if _selected != null:
+		for c in sim.deploy_cells(_selected):
+			mine[c] = true
+	var cells: Array = _deploy_any.keys()
+	mm.instance_count = cells.size()
+	for k in cells.size():
+		var c: Vector2i = cells[k]
+		mm.set_instance_transform(k, Transform3D(Basis(), sim.walk.world_pos(c) + Vector3(0, 0.04, 0)))
+		mm.set_instance_color(k, Color(0.35, 0.65, 1.0, 0.34) if mine.has(c) else Color(0.75, 0.82, 0.95, 0.22))
+	_ring.visible = _selected != null
+	if _selected != null:
+		_ring.position = sim.feet(_selected) + Vector3(0, 0.06, 0)
+	_update_status()
+
+
 func _update_status() -> void:
 	var lines: PackedStringArray = []
 	var whose := "Your turn" if sim.side_to_move == BattleSim.HOUSE else "Enemy turn"
+	if sim.deploying:
+		whose = "Deployment"
 	lines.append("House of Douglas  |  %s  |  Turn %d  |  %s" % [data.battles[BATTLE]["name"], sim.turn, whose])
 	if _selected != null:
 		var u := _selected
@@ -444,7 +506,10 @@ func _update_status() -> void:
 	for b in sim.bands:
 		if b.broken:
 			broken += 1
-	lines.append("Enemies standing: %d   Mobs broken: %d of %d" % [sim.living(BattleSim.ENEMY).size(), broken, sim.bands.size()])
+	if sim.deploying:
+		lines.append("Place your soldiers in the blue area, then Start battle.")
+	else:
+		lines.append("Enemies standing: %d   Mobs broken: %d of %d" % [sim.living(BattleSim.ENEMY).size(), broken, sim.bands.size()])
 	_status.text = "\n".join(lines)
 	var can_act := not _busy and sim.side_to_move == BattleSim.HOUSE and sim.outcome == BattleSim.ONGOING
 	for k in _buttons:
@@ -502,6 +567,9 @@ func _update_hover() -> void:
 		return
 	var pick := _pick()
 	var text := ""
+	if sim.deploying:
+		_deploy_hover(pick)
+		return
 	if pick.has("unit"):
 		var u: BattleSim.Unit = pick["unit"]
 		if u.side == BattleSim.HOUSE:
@@ -527,6 +595,52 @@ func _update_hover() -> void:
 				text = "Too far"
 	_tip.text = text
 	_tip.position = get_viewport().get_mouse_position() + Vector2(18, 14)
+
+
+func _deploy_hover(pick: Dictionary) -> void:
+	var text := ""
+	if pick.has("unit"):
+		var u: BattleSim.Unit = pick["unit"]
+		if u.side == BattleSim.HOUSE:
+			text = "%s  (click to select%s)" % [u.name, ", Shift-click to swap" if _selected != null and u != _selected else ""]
+		elif u.side == BattleSim.NEUTRAL:
+			text = "Horse"
+	elif pick.has("cell") and _selected != null:
+		var c: Vector2i = pick["cell"]
+		if sim.walk.walkable(c):
+			_hover_cell.visible = true
+			_hover_cell.position = sim.walk.world_pos(c) + Vector3(0, 0.05, 0)
+			if sim.deploy_allowed(_selected, c):
+				text = "Place %s here" % _short(_selected)
+			elif sim.deploys_in_camp(_selected):
+				text = "Outside the deployment zone (inside the redoubt hedge)"
+			else:
+				text = "Outside this team's deployment area"
+	_tip.text = text
+	_tip.position = get_viewport().get_mouse_position() + Vector2(18, 14)
+
+
+func _deploy_click(pick: Dictionary) -> void:
+	var ev: Array = []
+	if pick.has("unit"):
+		var u: BattleSim.Unit = pick["unit"]
+		if u.side != BattleSim.HOUSE:
+			return
+		if Input.is_key_pressed(KEY_SHIFT) and _selected != null and u != _selected:
+			ev = sim.deploy_place(_selected, u.cell)
+			if ev.is_empty():
+				_log_line("[color=#ffb0a0]Those two can't swap: one would leave its deployment area.[/color]")
+		else:
+			_select(u)
+			return
+	elif pick.has("cell") and _selected != null:
+		ev = sim.deploy_place(_selected, pick["cell"])
+	for e in ev:
+		var fig: UnitFigure = _figures[e["id"]]
+		fig.position = sim.walk.world_pos(e["cell"])
+		_pose(sim.units[e["id"]])
+	if not ev.is_empty():
+		_refresh()
 
 
 func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
@@ -569,8 +683,15 @@ func _draw_path(path: Array) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
-			KEY_SPACE, KEY_ENTER:
+			KEY_SPACE:
 				_on_button("end")
+			KEY_ENTER, KEY_KP_ENTER:
+				_on_button("start" if sim.deploying else "end")
+			KEY_R:
+				if sim.deploying and _selected != null:
+					var fig: UnitFigure = _figures[_selected.id]
+					var yaw := fig.rotation.y + PI / 4.0
+					fig.face_now(Vector3(sin(yaw), 0, cos(yaw)))
 			KEY_TAB:
 				_on_button("next")
 			KEY_F:
@@ -587,6 +708,9 @@ func _click() -> void:
 	if _busy or sim.outcome != BattleSim.ONGOING or sim.side_to_move != BattleSim.HOUSE:
 		return
 	var pick := _pick()
+	if sim.deploying:
+		_deploy_click(pick)
+		return
 	if pick.has("unit"):
 		var u: BattleSim.Unit = pick["unit"]
 		if u.side == BattleSim.HOUSE:
@@ -606,7 +730,14 @@ func _click() -> void:
 func _on_button(which: String) -> void:
 	if _busy or sim.outcome != BattleSim.ONGOING or sim.side_to_move != BattleSim.HOUSE:
 		return
+	if sim.deploying and which not in ["next", "start"]:
+		return
 	match which:
+		"start":
+			if sim.deploying:
+				_bar.visible = true
+				_deploy_bar.visible = false
+				_play(sim.start_battle())
 		"end":
 			_busy = true
 			_refresh()

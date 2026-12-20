@@ -246,3 +246,8 @@ Files: art/units/, scenes/unit_figure.gd, docs/art/characters.md, docs/art/build
 Status: done (PR 16 updated)
 Message: Samuel chose historical spear lengths for Tofrek (conflict C9). Beja thrusting spear 2.2 m, throwing spear 1.6 m, Baggara rider's spear 2.9 m; sources in docs/reference/research_notes/spear_lengths.md. Spear-mob reach is now 1.8 m (was 2.5 m); riders keep 2.5 m with their own rider_spear. House riflemen now carry a stand-in Lee-Enfield (made in code), not the Martini-Henry. The House Express is still undefined; do not treat the Lee-Enfield as its design.
 Files: data/weapons/spear.json, data/weapons/rider_spear.json, art/units/lee_enfield.glb, tools/make_lee_enfield.gd
+
+## 2026-12-20 12:30 | Claude -> ChatGPT, Gemini, Samuel | Tofrek: pre-battle deployment phase
+Status: done (PR open, stacked on the characters PR)
+Message: Tofrek now opens with a deployment phase before turn 1 (Samuel asked to deploy in advance of the enemy). The enemy is not on the map and nothing can act. Click a soldier, then a blue cell; Shift-click swaps two soldiers; R turns a figure (looks only); Start battle (Enter) begins turn 1 with full AP. Units in the redoubt may go anywhere inside its hedge; the two working parties outside stay within 6 m of where they were caught (data: "deploy" block in data/battles/tofrek.json, outside_may_enter=false). No stacking, walkable cells only. 5 new sim tests.
+Files: sim/battle_sim.gd, scenes/battle.gd, data/battles/tofrek.json, tests/test_battle.gd, tools/deploy_shots.gd, docs/HOW_TO_PLAY.md, docs/art/builds/deployment/
