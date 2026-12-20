@@ -27,7 +27,10 @@ var grid: VoxelGrid
 var colors: Array[Color] = []
 var modes: PackedByteArray = []
 var wobble: PackedFloat32Array = []
-var tex_slot: PackedFloat32Array = []   # 0 flat colour, 1 ground, 10 hedge (see voxel_textured.gdshader)
+var tex_slot: PackedFloat32Array = []   # 0 flat colour, 1 ground, 10 hedge, 20+ procedural detail (see voxel_textured.gdshader)
+## Worn tracks drawn into the ground as trampled sand: [ax, az, bx, bz, half_width] in metres.
+## Presentation only (set by the battle scene before the first build).
+var tracks: Array = []
 var tex_tint: Array[Color] = []
 var scrub_id := -1
 var voxel_m: float
@@ -48,6 +51,14 @@ func _init(g: VoxelGrid, materials: Array, voxel_size_m: float) -> void:
 				tex_slot.append(1.0)
 			"hedge":
 				tex_slot.append(10.0)
+			"wood":
+				tex_slot.append(20.0)
+			"burlap":
+				tex_slot.append(21.0)
+			"iron":
+				tex_slot.append(22.0)
+			"stone":
+				tex_slot.append(23.0)
 			_:
 				tex_slot.append(0.0)
 		tex_tint.append(Color.html(mt.get("texture_tint", "#ffffff")))
@@ -183,6 +194,7 @@ func _terrain(c: Vector3i, st: Dictionary) -> void:
 				if under > 0.0:
 					col = Color.WHITE * (shade * 0.82)     # shade under the thicket
 				var tramp := clampf(_noise.get_noise_2d(qx * 0.6 + 40.0, qz * 0.6) * 2.0 + 0.2, 0.0, 1.0)
+				tramp = maxf(tramp, _track_weight(qx * voxel_m, qz * voxel_m))
 				uv = Vector2(1.0 + under, tramp)
 			col.a = 1.0
 			cp.append(Vector3(qx, hy, qz))
@@ -196,6 +208,21 @@ func _terrain(c: Vector3i, st: Dictionary) -> void:
 			_quad(verts, norms, cols, [cp[ids[0]], cp[ids[1]], cp[ids[2]], cp[ids[3]]],
 				[cn[ids[0]], cn[ids[1]], cn[ids[2]], cn[ids[3]]], [cc[ids[0]], cc[ids[1]], cc[ids[2]], cc[ids[3]]],
 				st["u"], [cu[ids[0]], cu[ids[1]], cu[ids[2]], cu[ids[3]]])
+
+
+## 0..1: how worn the ground is by the tracks at a point (metres).
+func _track_weight(px: float, pz: float) -> float:
+	var best := 0.0
+	var p := Vector2(px, pz)
+	for t in tracks:
+		var a := Vector2(t[0], t[1])
+		var b := Vector2(t[2], t[3])
+		var ab := b - a
+		var k := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+		var d := p.distance_to(a + ab * k)
+		var wob := _noise_fine.get_noise_2d(px * 3.0, pz * 3.0) * 0.4
+		best = maxf(best, clampf((float(t[4]) + wob - d) / 0.8, 0.0, 1.0))
+	return best
 
 
 # --- walls and objects ---------------------------------------------------------

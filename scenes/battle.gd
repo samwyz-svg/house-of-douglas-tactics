@@ -40,6 +40,8 @@ var _end_panel: PanelContainer
 var _end_label: Label
 var _buttons: Dictionary = {}
 var _flashes: Dictionary = {}       # unit id -> Tween
+var dressing: TofrekDressing
+var fx: BattleFx
 
 
 func _ready() -> void:
@@ -53,8 +55,15 @@ func _ready() -> void:
 	_build_environment()
 	world = VoxelWorld.new()
 	add_child(world)
-	world.setup(grid, data)
+	world.setup(grid, data, TofrekDressing.TRACKS)
 	_build_scatter()
+	dressing = TofrekDressing.new()
+	dressing.name = "Dressing"
+	add_child(dressing)
+	dressing.build(grid, data, world)
+	fx = BattleFx.new()
+	fx.name = "Fx"
+	add_child(fx)
 	sim = BattleSim.create(data, BATTLE, grid)
 	print("map built, battle ready in %d ms: %d units" % [Time.get_ticks_msec() - t0, sim.units.size()])
 	cam = OrbitCamera.new()
@@ -78,28 +87,8 @@ func _ready() -> void:
 # --- scene building ------------------------------------------------------------------
 
 func _build_environment() -> void:
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("cfe0ea")
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("fff1d8")
-	e.ambient_light_energy = 0.34
-	e.fog_enabled = true
-	e.fog_light_color = Color("e6d9bc")
-	e.fog_density = 0.0015
-	env.environment = e
-	add_child(env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -35, 0)
-	sun.light_energy = 0.5
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 120.0
-	sun.shadow_normal_bias = 3.0
-	sun.shadow_bias = 0.2
-	sun.shadow_opacity = 0.75
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-	add_child(sun)
+	# Sky, sun, fill light and haze: see TofrekDressing.make_environment.
+	TofrekDressing.make_environment(self)
 
 
 ## Billboard sprites (ChatGPT's art/tofrek/scatter) for bushes, tufts, twigs and
@@ -143,6 +132,9 @@ func _build_scatter() -> void:
 				elif h1 < 20:
 					idx = 3 + h2 % 7
 					size = 1.2 + float(h3) / 255.0 * 0.6
+				elif h1 < 34:
+					idx = [17, 18, 19, 20, 21, 22, 23, 24][h2 % 8]   # pebbles, twigs, rock clusters
+					size = 0.45 + float(h3) / 255.0 * 0.5
 			if idx < 0:
 				continue
 			var jx := float(h2 % 7) / 7.0 * 0.6 - 0.3
@@ -161,15 +153,7 @@ func _build_scatter() -> void:
 		var tex: Texture2D = load(SCATTER_DIR + "tofrek_scrub_%02d.png" % idx)
 		if tex == null:
 			continue
-		var mat := StandardMaterial3D.new()
-		mat.albedo_texture = tex
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		mat.alpha_scissor_threshold = 0.45
-		mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-		mat.billboard_keep_scale = true
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.roughness = 1.0
-		mat.metallic_specular = 0.0
+		var mat := TofrekDressing.sprite_material(tex)
 		var q := QuadMesh.new()
 		q.size = Vector2(1, 1)
 		q.center_offset = Vector3(0, 0.17, 0)   # sprite bases sit about a third up the image
@@ -728,12 +712,18 @@ func _play_chunk(chunk: Array) -> void:
 	for e in chunk:
 		match e["t"]:
 			"shot":
-				_tracer(e["from"], e["to"], Color("fff2b0"))
+				var shooter: BattleSim.Unit = sim.units[e["id"]]
+				fx.muzzle(e["from"], e["to"], shooter.side == BattleSim.ENEMY)
+				fx.tracer(e["from"], e["to"], not _hits_body(e["to"]))
+				_tracer(e["from"], e["to"], Color(1.0, 0.95, 0.7, 0.45))
 				shots = true
+			"walls":
+				dressing.refresh_supports()
 			"melee":
 				var a: BattleSim.Unit = sim.units[e["id"]]
 				var b: BattleSim.Unit = sim.units[e["target"]]
 				_tracer(_figures[a.id].position + Vector3(0, 1.2, 0), _figures[b.id].position + Vector3(0, 1.0, 0), Color("ff4030"))
+				fx.puff(_figures[b.id].position)
 				shots = true
 			"hit":
 				_flash(e["id"])
@@ -742,6 +732,7 @@ func _play_chunk(chunk: Array) -> void:
 					_labels[e["id"]].text = "%s\n%d/%d" % [_short(u), e["hp"], u.hp_max]
 			"death":
 				_fall(e["id"])
+				fx.puff(_figures[e["id"]].position, sim.units[e["id"]].kind == "riders")
 			"fled":
 				_figures[e["id"]].visible = false
 
@@ -761,7 +752,21 @@ func _animate_move(e: Dictionary) -> float:
 	for i in range(1, path.size()):
 		tw.tween_property(fig, "position", sim.walk.world_pos(path[i]), step)
 	_pose(u)
-	return step * (path.size() - 1)
+	var secs := step * (path.size() - 1)
+	var heavy := u.kind == "riders" or u.kind == "horse" or u.side == BattleSim.ENEMY
+	fx.dust_trail(fig, secs, heavy)
+	return secs
+
+
+## True if a round ending here stopped in a man or horse (no dust spurt then).
+func _hits_body(p: Vector3) -> bool:
+	for u in sim.units:
+		if u.waiting:
+			continue
+		var f := sim.feet(u)
+		if Vector2(p.x - f.x, p.z - f.z).length() < maxf(u.radius, 0.45) + 0.15 and p.y >= f.y - 0.1 and p.y <= f.y + u.height + 0.2:
+			return true
+	return false
 
 
 func _tracer(a: Vector3, b: Vector3, col: Color) -> void:
