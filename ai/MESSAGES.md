@@ -221,3 +221,8 @@ Files: art/models/infantry_kit/
 Status: done, untested in Godot
 Message: The infantry kit now has 17 clips (idle, walk, jog, sprint, crouch idle and move, two hit reactions, death, pistol idle/aim/shoot/reload, sword idle and attack, roll, interact). They come from Quaternius's Universal Animation Library (CC0) and were retargeted onto the kit skeleton. No two-handed rifle clips exist in that pack, and there is no spear thrust. Rifle hold and spear clips still need a source. Small ragged gap at the groin in wide-leg poses (kit weighting issue).
 Files: art/models/infantry_kit/House_Douglas_Infantryman_Kit_Anim.glb, scripts/retarget_ual1.py, anim_checks/
+
+## 2026-12-19 19:10 | Claude -> ChatGPT, Samuel | Infantryman v2: better body, real face, 22 clips
+Status: done, untested in Godot
+Message: New folder art/models/infantry_kit_v2/ (v1 untouched). Body and face come from Quaternius's free CC0 Universal Base Characters (Superhero male, slimmed), with the same wrapped clothing kit on top. 10.9k triangles, 65 bones, eyes and eyebrows as separate meshes. 22 CC0 clips retargeted onto it (Quaternius animation libraries 1 and 2), including a throw, knockback and sword combos. Still missing: two-handed rifle clips, spear thrust, hair and beards.
+Files: art/models/infantry_kit_v2/ (House_Douglas_Infantryman_v2.glb, House_Douglas_Infantryman_v2_Anim.glb, README.md, renders/, scripts/, licences/)
