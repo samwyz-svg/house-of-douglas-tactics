@@ -51,7 +51,9 @@ const HOLDS := {
 const WALK_SPEED := 1.42   # m/s the Walk clip covers at speed 1 (measured)
 const RUN_SPEED := 2.6     # m/s for Run
 const CROUCH_DROP := 0.34
-const SEAT := Vector3(0, 1.47, -0.08)   # rider's hips on the horse (horse space, after turning it to +Z)
+const CARRY_R_WRIST := Vector3(-0.16, 1.04, 0.16)   # right wrist at the ready (figure space)
+const CARRY_L_WRIST := Vector3(0.10, 1.08, 0.40)    # left wrist on the forend
+const SEAT := Vector3(0, 1.70, -0.12)   # rider's hips on the horse (horse space, after turning it to +Z)
 
 static var _scenes: Dictionary = {}
 static var _hand_cache: Dictionary = {}
@@ -70,6 +72,8 @@ var _dead := false
 var _bob_t := 0.0
 var _crouch: LegPose = null
 var _flash_tw: Tween
+var _to_model := Transform3D()
+var _carry: ArmCarry = null
 
 
 static func _scene(path: String) -> PackedScene:
@@ -122,9 +126,15 @@ func hold(weapon_key: String) -> void:
 		held.get_parent().queue_free()
 		held = null
 	held_key = wm
+	if _carry != null:
+		_carry.queue_free()
+		_carry = null
 	if wm == "":
 		return
 	var hold_kind := wm if HOLDS.has(wm) else "rifle"
+	if hold_kind == "rifle":
+		_hold_two_handed(wm)
+		return
 	var h: Dictionary = HOLDS[hold_kind]
 	var att := BoneAttachment3D.new()
 	skel.add_child(att)
@@ -151,9 +161,45 @@ func hold(weapon_key: String) -> void:
 	held.transform = hand.affine_inverse() * wanted
 
 
+## Rifles: carried across the body at the ready, right hand on the wrist of
+## the stock, left hand on the forend. The rifle rides on the chest bone and
+## ArmCarry reaches both arms to it after the clip has played.
+func _hold_two_handed(wm: String) -> void:
+	var att := BoneAttachment3D.new()
+	skel.add_child(att)
+	att.bone_name = "Spine"
+	held = _scene("res://art/units/%s.glb" % wm).instantiate()
+	att.add_child(held)
+	_collect_meshes(held)
+	# Wrist targets in figure space (x = his left, z = forward), measured
+	# against the clips' 0.24 m upper arm and forearm.
+	var r_wrist := CARRY_R_WRIST
+	var l_wrist := CARRY_L_WRIST
+	var d := (l_wrist - r_wrist).normalized()          # toward the muzzle
+	var side := Vector3.UP.cross(d).normalized()
+	var up := d.cross(side).normalized()
+	# Rifle model: muzzle -X, sights +Y; grips at x = +0.30 (wrist) and -0.02 (forend).
+	var wb := Basis(side, up, d) * Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0)).inverse()
+	# The rifle lies in the palms: a little below and ahead of the wrists.
+	var origin := r_wrist + Vector3(0, -0.055, 0) + d * 0.05 - wb * Vector3(0.30, 0, 0)
+	var rifle_m := Transform3D(wb, origin)
+	var spine := _idle_bone("Spine")
+	held.transform = spine.affine_inverse() * rifle_m
+	_carry = ArmCarry.new()
+	_carry.rifle = held
+	_carry.grip_r = rifle_m.affine_inverse() * r_wrist
+	_carry.grip_l = rifle_m.affine_inverse() * l_wrist
+	skel.add_child(_carry)
+
+
 ## The right hand's transform in figure (model-root) space at Idle frame 0, per model.
 func _idle_hand() -> Transform3D:
-	var key := model.scene_file_path
+	return _idle_bone("RightHand")
+
+
+## A bone's transform in model-root space at Idle frame 0, per model.
+func _idle_bone(bone_name: String) -> Transform3D:
+	var key := model.scene_file_path + ":" + bone_name
 	if _hand_cache.has(key):
 		return _hand_cache[key]
 	# Read the pose straight from the Idle clip's first keys (the player may not
@@ -161,7 +207,7 @@ func _idle_hand() -> Transform3D:
 	var clip := anim.get_animation("Idle")
 	var base := str(model.get_path_to(skel)) + ":"
 	var chain: Array[int] = []
-	var b := skel.find_bone("RightHand")
+	var b := skel.find_bone(bone_name)
 	while b >= 0:
 		chain.push_front(b)
 		b = skel.get_bone_parent(b)
@@ -186,6 +232,7 @@ func _idle_hand() -> Transform3D:
 		n = n.get_parent()
 	var t := to_model * pose
 	_hand_cache[key] = t
+	_to_model = to_model
 	return t
 
 
@@ -318,3 +365,53 @@ class LegPose:
 		var ng := Transform3D(r * g.basis, g.origin)
 		var local := pg.affine_inverse() * ng
 		sk.set_bone_pose_rotation(b, local.basis.get_rotation_quaternion())
+
+
+## Two-bone IK for both arms onto a carried rifle: right wrist to the stock,
+## left wrist to the forend, elbows down and out. Runs after the clip.
+class ArmCarry:
+	extends SkeletonModifier3D
+	var rifle: Node3D
+	var grip_r := Vector3.ZERO     # in the rifle model's space
+	var grip_l := Vector3.ZERO
+
+	func _process_modification() -> void:
+		var sk := get_skeleton()
+		if sk == null or rifle == null or not is_instance_valid(rifle):
+			return
+		# Rifle in skeleton space (it hangs off the chest bone).
+		var to_sk := sk.global_transform.affine_inverse() * rifle.global_transform
+		_reach(sk, "RightArm", "RightForeArm", "RightHand", to_sk * grip_r, Vector3(-0.6, -1, -0.2))
+		_reach(sk, "LeftArm", "LeftForeArm", "LeftHand", to_sk * grip_l, Vector3(0.5, -1, -0.1))
+
+	func _reach(sk: Skeleton3D, up_name: String, lo_name: String, hand_name: String, target: Vector3, pole: Vector3) -> void:
+		var ua := sk.find_bone(up_name)
+		var fa := sk.find_bone(lo_name)
+		var ha := sk.find_bone(hand_name)
+		var a := sk.get_bone_global_pose(ua).origin
+		var b := sk.get_bone_global_pose(fa).origin
+		var c := sk.get_bone_global_pose(ha).origin
+		var l1 := a.distance_to(b)
+		var l2 := b.distance_to(c)
+		var to_t := target - a
+		var d := clampf(to_t.length(), absf(l1 - l2) + 0.01, l1 + l2 - 0.01)
+		var dir := to_t.normalized()
+		var along := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+		var h := sqrt(maxf(0.0, l1 * l1 - along * along))
+		var p := (pole - dir * pole.dot(dir)).normalized()
+		var elbow := a + dir * along + p * h
+		_aim(sk, ua, b - a, elbow - a)
+		var b2 := sk.get_bone_global_pose(fa).origin
+		var c2 := sk.get_bone_global_pose(ha).origin
+		_aim(sk, fa, c2 - b2, (a + dir * d) - b2)
+
+	## Turn bone b (about its own origin, in skeleton space) so vector v_from points along v_to.
+	func _aim(sk: Skeleton3D, b: int, v_from: Vector3, v_to: Vector3) -> void:
+		if v_from.length() < 1e-5 or v_to.length() < 1e-5:
+			return
+		var q := Quaternion(v_from.normalized(), v_to.normalized())
+		var g := sk.get_bone_global_pose(b)
+		var p := sk.get_bone_parent(b)
+		var pg := sk.get_bone_global_pose(p) if p >= 0 else Transform3D()
+		var ng := Transform3D(Basis(q) * g.basis, g.origin)
+		sk.set_bone_pose_rotation(b, (pg.affine_inverse() * ng).basis.get_rotation_quaternion())

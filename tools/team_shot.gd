@@ -32,6 +32,7 @@ func _init() -> void:
 	w.add_child(ground)
 	var cam := Camera3D.new()
 	w.add_child(cam)
+	cam.current = true
 	# One man, close.
 	var one := _man(w, Vector3(0, 0, 0), Vector3(1, 0, 0.35), false, 0.0)
 	cam.fov = 35
@@ -50,6 +51,33 @@ func _init() -> void:
 	cam.position = Vector3(3.0, 2.0, 6.0)
 	cam.look_at(Vector3(0, 0.8, 0.1))
 	await _snap(prefix + "_team_of_three.png")
+	for c in w.get_children():
+		if c is UnitFigure:
+			c.queue_free()
+	# Mounted: a House rifleman and an enemy rider with his spear.
+	var hm := UnitFigure.new()
+	w.add_child(hm)
+	hm.setup("house_rifleman", true)
+	hm.hold("express_mk1")
+	hm.position = Vector3(-1.3, 0, 0)
+	hm.face_now(Vector3(1, 0, 0.25))
+	var em := UnitFigure.new()
+	w.add_child(em)
+	em.setup("enemy_rider", true)
+	em.hold("spear")
+	em.position = Vector3(1.6, 0, -1.6)
+	em.face_now(Vector3(-1, 0, 0.3))
+	for f in [hm, em]:
+		f.anim.seek(0.0, true)
+		f.anim.pause()
+	cam.fov = 40
+	cam.position = Vector3(0.6, 2.0, 7.5)
+	cam.look_at(Vector3(0.2, 1.3, -0.6))
+	await _snap(prefix + "_mounted_pair.png")
+	cam.fov = 32
+	cam.position = Vector3(-3.0, 2.3, 4.2)
+	cam.look_at(Vector3(-1.2, 1.5, 0))
+	await _snap(prefix + "_mounted_house.png")
 	quit()
 
 

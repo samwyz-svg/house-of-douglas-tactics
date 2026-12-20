@@ -13,6 +13,7 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
 | Rifle mob, marksman pair | `art/units/enemy_rifle.glb` | Remington rolling-block (Martini-Henry for marksmen) |
 | Mob leader | `art/units/enemy_rider.glb` (on foot) | kaskara |
 | Riders (village edge map only) | `enemy_rider.glb` seated on `enemy_horse.glb` | spear |
+| (art review only) mounted House rifleman | `house_rifleman.glb` on `enemy_horse.glb` (`setup(kind, true)`) | rifle at the ready |
 | Camp horses (the herd) | `art/units/enemy_horse.glb`, four coat shades | |
 
 - Clips: Idle when standing (each man starts at a random point so a mob does
@@ -20,6 +21,11 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
   ground speed of the playback (Walk covers 1.42 m/s and Run 2.6 m/s at speed 1;
   measured from foot travel). Figures turn to face each step, and face their
   target when they shoot or strike.
+- Rifles are carried two-handed at the ready (right hand on the wrist of the
+  stock, left on the forend): the rifle rides on the chest bone and a small
+  two-bone IK reaches both arms to it after each clip, so it works while
+  standing, walking, running, kneeling and mounted. Spears and the kaskara
+  stay in the right hand.
 - Crouched units (behind cover) kneel: a small skeleton modifier bends hips and
   knees after the clip, because the clips have no crouch. Riders sit the
   saddle the same way.
@@ -27,7 +33,8 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
   above the head; House units keep their name labels.
 - Code: `scenes/unit_figure.gd` (model, clips, weapon holds, poses) and the
   figure parts of `scenes/battle.gd`. Check sheet: `tools/figure_sheet.gd`;
-  before/after shots: `tools/unit_shots.gd`.
+  before/after shots: `tools/unit_shots.gd`; rifleman, team and mounted stills:
+  `tools/team_shot.gd` (output in `docs/art/builds/characters/v2_*.jpg`).
 
 ## How the files were made
 
@@ -58,8 +65,8 @@ the files in `assets\models` (ratio 0.3 for weapons). Characters end up about
   linen coat over a cotton shirt; the officer is too dark and grey-green.
 - **Emblems**: the winged hearts are tiny chest marks; none on the sleeve, hat
   badge unreadable. Not visible at battle distance.
-- **No rifle-holding clips**: rifles are carried in one hand at the trail.
-  There is no aim, fire, reload, melee, hit or death clip yet (deaths are a
+- **No aim, fire, reload, melee, hit or death clip yet**: rifles stay at the
+  ready carry when firing; fingers do not close round the rifle (deaths are a
   tip-over). Teams show one man, not one figure per member.
 - **Enemy spearman's shoulder cloth** came out orange, not off-white.
 - **Mob leader** has no model of his own (mail and helmet); he uses the rider
