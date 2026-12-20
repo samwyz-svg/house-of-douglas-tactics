@@ -10,18 +10,23 @@ var mesher: VoxelMesher
 var voxel_m := 0.5
 var _chunks: Dictionary = {}     # Vector3i -> MeshInstance3D
 var _pending: Array = []
-var _material: StandardMaterial3D
+var _material: ShaderMaterial
+
+const TEX_DIR := "res://art/tofrek/textures/"
 
 
 func setup(g: VoxelGrid, data: GameData) -> void:
 	grid = g
 	voxel_m = float(data.rule("voxel_size_mm")) / 1000.0
 	mesher = VoxelMesher.new(g, data.materials, voxel_m)
-	_material = StandardMaterial3D.new()
-	_material.vertex_color_use_as_albedo = true
-	_material.roughness = 1.0
-	_material.metallic_specular = 0.0
-	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	# Ground and hedge textures by ChatGPT (art/tofrek/); everything else
+	# keeps its flat vertex colour. See voxel_textured.gdshader.
+	_material = ShaderMaterial.new()
+	_material.shader = load("res://scenes/voxel_textured.gdshader")
+	_material.set_shader_parameter("tex_sand", load(TEX_DIR + "tex_sand.png"))
+	_material.set_shader_parameter("tex_trampled", load(TEX_DIR + "tex_sand_trampled.png"))
+	_material.set_shader_parameter("tex_dry_scrub", load(TEX_DIR + "tex_dry_scrub.png"))
+	_material.set_shader_parameter("tex_hedge", load(TEX_DIR + "tex_zariba_hedge.png"))
 	rebuild_all()
 
 

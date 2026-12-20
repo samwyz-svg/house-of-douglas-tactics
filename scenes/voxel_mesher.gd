@@ -4,12 +4,14 @@
 ##   terrain  ground drawn as one smooth surface over the earth columns
 ##   smooth   rounded, slightly uneven shapes (adobe walls, sandbags)
 ##   block    hard-edged pieces (timber, stone, iron, thorn)
+##   sprites  not meshed: the battle scene draws billboard sprites instead (scrub)
 class_name VoxelMesher
 extends RefCounted
 
 const BLOCK := 0
 const SMOOTH := 1
 const TERRAIN := 2
+const NONE := 3
 
 const FACES := [
 	# normal, 4 corner offsets, shade for hard-edged blocks
@@ -25,6 +27,9 @@ var grid: VoxelGrid
 var colors: Array[Color] = []
 var modes: PackedByteArray = []
 var wobble: PackedFloat32Array = []
+var tex_slot: PackedFloat32Array = []   # 0 flat colour, 1 ground, 10 hedge (see voxel_textured.gdshader)
+var tex_tint: Array[Color] = []
+var scrub_id := -1
 var voxel_m: float
 var ground_id := 1
 var _noise := FastNoiseLite.new()
@@ -38,12 +43,24 @@ func _init(g: VoxelGrid, materials: Array, voxel_size_m: float) -> void:
 	for mt in materials:
 		colors.append(Color.html(mt["color"]))
 		wobble.append(float(mt.get("render_wobble", 0.0)))
+		match mt.get("texture", ""):
+			"ground":
+				tex_slot.append(1.0)
+			"hedge":
+				tex_slot.append(10.0)
+			_:
+				tex_slot.append(0.0)
+		tex_tint.append(Color.html(mt.get("texture_tint", "#ffffff")))
+		if mt["key"] == "scrub":
+			scrub_id = int(mt["id"])
 		match mt.get("render", "block"):
 			"terrain":
 				modes.append(TERRAIN)
 				ground_id = int(mt["id"])
 			"smooth":
 				modes.append(SMOOTH)
+			"sprites":
+				modes.append(NONE)
 			_:
 				modes.append(BLOCK)
 	_noise.seed = 1898
@@ -56,7 +73,7 @@ func _init(g: VoxelGrid, materials: Array, voxel_size_m: float) -> void:
 
 ## Returns null for a chunk with nothing to draw.
 func build_chunk(c: Vector3i) -> ArrayMesh:
-	var st := {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray()}
+	var st := {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "u": PackedVector2Array()}
 	if c.y == 0:
 		_terrain(c, st)
 	_voxels(c, st)
@@ -68,6 +85,7 @@ func build_chunk(c: Vector3i) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = st["n"]
 	arrays[Mesh.ARRAY_COLOR] = st["c"]
+	arrays[Mesh.ARRAY_TEX_UV] = st["u"]
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
@@ -124,6 +142,8 @@ func _terrain(c: Vector3i, st: Dictionary) -> void:
 	var cp := []
 	var cn := []
 	var cc := []
+	var cu := []
+	var textured := tex_slot[ground_id] > 0.0
 	for zz in cd:
 		for xx in cw:
 			var i := xx + m
@@ -150,16 +170,32 @@ func _terrain(c: Vector3i, st: Dictionary) -> void:
 						contact += 1
 			var shade := depth * slope * (1.0 - 0.09 * contact) + patch + grain
 			var col := base * shade
+			var uv := Vector2.ZERO
+			if textured:
+				col = Color.WHITE * (shade * 1.0)
+				# Ground under scrub uses the dry-scrub texture; patches of trampled sand.
+				var under := 0.0
+				if scrub_id >= 0:
+					for dz in range(-2, 2):
+						for dx in range(-2, 2):
+							if grid.get_mat(x0 + xx + dx, gy, z0 + zz + dz) == scrub_id:
+								under = 1.0
+				if under > 0.0:
+					col = Color.WHITE * (shade * 0.82)     # shade under the thicket
+				var tramp := clampf(_noise.get_noise_2d(qx * 0.6 + 40.0, qz * 0.6) * 2.0 + 0.2, 0.0, 1.0)
+				uv = Vector2(1.0 + under, tramp)
 			col.a = 1.0
 			cp.append(Vector3(qx, hy, qz))
 			cn.append(nrm)
 			cc.append(col)
+			cu.append(uv)
 	for zz in cd - 1:
 		for xx in cw - 1:
 			var a := xx + zz * cw
 			var ids := [a, a + 1, a + 1 + cw, a + cw]
 			_quad(verts, norms, cols, [cp[ids[0]], cp[ids[1]], cp[ids[2]], cp[ids[3]]],
-				[cn[ids[0]], cn[ids[1]], cn[ids[2]], cn[ids[3]]], [cc[ids[0]], cc[ids[1]], cc[ids[2]], cc[ids[3]]])
+				[cn[ids[0]], cn[ids[1]], cn[ids[2]], cn[ids[3]]], [cc[ids[0]], cc[ids[1]], cc[ids[2]], cc[ids[3]]],
+				st["u"], [cu[ids[0]], cu[ids[1]], cu[ids[2]], cu[ids[3]]])
 
 
 # --- walls and objects ---------------------------------------------------------
@@ -184,7 +220,7 @@ func _voxels(c: Vector3i, st: Dictionary) -> void:
 			var row := z * g.sx + y * layer
 			for x in range(x0, x1):
 				var id := mat[row + x]
-				if id == 0 or modes[id] == TERRAIN:
+				if id == 0 or modes[id] == TERRAIN or modes[id] == NONE:
 					continue
 				var smooth := modes[id] == SMOOTH
 				var h := ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) & 0xFF
@@ -197,7 +233,8 @@ func _voxels(c: Vector3i, st: Dictionary) -> void:
 					if ny < 0:
 						continue
 					if nx >= 0 and nz >= 0 and ny < g.sy and nx < g.sx and nz < g.sz:
-						if mat[nx + nz * g.sx + ny * layer] != 0:
+						var nid := mat[nx + nz * g.sx + ny * layer]
+						if nid != 0 and modes[nid] != NONE:
 							continue
 					var corners: Array = f[1]
 					var p := []
@@ -212,17 +249,22 @@ func _voxels(c: Vector3i, st: Dictionary) -> void:
 							# Lighter on top, plaster-like streaks down the walls.
 							var streak := _noise_wall.get_noise_3d(L.x, L.y * 0.3, L.z) * 0.08
 							var col: Color = colors[id] * (0.97 + streak + 0.04 * info[1].y)
+							if tex_slot[id] > 0.0:
+								col = tex_tint[id] * (0.97 + streak + 0.04 * info[1].y)
 							col.a = 1.0
 							cl.append(col)
 					else:
 						var col: Color = colors[id] * (f[2] * jitter)
+						if tex_slot[id] > 0.0:
+							col = tex_tint[id] * (f[2] * jitter)
 						col.a = 1.0
 						var nv := Vector3(nrm)
 						for k in corners:
 							p.append(Vector3(Vector3i(x, y, z) + k))
 							nr.append(nv)
 							cl.append(col)
-					_quad(verts, norms, cols, p, nr, cl)
+					var uv := Vector2(tex_slot[id], 0.0)
+					_quad(verts, norms, cols, p, nr, cl, st["u"], [uv, uv, uv, uv])
 
 
 ## Surface-nets style corner: the corner moves to the average of the
@@ -266,8 +308,9 @@ func _lattice(L: Vector3i, cache: Dictionary) -> Array:
 	return out
 
 
-func _quad(verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, p: Array, nr: Array, cl: Array) -> void:
+func _quad(verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray, p: Array, nr: Array, cl: Array, uvs: PackedVector2Array, uv: Array) -> void:
 	for i in [0, 1, 2, 0, 2, 3]:
 		verts.append(p[i] * voxel_m)
 		norms.append(nr[i])
 		cols.append(cl[i])
+		uvs.append(uv[i])

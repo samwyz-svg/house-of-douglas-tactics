@@ -1,0 +1,109 @@
+{
+  "_about": "First playable fight. Positions are in metres on the 96 m map (x east, z south). North (z = 0) is where the enemy forms up; the House holds the thorn hedge near the south edge. Enemy bands spawn as clumps around their centre. Spear mobs A and B start behind the dunes, mob C and the rifle mob hide in the dry stream bed (khor). House units start behind the sandbag rings.",
+  "key": "village_edge",
+  "name": "Village edge",
+  "seed": 1898,
+  "house": [
+    {
+      "unit": "hero_marksman",
+      "at": [
+        48,
+        80
+      ]
+    },
+    {
+      "unit": "hero_rifleman",
+      "at": [
+        35,
+        82
+      ]
+    },
+    {
+      "unit": "fire_team",
+      "at": [
+        45,
+        80
+      ]
+    },
+    {
+      "unit": "spats_team",
+      "at": [
+        51,
+        80
+      ]
+    },
+    {
+      "unit": "scout_pair",
+      "at": [
+        61,
+        82
+      ]
+    }
+  ],
+  "bands": [
+    {
+      "unit": "mahdist_spear_mob",
+      "name": "Spear mob A",
+      "count": 12,
+      "at": [
+        14,
+        2
+      ],
+      "color": "#c9452e",
+      "leader": true
+    },
+    {
+      "unit": "mahdist_spear_mob",
+      "name": "Spear mob B",
+      "count": 12,
+      "at": [
+        74,
+        2
+      ],
+      "color": "#d9a22b"
+    },
+    {
+      "unit": "mahdist_spear_mob",
+      "name": "Spear mob C",
+      "count": 10,
+      "at": [
+        58,
+        33
+      ],
+      "color": "#e07b39"
+    },
+    {
+      "unit": "mahdist_rifle_mob",
+      "name": "Rifle mob",
+      "count": 10,
+      "at": [
+        26,
+        32
+      ],
+      "color": "#3f7fbf"
+    },
+    {
+      "unit": "mahdist_marksman",
+      "name": "Marksmen",
+      "count": 2,
+      "at": [
+        77,
+        40
+      ],
+      "color": "#7d4fa8"
+    },
+    {
+      "unit": "mahdist_rider",
+      "name": "Riders",
+      "count": 3,
+      "at": [
+        92,
+        4
+      ],
+      "color": "#2e8b57"
+    }
+  ],
+  "sources": {
+    "positions": "game choice (approved plan: one fight, about 40 enemies in mobs)"
+  }
+}
