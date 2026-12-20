@@ -10,18 +10,37 @@ var mesher: VoxelMesher
 var voxel_m := 0.5
 var _chunks: Dictionary = {}     # Vector3i -> MeshInstance3D
 var _pending: Array = []
-var _material: StandardMaterial3D
+var _material: ShaderMaterial
 
 
-func setup(g: VoxelGrid, data: GameData) -> void:
+## The shared world material (the battle scene reuses it for the ground outside the map).
+func material() -> ShaderMaterial:
+	return _material
+
+const TEX_DIR := "res://art/tofrek/textures/"
+const PH_DIR := "res://art/thirdparty/polyhaven/"
+
+
+func setup(g: VoxelGrid, data: GameData, tracks: Array = []) -> void:
 	grid = g
 	voxel_m = float(data.rule("voxel_size_mm")) / 1000.0
 	mesher = VoxelMesher.new(g, data.materials, voxel_m)
-	_material = StandardMaterial3D.new()
-	_material.vertex_color_use_as_albedo = true
-	_material.roughness = 1.0
-	_material.metallic_specular = 0.0
-	_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesher.tracks = tracks
+	# Ground and hedge textures by ChatGPT (art/tofrek/); everything else
+	# keeps its flat vertex colour. See voxel_textured.gdshader.
+	_material = ShaderMaterial.new()
+	_material.shader = load("res://scenes/voxel_textured.gdshader")
+	_material.set_shader_parameter("tex_sand", load(TEX_DIR + "tex_sand.png"))
+	_material.set_shader_parameter("tex_trampled", load(TEX_DIR + "tex_sand_trampled.png"))
+	_material.set_shader_parameter("tex_dry_scrub", load(TEX_DIR + "tex_dry_scrub.png"))
+	_material.set_shader_parameter("tex_hedge", load(TEX_DIR + "tex_zariba_hedge.png"))
+	# CC0 photo scans from Poly Haven (art/thirdparty/polyhaven/, credits in CREDITS.md).
+	for pair in [["ph_sand", "sand_01"], ["ph_gravel", "gravelly_sand"], ["ph_rocky", "dry_ground_rocks"],
+			["ph_rock", "rock_boulder_dry"], ["ph_wood", "weathered_planks"], ["ph_hessian", "hessian_230"],
+			["ph_rust", "rusty_metal_02"]]:
+		_material.set_shader_parameter(pair[0], load(PH_DIR + pair[1] + "_diff.jpg"))
+		_material.set_shader_parameter(pair[0] + "_n", load(PH_DIR + pair[1] + "_nor.jpg"))
+	_material.set_shader_parameter("ph_tracks", load(PH_DIR + "aerial_sand_diff.jpg"))
 	rebuild_all()
 
 

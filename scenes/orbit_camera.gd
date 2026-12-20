@@ -1,6 +1,6 @@
 ## Tactics camera: orbit around a point on the ground.
 ## WASD / arrows pan, Q/E rotate, mouse wheel zooms, right or middle drag
-## rotates and tilts, R resets.
+## rotates and tilts, Home resets.
 class_name OrbitCamera
 extends Camera3D
 
@@ -54,7 +54,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and (event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE)):
 		yaw_deg -= event.relative.x * 0.3
 		pitch_deg = clampf(pitch_deg + event.relative.y * 0.3, 15.0, 85.0)
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_R:
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_HOME:
 		target = _home[0]
 		yaw_deg = _home[1]
 		pitch_deg = _home[2]

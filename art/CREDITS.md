@@ -1,0 +1,35 @@
+# Art sources and licences (game assets in this repo)
+
+Every third-party or generated asset the game loads, with its source and licence.
+Add a line here whenever an asset comes into the repo.
+
+## Poly Haven (CC0, no attribution required; listed anyway)
+Downloaded 2026-12-20 from https://polyhaven.com via its public API, 1k JPG
+diffuse + OpenGL normal map (ground at 1024 px, the rest resized to 512 px).
+Folder: `art/thirdparty/polyhaven/`. Licence: https://polyhaven.com/license (CC0).
+
+| File stem | Poly Haven asset | Used for |
+|---|---|---|
+| sand_01 | https://polyhaven.com/a/sand_01 | base sand, mixed with ChatGPT's sand |
+| gravelly_sand | https://polyhaven.com/a/gravelly_sand | gravel patches on the plain |
+| dry_ground_rocks | https://polyhaven.com/a/dry_ground_rocks | stony ground under the scrub |
+| aerial_sand | https://polyhaven.com/a/aerial_sand | trampled sand on tracks (diffuse only) |
+| rock_boulder_dry | https://polyhaven.com/a/rock_boulder_dry | stone voxels, hill slopes on the horizon |
+| weathered_planks | https://polyhaven.com/a/weathered_planks | timber voxels (crates, wagons), wagons beyond the map |
+| hessian_230 | https://polyhaven.com/a/hessian_230 | sandbag and sack voxels |
+| rusty_metal_02 | https://polyhaven.com/a/rusty_metal_02 | sheet and cast iron voxels (the truck) |
+| rough_linen | https://polyhaven.com/a/rough_linen | tent canvas |
+| kloofendal_43d_clear_puresky_2k.hdr | https://polyhaven.com/a/kloofendal_43d_clear_puresky | sky |
+
+## Prototype props, Meshy (generated on Samuel's paid Meshy plan; the account holder owns the output)
+Folder: `art/props/`. From `C:\HOD Game\assets\models` (full notes in that folder's
+CREDITS.md). Slimmed for the game with gltf-transform: textures 512 px, mesh
+simplified to about 35% (3-4k triangles each).
+ammo_box (wrong mark, retexture later), biscuit_box, grain_sack, sandbag,
+stores_crate, water_cask, wire_reel.
+
+## ChatGPT (generated for this project)
+`art/tofrek/` textures and scrub sprites; see `art/tofrek/README.md`.
+
+## Characters
+See the README in each `art/models/*` folder (Quaternius CC0 base, Poly Haven CC0 fabrics).

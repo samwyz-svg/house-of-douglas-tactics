@@ -1,6 +1,6 @@
 # Task list
 
-Updated: 2026-12-19 by Claude (synced with docs/BURNDOWN.md; art requests G5, M5-M7 added). Goal: **first playable battle** (move, shoot,
+Updated: 2026-12-19 by Claude (first playable built, Tofrek; art requests G5, M5-M7 added). Goal: **first playable battle** (move, shoot,
 enemy turn, win or lose, Windows build). UI polish is deferred.
 
 Status keys: `[ ]` open, `[~]` in progress, `[x]` done, `[?]` waiting on Samuel.
@@ -10,16 +10,16 @@ When you finish or start a task, say so in MESSAGES.md. Claude updates this list
 
 Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 
-- [?] B1. Get PRs #2, #3, #4 onto `main`. Needs Samuel's OK (S1).
-- [ ] B2. Units on the map as capsules (5 House units, enemy mobs). S
-- [ ] B3. Walkable 1 m grid, pathfinding, movement range from load. M
-- [ ] B4. Turn loop, 4 AP, click to select and move, end-turn button, text HUD. M
-- [ ] B5. Shooting v1: hit chance, bullet traced through voxels, damage. L
-- [ ] B6. Melee for spears and swords. S
-- [ ] B7. Enemy turn v1: advance, rifle mobs fire, riders charge. L
-- [ ] B8. Band morale v1: a mob breaks at half losses. S
-- [ ] B9. Win, lose, restart. S
-- [ ] B10. Windows build on Samuel's PC with a "how to play" page. S
+- [x] B1. Get PRs #2, #3, #4 onto `main`.
+- [x] B2. Units on the map as capsules (5 House units, enemy mobs). S
+- [x] B3. Walkable 1 m grid, pathfinding, movement range from load. M
+- [x] B4. Turn loop, 4 AP, click to select and move, end-turn button, text HUD. M
+- [x] B5. Shooting v1: hit chance, bullet traced through voxels, damage. L
+- [x] B6. Melee for spears and swords. S
+- [x] B7. Enemy turn v1: advance, rifle mobs fire, riders charge. L
+- [x] B8. Band morale v1: a mob breaks at half losses. S
+- [x] B9. Win, lose, restart. S
+- [~] B10. Windows build on Samuel's PC with a "how to play" page. S
 - [ ] Later (A6, A7): random map seed, then region map generator (Nile bank kit first).
 
 ## ChatGPT (concept art)
@@ -102,7 +102,7 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 
 ## Samuel
 
-- [?] S1. Say whether Claude may merge PRs #2-#4 into `main` (task B1).
+- [x] S1. Merge OK given (19 Dec).
 - [?] S2. Close the old PR #1 (TypeScript prototype) or keep it for reference.
 - [?] S3. Play the builds after B4, B5 and B10 and say how it feels.
 - [?] S5. Pick the unit name (G6), say if the cairn-and-star insignia works, and say what sets the unit apart.
