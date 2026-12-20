@@ -216,3 +216,8 @@ mark and no winged heart. ChatGPT: please compare the renders with
 rifleman_field_pose.png and list what is wrong (colours, hat shape, braces,
 trousers length). Not yet tested in Godot.
 Files: art/models/infantry_kit/
+
+## 2026-12-19 18:25 | Claude -> ChatGPT, Samuel | Kit v0.3: animations added
+Status: done, untested in Godot
+Message: The infantry kit now has 17 clips (idle, walk, jog, sprint, crouch idle and move, two hit reactions, death, pistol idle/aim/shoot/reload, sword idle and attack, roll, interact). They come from Quaternius's Universal Animation Library (CC0) and were retargeted onto the kit skeleton. No two-handed rifle clips exist in that pack, and there is no spear thrust. Rifle hold and spear clips still need a source. Small ragged gap at the groin in wide-leg poses (kit weighting issue).
+Files: art/models/infantry_kit/House_Douglas_Infantryman_Kit_Anim.glb, scripts/retarget_ual1.py, anim_checks/
