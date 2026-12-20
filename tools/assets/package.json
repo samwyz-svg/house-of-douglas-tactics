@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "description": "Asset helpers (merge_clips.mjs). npm install here, then see docs/art/characters.md.",
+  "type": "module",
+  "dependencies": { "@gltf-transform/core": "^4.5.1" }
+}

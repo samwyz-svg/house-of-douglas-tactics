@@ -22,7 +22,7 @@ var sim: BattleSim
 
 var _figures: Dictionary = {}       # unit id -> Node3D
 var _labels: Dictionary = {}        # unit id -> Label3D
-var _bodies: Dictionary = {}        # unit id -> MeshInstance3D (for colour)
+var _marks: Dictionary = {}         # enemy unit id -> band-colour marker
 var _selected: BattleSim.Unit = null
 var _reach: Dictionary = {}
 var _reach_mm: MultiMeshInstance3D
@@ -39,7 +39,6 @@ var _log: RichTextLabel
 var _end_panel: PanelContainer
 var _end_label: Label
 var _buttons: Dictionary = {}
-var _flashes: Dictionary = {}       # unit id -> Tween
 var dressing: TofrekDressing
 var fx: BattleFx
 
@@ -80,7 +79,7 @@ func _ready() -> void:
 	_build_ui()
 	var b: Dictionary = data.battles[BATTLE]
 	_log_line("[b]%s.[/b] %s" % [b["name"], b.get("briefing", "Break the mobs before they reach you.")])
-	_log_line("Click a House soldier (green, red sash) to select. Click ground to move, an enemy to shoot.")
+	_log_line("Click a House soldier (slouch hat, red scarf) to select. Click ground to move, an enemy to shoot.")
 	_select(sim.units[0])
 
 
@@ -226,57 +225,39 @@ func _build_markers() -> void:
 
 
 func _make_figure(u: BattleSim.Unit) -> void:
-	var root := Node3D.new()
-	add_child(root)
+	var fig := UnitFigure.new()
+	add_child(fig)
 	if u.waiting:
-		root.visible = false
+		fig.visible = false
 	else:
-		root.position = sim.feet(u)
+		fig.position = sim.feet(u)
+	fig.setup(_model_for(u), u.kind == "riders")
+	if not u.weapons.is_empty():
+		fig.hold(u.weapon()["key"])
+	elif not u.melee.is_empty():
+		fig.hold(u.melee.get("key", ""))
+	# Start facing the fight: the House looks west and south, enemies east and north.
 	if u.kind == "horse":
-		_make_horse(u, root)
-		return
-	var body := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.28
-	cap.height = 1.8
-	body.mesh = cap
-	var col := HOUSE_COLOR if u.side == BattleSim.HOUSE else ENEMY_COLOR
-	body.material_override = _flat_mat(col)
-	root.add_child(body)
-	_bodies[u.id] = body
-	var top := 1.8
-	if u.kind == "riders":
-		var horse := MeshInstance3D.new()
-		var hb := BoxMesh.new()
-		hb.size = Vector3(0.5, 0.9, 1.8)
-		horse.mesh = hb
-		horse.material_override = _flat_mat(Color("6b4a2b"))
-		horse.position = Vector3(0, 0.75, 0)
-		root.add_child(horse)
-		body.position = Vector3(0, 1.2 + 0.7, 0)
-		cap.height = 1.4
-		top = 2.6
+		fig.face_now(Vector3(sin(u.id * 1.7), 0, cos(u.id * 1.7)))
+		fig.tint_horse([1.0, 0.55, 0.8, 0.35][u.id % 4])
+	elif u.side == BattleSim.HOUSE:
+		fig.face_now(Vector3(-1, 0, 0.6))
 	else:
-		body.position = Vector3(0, 0.9, 0)
-	# Head marker: red sash and slouch hat for the House, band colour for enemies.
-	var mark := MeshInstance3D.new()
-	var mc := CylinderMesh.new()
-	mc.top_radius = 0.34 if u.side == BattleSim.HOUSE else 0.2
-	mc.bottom_radius = mc.top_radius
-	mc.height = 0.08 if u.side == BattleSim.HOUSE else 0.16
-	mark.mesh = mc
-	var mcol := Color("6b5a3a") if u.side == BattleSim.HOUSE else Color.html(sim.bands[u.band].color)
-	mark.material_override = _flat_mat(mcol)
-	mark.position = Vector3(0, top - 0.05, 0)
-	root.add_child(mark)
+		fig.face_now(Vector3(48, 0, 48) - sim.feet(u))
+	_figures[u.id] = fig
+	var top := 2.6 if u.kind == "riders" else (2.1 if u.kind == "horse" else 1.8)
+	if u.side == BattleSim.ENEMY:
+		# Band colour above the head, so mobs read at a glance.
+		var mark := MeshInstance3D.new()
+		var mc := SphereMesh.new()
+		mc.radius = 0.09
+		mc.height = 0.18
+		mark.mesh = mc
+		mark.material_override = _flat_mat(Color.html(sim.bands[u.band].color), true)
+		mark.position = Vector3(0, top + 0.25, 0)
+		fig.add_child(mark)
+		_marks[u.id] = mark
 	if u.side == BattleSim.HOUSE:
-		var sash := MeshInstance3D.new()
-		var sb := BoxMesh.new()
-		sb.size = Vector3(0.6, 0.12, 0.6)
-		sash.mesh = sb
-		sash.material_override = _flat_mat(HOUSE_SASH)
-		sash.position = Vector3(0, 1.35, 0)
-		root.add_child(sash)
 		var lbl := Label3D.new()
 		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		lbl.no_depth_test = true
@@ -285,48 +266,31 @@ func _make_figure(u: BattleSim.Unit) -> void:
 		lbl.font_size = 26
 		lbl.outline_size = 8
 		lbl.position = Vector3(0, top + 0.5, 0)
-		root.add_child(lbl)
+		fig.add_child(lbl)
 		_labels[u.id] = lbl
-	_figures[u.id] = root
 	_pose(u)
 
 
-## A loose horse: body, neck and head as boxes, in a few coat colours.
-func _make_horse(u: BattleSim.Unit, root: Node3D) -> void:
-	var coats := [Color("7a5230"), Color("4a3524"), Color("a5876a"), Color("2f2a26")]
-	var coat: Color = coats[u.id % coats.size()]
-	var body := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.55, 0.7, 1.7)
-	body.mesh = bm
-	body.material_override = _flat_mat(coat)
-	body.position = Vector3(0, 1.15, 0)
-	root.add_child(body)
-	for p in [Vector3(-0.2, 0.4, 0.65), Vector3(0.2, 0.4, 0.65), Vector3(-0.2, 0.4, -0.65), Vector3(0.2, 0.4, -0.65)]:
-		var leg := MeshInstance3D.new()
-		var lm := BoxMesh.new()
-		lm.size = Vector3(0.14, 0.8, 0.14)
-		leg.mesh = lm
-		leg.material_override = body.material_override
-		leg.position = p
-		root.add_child(leg)
-	var head := MeshInstance3D.new()
-	var hm := BoxMesh.new()
-	hm.size = Vector3(0.3, 0.75, 0.35)
-	head.mesh = hm
-	head.material_override = body.material_override
-	head.position = Vector3(0, 1.65, -0.95)
-	head.rotation_degrees = Vector3(-30, 0, 0)
-	root.add_child(head)
-	root.rotation_degrees = Vector3(0, float((u.id * 47) % 360), 0)
-	_bodies[u.id] = body
-	_figures[u.id] = root
+## Which prototype model stands in for a unit.
+func _model_for(u: BattleSim.Unit) -> String:
+	if u.kind == "horse":
+		return "horse"
+	if u.side == BattleSim.HOUSE:
+		return "house_officer" if u.key == "hero_marksman" else "house_rifleman"
+	if u.kind == "riders" or u.kind == "leader":
+		return "enemy_rider"
+	for w in u.weapons:
+		if w["key"] in ["remington_rolling_block", "martini_henry", "muzzle_loader"]:
+			return "enemy_rifle"
+	return "enemy_spear"
 
 
 func _pose(u: BattleSim.Unit) -> void:
-	var root: Node3D = _figures[u.id]
-	if u.kind != "riders" and u.kind != "horse":
-		root.scale = Vector3(1, u.height / 1.8, 1)
+	var fig: UnitFigure = _figures[u.id]
+	if u.alive:
+		fig.set_crouch(u.crouched)
+		if not u.weapons.is_empty():
+			fig.hold(u.weapon()["key"])
 	if _labels.has(u.id):
 		var l: Label3D = _labels[u.id]
 		l.text = "%s\n%d/%d" % [_short(u), u.hp, u.hp_max]
@@ -713,6 +677,7 @@ func _play_chunk(chunk: Array) -> void:
 		match e["t"]:
 			"shot":
 				var shooter: BattleSim.Unit = sim.units[e["id"]]
+				(_figures[shooter.id] as UnitFigure).face_dir(e["to"] - e["from"])
 				fx.muzzle(e["from"], e["to"], shooter.side == BattleSim.ENEMY)
 				fx.tracer(e["from"], e["to"], not _hits_body(e["to"]))
 				_tracer(e["from"], e["to"], Color(1.0, 0.95, 0.7, 0.45))
@@ -722,6 +687,8 @@ func _play_chunk(chunk: Array) -> void:
 			"melee":
 				var a: BattleSim.Unit = sim.units[e["id"]]
 				var b: BattleSim.Unit = sim.units[e["target"]]
+				(_figures[a.id] as UnitFigure).face_dir(_figures[b.id].position - _figures[a.id].position)
+				(_figures[b.id] as UnitFigure).face_dir(_figures[a.id].position - _figures[b.id].position)
 				_tracer(_figures[a.id].position + Vector3(0, 1.2, 0), _figures[b.id].position + Vector3(0, 1.0, 0), Color("ff4030"))
 				fx.puff(_figures[b.id].position)
 				shots = true
@@ -744,15 +711,23 @@ func _play_chunk(chunk: Array) -> void:
 
 
 func _animate_move(e: Dictionary) -> float:
-	var fig: Node3D = _figures[e["id"]]
+	var fig: UnitFigure = _figures[e["id"]]
 	var path: Array = e["path"]
 	var u: BattleSim.Unit = sim.units[e["id"]]
 	var step := MOVE_STEP_S if u.side == BattleSim.HOUSE else minf(MOVE_STEP_S, 1.4 / path.size())
+	var secs := step * (path.size() - 1)
+	if path.size() < 2:
+		_pose(u)
+		return 0.0
+	fig.set_crouch(false)
+	fig.set_moving(sim.walk.world_pos(path[0]).distance_to(sim.walk.world_pos(path[path.size() - 1])) / secs * 1.15)
 	var tw := create_tween()
 	for i in range(1, path.size()):
-		tw.tween_property(fig, "position", sim.walk.world_pos(path[i]), step)
-	_pose(u)
-	var secs := step * (path.size() - 1)
+		var to := sim.walk.world_pos(path[i])
+		tw.tween_callback(fig.face_dir.bind(to - sim.walk.world_pos(path[i - 1])))
+		tw.tween_property(fig, "position", to, step)
+	tw.tween_callback(fig.set_moving.bind(0.0))
+	tw.tween_callback(_pose.bind(u))
 	var heavy := u.kind == "riders" or u.kind == "horse" or u.side == BattleSim.ENEMY
 	fx.dust_trail(fig, secs, heavy)
 	return secs
@@ -787,31 +762,20 @@ func _tracer(a: Vector3, b: Vector3, col: Color) -> void:
 
 
 func _flash(id: int) -> void:
-	var body: MeshInstance3D = _bodies[id]
-	var mat: StandardMaterial3D = body.material_override
-	var base := mat.albedo_color
-	if _flashes.has(id):
-		_flashes[id].kill()
-		base = HOUSE_COLOR if sim.units[id].side == BattleSim.HOUSE else ENEMY_COLOR
-		if sim.units[id].side == BattleSim.NEUTRAL:
-			base = Color("7a5230")
-	mat.albedo_color = Color("ff3020")
-	var tw := create_tween()
-	tw.tween_property(mat, "albedo_color", base, 0.4)
-	_flashes[id] = tw
+	(_figures[id] as UnitFigure).flash()
 
 
 func _fall(id: int) -> void:
-	if _flashes.has(id):
-		_flashes[id].kill()
-		_flashes.erase(id)
-	var fig: Node3D = _figures[id]
+	var fig: UnitFigure = _figures[id]
+	fig.die()
 	var tw := create_tween()
-	tw.tween_property(fig, "rotation_degrees:x", 88.0, 0.3)
-	var body: MeshInstance3D = _bodies[id]
-	(body.material_override as StandardMaterial3D).albedo_color = DEAD_COLOR
+	tw.tween_property(fig, "rotation_degrees:x", -88.0 if sim.units[id].kind != "horse" else 0.0, 0.3)
+	if sim.units[id].kind == "horse" or sim.units[id].kind == "riders":
+		tw.parallel().tween_property(fig, "rotation_degrees:z", 80.0, 0.4)
 	if _labels.has(id):
 		_labels[id].visible = false
+	if _marks.has(id):
+		_marks[id].visible = false
 
 
 func _show_end() -> void:

@@ -1,15 +1,15 @@
 # How to play: first playable (Tofrek, 1885)
 
 One fight, based on the real battle of Tofrek near Suakin (22 March 1885). The
-House of Douglas (5 units, green figures with a red sash and a flat hat) holds
+House of Douglas (5 units: olive-coated soldiers in slouch hats and red scarves) holds
 the half-built south-west corner of a thorn-hedge camp in a clearing in the
 scrub. Two of your teams start outside, cutting scrub. 63 enemies come out of
 the scrub in waves: from the west on the first enemy turn, from the south on
-the second, and a late band after that (pale figures; the colour on top of
-the head shows which band). You cannot see into the scrub. Get everyone
+the second, and a late band after that (spearmen and riflemen in pale robes; the
+coloured dot above each head shows which band). You cannot see into the scrub. Get everyone
 behind the hedge and break the bands. Background: `docs/reference/research_notes/tofrek_1885.md`.
 
-Stand-in figures and bare-bones controls only. Graphics and UI come later.
+Prototype characters (one generation pass) and bare-bones controls only. Graphics and UI come later.
 
 ## Controls
 

@@ -236,3 +236,13 @@ Files: art/models/infantry_kit_v3/
 Status: done, untested in Godot
 Message: art/models/infantry_kit_v4/ swaps the generated cloth textures for CC0 Poly Haven scans (wool, denim, hessian, linen, leather) with normal maps, strips vertex colours that were muting colours, and cleans the tunic hem. Check renders at two camera distances are in renders/.
 Files: art/models/infantry_kit_v4/
+
+## 2026-12-20 07:32 | Claude -> ChatGPT, Gemini, Samuel | Tofrek battle: capsules replaced by characters
+Status: done (PR open, stacked on the Tofrek environment PR)
+Message: The battle now shows the Meshy prototype characters (House rifleman and officer; enemy spearman, rifleman, rider; horse) with Idle, Walk and Run clips matched to movement, facing where they go, kneeling behind cover, and weapons in the right hand (spears, kaskara, Remington, Martini-Henry). House men carry stand-in rifles because House weapons have no models yet. Rules and tests unchanged. Asset gaps for art requests (coat colour, emblems, House weapons, rifle clips, rigged horse) are listed in docs/art/characters.md.
+Files: art/units/, scenes/unit_figure.gd, docs/art/characters.md, docs/art/builds/characters/
+
+## 2026-12-20 11:40 | Claude -> ChatGPT, Gemini, Samuel | Spear lengths settled; Lee-Enfield stand-in for the House
+Status: done (PR 16 updated)
+Message: Samuel chose historical spear lengths for Tofrek (conflict C9). Beja thrusting spear 2.2 m, throwing spear 1.6 m, Baggara rider's spear 2.9 m; sources in docs/reference/research_notes/spear_lengths.md. Spear-mob reach is now 1.8 m (was 2.5 m); riders keep 2.5 m with their own rider_spear. House riflemen now carry a stand-in Lee-Enfield (made in code), not the Martini-Henry. The House Express is still undefined; do not treat the Lee-Enfield as its design.
+Files: data/weapons/spear.json, data/weapons/rider_spear.json, art/units/lee_enfield.glb, tools/make_lee_enfield.gd
