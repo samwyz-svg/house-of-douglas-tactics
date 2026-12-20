@@ -51,8 +51,8 @@ const HOLDS := {
 const WALK_SPEED := 1.42   # m/s the Walk clip covers at speed 1 (measured)
 const RUN_SPEED := 2.6     # m/s for Run
 const CROUCH_DROP := 0.34
-const CARRY_R_WRIST := Vector3(-0.16, 1.04, 0.16)   # right wrist at the ready (figure space)
-const CARRY_L_WRIST := Vector3(0.10, 1.08, 0.40)    # left wrist on the forend
+const CARRY_R_WRIST := Vector3(-0.15, 1.03, 0.14)   # right wrist at the ready (figure space)
+const CARRY_L_WRIST := Vector3(0.07, 1.07, 0.34)    # left wrist on the forend
 const SEAT := Vector3(0, 1.70, -0.12)   # rider's hips on the horse (horse space, after turning it to +Z)
 
 static var _scenes: Dictionary = {}
@@ -165,9 +165,8 @@ func hold(weapon_key: String) -> void:
 ## the stock, left hand on the forend. The rifle rides on the chest bone and
 ## ArmCarry reaches both arms to it after the clip has played.
 func _hold_two_handed(wm: String) -> void:
-	var att := BoneAttachment3D.new()
+	var att := Node3D.new()      # placed each frame by ArmCarry
 	skel.add_child(att)
-	att.bone_name = "Spine"
 	held = _scene("res://art/units/%s.glb" % wm).instantiate()
 	att.add_child(held)
 	_collect_meshes(held)
@@ -181,14 +180,18 @@ func _hold_two_handed(wm: String) -> void:
 	# Rifle model: muzzle -X, sights +Y; grips at x = +0.30 (wrist) and -0.02 (forend).
 	var wb := Basis(side, up, d) * Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0)).inverse()
 	# The rifle lies in the palms: a little below and ahead of the wrists.
-	var origin := r_wrist + Vector3(0, -0.055, 0) + d * 0.05 - wb * Vector3(0.30, 0, 0)
+	var origin := r_wrist + Vector3(0, -0.03, 0) + d * 0.06 - wb * Vector3(0.30, 0, 0)
 	var rifle_m := Transform3D(wb, origin)
 	var spine := _idle_bone("Spine")
-	held.transform = spine.affine_inverse() * rifle_m
+	var to_sk := _to_model.affine_inverse()
 	_carry = ArmCarry.new()
 	_carry.rifle = held
-	_carry.grip_r = rifle_m.affine_inverse() * r_wrist
-	_carry.grip_l = rifle_m.affine_inverse() * l_wrist
+	_carry.holder = att
+	_carry.rifle_rest = to_sk * rifle_m
+	_carry.spine_rest = to_sk * spine
+	# The model's origin sits low: the barrel and forend run about 0.1 m above it.
+	_carry.grip_r = Vector3(0.30, 0.03, 0.0)   # wrist of the stock
+	_carry.grip_l = Vector3(-0.06, 0.085, 0.0) # forend, ahead of the action
 	skel.add_child(_carry)
 
 
@@ -200,6 +203,12 @@ func _idle_hand() -> Transform3D:
 ## A bone's transform in model-root space at Idle frame 0, per model.
 func _idle_bone(bone_name: String) -> Transform3D:
 	var key := model.scene_file_path + ":" + bone_name
+	# Skeleton space to model-root space (the armature carries a 0.01 scale).
+	_to_model = Transform3D()
+	var n0: Node = skel
+	while n0 != model:
+		_to_model = (n0 as Node3D).transform * _to_model
+		n0 = n0.get_parent()
 	if _hand_cache.has(key):
 		return _hand_cache[key]
 	# Read the pose straight from the Idle clip's first keys (the player may not
@@ -232,7 +241,6 @@ func _idle_bone(bone_name: String) -> Transform3D:
 		n = n.get_parent()
 	var t := to_model * pose
 	_hand_cache[key] = t
-	_to_model = to_model
 	return t
 
 
@@ -372,17 +380,68 @@ class LegPose:
 class ArmCarry:
 	extends SkeletonModifier3D
 	var rifle: Node3D
+	var holder: Node3D
+	var rifle_rest := Transform3D()   # rifle in skeleton space at Idle frame 0
+	var spine_rest := Transform3D()   # chest bone at Idle frame 0
+	const FOLLOW_TURN := 0.0          # share of the chest turn the rifle follows (run clips twist hard)
 	var grip_r := Vector3.ZERO     # in the rifle model's space
 	var grip_l := Vector3.ZERO
+
+	## Which way the palm faces in the rest pose (skeleton space); flip to fix palms.
+	var palm_rest := Vector3(0, -1, 0)
 
 	func _process_modification() -> void:
 		var sk := get_skeleton()
 		if sk == null or rifle == null or not is_instance_valid(rifle):
 			return
-		# Rifle in skeleton space (it hangs off the chest bone).
-		var to_sk := sk.global_transform.affine_inverse() * rifle.global_transform
-		_reach(sk, "RightArm", "RightForeArm", "RightHand", to_sk * grip_r, Vector3(-0.6, -1, -0.2))
-		_reach(sk, "LeftArm", "LeftForeArm", "LeftHand", to_sk * grip_l, Vector3(0.5, -1, -0.1))
+		# The rifle moves with the chest but only follows part of its turn, so a
+		# leaning run doesn't tip the muzzle up.
+		var sp := sk.get_bone_global_pose(sk.find_bone("Spine"))
+		var turn := Quaternion.IDENTITY.slerp((sp.basis.orthonormalized() * spine_rest.basis.orthonormalized().inverse()).get_rotation_quaternion(), FOLLOW_TURN)
+		var rel := rifle_rest.origin - spine_rest.origin
+		var to_sk := Transform3D(Basis(turn) * rifle_rest.basis, sp.origin + Basis(turn) * rel)
+		holder.transform = to_sk
+		var k := to_sk.basis.x.length()                   # skeleton units per metre
+		var ax := (to_sk.basis * Vector3(-1, 0, 0)).normalized()   # toward the muzzle
+		var up := (to_sk.basis * Vector3(0, 1, 0)).normalized()
+		var left := up.cross(ax).normalized()                     # the rifle's left side
+		# Right hand: palm on the right side of the wrist of the stock, fingers
+		# down and forward round it. Left hand: forend lying across the palm,
+		# fingers across to the right side.
+		var fr := (-up * 0.75 + ax * 0.45 + left * 0.25).normalized()
+		var nr := left
+		var fl := (-left * 0.65 + ax * 0.6 + up * 0.15).normalized()
+		var nl := (up - fl * up.dot(fl)).normalized()
+		var gr := to_sk * grip_r
+		var gl := to_sk * grip_l
+		var wr := gr - nr * 0.028 * k - fr * 0.065 * k
+		var wl := gl - nl * 0.035 * k - fl * 0.045 * k
+		_reach(sk, "RightArm", "RightForeArm", "RightHand", wr, Vector3(-0.6, -1, -0.3))
+		_reach(sk, "LeftArm", "LeftForeArm", "LeftHand", wl, Vector3(0.6, -1, -0.1))
+		_orient(sk, "RightForeArm", "RightHand", fr, nr)
+		_orient(sk, "LeftForeArm", "LeftHand", fl, nl)
+
+	## Turn the hand so its fingers point along f and its palm faces n.
+	func _orient(sk: Skeleton3D, fore_name: String, hand_name: String, f: Vector3, n: Vector3) -> void:
+		var fa := sk.find_bone(fore_name)
+		var ha := sk.find_bone(hand_name)
+		var hr := sk.get_bone_global_rest(ha)
+		var f_rest := (hr.origin - sk.get_bone_global_rest(fa).origin).normalized()
+		var n_rest := (palm_rest - f_rest * palm_rest.dot(f_rest)).normalized()
+		var rb := hr.basis.orthonormalized()
+		var fl := rb.inverse() * f_rest
+		var nl := rb.inverse() * n_rest
+		var lb := Basis(fl, nl, fl.cross(nl).normalized())
+		var n2 := (n - f * n.dot(f)).normalized()
+		var db := Basis(f, n2, f.cross(n2).normalized())
+		var want := db * lb.inverse()
+		var g := sk.get_bone_global_pose(ha)
+		var pg := sk.get_bone_global_pose(fa)
+		var ng := Transform3D(want.scaled(g.basis.get_scale()), g.origin)
+		sk.set_bone_pose_rotation(ha, (pg.affine_inverse() * ng).basis.get_rotation_quaternion())
+		if OS.has_environment("HOD_DEBUG_HANDS"):
+			var g2 := sk.get_bone_global_pose(ha)
+			print(hand_name, " want f ", f, " got ", (g2.basis.orthonormalized() * fl).normalized(), " want n ", n2, " got ", (g2.basis.orthonormalized() * nl).normalized())
 
 	func _reach(sk: Skeleton3D, up_name: String, lo_name: String, hand_name: String, target: Vector3, pole: Vector3) -> void:
 		var ua := sk.find_bone(up_name)
@@ -395,6 +454,8 @@ class ArmCarry:
 		var l2 := b.distance_to(c)
 		var to_t := target - a
 		var d := clampf(to_t.length(), absf(l1 - l2) + 0.01, l1 + l2 - 0.01)
+		if OS.has_environment("HOD_DEBUG_HANDS"):
+			print(hand_name, " reach need %.1f have %.1f" % [to_t.length(), l1 + l2])
 		var dir := to_t.normalized()
 		var along := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
 		var h := sqrt(maxf(0.0, l1 * l1 - along * along))

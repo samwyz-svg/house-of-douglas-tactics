@@ -22,9 +22,12 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
   measured from foot travel). Figures turn to face each step, and face their
   target when they shoot or strike.
 - Rifles are carried two-handed at the ready (right hand on the wrist of the
-  stock, left on the forend): the rifle rides on the chest bone and a small
-  two-bone IK reaches both arms to it after each clip, so it works while
-  standing, walking, running, kneeling and mounted. Spears and the kaskara
+  stock, left palm under the forend): the rifle follows the chest's position
+  but not its sway, so it stays level when running. A small two-bone IK
+  reaches both arms to it after each clip and turns the hands so the palms
+  lie on the wood. It works while standing, walking, running, kneeling and
+  mounted. The rig has no finger bones, so fingers cannot close round it.
+  Check it with tools/carry_check.gd. Spears and the kaskara
   stay in the right hand.
 - Crouched units (behind cover) kneel: a small skeleton modifier bends hips and
   knees after the clip, because the clips have no crouch. Riders sit the
