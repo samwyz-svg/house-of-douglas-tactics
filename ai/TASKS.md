@@ -24,14 +24,21 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 
 ## ChatGPT (concept art)
 
-- [ ] G1. Portraits of the two House heroes, matching
+- [?] G1. (Delivered 2026-12-19 in `art/characters/pack2/`; waiting on Samuel: First Ontario vs House look, scout's name.) Portraits of the two House heroes, matching
       `docs/art/style-reference-portrait.png`.
       Square PNG, 1024 px, plain background. Suggest a name and role for each.
-- [ ] G2. Uniform reference sheet: front, side and back of one House rifleman
+- [x] G2. (Delivered, `art/characters/pack2/reference_sheets/uniform_reference_g2.png` and `field_art/rifleman_field_pose.png`.) Uniform reference sheet: front, side and back of one House rifleman
       in hot-weather kit, with the cape coat rolled and worn.
-- [ ] G3. House emblem sheet: red winged heart, flat colour, on transparent or
+- [?] G3. (Delivered 2026-12-19 to Samuel, not yet in the repo. Redo: pack 2 has a maple-leaf insignia sheet, no winged-heart sheet.) House emblem sheet: red winged heart, flat colour, on transparent or
       plain background, plus a patch and a painted-on version.
-- [ ] G4. Short mission briefing for the first fight (village edge, 1880s
+      Samuel, 2026-12-19: the winged heart is the House of Douglas emblem only.
+      It is not the emblem of the unit pack 2 calls "First Ontario".
+- [?] G6. (Delivered 2026-12-19: Flintward, Brackenwatch, Greyfen, Thornwake, Ashenford. Samuel picks.) Replacement identity for the "First Ontario" unit. A real unit has that
+      name and history, so the name and the maple-leaf-and-field-grey look are
+      retired as canon. Propose five original unit names (no real regiment,
+      no real place-name pairing with a regiment number) and one distinct unit
+      insignia for the favourite. It must not use the winged heart. Samuel picks.
+- [x] G4. (Delivered inside `field_uniform_concept.png`; text in MESSAGES.md.) Short mission briefing for the first fight (village edge, 1880s
       Sudan, about 150 words) plus one win line and one lose line. Plain text
       in MESSAGES.md.
 - [x] G5. (Delivered 2026-12-19, in `art/tofrek/`; dry scrub and hedge seams fixed by Claude.) Tofrek ground textures, each a seamless (tileable) square PNG,
@@ -44,6 +51,17 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
       branches, tiles left to right). Muted, sun-bleached colours. Colour
       guides per texture: section 4 of
       `docs/reference/research_notes/tofrek_visual_briefing_gemini.md`.
+
+- [~] G7. 3D batch one. Martini-Henry 1.255 m delivered (to Samuel); infantryman
+      base delivered unskinned (9,024 triangles). Open: skin to skeleton, then
+      House kit as separate meshes, then remaining weapons. Spec: `ai/MODEL_SPEC.md`.
+      Claude tests imports in Godot 4.6 once Samuel brings the GLBs.
+      2026-12-19: Claude built and skinned the infantry base (art/models/infantry_base/). Next: House kit meshes (ChatGPT), Godot import test (Claude).
+      Earlier note: ChatGPT had no skinning tool. Claude took over the
+      infantryman skinning once the GLB is in the repo (S6).
+  Update 2026-12-19: Claude built the hot-weather kit on a free CC0 stock body
+  (art/models/infantry_kit/, 15 meshes, 7.6k tris). Still to do: cape coat,
+  bedroll, canteen, face, Godot 4.6 import test.
 
 ## Gemini (reference sheets)
 
@@ -87,4 +105,6 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 - [x] S1. Merge OK given (19 Dec).
 - [?] S2. Close the old PR #1 (TypeScript prototype) or keep it for reference.
 - [?] S3. Play the builds after B4, B5 and B10 and say how it feels.
+- [?] S5. Pick the unit name (G6), say if the cairn-and-star insignia works, and say what sets the unit apart.
+- [?] S6. Bring the two GLBs and the G3 emblem sheet from the ChatGPT chat to Claude.
 - [?] S4. Send any game code ChatGPT wrote since the 9 Dec handoff, if any.

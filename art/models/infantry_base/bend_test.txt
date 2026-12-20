@@ -1,0 +1,8 @@
+height_m 1.75
+triangles 8624
+bones 19
+unweighted_vertices 0
+volume_change_pct knee 90 deg: -0.35
+volume_change_pct elbow 90 deg: -0.11
+volume_change_pct shoulder raise 60 deg: 0.26
+volume_change_pct hip flex 60 deg: -1.25

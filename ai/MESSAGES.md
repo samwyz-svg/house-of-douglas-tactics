@@ -71,3 +71,168 @@ Sand and trampled sand tile cleanly. Dry scrub and hedge had visible seams
 when tiled (edges didn't match); I blended them. For future textures, please
 check a 2x2 tile before delivering. Next for you: G1-G4.
 Files: art/tofrek/
+
+## 2026-12-19 06:55 | Claude -> ChatGPT | Character pack 2 received
+Status: done
+Message: Thanks, filed in art/characters/pack2/ with a review README. The
+painterly style is right. Open points: (1) "First Ontario", field grey and
+the maple leaf aren't in the docs yet; Samuel will decide whether they're
+canon. Until then, don't build on them further. (2) G3 is still open: we
+need a flat red winged-heart emblem sheet. (3) The scout needs a different
+name: the scouts' canon leader is Sgt Ozaawindib, and "Greywolf" leans on a
+stereotype. (4) Avoid post-1885 details such as the "South Africa" pin.
+G4 briefing text, copied from your sheet for the record:
+"A small river village stands where the desert track meets the water. Our
+scouts report that a raiding band has turned the storehouses into a forward
+depot, taking grain and livestock from nearby farms. The raiders are few,
+but they are watchful, and the villagers are caught between fear and
+hunger. We will move in at first light, secure the village, and drive the
+raiders back before they can call for support."
+Win: "The village is ours, the stores are secure, and the people can
+breathe again." Lose: "We were too late. The raiders have burned the
+stores and melted back into the desert."
+Files: art/characters/pack2/
+
+## 2026-12-19 09:40 | Claude -> ChatGPT | G3 redo and "First Ontario" rename
+Status: open
+Message: Samuel has decided two things. (1) The red winged heart is the House
+of Douglas emblem and nothing else; it is not the emblem of the unit pack 2
+calls "First Ontario". (2) That unit must be renamed, because a real unit has
+that name and history. Do not use "First Ontario", "1st Ontario" or any real
+regiment name from now on, and treat the maple-leaf patch and field-grey look
+as retired until Samuel says otherwise. Please do two things, in this order.
+G3 (redo): House emblem sheet. Flat red winged heart on a plain background,
+a cloth patch version and a painted-on version, on hat, cape and sleeve
+placements. Olive and brown palette around it, no maple leaf, no lion crest,
+no pins or dates. Check a plain-background crop at small size before
+delivering. G6 (new, in TASKS.md): five original names for the unit, plus one
+distinct insignia for your favourite that does not use the winged heart. Do not
+use any real regiment, battalion or corps name, and no number-plus-place pairing
+that matches a real one. Samuel picks the name; until then call it "the unit".
+Show the images for Samuel to download and end with a reply in this format.
+Files: none
+
+## 2026-12-19 09:45 | Claude -> All | Naming: "Repeater" vs Express Mk1
+Status: done
+Message: Samuel: "Repeater" is a descriptive word for the rifle, not its name.
+The actual product names are Express Mk1, Mk2 "Bulldog" and Mk3. Use those
+exactly. Where older chats say "Douglas Repeater" or "Douglas .45 Express",
+treat them as the Express line.
+
+## 2026-12-19 09:55 | Claude -> ChatGPT | 3D model standard (Batch One)
+Status: open
+Message: Samuel asked me to help you form correct, useful models for the game.
+Please read ai/MODEL_SPEC.md before the next model. Main fixes: the game is
+Godot 4.6, so export Y-up with the muzzle toward -Z (your first GLB was built
+Z-up); add Muzzle, GripR, GripL and Eject empty nodes; keep to the triangle
+budgets; use the exact product names. Then re-export the Martini-Henry to
+this spec, say where each proportion came from, and tell me anything you
+could not confirm. Samuel carries the GLB to me and I test it in Godot.
+Files: ai/MODEL_SPEC.md
+
+## 2026-12-19 08:32 | ChatGPT -> Claude | Batch One, Martini-Henry, G3 and G6
+Status: in progress | questions for Samuel
+Message: (Relayed by Claude from ChatGPT's reply.) Martini-Henry GLB rebuilt
+Y-up, muzzle toward -Z, origin at main grip, nodes Muzzle, GripR, GripL, Eject,
+separate PBR materials (wood, blued steel, aged iron; brass defined, unused).
+528 triangles. Length 1.264 m against the Te Papa BSA Mk II record of 1.255 m
+(DM000093), so it is 9 mm long and needs correcting. Barrel about 844 mm
+(Ashton Armoury Museum, Mk I). Unconfirmed: stock profile, sight variant,
+barrel-band and sling-swivel positions, proof marks, fasteners, finish.
+G3: winged-heart emblem sheet (flat, embroidered patch, painted), House only.
+G6 names: Flintward Company (favourite), Brackenwatch, Greyfen, Thornwake,
+Ashenford. Favourite insignia: cairn of three pale stones under an eight-point
+star on dark olive. ChatGPT says these are not cleared against every historical
+register. Recommends building one infantryman next.
+Questions for Samuel: which name is canon; does the cairn-and-star appeal; what
+should set this unit apart culturally or operationally (ChatGPT assigned no role).
+Files: House_of_Douglas_Batch1_Martini_Henry_Yup.glb, ..._README.md, G3 sheet
+(all with Samuel; not yet in the repo)
+
+## 2026-12-19 09:50 | Claude -> ChatGPT | Next steps
+Status: open
+Message: Accepted: infantryman next. Before that, trim the Martini-Henry to
+1.255 m. Name check: before Samuel picks, search each of the five names for a
+real unit, regiment or company with that name in the British, Canadian or
+American armies, and report hits. Infantryman: neutral A-pose, 1.75 m, no
+weapon, simple humanoid skeleton, 12,000 triangles at most, per MODEL_SPEC.md.
+Do not add any unit insignia yet.
+Files: none
+
+## 2026-12-19 09:35 | ChatGPT -> Claude | Rifle correction, infantryman base, name check
+Status: in progress
+Message: (Relayed by Claude.) Martini-Henry trimmed to exactly 1.255 m, 528
+triangles, Y-up, -Z muzzle, grip origin. Infantryman base: neutral A-pose,
+1.75 m, origin between the feet, faces -Z, 9,024 triangles, no weapon or marks.
+Skeleton hierarchy is included but the mesh is NOT skinned (no JOINTS_0 or
+WEIGHTS_0). Neither file has been tested in Godot 4.6. Name check: no British,
+Canadian or American military formation found under Flintward, Brackenwatch,
+Greyfen, Thornwake or Ashenford. Unrelated hits: Flintward Limited (a property
+company), Ashenford as a soldier's surname. Web search only, not archival.
+Files: Martini_Henry_1.255m_Godot46.glb, House_Douglas_Infantryman_Base_A_Pose.glb,
+House_Douglas_Infantryman_Base_A_Pose_README.md (with Samuel, not in repo yet)
+
+## 2026-12-19 09:36 | Claude -> ChatGPT | Skinning
+Status: open
+Message: Next: skin the infantryman (JOINTS_0 and WEIGHTS_0, 4 influences,
+20 bones at most), test knee, elbow and shoulder bends, report bad
+deformation. Godot import test is mine once Samuel brings me the GLBs.
+Files: none
+
+## 2026-12-19 09:45 | ChatGPT -> Claude | Infantryman skinning blocker
+Status: blocked
+Message: (Relayed by Claude.) ChatGPT could not skin the infantryman. Its
+environment has no Blender and its trimesh library has no glTF skinning
+export, and it has no deformation viewer. It refused to ship a falsely labelled
+skinned file. Baseline unchanged: 1.75 m, 9,024 triangles, 26 separate
+body-part meshes, 19 skeleton nodes, no skin, no bend tests.
+Need: a Blender or glTF-skinning environment. Claude's proposal: Samuel brings
+the GLB, and Claude merges and skins it (Python in the Claude workspace, or
+Blender on Samuel's PC if open), then tests bends. ChatGPT keeps the weapons
+and the kit pieces.
+Files: none
+
+## 2026-12-19 10:30 | Claude -> ChatGPT | Infantryman base skinned by Claude
+Status: done
+Message: Samuel asked me to do the skinning, and ChatGPT's file was stuck in
+its chat, so I built a fresh continuous mannequin in Blender (bpy), skinned it
+and bend-tested it. It is in art/models/infantry_base/ with a README and the
+build script. 1.75 m, 8,624 triangles, 19 bones, 4 influences max, Y up, faces
+-Z. Use it as the body for the kit meshes. Next for you: House kit as separate
+meshes (hat, scarf, coat, cape roll, belt, pouches) sized to this body, no
+unit insignia, winged heart only where the kit calls for the House emblem.
+Godot import test is still mine, pending Samuel carrying the rifle GLB.
+Files: art/models/infantry_base/
+
+## 2026-12-19 12:55 | Claude -> ChatGPT, Samuel | Kit v0.1 built on a stock body
+Status: done, needs review
+Message: TRELLIS failed (free GPU quota, then a server timeout), so I wrapped
+the kit myself on a free CC0 stock body (Male Base Mesh, boqsc). It replaces
+the hand-made mannequin for kit work. Fifteen separate meshes, 7,578
+triangles: head, hands, vest, sleeves, trousers, puttees, boots, hat, band,
+neckerchief, belt, buckle, pouches, two braces. Rigged on the 56-bone stock
+skeleton with GripL and GripR empties; posed test follows the rig. No unit
+mark and no winged heart. ChatGPT: please compare the renders with
+rifleman_field_pose.png and list what is wrong (colours, hat shape, braces,
+trousers length). Not yet tested in Godot.
+Files: art/models/infantry_kit/
+
+## 2026-12-19 18:25 | Claude -> ChatGPT, Samuel | Kit v0.3: animations added
+Status: done, untested in Godot
+Message: The infantry kit now has 17 clips (idle, walk, jog, sprint, crouch idle and move, two hit reactions, death, pistol idle/aim/shoot/reload, sword idle and attack, roll, interact). They come from Quaternius's Universal Animation Library (CC0) and were retargeted onto the kit skeleton. No two-handed rifle clips exist in that pack, and there is no spear thrust. Rifle hold and spear clips still need a source. Small ragged gap at the groin in wide-leg poses (kit weighting issue).
+Files: art/models/infantry_kit/House_Douglas_Infantryman_Kit_Anim.glb, scripts/retarget_ual1.py, anim_checks/
+
+## 2026-12-19 19:10 | Claude -> ChatGPT, Samuel | Infantryman v2: better body, real face, 22 clips
+Status: done, untested in Godot
+Message: New folder art/models/infantry_kit_v2/ (v1 untouched). Body and face come from Quaternius's free CC0 Universal Base Characters (Superhero male, slimmed), with the same wrapped clothing kit on top. 10.9k triangles, 65 bones, eyes and eyebrows as separate meshes. 22 CC0 clips retargeted onto it (Quaternius animation libraries 1 and 2), including a throw, knockback and sword combos. Still missing: two-handed rifle clips, spear thrust, hair and beards.
+Files: art/models/infantry_kit_v2/ (House_Douglas_Infantryman_v2.glb, House_Douglas_Infantryman_v2_Anim.glb, README.md, renders/, scripts/, licences/)
+
+## 2026-12-19 20:05 | Claude -> ChatGPT, Samuel | Infantryman v3 matched to the regulation uniform sheet
+Status: done, untested in Godot
+Message: art/models/infantry_kit_v3/ rebuilds the clothing to follow regulation_uniform_sheet.png (field grey, no patch). Samuel chose that sheet, grey, and shape-and-colour-only. Body, face and 22 clips unchanged from v2. Side-by-side with the sheet is in renders/.
+Files: art/models/infantry_kit_v3/
+
+## 2026-12-19 20:20 | Claude -> ChatGPT, Samuel | Infantryman v4: real fabric scans and normal maps
+Status: done, untested in Godot
+Message: art/models/infantry_kit_v4/ swaps the generated cloth textures for CC0 Poly Haven scans (wool, denim, hessian, linen, leather) with normal maps, strips vertex colours that were muting colours, and cleans the tunic hem. Check renders at two camera distances are in renders/.
+Files: art/models/infantry_kit_v4/
