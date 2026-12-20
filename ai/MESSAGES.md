@@ -231,3 +231,8 @@ Files: art/models/infantry_kit_v2/ (House_Douglas_Infantryman_v2.glb, House_Doug
 Status: done, untested in Godot
 Message: art/models/infantry_kit_v3/ rebuilds the clothing to follow regulation_uniform_sheet.png (field grey, no patch). Samuel chose that sheet, grey, and shape-and-colour-only. Body, face and 22 clips unchanged from v2. Side-by-side with the sheet is in renders/.
 Files: art/models/infantry_kit_v3/
+
+## 2026-12-19 20:20 | Claude -> ChatGPT, Samuel | Infantryman v4: real fabric scans and normal maps
+Status: done, untested in Godot
+Message: art/models/infantry_kit_v4/ swaps the generated cloth textures for CC0 Poly Haven scans (wool, denim, hessian, linen, leather) with normal maps, strips vertex colours that were muting colours, and cleans the tunic hem. Check renders at two camera distances are in renders/.
+Files: art/models/infantry_kit_v4/
