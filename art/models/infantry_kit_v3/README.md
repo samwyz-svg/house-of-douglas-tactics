@@ -7,12 +7,12 @@ Files: `House_Douglas_Infantryman_v3.glb` (T-pose) and `..._v3_Anim.glb` (22 cli
 ## Changes from v2
 - Longer field-grey tunic with a flared skirt and full-length sleeves.
 - Fuller trousers gathered above olive puttees, brown ankle boots.
-- Colours converted from the sheet to linear values (v2 colours were too bright).
+- Colours matched to the sheet; woven-cloth, webbing, canvas, felt and leather textures, matte materials (v2 looked plastic).
 - Webbing: front and back cross straps, two large front pouches with flaps, two rear pouches, belt and brass buckle, brass buttons, cream scarf.
 - Separate meshes `Pack`, `Bedroll` and `Canteen` that can be hidden per unit type.
 
 ## Known gaps against the sheet
-- Flat colours only: no cloth texture, stitching, patch or insignia.
+- Cloth, webbing, canvas, felt and leather use generated 512 px textures (`scripts/texture3.py`) with matte materials and slight drape noise in the cloth shapes. No normal maps, stitching, patch or insignia yet.
 - Trousers are smoother and less bunched than the painting. Boots are plain, with no laces or toe cap.
 - No sword frog, no moustache or hair, tunic hem is slightly ragged, chest pockets and collar are not modelled.
 - Not tested in Godot.
