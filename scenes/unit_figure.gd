@@ -30,7 +30,7 @@ const WEAPON_MODELS := {
 	"express_mk3": "lee_enfield",
 	"express_lmg": "lee_enfield",
 	"spats_25a": "lee_enfield",
-	"dsl_cx": "lee_enfield",
+	"dsl_cx": "dsl_cx",
 	"lee_enfield": "lee_enfield",
 	"muzzle_loader": "remington_rolling_block",
 }
