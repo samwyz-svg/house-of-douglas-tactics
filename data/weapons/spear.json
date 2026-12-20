@@ -1,5 +1,6 @@
 {
-  "key": "spear", "name": "Spear (thrusting, about 3 m)", "users": ["mahdist_spear_mob", "mahdist_rider"],
-  "melee": true, "melee_damage": 45, "melee_ap": 1, "reach_m": 2.5, "weight_kg": 2.0,
-  "sources": {"key": "sourced: ten-foot spears (Warlord Games history)", "melee_damage": "assumed", "weight_kg": "assumed"}
+  "key": "spear", "name": "Beja thrusting spear (about 2.2 m)", "users": ["mahdist_spear_mob"],
+  "melee": true, "melee_damage": 45, "melee_ap": 1, "reach_m": 1.8, "weight_kg": 1.6,
+  "length_m": 2.2,
+  "sources": {"length_m": "sourced range: 6 to 8 ft shaft-and-head for Beja spears (docs/reference/research_notes/spear_lengths.md); 2.2 m is the middle", "reach_m": "assumed from length", "melee_damage": "assumed", "weight_kg": "assumed"}
 }

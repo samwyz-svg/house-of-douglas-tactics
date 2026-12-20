@@ -27,13 +27,13 @@ func _init() -> void:
 	w.add_child(ground)
 	var list := [["house_officer", "express_mk3", false], ["house_rifleman", "express_mk1", false], ["house_rifleman", "express_mk1", true],
 		["enemy_spear", "spear", false], ["enemy_spear", "sword", false], ["enemy_rifle", "remington_rolling_block", false],
-		["enemy_rider", "sword", false], ["enemy_rider", "spear", true]]
+		["enemy_rider", "sword", false], ["enemy_rider", "rider_spear", true]]
 	var x := -8.0
 	for e in list:
 		var f := UnitFigure.new()
 		w.add_child(f)
 		f.position = Vector3(x, 0, 0)
-		f.setup(e[0], e[1] == "spear" and e[2])
+		f.setup(e[0], e[1] == "rider_spear")
 		f.hold(e[1])
 		if e[0] == "house_rifleman" and e[2]:
 			f.set_crouch(true)
@@ -42,7 +42,7 @@ func _init() -> void:
 			f.anim.seek(float(args[4]), true)
 		if clip != "Idle":
 			f.set_moving(1.42 if clip == "Walk" else 2.6)
-		x += 2.2 if not e[2] or e[1] != "spear" else 3.0
+		x += 2.2 if not e[2] or e[1] != "rider_spear" else 3.0
 	var h := UnitFigure.new()
 	w.add_child(h)
 	h.setup("horse")

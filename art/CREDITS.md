@@ -41,5 +41,12 @@ house_rifleman, house_officer, enemy_spear, enemy_rifle, enemy_rider, enemy_hors
 remington_rolling_block, martini_henry (inaccurate lever), spear_thrusting,
 spear_throwing, kaskara.
 
+`art/units/lee_enfield.glb`: made by Claude in code (tools/make_lee_enfield.gd),
+no third-party source; low-poly Magazine Lee-Enfield Mk I (1895 pattern, long
+rifle) at real size, 1.257 m. It is the House riflemen's stand-in only: the
+House Express rifle is not designed yet (conflicts C1 and on in the asset audit).
+Spears are scaled in the game to the historical lengths in
+docs/reference/research_notes/spear_lengths.md (thrusting 2.2 m, rider 2.9 m).
+
 ## Characters (earlier kit work, not loaded by the battle)
 See the README in each `art/models/*` folder (Quaternius CC0 base, Poly Haven CC0 fabrics).

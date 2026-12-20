@@ -23,14 +23,15 @@ const WEAPON_MODELS := {
 	"remington_rolling_block": "remington_rolling_block",
 	"martini_henry": "martini_henry",
 	"spear": "spear_thrusting",
+	"rider_spear": "spear_thrusting",
 	"throwing_spear": "spear_throwing",
 	"sword": "kaskara",
-	"express_mk1": "martini_henry",
-	"express_mk3": "martini_henry",
-	"express_lmg": "remington_rolling_block",
-	"spats_25a": "remington_rolling_block",
-	"dsl_cx": "martini_henry",
-	"lee_enfield": "martini_henry",
+	"express_mk1": "lee_enfield",
+	"express_mk3": "lee_enfield",
+	"express_lmg": "lee_enfield",
+	"spats_25a": "lee_enfield",
+	"dsl_cx": "lee_enfield",
+	"lee_enfield": "lee_enfield",
 	"muzzle_loader": "remington_rolling_block",
 }
 
@@ -38,6 +39,14 @@ const WEAPON_MODELS := {
 ## first frame of Idle (x = figure's left, y = up, z = forward):
 ## grip = point on the weapon model held in the hand (model space),
 ## fwd = where the weapon's "front" axis points, front = that axis in the model.
+## Weapon models are built at one size; this scales them to the length in the
+## weapon's data (the thrusting spear model is 3.0 m long).
+## Spear lengths: docs/reference/research_notes/spear_lengths.md
+const WEAPON_SCALE := {
+	"spear": 2.2 / 3.0,
+	"rider_spear": 2.9 / 3.0,
+}
+
 const HOLDS := {
 	# Rifles: muzzle is model -X, sights +Y. Carried at the trail, muzzle forward and a little down.
 	"rifle": {"grip": Vector3(0.02, -0.02, 0.0), "front": Vector3(-1, 0, 0), "up": Vector3(0, 1, 0), "fwd": Vector3(0, -0.12, 1), "upv": Vector3(0, 1, 0)},
@@ -120,12 +129,12 @@ func _collect_meshes(n: Node) -> void:
 ## Put a weapon model in the right hand (or none for an empty key).
 func hold(weapon_key: String) -> void:
 	var wm: String = WEAPON_MODELS.get(weapon_key, "")
-	if wm == held_key or skel == null:
+	if weapon_key == held_key or skel == null:
 		return
 	if held != null:
 		held.get_parent().queue_free()
 		held = null
-	held_key = wm
+	held_key = weapon_key
 	if _carry != null:
 		_carry.queue_free()
 		_carry = null
@@ -154,6 +163,8 @@ func hold(weapon_key: String) -> void:
 	var mside := up.cross(front).normalized()
 	var mbasis := Basis(mside, up, front)       # weapon model's own side/up/front
 	var wb := want * mbasis.inverse()
+	var ws: float = WEAPON_SCALE.get(weapon_key, 1.0)
+	wb = wb.scaled_local(Vector3(ws, ws, ws))
 	var grip_pt := hand.origin + Vector3(0, -0.07, 0.02)   # palm, a little below the wrist
 	var wanted := Transform3D(wb, grip_pt - wb * (h["grip"] as Vector3))
 	# hand: figure-space transform of the hand bone; the attachment follows the

@@ -1,0 +1,6 @@
+{
+  "key": "rider_spear", "name": "Baggara horseman's spear, shalazieh (about 2.9 m)", "users": ["mahdist_rider"],
+  "melee": true, "melee_damage": 45, "melee_ap": 1, "reach_m": 2.5, "weight_kg": 2.0,
+  "length_m": 2.9,
+  "sources": {"length_m": "sourced: Haggerty Museum catalogue, shalazieh 114 1/4 in overall, 23 1/2 in head (docs/reference/research_notes/spear_lengths.md)", "reach_m": "assumed (unchanged from the old 3 m spear)", "melee_damage": "assumed", "weight_kg": "assumed"}
+}

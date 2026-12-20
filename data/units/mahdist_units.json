@@ -5,7 +5,7 @@
     {"key": "mahdist_rifle_mob", "hp_per_body": 60, "move_m": 16, "name": "Rifle mob", "kind": "mob", "nerve": 12, "weapons": ["remington_rolling_block", "sword"], "armour": null},
     {"key": "mahdist_old_gun_mob", "hp_per_body": 60, "move_m": 16, "name": "Old-gun mob", "kind": "mob", "nerve": 12, "weapons": ["muzzle_loader", "spear"], "armour": null, "optional": true},
     {"key": "mahdist_marksman", "hp_per_body": 60, "move_m": 16, "name": "Marksman pair", "kind": "team", "nerve": 14, "weapons": ["martini_henry", "sword"], "armour": null, "members": 2},
-    {"key": "mahdist_rider", "hp_per_body": 90, "move_m": 40, "name": "Riders (Baggara horsemen)", "kind": "riders", "nerve": 18, "weapons": ["spear", "throwing_spear", "sword"], "revolver_share": 0.334, "revolver": "enfield_revolver", "suppression_threshold_mult": 1.33, "gallop_m": 40, "members": 3},
+    {"key": "mahdist_rider", "hp_per_body": 90, "move_m": 40, "name": "Riders (Baggara horsemen)", "kind": "riders", "nerve": 18, "weapons": ["rider_spear", "throwing_spear", "sword"], "revolver_share": 0.334, "revolver": "enfield_revolver", "suppression_threshold_mult": 1.33, "gallop_m": 40, "members": 3},
     {"key": "mahdist_leader", "hp_per_body": 80, "move_m": 18, "name": "Mob leader", "kind": "leader", "nerve": 16, "weapons": ["sword"], "armour": "mail_and_helmet"}
   ],
   "sources": {"hp_per_body": "assumed", "move_m": "assumed; riders gallop (doc gallop_m)", "nerve": "assumed", "rider nerve 18": "doc", "gallop_m": "doc", "suppression_threshold_mult": "doc (a third higher)", "revolver_share": "game choice approved by Samuel"}

@@ -7,12 +7,12 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
 
 | Unit in the sim | Model | In the right hand |
 |---|---|---|
-| Hero (officer), `hero_marksman` | `art/units/house_officer.glb` | stand-in rifle (Martini-Henry model) for the Express Mk3 |
-| NCO, fire team, Spats team, scout pair | `art/units/house_rifleman.glb` | stand-in rifle: Martini-Henry model for Express Mk1 and DSL-CX, Remington model for the LMG and Spats-25A |
-| Spear mob | `art/units/enemy_spear.glb` | 3 m thrusting spear |
+| Hero (officer), `hero_marksman` | `art/units/house_officer.glb` | stand-in rifle (Lee-Enfield model) for the Express Mk3 |
+| NCO, fire team, Spats team, scout pair | `art/units/house_rifleman.glb` | stand-in rifle: Lee-Enfield model for every House long gun (Express Mk1, DSL-CX, LMG, Spats-25A) |
+| Spear mob | `art/units/enemy_spear.glb` | Beja thrusting spear, 2.2 m (historical, see docs/reference/research_notes/spear_lengths.md) |
 | Rifle mob, marksman pair | `art/units/enemy_rifle.glb` | Remington rolling-block (Martini-Henry for marksmen) |
 | Mob leader | `art/units/enemy_rider.glb` (on foot) | kaskara |
-| Riders (village edge map only) | `enemy_rider.glb` seated on `enemy_horse.glb` | spear |
+| Riders (village edge map only) | `enemy_rider.glb` seated on `enemy_horse.glb` | Baggara spear (shalazieh), 2.9 m |
 | (art review only) mounted House rifleman | `house_rifleman.glb` on `enemy_horse.glb` (`setup(kind, true)`) | rifle at the ready |
 | Camp horses (the herd) | `art/units/enemy_horse.glb`, four coat shades | |
 
@@ -62,7 +62,8 @@ the files in `assets\models` (ratio 0.3 for weapons). Characters end up about
 ## Asset gaps for later
 
 - **House weapons have no models.** Every House man carries a stand-in
-  Martini-Henry or Remington. Express Mk1/Mk3, LMG, Spats-25A and DSL-CX models
+  Lee-Enfield (low-poly, made in code by tools/make_lee_enfield.gd; flat
+  colours, no wood grain). Express Mk1/Mk3, LMG, Spats-25A and DSL-CX models
   wait on the weapon conflicts (C1 to C16 in the asset audit).
 - **House coat colour**: the rifleman's coat is olive-grey wool, not the light
   linen coat over a cotton shirt; the officer is too dark and grey-green.

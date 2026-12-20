@@ -5,6 +5,7 @@ extends SceneTree
 
 func _init() -> void:
 	var prefix: String = OS.get_cmdline_user_args()[0]
+	await process_frame
 	var w := Node3D.new()
 	root.add_child(w)
 	var env := WorldEnvironment.new()
@@ -64,7 +65,7 @@ func _init() -> void:
 	var em := UnitFigure.new()
 	w.add_child(em)
 	em.setup("enemy_rider", true)
-	em.hold("spear")
+	em.hold("rider_spear")
 	em.position = Vector3(1.6, 0, -1.6)
 	em.face_now(Vector3(-1, 0, 0.3))
 	for f in [hm, em]:
@@ -86,7 +87,7 @@ func _man(w: Node3D, at: Vector3, face: Vector3, kneel: bool, t: float) -> UnitF
 	w.add_child(f)
 	f.position = at
 	f.setup("house_rifleman")
-	f.hold("express_mk1")   # stand-in: the Martini-Henry model
+	f.hold("express_mk1")   # stand-in: the Lee-Enfield model
 	f.set_crouch(kneel)
 	f.face_now(face)
 	f.anim.seek(t, true)
