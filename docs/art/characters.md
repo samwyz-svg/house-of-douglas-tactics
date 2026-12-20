@@ -1,0 +1,73 @@
+# Battle characters (prototype pass, 2026-12-20)
+
+The Tofrek battle now shows rigged characters instead of capsules. Presentation
+only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
+
+## What is in the game
+
+| Unit in the sim | Model | In the right hand |
+|---|---|---|
+| Hero (officer), `hero_marksman` | `art/units/house_officer.glb` | stand-in rifle (Martini-Henry model) for the Express Mk3 |
+| NCO, fire team, Spats team, scout pair | `art/units/house_rifleman.glb` | stand-in rifle: Martini-Henry model for Express Mk1 and DSL-CX, Remington model for the LMG and Spats-25A |
+| Spear mob | `art/units/enemy_spear.glb` | 3 m thrusting spear |
+| Rifle mob, marksman pair | `art/units/enemy_rifle.glb` | Remington rolling-block (Martini-Henry for marksmen) |
+| Mob leader | `art/units/enemy_rider.glb` (on foot) | kaskara |
+| Riders (village edge map only) | `enemy_rider.glb` seated on `enemy_horse.glb` | spear |
+| Camp horses (the herd) | `art/units/enemy_horse.glb`, four coat shades | |
+
+- Clips: Idle when standing (each man starts at a random point so a mob does
+  not breathe in step), Walk or Run while the move plays, sped up to match the
+  ground speed of the playback (Walk covers 1.42 m/s and Run 2.6 m/s at speed 1;
+  measured from foot travel). Figures turn to face each step, and face their
+  target when they shoot or strike.
+- Crouched units (behind cover) kneel: a small skeleton modifier bends hips and
+  knees after the clip, because the clips have no crouch. Riders sit the
+  saddle the same way.
+- Hits flash red; the dead fall over, darkened. Enemies keep a band-colour dot
+  above the head; House units keep their name labels.
+- Code: `scenes/unit_figure.gd` (model, clips, weapon holds, poses) and the
+  figure parts of `scenes/battle.gd`. Check sheet: `tools/figure_sheet.gd`;
+  before/after shots: `tools/unit_shots.gd`.
+
+## How the files were made
+
+Source: Meshy prototypes in `C:\HOD Game\assets\models` (see art/CREDITS.md).
+The merged character GLBs there have Idle, Walk and Run clips that hold one
+pose each (keys were lost when they were merged in Blender), so the game files
+are rebuilt from Meshy's raw per-clip downloads in
+`C:\HOD Game\tools\meshy_jobs\chars\<job>\` (`running_glb_url.glb`,
+`walking_glb_url.glb`, `idle.glb`):
+
+    cd tools/assets && npm install          # @gltf-transform/core for merge_clips.mjs
+    node tools/assets/merge_clips.mjs running.glb walking.glb idle.glb merged.glb
+    gltf-transform resize merged.glb a.glb --width 512 --height 512
+    gltf-transform weld a.glb b.glb
+    gltf-transform simplify b.glb c.glb --ratio 0.45 --error 0.002
+    gltf-transform prune c.glb art/units/<name>.glb
+
+Weapons and the horse use the same resize / weld / simplify / prune steps from
+the files in `assets\models` (ratio 0.3 for weapons). Characters end up about
+1 to 1.7 MB and 5 to 8k triangles; weapons 0.25 to 0.75 MB and about 3k.
+
+## Asset gaps for later
+
+- **House weapons have no models.** Every House man carries a stand-in
+  Martini-Henry or Remington. Express Mk1/Mk3, LMG, Spats-25A and DSL-CX models
+  wait on the weapon conflicts (C1 to C16 in the asset audit).
+- **House coat colour**: the rifleman's coat is olive-grey wool, not the light
+  linen coat over a cotton shirt; the officer is too dark and grey-green.
+- **Emblems**: the winged hearts are tiny chest marks; none on the sleeve, hat
+  badge unreadable. Not visible at battle distance.
+- **No rifle-holding clips**: rifles are carried in one hand at the trail.
+  There is no aim, fire, reload, melee, hit or death clip yet (deaths are a
+  tip-over). Teams show one man, not one figure per member.
+- **Enemy spearman's shoulder cloth** came out orange, not off-white.
+- **Mob leader** has no model of his own (mail and helmet); he uses the rider
+  on foot with a kaskara.
+- **Horse** is not rigged (it bobs while it moves); rider and herd need a
+  rigged horse (two CC BY candidates on Sketchfab are listed in the
+  `assets\models` CREDITS.md; need Samuel's sign-in).
+- **Martini-Henry model** has a Winchester-style lever (inaccurate); Sketchfab
+  replacements are listed in the same CREDITS.md.
+- Characters are true size (1.75 m), so they are smaller on screen than the old
+  capsules; labels and band dots carry the read at the default camera distance.

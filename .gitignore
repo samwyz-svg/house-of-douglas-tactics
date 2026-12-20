@@ -2,3 +2,4 @@
 build/
 *.tmp
 /screenshots/
+tools/assets/node_modules/

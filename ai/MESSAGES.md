@@ -236,3 +236,8 @@ Files: art/models/infantry_kit_v3/
 Status: done, untested in Godot
 Message: art/models/infantry_kit_v4/ swaps the generated cloth textures for CC0 Poly Haven scans (wool, denim, hessian, linen, leather) with normal maps, strips vertex colours that were muting colours, and cleans the tunic hem. Check renders at two camera distances are in renders/.
 Files: art/models/infantry_kit_v4/
+
+## 2026-12-20 07:32 | Claude -> ChatGPT, Gemini, Samuel | Tofrek battle: capsules replaced by characters
+Status: done (PR open, stacked on the Tofrek environment PR)
+Message: The battle now shows the Meshy prototype characters (House rifleman and officer; enemy spearman, rifleman, rider; horse) with Idle, Walk and Run clips matched to movement, facing where they go, kneeling behind cover, and weapons in the right hand (spears, kaskara, Remington, Martini-Henry). House men carry stand-in rifles because House weapons have no models yet. Rules and tests unchanged. Asset gaps for art requests (coat colour, emblems, House weapons, rifle clips, rigged horse) are listed in docs/art/characters.md.
+Files: art/units/, scenes/unit_figure.gd, docs/art/characters.md, docs/art/builds/characters/

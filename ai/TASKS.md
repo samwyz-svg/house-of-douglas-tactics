@@ -20,6 +20,7 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 - [x] B8. Band morale v1: a mob breaks at half losses. S
 - [x] B9. Win, lose, restart. S
 - [~] B10. Windows build on Samuel's PC with a "how to play" page. S
+- [x] Characters in battle: Meshy prototype figures, clips and weapons replace capsules (gaps in docs/art/characters.md).
 - [ ] Later (A6, A7): random map seed, then region map generator (Nile bank kit first).
 
 ## ChatGPT (concept art)
