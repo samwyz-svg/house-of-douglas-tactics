@@ -8,7 +8,7 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
 | Unit in the sim | Model | In the right hand |
 |---|---|---|
 | Hero (officer), `hero_marksman` | `art/units/house_officer.glb` | stand-in rifle (Lee-Enfield model) for the Express Mk3 |
-| NCO, fire team, Spats team, scout pair | `art/units/house_rifleman.glb` | stand-in rifle: Lee-Enfield model for every House long gun (Express Mk1, DSL-CX, LMG, Spats-25A) |
+| NCO, fire team, Spats team, scout pair | `art/units/house_rifleman.glb` | stand-in rifle: Lee-Enfield model for Express Mk1, LMG and Spats-25A; the scout pair's DSL-CX has its own model (`art/units/dsl_cx.glb`) |
 | Spear mob | `art/units/enemy_spear.glb` | Beja thrusting spear, 2.2 m (historical, see docs/reference/research_notes/spear_lengths.md) |
 | Rifle mob, marksman pair | `art/units/enemy_rifle.glb` | Remington rolling-block (Martini-Henry for marksmen) |
 | Mob leader | `art/units/enemy_rider.glb` (on foot) | kaskara |
@@ -61,10 +61,17 @@ the files in `assets\models` (ratio 0.3 for weapons). Characters end up about
 
 ## Asset gaps for later
 
-- **House weapons have no models.** Every House man carries a stand-in
-  Lee-Enfield (low-poly, made in code by tools/make_lee_enfield.gd; flat
-  colours, no wood grain). Express Mk1/Mk3, LMG, Spats-25A and DSL-CX models
-  wait on the weapon conflicts (C1 to C16 in the asset audit).
+- **House weapons have no models** except the DSL-CX. Every other House man
+  carries a stand-in Lee-Enfield (low-poly, made in code by
+  tools/make_lee_enfield.gd; flat colours, no wood grain). Express Mk1/Mk3,
+  LMG and Spats-25A models wait on the weapon conflicts (C1 to C16 in the
+  asset audit).
+- **DSL-CX crossbow (2026-12-20)**: provisional look made in code by
+  tools/make_dsl_cx.gd (steel prod, wooden stock and tiller, 6-bolt cassette on
+  top, brass air bottle under the tiller, pressure gauge). No free crossbow
+  fitted: the CC0 ones found are medieval or fantasy hand-spanned bows, not a
+  pneumatic repeater. It uses the rifle carry. The model sets no stats; the
+  range and power conflicts stay open. Close look: tools/crossbow_shot.gd.
 - **House coat colour**: the rifleman's coat is olive-grey wool, not the light
   linen coat over a cotton shirt; the officer is too dark and grey-green.
 - **Emblems**: the winged hearts are tiny chest marks; none on the sleeve, hat
