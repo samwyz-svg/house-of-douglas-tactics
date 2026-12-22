@@ -329,3 +329,41 @@ func test_tofrek_transport_and_stampede() -> void:
 	s.end_turn()
 	check(horses[2].cell != before or horses[2].fled or not horses[2].alive, "a panicked horse bolts on the enemy turn")
 	check(horses[2].cell.y <= before.y or horses[2].fled, "it runs north")
+
+
+## House riflemen hit a standing man about 9 times in 10 at 40 m and about 7 in
+## 10 right across the map (Samuel, 22 Dec 2026). Nothing in the way.
+func test_house_rifle_accuracy() -> void:
+	var s := _tofrek()
+	var nco := _house(s, "hero_rifleman")
+	nco.crouched = false
+	var pct := {}
+	for d in [40, 90]:
+		var hits := 0
+		for i in 2000:
+			var dir := s.scatter(nco, Vector3.RIGHT, 0, SimRng.new(i * 7919 + d))
+			# A man 1.8 m tall, aimed at 65% of his height.
+			if Ballistics.cylinder_hit(Vector3.ZERO, dir, Vector3(d, -1.17, 0), 0.3, 1.8) >= 0.0:
+				hits += 1
+		pct[d] = hits / 20.0
+	print("    Express Mk1 hits: %.0f%% at 40 m, %.0f%% at 90 m" % [pct[40], pct[90]])
+	check(pct[40] >= 86.0 and pct[40] <= 95.0, "about 90% at 40 m")
+	check(pct[90] >= 64.0 and pct[90] <= 76.0, "about 70% at 90 m")
+
+
+## The battle scene groups pellets by round and needs to know who was aimed at.
+func test_shot_events_carry_round_and_target() -> void:
+	var s := _tofrek()
+	var spats := _house(s, "spats_team")
+	var foe: BattleSim.Unit = s.units[s.bands[0].members[1]]
+	foe.waiting = false
+	foe.cell = spats.cell + Vector2i(4, 0)
+	var rounds := {}
+	var pellets := 0
+	for e in s.shoot(spats, foe):
+		if e["t"] == "shot":
+			rounds[e["round"]] = true
+			pellets += 1
+			check_eq(e["target"], foe.id, "target")
+	check(pellets > 1, "canister throws several pellets")
+	check_eq(rounds.size(), 1, "one trigger pull, one round number")

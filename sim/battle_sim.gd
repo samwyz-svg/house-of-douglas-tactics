@@ -4,7 +4,9 @@
 ##
 ## Event types:
 ##   {t: "move", id, path: [Vector2i]}
-##   {t: "shot", id, from: Vector3, to: Vector3}        one per bullet or pellet
+##   {t: "shot", id, target, round, from: Vector3, to: Vector3}
+##                                                       one per bullet or pellet; pellets of one
+##                                                       trigger pull share a round number
 ##   {t: "hit", id, by, dmg, hp}                         a figure takes a wound
 ##   {t: "death", id}
 ##   {t: "melee", id, target, dmg}
@@ -26,7 +28,8 @@ const PANIC_RADIUS_M := 10.0
 const ONGOING := 0
 const WON := 1
 const LOST := 2
-const HIT_SAMPLES := 40
+const HIT_SAMPLES := 100
+const PULLED_SPREAD := 12.0
 
 
 class Unit:
@@ -451,7 +454,7 @@ func shoot(u: Unit, target: Unit) -> Array:
 		var rng := SimRng.for_shot(seed_value, shot_counter)
 		shot_counter += 1
 		for res in _fire_round(u, target, r, rng, true):
-			events.append({"t": "shot", "id": u.id, "from": res["from"], "to": res["end"]})
+			events.append({"t": "shot", "id": u.id, "target": target.id, "round": shot_counter, "from": res["from"], "to": res["end"]})
 			ends.append(res["end"])
 			destroyed.append_array(res["voxels"])
 			for h in res["hits"]:
@@ -468,7 +471,7 @@ func shoot(u: Unit, target: Unit) -> Array:
 			_update_crouch(x)
 		events.append({"t": "walls"})
 	var label := "hits" if hits_on_target != 1 else "hit"
-	events.push_front({"t": "log", "text": "%s fires the %s at %s: %d %s." % [u.name, e["w"]["name"], target.name, hits_on_target, label]})
+	events.append({"t": "log", "text": "%s fires the %s at %s: %d %s." % [u.name, e["w"]["name"], target.name, hits_on_target, label]})
 	events.append_array(_check_morale())
 	events.append_array(_panic_from_shot(u, ends, horse_hit))
 	_check_outcome()
@@ -604,17 +607,7 @@ func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bo
 	var to := aim - origin
 	var dist := to.length()
 	var dir := to / dist
-	var spread := float(w.get("spread", 1.5)) * _spread_mult
-	var follow: Array = w.get("follow_up_spread", [])
-	if not follow.is_empty():
-		spread *= float(follow[mini(u.shots_this_turn, follow.size() - 1)])
-	if w.has("rounds_per_burst"):
-		spread *= 1.0 + 0.08 * round_index      # recoil climbs during a burst
-	if u.crouched:
-		spread *= 0.85                           # braced on cover
-	# Half of all shots land inside the inner ring: 0.15 m per point of spread at 100 m.
-	var r50 := spread * 0.0015
-	dir = _jitter(dir, r50 * sqrt(2.0), rng)
+	dir = scatter(u, dir, round_index, rng)
 	var ammo: Dictionary = e["ammo"]
 	var pellets := int(ammo.get("projectiles", w.get("projectiles", 1)))
 	var energy := int(ammo.get("energy", w.get("energy", 50)))
@@ -631,6 +624,26 @@ func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bo
 		res["from"] = origin
 		out.append(res)
 	return out
+
+
+## The line a round really takes when u aims along dir with its current weapon.
+func scatter(u: Unit, dir: Vector3, round_index: int, rng: SimRng) -> Vector3:
+	var w: Dictionary = u.weapon()["w"]
+	var spread := float(w.get("spread", 1.5)) * float(w.get("combat_spread_mult", _spread_mult))
+	var follow: Array = w.get("follow_up_spread", [])
+	if not follow.is_empty():
+		spread *= float(follow[mini(u.shots_this_turn, follow.size() - 1)])
+	if w.has("rounds_per_burst"):
+		spread *= 1.0 + 0.08 * round_index      # recoil climbs during a burst
+	if u.crouched:
+		spread *= 0.85                           # braced on cover
+	# Now and then a trained man pulls a shot wide under stress (less so when braced).
+	var pulled := int(w.get("pulled_shot_pct", 0)) * (1 if u.crouched else 2)
+	if pulled > 0 and rng.range_int(200) < pulled:
+		spread *= PULLED_SPREAD
+	# Half of all shots land inside the inner ring: 0.15 m per point of spread at 100 m.
+	var r50 := spread * 0.0015
+	return _jitter(dir, r50 * sqrt(2.0), rng)
 
 
 func _jitter(dir: Vector3, radius: float, rng: SimRng) -> Vector3:

@@ -40,7 +40,17 @@ cannot act, so you can set your men up first.
 | Switch weapon | **X** (teams with two kinds of weapon: Spats team and Scout pair) |
 | End turn | **Space** or the End turn button. The enemy then moves and attacks |
 | Camera | **WASD** pan, **Q/E** rotate, mouse wheel zoom, right-drag orbit, **Home** reset |
+| Camera behaviour | **C** or the Camera button: *close-ups* (follows the action, cuts in close for big moments), *follow* (never cuts in), *manual* (never moves by itself) |
+| Speed up | Hold **Shift** while men move, shoot or the enemy takes its turn |
 | Test range | **F1** (Tab there to come back) |
+
+## New in this build: the feel pass
+
+- The camera starts closer and glides to whoever is acting. Pan with WASD and it leaves you alone until the next action.
+- Close-ups only for big moments: a House unit going down, a leader or rider killed, two or more kills in one go, or a band breaking. At most one per side per turn.
+- Bursts fire round by round, and hits land when the bullet does. Damage numbers rise from whoever is hit.
+- Men run at a believable speed. A headline names what each enemy band is doing.
+- House Express rifles hit a standing man about 9 times in 10 at 40 m and 7 in 10 at 90 m. Enemy rifles are unchanged.
 
 ## Rules in this build
 

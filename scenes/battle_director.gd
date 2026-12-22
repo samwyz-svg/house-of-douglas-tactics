@@ -1,0 +1,487 @@
+## Plays the sim's events back as something to watch: men run at a believable
+## speed, a burst goes off round by round, each hit lands when its bullet does,
+## and the camera follows. Presentation only; the outcome is already decided.
+##
+## Camera modes (C cycles, saved between games):
+##   FULL    glides to the action, with close-ups for big moments
+##   FOLLOW  glides, never cuts in close
+##   MANUAL  never moves by itself
+class_name BattleDirector
+extends Node
+
+enum { FULL, FOLLOW, MANUAL }
+const MODE_NAMES := ["close-ups", "follow", "manual"]
+const SETTINGS := "user://settings.cfg"
+
+const HOUSE_RUN_MPS := 4.6
+const ENEMY_RUN_MPS := 5.2
+const RIDER_MPS := 12.0
+const MAX_MOVE_S := 3.4            # long charges speed up rather than drag on
+const BURST_GAP_S := 0.075
+const VOLLEY_GAP_S := 0.16
+const STRIKE_GAP_S := 0.30
+const MAX_VOLLEY_S := 2.6          # many shots or strikes in one step are squeezed into this
+const FAST_FORWARD := 3.5
+const LONG_SHOT_M := 13.0
+const FREEZE_S := 0.07
+const HEAVY_WEAPONS := ["spats_25a"]
+
+var battle: Node3D                 # scenes/battle.gd
+var sim: BattleSim
+var cam: OrbitCamera
+var fx: BattleFx
+var mode := FULL
+
+var _banner: Label
+var _banner_tw: Tween
+var _freeze_left := 0.0
+var _shot_volley := false          # someone was hit since the last volley began
+var _close_used_turn := -1
+
+
+func setup(b: Node3D, ui: CanvasLayer) -> void:
+	battle = b
+	sim = b.sim
+	cam = b.cam
+	fx = b.fx
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS) == OK:
+		mode = clampi(int(cfg.get_value("camera", "mode", FULL)), FULL, MANUAL)
+	_banner = Label.new()
+	_banner.anchor_left = 0.0
+	_banner.anchor_right = 1.0
+	_banner.anchor_top = 0.29
+	_banner.anchor_bottom = 0.29
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.add_theme_font_size_override("font_size", 40)
+	_banner.add_theme_color_override("font_outline_color", Color(0.08, 0.06, 0.04, 0.9))
+	_banner.add_theme_constant_override("outline_size", 12)
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.modulate.a = 0.0
+	ui.add_child(_banner)
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+
+func cycle_mode() -> void:
+	mode = (mode + 1) % MODE_NAMES.size()
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS)
+	cfg.set_value("camera", "mode", mode)
+	cfg.save(SETTINGS)
+
+
+func _process(delta: float) -> void:
+	# One place decides the speed of time: freeze on a kill, else fast forward
+	# while Shift is held during playback.
+	var real := delta / maxf(Engine.time_scale, 0.001)
+	_freeze_left = maxf(0.0, _freeze_left - real)
+	var fast: bool = battle != null and battle._busy and Input.is_key_pressed(KEY_SHIFT)
+	if fast:
+		Engine.time_scale = FAST_FORWARD
+	elif _freeze_left > 0.0:
+		Engine.time_scale = 0.08
+	else:
+		Engine.time_scale = 1.0
+
+
+func banner(text: String, color := Color("fff2d8"), hold := 1.0) -> void:
+	if _banner_tw != null:
+		_banner_tw.kill()
+	_banner.text = text
+	_banner.add_theme_color_override("font_color", color)
+	_banner.modulate.a = 0.0
+	_banner_tw = create_tween()
+	_banner_tw.tween_property(_banner, "modulate:a", 1.0, 0.12)
+	_banner_tw.tween_interval(hold)
+	_banner_tw.tween_property(_banner, "modulate:a", 0.0, 0.35)
+
+
+# --- playback ------------------------------------------------------------------------
+
+func play(events: Array) -> void:
+	cam.allow_glide()
+	var chunk: Array = []
+	for e in events:
+		if e["t"] == "group":
+			await _play_chunk(chunk)
+			chunk = []
+		else:
+			chunk.append(e)
+	await _play_chunk(chunk)
+
+
+func _wait(seconds: float) -> void:
+	if seconds > 0.0:
+		await get_tree().create_timer(seconds).timeout
+
+
+func _figure(id: int) -> UnitFigure:
+	return battle._figures[id]
+
+
+## One step: everyone's moves together, then the shooting and striking in order,
+## then what came of it (log lines, a band breaking).
+func _play_chunk(chunk: Array) -> void:
+	if chunk.is_empty():
+		return
+	var moves: Array = []
+	var beats: Array = []          # [[lead event(s)], [results]]
+	var after: Array = []
+	var enters: Array = []
+	for e in chunk:
+		match e["t"]:
+			"move":
+				moves.append(e)
+			"enter":
+				enters.append(e)
+			"shot":
+				# All pellets of one trigger pull share a round number.
+				if not beats.is_empty() and beats[-1][0][0]["t"] == "shot" and beats[-1][0][0]["round"] == e["round"]:
+					beats[-1][0].append(e)
+				else:
+					beats.append([[e], []])
+			"melee":
+				beats.append([[e], []])
+			"hit", "death":
+				if beats.is_empty():
+					after.append(e)
+				else:
+					beats[-1][1].append(e)
+			_:
+				after.append(e)
+	_place_arrivals(enters, chunk)
+	_announce(moves, beats, enters)
+
+	if not moves.is_empty():
+		var secs := 0.0
+		for e in moves:
+			secs = maxf(secs, _animate_move(e))
+		_follow(_centre_of_moves(moves), clampf(secs, 0.3, 1.0))
+		await _wait(secs)
+
+	if not beats.is_empty():
+		var close := _maybe_close_up(beats, after)
+		if not close:
+			_follow(_centre_of_beats(beats), 0.35)
+		await _turn_first_shooter(beats)
+		await _play_beats(beats)
+		if close:
+			await _wait(0.9)
+			_end_close_up()
+
+	for e in after:
+		match e["t"]:
+			"walls":
+				battle.dressing.refresh_supports()
+			"hit":
+				_land_hit(e)
+			"death":
+				_land_death(e, Vector3.ZERO)
+			"fled":
+				_figure(e["id"]).visible = false
+			"broken":
+				await _band_breaks(sim.bands[e["band"]])
+			"log":
+				var txt: String = e["text"]
+				battle._log_line("[color=#a0e0a0]%s[/color]" % txt if txt.ends_with("runs!") else txt)
+
+
+func _place_arrivals(enters: Array, chunk: Array) -> void:
+	for e in enters:
+		var fig := _figure(e["id"])
+		# Place at the spawn cell: the first move event starts from there.
+		var first: Vector2i = sim.units[e["id"]].cell
+		for m in chunk:
+			if m["t"] == "move" and m["id"] == e["id"]:
+				first = m["path"][0]
+				break
+		fig.position = sim.walk.world_pos(first)
+		fig.visible = true
+
+
+## A short headline for each enemy band's step, so the turn can be read without the log.
+func _announce(moves: Array, beats: Array, enters: Array) -> void:
+	var id := -1
+	for e in moves + enters:
+		id = e["id"]
+		break
+	if id < 0 and not beats.is_empty():
+		id = beats[0][0][0]["id"]
+	if id < 0:
+		return
+	var u: BattleSim.Unit = sim.units[id]
+	if u.side == BattleSim.NEUTRAL:
+		banner("The horses bolt!")
+		return
+	if u.side != BattleSim.ENEMY:
+		return
+	var b: BattleSim.Band = sim.bands[u.band]
+	var strikes := false
+	var shots := false
+	for beat in beats:
+		if beat[0][0]["t"] == "melee":
+			strikes = true
+		else:
+			shots = true
+	if not enters.is_empty():
+		banner("Enemy in the scrub: %s" % b.name)
+	elif strikes and not moves.is_empty():
+		banner("%s charges!" % b.name, Color("ff9a80"))
+	elif strikes:
+		banner("%s closes in" % b.name, Color("ff9a80"))
+	elif shots:
+		banner("%s opens fire" % b.name, Color("ffd890"))
+	elif b.broken:
+		banner("%s is running" % b.name, Color("b8e6b0"), 0.6)
+	else:
+		banner("%s advances" % b.name, Color("fff2d8"), 0.6)
+
+
+func _animate_move(e: Dictionary) -> float:
+	var fig := _figure(e["id"])
+	var path: Array = e["path"]
+	var u: BattleSim.Unit = sim.units[e["id"]]
+	if path.size() < 2:
+		battle._pose(u)
+		return 0.0
+	var length := 0.0
+	for i in range(1, path.size()):
+		length += sim.walk.world_pos(path[i - 1]).distance_to(sim.walk.world_pos(path[i]))
+	var speed := HOUSE_RUN_MPS
+	if u.kind == "riders" or u.kind == "horse":
+		speed = RIDER_MPS
+	elif u.side == BattleSim.ENEMY:
+		speed = ENEMY_RUN_MPS * (0.92 + 0.16 * float((u.id * 37) % 10) / 9.0)   # a mob is not a parade
+	speed = maxf(speed, length / MAX_MOVE_S)
+	fig.set_crouch(false)
+	fig.set_moving(speed)
+	var tw := create_tween()
+	for i in range(1, path.size()):
+		var from := sim.walk.world_pos(path[i - 1])
+		var to := sim.walk.world_pos(path[i])
+		tw.tween_callback(fig.face_dir.bind(to - from))
+		tw.tween_property(fig, "position", to, from.distance_to(to) / speed)
+	tw.tween_callback(fig.set_moving.bind(0.0))
+	tw.tween_callback(battle._pose.bind(u))
+	fx.dust_trail(fig, length / speed, u.kind == "riders" or u.kind == "horse" or u.side == BattleSim.ENEMY)
+	return length / speed
+
+
+func _turn_first_shooter(beats: Array) -> void:
+	var lead: Dictionary = beats[0][0][0]
+	if lead["t"] == "shot":
+		_figure(lead["id"]).face_dir(lead["to"] - lead["from"])
+		await _wait(0.22)
+
+
+func _play_beats(beats: Array) -> void:
+	_shot_volley = false
+	var gap := 0.0
+	var total := 0.0
+	for i in beats.size() - 1:
+		total += _gap_after(beats, i)
+	var squeeze := minf(1.0, MAX_VOLLEY_S / total) if total > 0.0 else 1.0
+	var last := 0.0
+	for i in beats.size():
+		var lead: Array = beats[i][0]
+		if lead[0]["t"] == "shot":
+			last = maxf(last - gap, _fire(lead, beats[i][1]))
+		else:
+			last = maxf(last - gap, _strike(lead[0], beats[i][1]))
+		if i < beats.size() - 1:
+			gap = _gap_after(beats, i) * squeeze
+			await _wait(gap)
+	await _wait(last + 0.4)
+	var first: Dictionary = beats[0][0][0]
+	if first["t"] == "shot" and not _shot_volley and first["target"] >= 0:
+		var t: BattleSim.Unit = sim.units[first["target"]]
+		if sim.units[first["id"]].side == BattleSim.HOUSE and t.active():
+			fx.floating_text(_figure(t.id).position + Vector3(0, t.height + 0.3, 0), "Miss", Color("e8e0d0"))
+
+
+func _gap_after(beats: Array, i: int) -> float:
+	var a: Dictionary = beats[i][0][0]
+	var b: Dictionary = beats[i + 1][0][0]
+	if a["t"] == "melee" or b["t"] == "melee":
+		return STRIKE_GAP_S
+	return BURST_GAP_S if a["id"] == b["id"] else VOLLEY_GAP_S
+
+
+## Fires one round. Its hits land when the bullet arrives. Returns that delay.
+func _fire(shots: Array, results: Array) -> float:
+	var e: Dictionary = shots[0]
+	var shooter: BattleSim.Unit = sim.units[e["id"]]
+	var fig := _figure(shooter.id)
+	fig.face_dir(e["to"] - e["from"])
+	fig.kick()
+	fx.muzzle(e["from"], e["to"], shooter.side == BattleSim.ENEMY)
+	var delay := 0.0
+	for s in shots:
+		fx.tracer(s["from"], s["to"], not battle._hits_body(s["to"]))
+		delay = maxf(delay, BattleFx.flight_time(s["from"].distance_to(s["to"])))
+	if shooter.side == BattleSim.HOUSE:
+		var heavy: bool = not shooter.weapons.is_empty() and shooter.weapon()["key"] in HEAVY_WEAPONS
+		cam.shake(0.45 if heavy else 0.16)
+	_land_later(results, delay, e["to"] - e["from"])
+	return delay
+
+
+func _strike(e: Dictionary, results: Array) -> float:
+	var a := _figure(e["id"])
+	var b := _figure(e["target"])
+	var dir := b.position - a.position
+	a.face_dir(dir)
+	if sim.units[e["target"]].alive:
+		b.face_dir(-dir)
+	a.lunge(dir)
+	_land_later(results, 0.14, dir)
+	return 0.14
+
+
+func _land_later(results: Array, delay: float, dir: Vector3) -> void:
+	if results.is_empty():
+		return
+	await _wait(delay)
+	# Several pellets in one man read as one number.
+	var totals := {}
+	for e in results:
+		if e["t"] == "hit":
+			totals[e["id"]] = totals.get(e["id"], 0) + e["dmg"]
+	for e in results:
+		if e["t"] == "hit" and totals.has(e["id"]):
+			_land_hit(e, totals[e["id"]], dir)
+			totals.erase(e["id"])
+		elif e["t"] == "death":
+			_land_death(e, dir)
+	for e in results:
+		if e["t"] == "hit" and battle._labels.has(e["id"]):
+			battle._set_label(sim.units[e["id"]], e["hp"])
+
+
+func _land_hit(e: Dictionary, dmg := -1, dir := Vector3.ZERO) -> void:
+	_shot_volley = true
+	var u: BattleSim.Unit = sim.units[e["id"]]
+	var fig := _figure(u.id)
+	fig.flash()
+	fig.flinch(dir)
+	var ours := u.side == BattleSim.HOUSE
+	fx.floating_text(fig.position + Vector3(0, u.height + 0.3, 0), str(dmg if dmg >= 0 else e["dmg"]),
+		Color("ff6a50") if ours else Color("ffe9b0"))
+	if ours:
+		cam.shake(0.4)
+
+
+func _land_death(e: Dictionary, dir: Vector3) -> void:
+	var u: BattleSim.Unit = sim.units[e["id"]]
+	battle._fall(u.id, dir)
+	cam.shake(0.8 if u.side == BattleSim.HOUSE else 0.3)
+	_freeze_left = FREEZE_S * (2.0 if u.side == BattleSim.HOUSE else 1.0)
+	if u.side == BattleSim.HOUSE:
+		banner("%s is down!" % u.name, Color("ff6a50"), 1.4)
+
+
+func _band_breaks(b: BattleSim.Band) -> void:
+	var c := Vector3.ZERO
+	var n := 0
+	for id in b.members:
+		if sim.units[id].active():
+			c += _figure(id).position
+			n += 1
+	if n > 0:
+		_follow(c / n, 0.4)
+	banner("%s breaks!" % b.name, Color("b8e6b0"), 1.2)
+	await _wait(1.1)
+
+
+# --- camera ----------------------------------------------------------------------------
+
+func _follow(point: Vector3, seconds: float) -> void:
+	if mode != MANUAL:
+		cam.glide_to(point, seconds)
+
+
+func _centre_of_moves(moves: Array) -> Vector3:
+	var c := Vector3.ZERO
+	for e in moves:
+		c += sim.walk.world_pos(e["path"][-1])
+	return c / moves.size()
+
+
+## Between the shooters and what they shoot at, nearer the target.
+func _centre_of_beats(beats: Array) -> Vector3:
+	var c := Vector3.ZERO
+	for beat in beats:
+		var e: Dictionary = beat[0][0]
+		var a := _figure(e["id"]).position
+		var b := a
+		if e["target"] >= 0:
+			b = _figure(e["target"]).position
+		c += a.lerp(b, 0.6)
+	return c / beats.size()
+
+
+## Close-ups are for big moments only: a House unit going down, a shot that
+## kills a leader or rider, kills two or more, or breaks a band; and no more
+## than one a turn for each side.
+func _maybe_close_up(beats: Array, after: Array) -> bool:
+	if mode != FULL or cam.player_took_over:
+		return false
+	var lead: Dictionary = beats[0][0][0]
+	var key := sim.turn * 2 + (0 if sim.units[lead["id"]].side == BattleSim.HOUSE else 1)
+	if key == _close_used_turn or lead["target"] < 0:
+		return false
+	var deaths := 0
+	var big := false
+	for beat in beats:
+		for r in beat[1]:
+			if r["t"] == "death":
+				var v: BattleSim.Unit = sim.units[r["id"]]
+				deaths += 1
+				big = big or v.side == BattleSim.HOUSE or v.kind == "leader" or v.kind == "riders"
+	for e in after:
+		big = big or e["t"] == "broken"
+	if not big and deaths < 2:
+		return false
+	var actor := _figure(lead["id"]).position
+	var victim := _figure(lead["target"]).position
+	var view := _find_close_view(actor, victim, lead["t"] == "melee")
+	if view.is_empty():
+		return false
+	_close_used_turn = key
+	battle.show_overlays(false)
+	cam.close_up(view[0], view[1])
+	return true
+
+
+func _end_close_up() -> void:
+	cam.end_close_up()
+	battle.show_overlays(true)
+
+
+## Over the shoulder for a short shot, near the target for a long one (he would
+## be a speck otherwise), side-on for a melee. Tries both sides and a
+## higher angle, and gives up if walls or scrub block the view.
+func _find_close_view(actor: Vector3, victim: Vector3, melee: bool) -> Array:
+	var d := victim - actor
+	d.y = 0
+	if d.length() < 0.5:
+		return []
+	var long_shot := not melee and d.length() > LONG_SHOT_M
+	d = d.normalized()
+	var side := Vector3(-d.z, 0, d.x)
+	var look := (actor.lerp(victim, 0.5) if melee else victim) + Vector3(0, 1.0, 0)
+	for lift: float in [0.0, 1.2, 2.4]:
+		for s: float in [1.0, -1.0]:
+			var pos: Vector3 = actor - d * 3.6 + side * s * 1.5 + Vector3(0, 2.2 + lift, 0)
+			if melee:
+				pos = look + side * s * 5.0 - d * 1.5 + Vector3(0, 1.3 + lift, 0)
+			elif long_shot:
+				pos = victim - d * 6.0 + side * s * 3.0 + Vector3(0, 2.0 + lift, 0)
+			if sim.bal.clear_line(pos, victim + Vector3(0, 1.3, 0)) and long_shot:
+				return [pos, look]
+			if sim.bal.clear_line(pos, victim + Vector3(0, 1.3, 0)) and sim.bal.clear_line(pos, actor + Vector3(0, 1.5, 0)):
+				return [pos, look]
+	return []

@@ -4,7 +4,9 @@
 ##
 ## Controls: left-click a House unit to select it, left-click ground to move,
 ## left-click an enemy to shoot. Space ends the turn, Tab picks the next unit,
-## F reloads, X switches weapon. Camera: WASD, Q/E, wheel, right-drag, Home.
+## F reloads, X switches weapon. Camera: WASD, Q/E, wheel, right-drag, Home; C
+## picks how much it moves by itself. Hold Shift to speed up playback.
+## Playback itself (timing, close-ups, banners) is in BattleDirector.
 ##
 ## Deployment (battles with a "deploy" block, e.g. Tofrek): before turn 1 the
 ## enemy is not on the map. Click a soldier, then a highlighted cell to put him
@@ -16,7 +18,6 @@ const HOUSE_COLOR := Color("4f5a34")
 const HOUSE_SASH := Color("b3261e")
 const ENEMY_COLOR := Color("e6dcc4")
 const DEAD_COLOR := Color("5a4f45")
-const MOVE_STEP_S := 0.07
 const BATTLE := "tofrek"
 
 var data: GameData
@@ -45,10 +46,12 @@ var _end_panel: PanelContainer
 var _end_label: Label
 var _buttons: Dictionary = {}
 var _bar: HBoxContainer
+var _ui: Control                    # everything but banners; hidden in close-ups
 var _deploy_bar: HBoxContainer
 var _deploy_any: Dictionary = {}    # cell -> true: where any House unit may deploy
 var dressing: TofrekDressing
 var fx: BattleFx
+var director: BattleDirector
 
 
 func _ready() -> void:
@@ -77,8 +80,9 @@ func _ready() -> void:
 	cam.bounds = AABB(Vector3.ZERO, Vector3(grid.sx, 0, grid.sz) * world.voxel_m)
 	cam.target = Vector3(32, 2, 54)
 	cam.yaw_deg = -35.0
-	cam.pitch_deg = 52.0
-	cam.distance = 40.0
+	cam.pitch_deg = 46.0
+	cam.distance = 27.0
+	cam.fov = 52.0
 	cam.far = 600.0
 	add_child(cam)
 	_build_markers()
@@ -316,8 +320,16 @@ func _short(u: BattleSim.Unit) -> String:
 
 
 func _build_ui() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
+	var canvas := CanvasLayer.new()
+	add_child(canvas)
+	_ui = Control.new()
+	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(_ui)
+	var layer := _ui
+	director = BattleDirector.new()
+	add_child(director)
+	director.setup(self, canvas)
 	var panel := _panel()
 	panel.position = Vector2(16, 16)
 	layer.add_child(panel)
@@ -347,13 +359,13 @@ func _build_ui() -> void:
 	bar.anchor_right = 0.5
 	bar.anchor_top = 1.0
 	bar.anchor_bottom = 1.0
-	bar.offset_left = -330
-	bar.offset_right = 330
+	bar.offset_left = -410
+	bar.offset_right = 410
 	bar.offset_top = -64
 	bar.offset_bottom = -16
 	bar.add_theme_constant_override("separation", 10)
 	layer.add_child(bar)
-	for spec in [["next", "Next unit [Tab]"], ["reload", "Reload [F]"], ["switch", "Switch weapon [X]"], ["end", "End turn [Space]"]]:
+	for spec in [["next", "Next unit [Tab]"], ["reload", "Reload [F]"], ["switch", "Switch weapon [X]"], ["camera", "Camera [C]"], ["end", "End turn [Space]"]]:
 		var b := Button.new()
 		b.text = spec[1]
 		b.custom_minimum_size = Vector2(150, 44)
@@ -513,7 +525,7 @@ func _update_status() -> void:
 	_status.text = "\n".join(lines)
 	var can_act := not _busy and sim.side_to_move == BattleSim.HOUSE and sim.outcome == BattleSim.ONGOING
 	for k in _buttons:
-		_buttons[k].disabled = not can_act
+		_buttons[k].disabled = not can_act and k != "camera"
 	if _selected != null:
 		_buttons["switch"].disabled = not can_act or _selected.weapons.size() < 2
 	for u in sim.units:
@@ -559,6 +571,12 @@ func _pick() -> Dictionary:
 
 
 func _update_hover() -> void:
+	if _busy:
+		_hover_cell.visible = false
+		_tip.text = "Hold Shift to speed up"
+		var view := get_viewport().get_visible_rect().size
+		_tip.position = Vector2(view.x * 0.5 - 85.0, view.y - 100.0)
+		return
 	_tip.text = ""
 	_hover_cell.visible = false
 	var im: ImmediateMesh = _path_line.mesh
@@ -592,7 +610,7 @@ func _update_hover() -> void:
 				text = "Move here: %d AP (%d left)" % [cost, _selected.ap - cost]
 				_draw_path(sim.walk.path_to(_reach, c))
 			else:
-				text = "Too far"
+				text = "Too far to walk"
 	_tip.text = text
 	_tip.position = get_viewport().get_mouse_position() + Vector2(18, 14)
 
@@ -698,6 +716,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_button("reload")
 			KEY_X:
 				_on_button("switch")
+			KEY_C:
+				_cycle_camera()
 			KEY_F1:
 				get_tree().change_scene_to_file("res://scenes/test_range.tscn")
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -727,7 +747,15 @@ func _click() -> void:
 			_play(ev)
 
 
+func _cycle_camera() -> void:
+	director.cycle_mode()
+	director.banner("Camera: %s" % BattleDirector.MODE_NAMES[director.mode], Color("fff2d8"), 0.7)
+
+
 func _on_button(which: String) -> void:
+	if which == "camera":
+		_cycle_camera()
+		return
 	if _busy or sim.outcome != BattleSim.ONGOING or sim.side_to_move != BattleSim.HOUSE:
 		return
 	if sim.deploying and which not in ["next", "start"]:
@@ -751,7 +779,8 @@ func _on_button(which: String) -> void:
 				var u: BattleSim.Unit = house[(i + 1 + k) % house.size()]
 				if u.ap > 0 or k == house.size() - 1:
 					_select(u)
-					cam.target = sim.feet(u)
+					cam.allow_glide()
+					cam.glide_to(sim.feet(u), 0.3)
 					break
 		"reload":
 			if _selected != null:
@@ -769,99 +798,28 @@ func _on_button(which: String) -> void:
 
 func _play(events: Array) -> void:
 	_busy = true
-	var chunk: Array = []
-	for e in events:
-		if e["t"] == "group":
-			await _play_chunk(chunk)
-			chunk = []
-		else:
-			chunk.append(e)
-	await _play_chunk(chunk)
+	_reach_mm.visible = false
+	_path_line.visible = false
+	# Not _update_status(): the sim already knows the outcome, and that would give it away.
+	for k in _buttons:
+		_buttons[k].disabled = k != "camera"
+	await director.play(events)
+	_reach_mm.visible = true
+	_path_line.visible = true
 	_busy = false
 	_refresh()
 	if sim.outcome != BattleSim.ONGOING:
 		_show_end()
 
 
-func _play_chunk(chunk: Array) -> void:
-	if chunk.is_empty():
-		return
-	var longest := 0.0
-	for e in chunk:
-		if e["t"] == "enter":
-			# Place at the spawn cell: the first move event starts from there.
-			var fig: Node3D = _figures[e["id"]]
-			var first: Vector2i = sim.units[e["id"]].cell
-			for m in chunk:
-				if m["t"] == "move" and m["id"] == e["id"]:
-					first = m["path"][0]
-					break
-			fig.position = sim.walk.world_pos(first)
-			fig.visible = true
-	for e in chunk:
-		if e["t"] == "move":
-			longest = maxf(longest, _animate_move(e))
-	if longest > 0.0:
-		await get_tree().create_timer(longest).timeout
-	var shots := false
-	for e in chunk:
-		match e["t"]:
-			"shot":
-				var shooter: BattleSim.Unit = sim.units[e["id"]]
-				(_figures[shooter.id] as UnitFigure).face_dir(e["to"] - e["from"])
-				fx.muzzle(e["from"], e["to"], shooter.side == BattleSim.ENEMY)
-				fx.tracer(e["from"], e["to"], not _hits_body(e["to"]))
-				_tracer(e["from"], e["to"], Color(1.0, 0.95, 0.7, 0.45))
-				shots = true
-			"walls":
-				dressing.refresh_supports()
-			"melee":
-				var a: BattleSim.Unit = sim.units[e["id"]]
-				var b: BattleSim.Unit = sim.units[e["target"]]
-				(_figures[a.id] as UnitFigure).face_dir(_figures[b.id].position - _figures[a.id].position)
-				(_figures[b.id] as UnitFigure).face_dir(_figures[a.id].position - _figures[b.id].position)
-				_tracer(_figures[a.id].position + Vector3(0, 1.2, 0), _figures[b.id].position + Vector3(0, 1.0, 0), Color("ff4030"))
-				fx.puff(_figures[b.id].position)
-				shots = true
-			"hit":
-				_flash(e["id"])
-				if _labels.has(e["id"]):
-					var u: BattleSim.Unit = sim.units[e["id"]]
-					_labels[e["id"]].text = "%s\n%d/%d" % [_short(u), e["hp"], u.hp_max]
-			"death":
-				_fall(e["id"])
-				fx.puff(_figures[e["id"]].position, sim.units[e["id"]].kind == "riders")
-			"fled":
-				_figures[e["id"]].visible = false
-
-			"log":
-				var txt: String = e["text"]
-				_log_line("[color=#a0e0a0]%s[/color]" % txt if txt.ends_with("runs!") else txt)
-	if shots:
-		await get_tree().create_timer(0.35).timeout
-
-
-func _animate_move(e: Dictionary) -> float:
-	var fig: UnitFigure = _figures[e["id"]]
-	var path: Array = e["path"]
-	var u: BattleSim.Unit = sim.units[e["id"]]
-	var step := MOVE_STEP_S if u.side == BattleSim.HOUSE else minf(MOVE_STEP_S, 1.4 / path.size())
-	var secs := step * (path.size() - 1)
-	if path.size() < 2:
-		_pose(u)
-		return 0.0
-	fig.set_crouch(false)
-	fig.set_moving(sim.walk.world_pos(path[0]).distance_to(sim.walk.world_pos(path[path.size() - 1])) / secs * 1.15)
-	var tw := create_tween()
-	for i in range(1, path.size()):
-		var to := sim.walk.world_pos(path[i])
-		tw.tween_callback(fig.face_dir.bind(to - sim.walk.world_pos(path[i - 1])))
-		tw.tween_property(fig, "position", to, step)
-	tw.tween_callback(fig.set_moving.bind(0.0))
-	tw.tween_callback(_pose.bind(u))
-	var heavy := u.kind == "riders" or u.kind == "horse" or u.side == BattleSim.ENEMY
-	fx.dust_trail(fig, secs, heavy)
-	return secs
+## Hides the markers and names during a close-up.
+func show_overlays(on: bool) -> void:
+	_ring.visible = on and _selected != null
+	_ui.visible = on
+	for id in _labels:
+		_labels[id].visible = on and sim.units[id].active()
+	for id in _marks:
+		_marks[id].visible = on and sim.units[id].active()
 
 
 ## True if a round ending here stopped in a man or horse (no dust spurt then).
@@ -875,34 +833,15 @@ func _hits_body(p: Vector3) -> bool:
 	return false
 
 
-func _tracer(a: Vector3, b: Vector3, col: Color) -> void:
-	var mi := MeshInstance3D.new()
-	var im := ImmediateMesh.new()
-	im.surface_begin(Mesh.PRIMITIVE_LINES)
-	im.surface_add_vertex(a)
-	im.surface_add_vertex(b)
-	im.surface_end()
-	mi.mesh = im
-	var mat := _flat_mat(col, true)
-	mi.material_override = mat
-	add_child(mi)
-	var tw := create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.6)
-	tw.tween_callback(mi.queue_free)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+func _set_label(u: BattleSim.Unit, hp: int) -> void:
+	_labels[u.id].text = "%s\n%d/%d" % [_short(u), hp, u.hp_max]
 
 
-func _flash(id: int) -> void:
-	(_figures[id] as UnitFigure).flash()
-
-
-func _fall(id: int) -> void:
-	var fig: UnitFigure = _figures[id]
-	fig.die()
-	var tw := create_tween()
-	tw.tween_property(fig, "rotation_degrees:x", -88.0 if sim.units[id].kind != "horse" else 0.0, 0.3)
-	if sim.units[id].kind == "horse" or sim.units[id].kind == "riders":
-		tw.parallel().tween_property(fig, "rotation_degrees:z", 80.0, 0.4)
+func _fall(id: int, dir := Vector3.ZERO) -> void:
+	var u: BattleSim.Unit = sim.units[id]
+	(_figures[id] as UnitFigure).fall(dir)
+	get_tree().create_timer(0.4).timeout.connect(func():
+		fx.puff(_figures[id].position, u.kind == "riders"))
 	if _labels.has(id):
 		_labels[id].visible = false
 	if _marks.has(id):
