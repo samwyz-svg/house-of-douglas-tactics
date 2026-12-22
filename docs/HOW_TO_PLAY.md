@@ -29,6 +29,31 @@ cannot act, so you can set your men up first.
 - **Start battle** (or **Enter**) begins turn 1 with full AP. After that the
   normal rules apply.
 
+## Abilities and Nerve
+
+Abilities cost AP, **Nerve**, or both, and each works once per turn. A wound
+costs 1 Nerve, a band breaking gives everyone 2 back, and a unit that ends its
+turn with 2 or more AP unspent and no enemy in sight gets 1 back.
+
+| Who | Ability | Cost | What it does |
+|---|---|---|---|
+| Everyone | Overwatch | all AP (2 or more) | Fires on the enemy's turn at men who come into view within 20 m. Holds fire if a comrade is in the way |
+| Officer | Fire Control | 1 AP, 3 Nerve | A unit within 10 m gets 2 extra AP |
+| Officer | Rally | 1 AP, 3 Nerve | Other units within 10 m regain 4 Nerve and shake off suppression |
+| NCO | Hold the Line | 1 AP, 3 Nerve | Units within 8 m take half damage hand to hand and can't be suppressed until your next turn |
+| NCO | Point Blank | 1 Nerve | Automatic: one free shot per enemy turn at a man who comes within 3 m |
+| Fire team | Suppress | 3 AP, 2 Nerve | Sweeps a burst across a whole band. Machine gun only |
+| Spats team | Stopping Blast | 2 AP, 2 Nerve | Pins everyone in front who survives, up to 15 m. Spats-25A only |
+| Scout pair | Slip Away | 2 Nerve | The next moves this turn, up to half a full move, are free |
+
+**Suppression.** Bullets passing within 1.5 m of a man wear him down. **!** over
+his head means suppressed: he has 1 AP less and will not charge. **!!** means
+pinned: he loses his next turn. Your own men can be suppressed too. It fades by
+half each turn. The silent crossbow does not suppress.
+
+**Leaders.** A band whose leader is dead breaks after losing a quarter of its
+men instead of half.
+
 ## Controls
 
 | Do this | How |
@@ -37,6 +62,7 @@ cannot act, so you can set your men up first.
 | Move | Left-click the ground. The coloured squares show how far: green 1 AP, yellow 2 AP, orange 3 to 4 AP. A line shows the path |
 | Shoot | Hover an enemy to see the hit chance (or expected hits for the machine gun burst), then left-click it |
 | Reload | **F** or the Reload button |
+| Use an ability | **1** to **4**, or its button above the turn buttons. Hover a button to read what it does. For abilities with a target, click the target next; **Esc** cancels |
 | Switch weapon | **X** (teams with two kinds of weapon: Spats team and Scout pair) |
 | End turn | **Space** or the End turn button. The enemy then moves and attacks |
 | Camera | **WASD** pan, **Q/E** rotate, mouse wheel zoom, right-drag orbit, **Home** reset |

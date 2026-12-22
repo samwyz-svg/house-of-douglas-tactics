@@ -20,6 +20,8 @@ const MAX_MOVE_S := 3.4            # long charges speed up rather than drag on
 const BURST_GAP_S := 0.075
 const VOLLEY_GAP_S := 0.16
 const STRIKE_GAP_S := 0.30
+const REACTION_GAP_S := 0.45      # between one overwatch shot and the next
+const MAX_REACTION_S := 6.0
 const MAX_VOLLEY_S := 2.6          # many shots or strikes in one step are squeezed into this
 const FAST_FORWARD := 3.5
 const LONG_SHOT_M := 13.0
@@ -131,21 +133,30 @@ func _play_chunk(chunk: Array) -> void:
 	var beats: Array = []          # [[lead event(s)], [results]]
 	var after: Array = []
 	var enters: Array = []
+	var ability := {}
+	var reacting := -1             # an overwatch shot is about to start
 	for e in chunk:
 		match e["t"]:
 			"move":
 				moves.append(e)
 			"enter":
 				enters.append(e)
+			"ability":
+				ability = e
+			"react":
+				reacting = e["id"]
 			"shot":
+				if reacting >= 0:
+					beats.append([[e], [], reacting])
+					reacting = -1
 				# All pellets of one trigger pull share a round number.
-				if not beats.is_empty() and beats[-1][0][0]["t"] == "shot" and beats[-1][0][0]["round"] == e["round"]:
+				elif not beats.is_empty() and beats[-1][0][0]["t"] == "shot" and beats[-1][0][0]["id"] == e["id"] and beats[-1][0][0]["round"] == e["round"]:
 					beats[-1][0].append(e)
 				else:
 					beats.append([[e], []])
 			"melee":
 				beats.append([[e], []])
-			"hit", "death":
+			"hit", "death", "state":
 				if beats.is_empty():
 					after.append(e)
 				else:
@@ -153,7 +164,10 @@ func _play_chunk(chunk: Array) -> void:
 			_:
 				after.append(e)
 	_place_arrivals(enters, chunk)
-	_announce(moves, beats, enters)
+	if ability.is_empty():
+		_announce(moves, beats, enters)
+	else:
+		await _show_ability(ability)
 
 	if not moves.is_empty():
 		var secs := 0.0
@@ -180,6 +194,8 @@ func _play_chunk(chunk: Array) -> void:
 				_land_hit(e)
 			"death":
 				_land_death(e, Vector3.ZERO)
+			"state":
+				_land_state(e)
 			"fled":
 				_figure(e["id"]).visible = false
 			"broken":
@@ -224,7 +240,7 @@ func _announce(moves: Array, beats: Array, enters: Array) -> void:
 	for beat in beats:
 		if beat[0][0]["t"] == "melee":
 			strikes = true
-		else:
+		elif sim.units[beat[0][0]["id"]].side == BattleSim.ENEMY:
 			shots = true
 	if not enters.is_empty():
 		banner("Enemy in the scrub: %s" % b.name)
@@ -238,6 +254,13 @@ func _announce(moves: Array, beats: Array, enters: Array) -> void:
 		banner("%s is running" % b.name, Color("b8e6b0"), 0.6)
 	else:
 		banner("%s advances" % b.name, Color("fff2d8"), 0.6)
+
+
+func _show_ability(e: Dictionary) -> void:
+	var u: BattleSim.Unit = sim.units[e["id"]]
+	_follow(_figure(u.id).position, 0.3)
+	banner("%s: %s" % [battle._short(u), sim.data.abilities[e["key"]]["name"]], Color("ffe08a"), 0.8)
+	await _wait(0.6)
 
 
 func _animate_move(e: Dictionary) -> float:
@@ -283,10 +306,13 @@ func _play_beats(beats: Array) -> void:
 	var total := 0.0
 	for i in beats.size() - 1:
 		total += _gap_after(beats, i)
-	var squeeze := minf(1.0, MAX_VOLLEY_S / total) if total > 0.0 else 1.0
+	var limit := MAX_REACTION_S if beats[0].size() > 2 else MAX_VOLLEY_S
+	var squeeze := minf(1.0, limit / total) if total > 0.0 else 1.0
 	var last := 0.0
 	for i in beats.size():
 		var lead: Array = beats[i][0]
+		if beats[i].size() > 2:
+			fx.floating_text(_figure(beats[i][2]).position + Vector3(0, 2.2, 0), "Overwatch", Color("9fd0ff"))
 		if lead[0]["t"] == "shot":
 			last = maxf(last - gap, _fire(lead, beats[i][1]))
 		else:
@@ -307,6 +333,8 @@ func _gap_after(beats: Array, i: int) -> float:
 	var b: Dictionary = beats[i + 1][0][0]
 	if a["t"] == "melee" or b["t"] == "melee":
 		return STRIKE_GAP_S
+	if beats[i + 1].size() > 2:
+		return REACTION_GAP_S
 	return BURST_GAP_S if a["id"] == b["id"] else VOLLEY_GAP_S
 
 
@@ -356,6 +384,8 @@ func _land_later(results: Array, delay: float, dir: Vector3) -> void:
 			totals.erase(e["id"])
 		elif e["t"] == "death":
 			_land_death(e, dir)
+		elif e["t"] == "state":
+			_land_state(e)
 	for e in results:
 		if e["t"] == "hit" and battle._labels.has(e["id"]):
 			battle._set_label(sim.units[e["id"]], e["hp"])
@@ -381,6 +411,15 @@ func _land_death(e: Dictionary, dir: Vector3) -> void:
 	_freeze_left = FREEZE_S * (2.0 if u.side == BattleSim.HOUSE else 1.0)
 	if u.side == BattleSim.HOUSE:
 		banner("%s is down!" % u.name, Color("ff6a50"), 1.4)
+
+
+func _land_state(e: Dictionary) -> void:
+	var u: BattleSim.Unit = sim.units[e["id"]]
+	if not u.alive:
+		return
+	battle.show_state(u, e["level"])
+	if e["level"] == BattleSim.PINNED:
+		fx.floating_text(_figure(u.id).position + Vector3(0, u.height + 0.3, 0), "Pinned", Color("ffb040"))
 
 
 func _band_breaks(b: BattleSim.Band) -> void:

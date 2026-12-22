@@ -35,7 +35,9 @@ var _reach_mm: MultiMeshInstance3D
 var _ring: MeshInstance3D
 var _hover_cell: MeshInstance3D
 var _path_line: MeshInstance3D
+var _states: Dictionary = {}       # unit id -> Label3D: "!" suppressed, "!!" pinned
 var _busy := false
+var _aiming := ""                  # ability waiting for a target
 var _estimate_key := ""
 var _estimate_text := ""
 
@@ -46,6 +48,8 @@ var _end_panel: PanelContainer
 var _end_label: Label
 var _buttons: Dictionary = {}
 var _bar: HBoxContainer
+var _ability_bar: HBoxContainer
+var _hint: Label                    # what the ability under the cursor does
 var _ui: Control                    # everything but banners; hidden in close-ups
 var _deploy_bar: HBoxContainer
 var _deploy_any: Dictionary = {}    # cell -> true: where any House unit may deploy
@@ -275,18 +279,27 @@ func _make_figure(u: BattleSim.Unit) -> void:
 		mark.position = Vector3(0, top + 0.25, 0)
 		fig.add_child(mark)
 		_marks[u.id] = mark
+		var st := _head_label(top + 0.55)
+		st.font_size = 34
+		fig.add_child(st)
+		_states[u.id] = st
 	if u.side == BattleSim.HOUSE:
-		var lbl := Label3D.new()
-		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		lbl.no_depth_test = true
-		lbl.fixed_size = true
-		lbl.pixel_size = 0.0009
-		lbl.font_size = 26
-		lbl.outline_size = 8
-		lbl.position = Vector3(0, top + 0.5, 0)
+		var lbl := _head_label(top + 0.5)
 		fig.add_child(lbl)
 		_labels[u.id] = lbl
 	_pose(u)
+
+
+func _head_label(y: float) -> Label3D:
+	var lbl := Label3D.new()
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.fixed_size = true
+	lbl.pixel_size = 0.0009
+	lbl.font_size = 26
+	lbl.outline_size = 8
+	lbl.position = Vector3(0, y, 0)
+	return lbl
 
 
 ## Which prototype model stands in for a unit.
@@ -311,8 +324,31 @@ func _pose(u: BattleSim.Unit) -> void:
 			fig.hold(u.weapon()["key"])
 	if _labels.has(u.id):
 		var l: Label3D = _labels[u.id]
-		l.text = "%s\n%d/%d" % [_short(u), u.hp, u.hp_max]
+		l.text = "%s\n%d/%d%s" % [_short(u), u.hp, u.hp_max, _condition(u)]
 		l.modulate = Color("ffffff") if u.hp > u.hp_max / 2 else Color("ffb0a0")
+
+
+func _condition(u: BattleSim.Unit) -> String:
+	var out := ""
+	if u.watch_ap > 0:
+		out += "\non watch"
+	if u.guarded:
+		out += "\nholding"
+	match sim.suppression_level(u):
+		BattleSim.SUPPRESSED:
+			out += "\nsuppressed"
+		BattleSim.PINNED:
+			out += "\npinned"
+	return out
+
+
+## Marks an enemy as suppressed or pinned; for the House's men it is in their label.
+func show_state(u: BattleSim.Unit, level: int) -> void:
+	if _states.has(u.id):
+		_states[u.id].text = ["", "!", "!!"][level]
+		_states[u.id].modulate = Color("ffb040") if level == BattleSim.PINNED else Color("ffe9a0")
+	elif _labels.has(u.id):
+		_pose(u)
 
 
 func _short(u: BattleSim.Unit) -> String:
@@ -374,6 +410,31 @@ func _build_ui() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		bar.add_child(b)
 		_buttons[spec[0]] = b
+
+	# Abilities of the selected unit, in a row above the turn buttons.
+	_ability_bar = HBoxContainer.new()
+	_ability_bar.anchor_left = 0.0
+	_ability_bar.anchor_right = 1.0
+	_ability_bar.anchor_top = 1.0
+	_ability_bar.anchor_bottom = 1.0
+	_ability_bar.offset_top = -118
+	_ability_bar.offset_bottom = -76
+	_ability_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_ability_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ability_bar.add_theme_constant_override("separation", 10)
+	layer.add_child(_ability_bar)
+	_hint = Label.new()
+	_hint.anchor_right = 1.0
+	_hint.anchor_top = 1.0
+	_hint.anchor_bottom = 1.0
+	_hint.offset_top = -152
+	_hint.offset_bottom = -124
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint.add_theme_font_size_override("font_size", 16)
+	_hint.add_theme_color_override("font_outline_color", Color.BLACK)
+	_hint.add_theme_constant_override("outline_size", 6)
+	layer.add_child(_hint)
 
 	# Deployment bar: shown instead of the turn buttons until the battle starts.
 	_deploy_bar = HBoxContainer.new()
@@ -445,6 +506,7 @@ func _select(u: BattleSim.Unit) -> void:
 	if u == null or not u.active() or u.side != BattleSim.HOUSE:
 		return
 	_selected = u
+	_aiming = ""
 	_refresh()
 
 
@@ -461,7 +523,7 @@ func _refresh() -> void:
 	if sim.deploying:
 		_show_deploy_zone(mm)
 		return
-	if _selected != null and sim.side_to_move == BattleSim.HOUSE and sim.outcome == BattleSim.ONGOING and _selected.ap > 0:
+	if _selected != null and sim.side_to_move == BattleSim.HOUSE and sim.outcome == BattleSim.ONGOING and sim.move_budget(_selected) > 0:
 		_reach = sim.reachable(_selected)
 	var cells: Array = []
 	if not _reach.is_empty():
@@ -509,7 +571,8 @@ func _update_status() -> void:
 	lines.append("House of Douglas  |  %s  |  Turn %d  |  %s" % [data.battles[BATTLE]["name"], sim.turn, whose])
 	if _selected != null:
 		var u := _selected
-		lines.append("%s   HP %d/%d   AP %d/%d   Move %d m%s" % [u.name, u.hp, u.hp_max, u.ap, sim.ap_per_turn, int(u.move_m), "   (in cover)" if u.crouched else ""])
+		lines.append("%s   HP %d/%d   AP %d/%d   Nerve %d/%d   Move %d m%s%s" % [u.name, u.hp, u.hp_max, u.ap, sim.ap_per_turn, u.nerve, u.nerve_max, int(u.move_m),
+			"   %d AP of free movement" % u.free_move_ap if u.free_move_ap > 0 else "", "   (in cover)" if u.crouched else ""])
 		if not u.weapons.is_empty():
 			var e: Dictionary = u.weapon()
 			var shot := "burst" if e["w"].has("rounds_per_burst") else "shot"
@@ -528,9 +591,92 @@ func _update_status() -> void:
 		_buttons[k].disabled = not can_act and k != "camera"
 	if _selected != null:
 		_buttons["switch"].disabled = not can_act or _selected.weapons.size() < 2
+	_update_abilities(can_act and not sim.deploying)
 	for u in sim.units:
 		if u.side == BattleSim.HOUSE and u.active():
 			_pose(u)
+		elif _states.has(u.id):
+			show_state(u, sim.suppression_level(u) if u.active() else BattleSim.STEADY)
+
+
+# --- abilities -----------------------------------------------------------------------------
+
+func _update_abilities(can_act: bool) -> void:
+	for b in _ability_bar.get_children():
+		_ability_bar.remove_child(b)
+		b.queue_free()
+	_hint.text = ""
+	if _selected == null or not can_act:
+		_aiming = ""
+		return
+	for i in _selected.abilities.size():
+		var key: String = _selected.abilities[i]
+		var a: Dictionary = data.abilities[key]
+		var b := Button.new()
+		b.text = "%s [%d]   %s" % [a["name"], i + 1, _ability_cost(a)]
+		b.custom_minimum_size = Vector2(170, 42)
+		b.add_theme_font_size_override("font_size", 16)
+		b.focus_mode = Control.FOCUS_NONE
+		b.disabled = sim.ability_problem(_selected, key) != ""
+		if key == _aiming:
+			b.modulate = Color("ffe08a")
+		b.pressed.connect(_on_ability.bind(i))
+		b.mouse_entered.connect(_show_hint.bind(key))
+		b.mouse_exited.connect(_show_hint.bind(""))
+		_ability_bar.add_child(b)
+	_show_hint("")
+
+
+func _ability_cost(a: Dictionary) -> String:
+	if a.get("passive", false):
+		return "always on, %d Nerve" % a["nerve"]
+	var parts: PackedStringArray = []
+	if a["key"] == "overwatch":
+		parts.append("all AP")
+	elif int(a["ap"]) > 0:
+		parts.append("%d AP" % a["ap"])
+	if int(a["nerve"]) > 0:
+		parts.append("%d Nerve" % a["nerve"])
+	return ", ".join(parts)
+
+
+## The hovered ability's description; with nothing hovered, the one being aimed.
+func _show_hint(key: String) -> void:
+	if key == "" and _aiming != "":
+		_hint.text = "%s: click %s, or Esc to cancel." % [data.abilities[_aiming]["name"],
+			"one of your units" if data.abilities[_aiming]["target"] == "ally" else "an enemy"]
+		return
+	if key == "" or _selected == null:
+		_hint.text = ""
+		return
+	var why := sim.ability_problem(_selected, key)
+	_hint.text = data.abilities[key]["text"] + ("  (%s)" % why.capitalize() if why != "" and why != "always on" else "")
+
+
+func _on_ability(i: int) -> void:
+	if _busy or sim.deploying or _selected == null or i >= _selected.abilities.size():
+		return
+	var key: String = _selected.abilities[i]
+	var why := sim.ability_problem(_selected, key)
+	if why != "":
+		_log_line("[color=#ffb0a0]%s: %s.[/color]" % [data.abilities[key]["name"], why])
+		return
+	if data.abilities[key]["target"] == "none":
+		_use_ability(key, null)
+		return
+	_aiming = "" if _aiming == key else key
+	_update_status()
+
+
+func _use_ability(key: String, target: BattleSim.Unit) -> void:
+	var why := sim.ability_target_problem(_selected, key, target)
+	if why != "":
+		_log_line("[color=#ffb0a0]%s: %s.[/color]" % [data.abilities[key]["name"], why])
+		return
+	var ev := sim.use_ability(_selected, key, target)
+	_aiming = ""
+	if not ev.is_empty():
+		_play(ev)
 
 
 func _log_line(text: String) -> void:
@@ -588,7 +734,15 @@ func _update_hover() -> void:
 	if sim.deploying:
 		_deploy_hover(pick)
 		return
-	if pick.has("unit"):
+	if _aiming != "":
+		if pick.has("unit"):
+			var why := sim.ability_target_problem(_selected, _aiming, pick["unit"])
+			text = "%s\n%s" % [pick["unit"].name, "Click to use %s" % data.abilities[_aiming]["name"] if why == "" else why.capitalize()]
+			if why == "" and data.abilities[_aiming]["target"] == "enemy":
+				var friend := sim.friend_in_line(_selected, pick["unit"])
+				if friend != null:
+					text += "\nCareful: %s is in the line of fire" % friend.name
+	elif pick.has("unit"):
 		var u: BattleSim.Unit = pick["unit"]
 		if u.side == BattleSim.HOUSE:
 			text = "%s  HP %d/%d  AP %d  (click to select)" % [u.name, u.hp, u.hp_max, u.ap]
@@ -596,6 +750,11 @@ func _update_hover() -> void:
 			text = "Horse" + ("  (bolting)" if sim.herd_panicked else "  (shots nearby will make the herd bolt)")
 		else:
 			text = u.name + ("  (fleeing)" if sim.bands[u.band].broken else "")
+			match sim.suppression_level(u):
+				BattleSim.SUPPRESSED:
+					text += "  (suppressed: slower, will not charge)"
+				BattleSim.PINNED:
+					text += "  (pinned: loses his next turn)"
 			if _selected != null and not _selected.weapons.is_empty():
 				text += "\n" + _shot_text(_selected, u)
 	elif pick.has("cell") and _selected != null:
@@ -606,8 +765,9 @@ func _update_hover() -> void:
 			var cost := -1
 			if not _reach.is_empty():
 				cost = sim.move_ap(_selected, _reach, c)
-			if cost > 0 and cost <= _selected.ap:
-				text = "Move here: %d AP (%d left)" % [cost, _selected.ap - cost]
+			if cost > 0 and cost <= sim.move_budget(_selected):
+				var paid := maxi(0, cost - _selected.free_move_ap)
+				text = "Move here: %d AP (%d left)" % [paid, _selected.ap - paid]
 				_draw_path(sim.walk.path_to(_reach, c))
 			else:
 				text = "Too far to walk"
@@ -677,6 +837,9 @@ func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	t += "   %d m" % roundi(dist)
 	if not sim.can_see(u, target):
 		t += "   no clear sight"
+	var friend := sim.friend_in_line(u, target)
+	if friend != null:
+		t += "\nCareful: %s is in the line of fire" % friend.name
 	if e["mag"] <= 0:
 		t += "\nEmpty: reload first [F]"
 	elif cost > u.ap:
@@ -718,6 +881,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_button("switch")
 			KEY_C:
 				_cycle_camera()
+			KEY_1, KEY_2, KEY_3, KEY_4:
+				_on_ability(event.keycode - KEY_1)
+			KEY_ESCAPE:
+				if _aiming != "":
+					_aiming = ""
+					_update_status()
 			KEY_F1:
 				get_tree().change_scene_to_file("res://scenes/test_range.tscn")
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -730,6 +899,10 @@ func _click() -> void:
 	var pick := _pick()
 	if sim.deploying:
 		_deploy_click(pick)
+		return
+	if _aiming != "":
+		if pick.has("unit"):
+			_use_ability(_aiming, pick["unit"])
 		return
 	if pick.has("unit"):
 		var u: BattleSim.Unit = pick["unit"]
@@ -803,6 +976,7 @@ func _play(events: Array) -> void:
 	# Not _update_status(): the sim already knows the outcome, and that would give it away.
 	for k in _buttons:
 		_buttons[k].disabled = k != "camera"
+	_update_abilities(false)
 	await director.play(events)
 	_reach_mm.visible = true
 	_path_line.visible = true
@@ -820,6 +994,7 @@ func show_overlays(on: bool) -> void:
 		_labels[id].visible = on and sim.units[id].active()
 	for id in _marks:
 		_marks[id].visible = on and sim.units[id].active()
+		_states[id].visible = _marks[id].visible
 
 
 ## True if a round ending here stopped in a man or horse (no dust spurt then).
@@ -834,7 +1009,7 @@ func _hits_body(p: Vector3) -> bool:
 
 
 func _set_label(u: BattleSim.Unit, hp: int) -> void:
-	_labels[u.id].text = "%s\n%d/%d" % [_short(u), hp, u.hp_max]
+	_labels[u.id].text = "%s\n%d/%d%s" % [_short(u), hp, u.hp_max, _condition(u)]
 
 
 func _fall(id: int, dir := Vector3.ZERO) -> void:
@@ -846,6 +1021,7 @@ func _fall(id: int, dir := Vector3.ZERO) -> void:
 		_labels[id].visible = false
 	if _marks.has(id):
 		_marks[id].visible = false
+		_states[id].visible = false
 
 
 func _show_end() -> void:

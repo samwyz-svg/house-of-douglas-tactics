@@ -367,3 +367,141 @@ func test_shot_events_carry_round_and_target() -> void:
 			check_eq(e["target"], foe.id, "target")
 	check(pellets > 1, "canister throws several pellets")
 	check_eq(rounds.size(), 1, "one trigger pull, one round number")
+
+
+## A House unit and one lone enemy on open ground, everyone else off the map.
+func _duel(key: String, gap: int) -> Array:
+	var s := _tofrek()
+	var u := _house(s, key)
+	var foe: BattleSim.Unit = null
+	for x in s.units:
+		if x.side == BattleSim.ENEMY and x.kind == "mob" and x.weapons.is_empty() and foe == null:
+			foe = x
+		elif x != u:
+			x.waiting = true
+	check(foe != null, "found a spearman")
+	foe.waiting = false
+	var spot := _open_strip(s, gap)
+	u.cell = spot
+	foe.cell = spot + Vector2i(gap, 0)
+	return [s, u, foe]
+
+
+func _open_strip(s: BattleSim, length: int) -> Vector2i:
+	for z in range(4, s.walk.h - 4):
+		for x in range(4, s.walk.w - length - 4):
+			var clear := true
+			for i in length + 1:
+				if not s.walk.walkable(Vector2i(x + i, z)):
+					clear = false
+					break
+			if clear and s.bal.clear_line(s.walk.world_pos(Vector2i(x, z)) + Vector3(0, 1.0, 0), s.walk.world_pos(Vector2i(x + length, z)) + Vector3(0, 1.0, 0)):
+				return Vector2i(x, z)
+	return Vector2i(-1, -1)
+
+
+func test_every_unit_has_known_abilities() -> void:
+	var s := _tofrek()
+	for u in s.living(BattleSim.HOUSE):
+		check(u.abilities.size() >= 2, "%s has an ability besides overwatch" % u.name)
+		for key in u.abilities:
+			check(s.data.abilities.has(key), "%s is defined" % key)
+
+
+func test_overwatch_holds_ap_and_fires_once_per_man() -> void:
+	var d := _duel("hero_marksman", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	check(s.react_to(foe).is_empty(), "no reaction without overwatch")
+	check(not s.use_ability(u, "overwatch").is_empty(), "overwatch set")
+	check_eq(u.ap, 0, "all AP is held")
+	var before := u.watch_ap
+	var ev := s.react_to(foe)
+	check(not ev.is_empty() and ev[0]["t"] == "react", "fires at a man who steps into view")
+	check_eq(u.watch_ap, before - s.shot_ap(u), "each shot uses up held AP")
+	var mate: BattleSim.Unit = null
+	for x in s.units:
+		if x.side == BattleSim.HOUSE and x != u:
+			mate = x
+			break
+	mate.waiting = false
+	mate.cell = u.cell + Vector2i(6, 0)
+	u.watch_ap = 4
+	check(s.react_to(foe).is_empty(), "holds fire when a comrade is in the way")
+	mate.waiting = true
+	u.watch_ap = 0
+	check(s.react_to(foe).is_empty(), "stops when the AP runs out")
+
+
+func test_suppression_slows_then_pins_then_fades() -> void:
+	var d := _duel("hero_marksman", 12)
+	var s: BattleSim = d[0]
+	var foe: BattleSim.Unit = d[2]
+	s.add_suppression(foe, 6)
+	check_eq(s.suppression_level(foe), BattleSim.SUPPRESSED, "half his nerve: suppressed")
+	s.add_suppression(foe, 6)
+	check_eq(s.suppression_level(foe), BattleSim.PINNED, "all his nerve: pinned")
+	s._start_unit_turn(foe)
+	check_eq(foe.ap, 0, "a pinned enemy loses his turn")
+	check_eq(foe.suppression, 6, "suppression halves")
+	s._start_unit_turn(foe)
+	check_eq(foe.ap, s.ap_per_turn - 1, "a suppressed enemy loses 1 AP")
+	check(foe.held_back, "and does not charge")
+	s._start_unit_turn(foe)
+	check_eq(foe.ap, s.ap_per_turn, "then he is steady again")
+
+
+func test_abilities_cost_nerve_and_work_once_a_turn() -> void:
+	var s := _tofrek()
+	var officer := _house(s, "hero_marksman")
+	var nco := _house(s, "hero_rifleman")
+	for c in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+		if s.walk.walkable(officer.cell + c):
+			nco.cell = officer.cell + c
+			break
+	var nerve := officer.nerve
+	check(not s.use_ability(officer, "fire_control", nco).is_empty(), "fire control works on a comrade")
+	check_eq(nco.ap, s.ap_per_turn + 2, "who gains 2 AP")
+	check_eq(officer.nerve, nerve - 3, "it costs nerve")
+	check(s.use_ability(officer, "fire_control", nco).is_empty(), "only once a turn")
+	check(not s.use_ability(nco, "hold_line").is_empty(), "hold the line works")
+	check(officer.guarded and nco.guarded, "for everyone close by")
+	check(s.add_suppression(officer, 99).is_empty(), "who can't be suppressed")
+	nco.nerve = 1
+	s.use_ability(officer, "rally")
+	check_eq(nco.nerve, 5, "rally gives nerve back")
+
+
+func test_stopping_blast_pins_survivors() -> void:
+	var d := _duel("spats_team", 8)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	foe.hp = 9999
+	check(not s.use_ability(u, "stopping_blast", foe).is_empty(), "blast fired")
+	check_eq(s.suppression_level(foe), BattleSim.PINNED, "the survivor is pinned")
+
+
+func test_slip_away_moves_for_free() -> void:
+	var s := _tofrek()
+	var u := _house(s, "scout_pair")
+	u.ap = 0
+	check(not s.use_ability(u, "slip_away").is_empty(), "works with no AP left")
+	var r := s.reachable(u)
+	for c in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+		if s.move_ap(u, r, u.cell + c) > 0:
+			check(not s.move_to(u, u.cell + c).is_empty(), "moved")
+			break
+	check_eq(u.ap, 0, "no AP spent")
+	check_eq(u.free_move_ap, 1, "one leg of free movement used")
+
+
+func test_suppress_sweeps_and_pins() -> void:
+	var d := _duel("fire_team", 14)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	foe.hp = 9999
+	check(not s.use_ability(u, "suppress", foe).is_empty(), "suppress fired")
+	check(s.suppression_level(foe) == BattleSim.PINNED, "a man under the sweep is pinned")

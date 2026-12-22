@@ -5,12 +5,20 @@
 ##   unit in range, reloading as needed; otherwise they advance.
 ## - Riders gallop straight at the nearest House unit and strike.
 ## - A band that has just stepped onto the map does not charge that turn.
+## - A man stepping into view of a House unit on overwatch is shot at there. If
+##   he is killed or pinned he goes no further.
+## - Suppressed men advance but do not charge; pinned men do nothing.
 ## - A broken band runs for the north edge and leaves the map.
 ## Every member is still a separate body that bullets can hit.
 class_name EnemyAI
 extends RefCounted
 
 var sim: BattleSim
+# One band's step, in the order it is played back: moves up to the point where
+# overwatch opens up, that fire, then the rest.
+var _pre: Array = []
+var _reaction: Array = []
+var _post: Array = []
 var _occupied := {}      # cell index -> unit id
 
 
@@ -31,19 +39,25 @@ func run() -> Array:
 	for b in sim.bands:
 		if sim.band_alive(b) == 0:
 			continue
-		var band_events: Array = []
+		_pre = []
+		_reaction = []
+		_post = []
 		for id in b.members:
 			var u: BattleSim.Unit = sim.units[id]
 			if not u.active() or u.ap <= 0:
 				continue
 			if b.broken:
-				band_events.append_array(_flee(u, flee))
+				_post.append_array(_flee(u, flee))
 			else:
-				band_events.append_array(_act(u, b, field))
+				_post.append_array(_act(u, b, field))
 			if sim.living(BattleSim.HOUSE).is_empty():
 				break
-		events.append_array(band_events)
-		events.append_array(_summary(b, band_events))
+		events.append_array(_pre)
+		if not _reaction.is_empty():
+			events.append_array(_reaction)
+			events.append({"t": "group"})
+		events.append_array(_post)
+		events.append_array(_summary(b, _reaction + _post))
 		events.append_array(sim._check_morale())
 		events.append({"t": "group"})
 		if sim.living(BattleSim.HOUSE).is_empty():
@@ -81,19 +95,41 @@ func _act(u: BattleSim.Unit, b: BattleSim.Band, field: Dictionary) -> Array:
 	var here: int = dist[sim.walk.idx(u.cell)]
 	var budget := u.ap * sim.leg_cost(u)
 	var fresh := b.enter_turn == sim.turn      # a band just out of the scrub forms up first
-	var charging := not fresh and (b.kind == "riders" or (u.weapons.is_empty() and here <= budget * 2))
+	var charging := not fresh and not u.held_back and (b.kind == "riders" or (u.weapons.is_empty() and here <= budget * 2))
 	if charging and b.kind != "riders":
 		budget *= 2
 	var path := _step_down(u, dist, budget)
 	if path.size() > 1:
-		_move(u, path)
-		ev.append({"t": "move", "id": u.id, "path": path})
+		ev.append_array(_advance(u, path))
 	u.ap = 0
+	if not u.active() or sim.suppression_level(u) == BattleSim.PINNED:
+		return ev
 	foe = _foe_in_reach(u)
 	if foe != null and charging:
 		u.ap = 1
 		ev.append_array(sim.melee_attack(u, foe))
 	return ev
+
+
+## Walks the path, drawing overwatch fire at the first step where someone can
+## shoot. Returns the events that come after that fire.
+func _advance(u: BattleSim.Unit, path: Array) -> Array:
+	for i in range(1, path.size()):
+		_move(u, [path[i]])
+		var fire := sim.react_to(u)
+		if fire.is_empty():
+			continue
+		_pre.append({"t": "move", "id": u.id, "path": path.slice(0, i + 1)})
+		_reaction.append_array(fire.filter(func(e): return e["t"] != "log" or e["text"].ends_with("!")))
+		if not u.alive:
+			_occupied.erase(sim.walk.idx(u.cell))
+			return []
+		if sim.suppression_level(u) == BattleSim.PINNED or i == path.size() - 1:
+			return []
+		_move(u, path)
+		return [{"t": "move", "id": u.id, "path": path.slice(i)}]
+	_pre.append({"t": "move", "id": u.id, "path": path})
+	return []
 
 
 ## Panicked horses bolt for the north edge (toward the coast, as the real
@@ -114,10 +150,15 @@ func _summary(b: BattleSim.Band, ev: Array) -> Array:
 	var hits := 0
 	var strikes := 0
 	var downs := 0
+	var watch_rounds := 0
+	var watch_kills := 0
 	for e in ev:
 		match e["t"]:
 			"shot":
-				shots += 1
+				if sim.units[e["id"]].side == BattleSim.HOUSE:
+					watch_rounds += 1
+				else:
+					shots += 1
 			"melee":
 				strikes += 1
 			"hit":
@@ -126,7 +167,11 @@ func _summary(b: BattleSim.Band, ev: Array) -> Array:
 			"death":
 				if sim.units[e["id"]].side == BattleSim.HOUSE:
 					downs += 1
+				else:
+					watch_kills += 1
 	var out: Array = []
+	if watch_rounds > 0:
+		out.append({"t": "log", "text": "Overwatch opens up on %s: %d down." % [b.name, watch_kills]})
 	if shots > 0:
 		out.append({"t": "log", "text": "%s fires %d shots." % [b.name, shots]})
 	if strikes > 0:

@@ -1,0 +1,22 @@
+{
+  "_about": "What units can do besides move, shoot and reload. Nerve pays for abilities (combat doc, Heroes). target: none, ally or enemy. weapon: must be the one in hand. Each ability can be used once per turn. Every number is assumed until playtested unless noted.",
+  "abilities": [
+    {"key": "overwatch", "name": "Overwatch", "ap": 2, "nerve": 0, "target": "none", "range_m": 20,
+      "text": "Uses all AP left (2 or more). Fires at enemies who come into view within 20 m on their turn, one after another until the AP runs out. Holds fire if a comrade is in the way."},
+    {"key": "fire_control", "name": "Fire Control", "ap": 1, "nerve": 3, "target": "ally", "range_m": 10, "gives_ap": 2,
+      "text": "One other unit within 10 m gets 2 extra AP this turn."},
+    {"key": "rally", "name": "Rally", "ap": 1, "nerve": 3, "target": "none", "range_m": 10, "gives_nerve": 4,
+      "text": "Every other unit within 10 m regains 4 Nerve and shakes off suppression, with the AP it cost."},
+    {"key": "hold_line", "name": "Hold the Line", "ap": 1, "nerve": 3, "target": "none", "range_m": 8,
+      "text": "Until your next turn, everyone within 8 m (himself too) takes half damage hand to hand and cannot be suppressed."},
+    {"key": "point_blank", "name": "Point Blank", "ap": 0, "nerve": 1, "target": "none", "range_m": 3, "passive": true,
+      "text": "Always on: once per enemy turn, fires for free at the first enemy to come within 3 m."},
+    {"key": "suppress", "name": "Suppress", "ap": 3, "nerve": 2, "target": "enemy", "range_m": 60, "weapon": "express_lmg", "sweep_m": 12, "points": 3,
+      "text": "Sweeps 15 rounds across a whole band. Kills fewer, but men it pins cannot move or fight on their next turn."},
+    {"key": "stopping_blast", "name": "Stopping Blast", "ap": 2, "nerve": 2, "target": "enemy", "range_m": 15, "weapon": "spats_25a", "half_angle_deg": 35,
+      "text": "Canister at up to 15 m. Everyone in front of the gun who survives is pinned on their next turn."},
+    {"key": "slip_away", "name": "Slip Away", "ap": 0, "nerve": 2, "target": "none", "free_move_ap": 2,
+      "text": "The next moves this turn, up to half a full move, cost no AP. Shoot, then pull back."}
+  ],
+  "sources": {"fire_control": "doc gives +1 AP; +2 here so it is worth the officer's own AP", "rally": "doc", "point_blank": "doc: free shot at a charging enemy within 3 m", "hold_line": "doc idea (cannot be pinned), melee part added because this enemy fights hand to hand", "overwatch": "doc: all remaining AP, min 2; no cone yet. 20 m assumed: at 30 m a simple bot won almost unhurt", "slip_away": "doc: scouts hit and withdraw", "suppress": "doc: machine gun suppression", "stopping_blast": "doc: Spats knockback and shock"}
+}
