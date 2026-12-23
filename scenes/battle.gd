@@ -554,6 +554,7 @@ func _roster_row(u: BattleSim.Unit) -> Control:
 	cb.text = "%s\n%s" % [u.name, _loadout(u)]
 	cb.custom_minimum_size = Vector2(640, 46)
 	cb.add_theme_font_size_override("font_size", 15)
+	cb.add_theme_icon_override("unchecked", _empty_box())   # the stock one vanishes on a dark panel
 	cb.focus_mode = Control.FOCUS_NONE
 	cb.toggled.connect(func(_on: bool): _update_roster())
 	row.add_child(cb)
@@ -582,6 +583,13 @@ func _roster_row(u: BattleSim.Unit) -> Control:
 	r["cost"] = cost
 	_roster_boxes[u.id] = r
 	return row
+
+
+func _empty_box() -> ImageTexture:
+	var img := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill_rect(Rect2i(1, 1, 14, 14), Color(0.85, 0.82, 0.75))
+	img.fill_rect(Rect2i(3, 3, 10, 10), Color(0.1, 0.08, 0.06))
+	return ImageTexture.create_from_image(img)
 
 
 func _change_men(id: int, by: int) -> void:
