@@ -1,10 +1,10 @@
 {
-  "_about": "Tofrek, 22 March 1885 (see docs/reference/research_notes/tofrek_1885.md). The House, a mercenary company marching with the column, holds the half-built south-west redoubt. Two of its teams are outside cutting scrub when the alarm goes up. The attack comes out of the scrub from the west first, then the south. Positions in metres on the 96 m map (x east, z south). enter_turn = the enemy turn on which a band steps out of the scrub at its 'at' point. Transport (alternate history, Samuel 19 Dec): horses, horse-drawn wagons and one rare two-ton truck instead of the real camels. The herd panics when shooting or enemies come near and bolts north.",
+  "_about": "Tofrek, 22 March 1885 (see docs/reference/research_notes/tofrek_1885.md). The House, a mercenary company marching with the column, holds the half-built south-west redoubt. Two of its teams are outside cutting scrub when the alarm goes up. The attack comes out of the scrub from the west first, then the south. house = the roster the player picks from, spending at most budget points (no limit if absent); men = starting size (else the smallest); reserve units start unpicked. Positions in metres on the 96 m map (x east, z south). enter_turn = the enemy turn on which a band steps out of the scrub at its 'at' point. Transport (alternate history, Samuel 19 Dec): horses, horse-drawn wagons and one rare two-ton truck instead of the real camels. The herd panics when shooting or enemies come near and bolts north.",
   "key": "tofrek",
   "name": "Tofrek, 1885",
   "map": "tofrek",
   "seed": 1885,
-  "briefing": "Six miles out from the coast the column halted in a clearing in the thorn scrub to build a fortified camp. The House holds the south-west corner, still half built. Two teams are out cutting scrub. Scouts have just galloped in: the enemy is massing in the bush to the west and south. Get everyone inside the hedge and hold.",
+  "briefing": "Six miles out from the coast the column halted in a clearing in the thorn scrub to build a fortified camp. The House holds the south-west corner, still half built. Some of the men are out cutting scrub. Riders have just galloped in: the enemy is massing in the bush to the west and south. Get everyone inside the hedge and hold.",
   "house": [
     {
       "unit": "hero_marksman",
@@ -29,6 +29,7 @@
     },
     {
       "unit": "fire_team",
+      "men": 3,
       "at": [
         15,
         52
@@ -40,8 +41,44 @@
         16,
         60
       ]
+    },
+    {
+      "unit": "fire_team",
+      "name": "Second LMG team",
+      "reserve": true,
+      "at": [
+        30,
+        60
+      ]
+    },
+    {
+      "unit": "spats_team",
+      "name": "Second Spats team",
+      "reserve": true,
+      "at": [
+        28,
+        50
+      ]
+    },
+    {
+      "unit": "rifle_team",
+      "reserve": true,
+      "at": [
+        32,
+        54
+      ]
+    },
+    {
+      "unit": "rifle_team",
+      "name": "Second rifle team",
+      "reserve": true,
+      "at": [
+        36,
+        50
+      ]
     }
   ],
+  "budget": 160,
   "bands": [
     {
       "unit": "mahdist_spear_mob",

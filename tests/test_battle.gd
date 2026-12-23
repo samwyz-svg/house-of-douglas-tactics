@@ -361,7 +361,7 @@ func test_shot_events_carry_round_and_target() -> void:
 	var rounds := {}
 	var pellets := 0
 	for e in s.shoot(spats, foe):
-		if e["t"] == "shot":
+		if e["t"] == "shot" and e["man"] == 0:      # not the loader's rifle
 			rounds[e["round"]] = true
 			pellets += 1
 			check_eq(e["target"], foe.id, "target")
@@ -505,3 +505,95 @@ func test_suppress_sweeps_and_pins() -> void:
 	foe.hp = 9999
 	check(not s.use_ability(u, "suppress", foe).is_empty(), "suppress fired")
 	check(s.suppression_level(foe) == BattleSim.PINNED, "a man under the sweep is pinned")
+
+
+func _roster_id(s: BattleSim, name: String) -> int:
+	for id in s.roster:
+		if s.units[id].name == name:
+			return id
+	return -1
+
+
+func _default_picks(s: BattleSim) -> Dictionary:
+	var out := {}
+	for u in s.living(BattleSim.HOUSE):
+		out[u.id] = u.members
+	return out
+
+
+func test_lineup_budget_and_swaps() -> void:
+	var s := _tofrek_deploying()
+	var picks := _default_picks(s)
+	check_eq(picks.size(), 5, "five units come by default")
+	check(s.lineup_cost(picks) <= s.budget, "the default fits the budget")
+	check(s.set_lineup({}).is_empty(), "somebody has to come")
+	var scouts := _roster_id(s, "Scout pair")
+	var rifles := _roster_id(s, "Rifle team")
+	var all := {}
+	for id in s.roster:
+		all[id] = s.max_men(s.units[id])
+	check_eq(s.lineup_problem(all), "over budget", "everyone is too many")
+	picks.erase(scouts)
+	picks[rifles] = 2
+	check_eq(s.set_lineup(picks).size(), 2, "scouts out, riflemen in")
+	check(not s.units[scouts].active() and s.units[rifles].active(), "the scouts stay behind")
+	check(s.deploy_allowed(s.units[rifles], s.units[rifles].cell), "the rifle team stands in its zone")
+	picks[rifles] = 6
+	check(s.set_lineup(picks).is_empty(), "six riflemen are over the cap")
+	s.start_battle()
+	check(s.set_lineup(_default_picks(s)).is_empty(), "no changes once the battle starts")
+	s.end_turn()
+	check(not s.units[scouts].active(), "and the scouts never turn up")
+
+
+func test_team_caps() -> void:
+	var s := _tofrek_deploying()
+	var caps := {"Officer": 3, "NCO": 1, "Spats team": 3, "LMG team": 3, "Scout pair": 2, "Rifle team": 5}
+	for name in caps:
+		check_eq(s.max_men(s.units[_roster_id(s, name)]), caps[name], "%s cap" % name)
+
+
+func _team_duel(name: String, men: int) -> Array:
+	var s := _tofrek_deploying()
+	s.set_lineup({_roster_id(s, name): men})
+	s.start_battle()
+	var u: BattleSim.Unit = s.living(BattleSim.HOUSE)[0]
+	var foe: BattleSim.Unit = null
+	for x in s.units:
+		if x.side == BattleSim.ENEMY and x.kind == "mob" and foe == null:
+			foe = x
+		elif x != u:
+			x.waiting = true
+	foe.waiting = false
+	foe.hp = 9999
+	u.cell = _open_strip(s, 12)
+	foe.cell = u.cell + Vector2i(12, 0)
+	return [s, u, foe]
+
+
+func _count_shots(ev: Array) -> int:
+	return ev.filter(func(e): return e["t"] == "shot").size()
+
+
+func test_volley_fires_one_round_per_standing_man() -> void:
+	var d := _team_duel("Rifle team", 5)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	check_eq(u.hp_max, 500, "five men, 500 HP")
+	check_eq(_count_shots(s.shoot(u, d[2])), 5, "five rounds")
+	check_eq(u.ap, s.ap_per_turn - 2, "for 2 AP")
+	check_eq(u.weapon()["mag"], 11, "one round from each rifle")
+	s._wound(u, 250, d[2])
+	check_eq(u.standing(), 3, "250 damage leaves three standing")
+	check_eq(_count_shots(s.shoot(u, d[2])), 3, "who fire three rounds")
+	s._wound(u, 200, d[2])
+	check_eq(s.shot_ap(u), 1, "a last man fires for 1 AP")
+
+
+func test_escort_supports_first_shot_of_the_turn() -> void:
+	var d := _team_duel("Officer", 3)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	check_eq(_count_shots(s.shoot(u, d[2])), 3, "the officer and two riflemen")
+	check_eq(_count_shots(s.shoot(u, d[2])), 1, "then the officer alone")
+	check_eq(u.wi, 0, "still holding his own rifle")

@@ -1,5 +1,5 @@
 ## Prints a turn-by-turn report of auto-played battles, for tuning.
-## Usage: godot --headless --path . --script res://tools/balance_report.gd [-- tofrek smart]
+## Usage: godot --headless --path . --script res://tools/balance_report.gd [-- tofrek smart "Officer=3,Rifle team=5" seed7]
 extends SceneTree
 
 
@@ -8,6 +8,19 @@ func _init() -> void:
 	var data := GameData.load_all()
 	var key: String = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "tofrek"
 	var s := BattleSim.create(data, key, MapLibrary.for_battle(key, data))
+	# "Officer=3,Rifle team=5" brings that line-up instead of the default, budget or not.
+	for a in OS.get_cmdline_user_args():
+		if a.contains("="):
+			var picks := {}
+			for part in a.split(","):
+				for id in s.roster:
+					if s.units[id].name == part.get_slice("=", 0):
+						picks[id] = int(part.get_slice("=", 1))
+			s.budget = 0
+			print("cost ", s.lineup_cost(picks))
+			s.set_lineup(picks)
+		elif a.begins_with("seed"):
+			s.seed_value = int(a.trim_prefix("seed"))
 	s.start_battle()      # keep the scripted start positions
 	while s.outcome == BattleSim.ONGOING and s.turn <= 25:
 		var shots := 0
@@ -37,6 +50,8 @@ func _init() -> void:
 					if s.reload(u).is_empty():
 						break
 				elif smart and t != null and u.key == "spats_team" and not s.use_ability(u, "stopping_blast", t).is_empty():
+					pass
+				elif smart and t != null and u.key == "rifle_team" and not s.use_ability(u, "rapid_volley", t).is_empty():
 					pass
 				elif smart and t != null and u.key == "fire_team" and not s.use_ability(u, "suppress", t).is_empty():
 					pass
@@ -75,5 +90,11 @@ func _init() -> void:
 				nearest = minf(nearest, s.distance_m(e, h))
 		print("turn %d: House %d rounds, %d hits, %d kills, overwatch %d rounds %d kills | enemy %d shots, %d strikes, %d wounds | House hp %s | enemies %d | nearest %.0f m | broken %s" % [
 			s.turn - 1, shots, hits, kills, watch_shots, watch_kills, es, em, eh, hp, s.living(BattleSim.ENEMY).size(), nearest, s.bands.map(func(b): return b.broken)])
-	print("outcome ", s.outcome)
+	var men := 0
+	var lost := 0
+	for u in s.units:
+		if u.side == BattleSim.HOUSE and not u.waiting:
+			men += u.members
+			lost += u.members - u.standing()
+	print("outcome %d on turn %d, men lost %d of %d" % [s.outcome, s.turn, lost, men])
 	quit()

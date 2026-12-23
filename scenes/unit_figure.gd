@@ -85,6 +85,10 @@ var _nudge_tw: Tween
 var _nudge_home := Vector2.ZERO
 var _to_model := Transform3D()
 var _carry: ArmCarry = null
+var mates: Array[UnitFigure] = []       # the rest of the team, still standing
+
+# Where the rest of a team stands around its leader (figure space, +Z is forward).
+const MATE_SPOTS := [Vector3(-0.55, 0, -0.30), Vector3(0.55, 0, -0.35), Vector3(-0.30, 0, -0.95), Vector3(0.35, 0, -1.0)]
 
 
 static func _scene(path: String) -> PackedScene:
@@ -119,6 +123,28 @@ func setup(kind: String, mounted := false) -> void:
 	anim.play("Idle")
 	# Spread the idle cycles so a mob doesn't breathe in step.
 	anim.seek(randf() * anim.current_animation_length, true)
+
+
+func add_mate(kind: String, weapon_key: String) -> void:
+	var m := UnitFigure.new()
+	m.position = MATE_SPOTS[mates.size() % MATE_SPOTS.size()]
+	add_child(m)
+	m.setup(kind)
+	m.hold(weapon_key)
+	mates.append(m)
+
+
+## Drops men until this many of the team stand. The fallen stay where they lie.
+func set_men(count: int, dir := Vector3.ZERO) -> void:
+	while mates.size() > maxi(0, count - 1):
+		var m: UnitFigure = mates.pop_back()
+		m.reparent(get_parent())
+		m.fall(dir)
+
+
+## The figure of the nth man, or the leader if he is gone.
+func man(n: int) -> UnitFigure:
+	return mates[n - 1] if n > 0 and n <= mates.size() else self
 
 
 func _collect_meshes(n: Node) -> void:
@@ -271,6 +297,8 @@ func tint_horse(v: float) -> void:
 
 ## Ground speed in m/s; 0 = standing.
 func set_moving(speed: float) -> void:
+	for m in mates:
+		m.set_moving(speed)
 	if _dead:
 		return
 	_moving = speed > 0.01
@@ -317,6 +345,8 @@ func _process(delta: float) -> void:
 
 ## Kneel behind cover (on foot only).
 func set_crouch(on: bool) -> void:
+	for m in mates:
+		m.set_crouch(on)
 	if skel == null or horse != null or on == (_crouch != null):
 		return
 	if on:

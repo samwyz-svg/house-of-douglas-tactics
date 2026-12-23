@@ -192,6 +192,8 @@ func _play_chunk(chunk: Array) -> void:
 				battle.dressing.refresh_supports()
 			"hit":
 				_land_hit(e)
+				if battle._labels.has(e["id"]):
+					battle._set_label(sim.units[e["id"]], e["hp"])
 			"death":
 				_land_death(e, Vector3.ZERO)
 			"state":
@@ -344,11 +346,14 @@ func _fire(shots: Array, results: Array) -> float:
 	var shooter: BattleSim.Unit = sim.units[e["id"]]
 	var fig := _figure(shooter.id)
 	fig.face_dir(e["to"] - e["from"])
-	fig.kick()
-	fx.muzzle(e["from"], e["to"], shooter.side == BattleSim.ENEMY)
+	var man := fig.man(int(e.get("man", 0)))
+	man.kick()
+	# The sim fires every round from the leader's place; draw it from the man's.
+	var shift := man.global_position - fig.global_position
+	fx.muzzle(e["from"] + shift, e["to"], shooter.side == BattleSim.ENEMY)
 	var delay := 0.0
 	for s in shots:
-		fx.tracer(s["from"], s["to"], not battle._hits_body(s["to"]))
+		fx.tracer(s["from"] + shift, s["to"], not battle._hits_body(s["to"]))
 		delay = maxf(delay, BattleFx.flight_time(s["from"].distance_to(s["to"])))
 	if shooter.side == BattleSim.HOUSE:
 		var heavy: bool = not shooter.weapons.is_empty() and shooter.weapon()["key"] in HEAVY_WEAPONS
@@ -388,7 +393,7 @@ func _land_later(results: Array, delay: float, dir: Vector3) -> void:
 			_land_state(e)
 	for e in results:
 		if e["t"] == "hit" and battle._labels.has(e["id"]):
-			battle._set_label(sim.units[e["id"]], e["hp"])
+			battle._set_label(sim.units[e["id"]], e["hp"], dir)
 
 
 func _land_hit(e: Dictionary, dmg := -1, dir := Vector3.ZERO) -> void:

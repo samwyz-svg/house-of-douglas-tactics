@@ -48,6 +48,7 @@ Each code item is one PR on top of the last.
 | D9 | First fight moved to Tofrek (22 Mar 1885): scrub, half-built redoubt, stores enclosure, waves from the west and south, House teams caught outside. Transport is alt-history by choice: horses (a herd that panics and bolts), three wagons and one rare two-ton truck. Sources in `docs/reference/research_notes/tofrek_1885.md` | `sim/maps/tofrek.gd`, `data/battles/tofrek.json` |
 | D10 | ChatGPT's Tofrek art in the fight: sand, trampled sand and dry-scrub ground textures, thorn texture on the hedges, scrub drawn as billboard bush sprites (about 5,000, one draw call per sprite) plus tufts, twigs and rocks on open ground | `scenes/voxel_textured.gdshader`, `scenes/battle.gd` `_build_scatter`, `art/tofrek/` |
 | D11 | Feel pass (22 Dec): camera follows the action with rare close-ups, shots and strikes play in order, damage numbers, shake, kill freeze, run speeds, band headlines, longer-ranged Express rifles | `scenes/battle_director.gd`, `scenes/orbit_camera.gd`, `sim/battle_sim.gd` `scatter` |
+| D13 | Unit choice before deployment (22 Dec): points budget, unit costs, extra men per team, volleys and one figure per man | `data/units/house_units.json`, `data/battles/tofrek.json`, `sim/battle_sim.gd` `set_lineup`, `scenes/battle.gd` |
 | D12 | Abilities (22 Dec): overwatch, suppression, Nerve and an ability or two per unit, ability buttons with targeting, leaders matter to band morale | `data/abilities.json`, `sim/battle_sim.gd`, `sim/enemy_ai.gd`, `scenes/battle.gd` |
 
 ## Critical path (in order)

@@ -1,7 +1,7 @@
 # How to play: first playable (Tofrek, 1885)
 
 One fight, based on the real battle of Tofrek near Suakin (22 March 1885). The
-House of Douglas (5 units: olive-coated soldiers in slouch hats and red scarves) holds
+House of Douglas (up to 160 points of units: olive-coated soldiers in slouch hats and red scarves) holds
 the half-built south-west corner of a thorn-hedge camp in a clearing in the
 scrub. Two of your teams start outside, cutting scrub. 63 enemies come out of
 the scrub in waves: from the west on the first enemy turn, from the south on
@@ -16,10 +16,28 @@ Prototype characters (one generation pass) and bare-bones controls only. Graphic
 The battle opens in a **deployment phase**. The enemy is still in the scrub and
 cannot act, so you can set your men up first.
 
+- First pick **who comes with you**. You have **160 points**. Tick the units you
+  want and use **-** and **+** to change how many men a team has. Your choice is
+  remembered, and **Choose units** reopens the list. All costs are first guesses.
+
+| Unit | Smallest team | Each extra man | Largest team |
+|---|---|---|---|
+| Officer | 1 man, 30 points | 10 | 3 men, 50 points |
+| NCO | 1 man, 25 points | - | 1 man |
+| Rifle team | 2 men, 20 points | 10 | 5 men, 50 points |
+| Spats team | 2 men, 30 points | 10 | 3 men, 40 points |
+| LMG team | 2 men, 40 points | 10 | 3 men, 50 points |
+| Scout pair | 2 men, 25 points | - | 2 men |
+
+  Every man adds 100 HP. Riflemen fire **volleys**: 2 AP, one round from each
+  man still standing, and a man whose target falls picks the next one. Riflemen
+  with an officer, Spats gun or LMG add one round each to the team's first shot of
+  the turn. Bigger teams are a little easier to hit, and men drop out as the
+  team loses HP.
 - Click a soldier, then click a **blue** cell to put him there. Bright blue is
   where the selected soldier may go; faint blue is the rest of the zone.
-- The three units inside the redoubt may go anywhere inside its hedge.
-- The two working parties outside (Fire team, Scout pair) may be placed within
+- Units that start inside the redoubt (both reserve teams too) may go anywhere inside its hedge.
+- The two working parties outside (LMG team, Scout pair) may be placed within
   **6 m** of where they were caught, outside the hedge. They still have to run
   in once the battle starts.
 - **Shift-click** a comrade to swap places (only if both stay in their areas).
@@ -42,7 +60,8 @@ turn with 2 or more AP unspent and no enemy in sight gets 1 back.
 | Officer | Rally | 1 AP, 3 Nerve | Other units within 10 m regain 4 Nerve and shake off suppression |
 | NCO | Hold the Line | 1 AP, 3 Nerve | Units within 8 m take half damage hand to hand and can't be suppressed until your next turn |
 | NCO | Point Blank | 1 Nerve | Automatic: one free shot per enemy turn at a man who comes within 3 m |
-| Fire team | Suppress | 3 AP, 2 Nerve | Sweeps a burst across a whole band. Machine gun only |
+| Rifle team | Rapid Volley | 2 AP, 3 Nerve | Two volleys for the price of one |
+| LMG team | Suppress | 3 AP, 2 Nerve | Sweeps a burst across a whole band. Machine gun only |
 | Spats team | Stopping Blast | 2 AP, 2 Nerve | Pins everyone in front who survives, up to 15 m. Spats-25A only |
 | Scout pair | Slip Away | 2 Nerve | The next moves this turn, up to half a full move, are free |
 
@@ -81,7 +100,7 @@ men instead of half.
 ## Rules in this build
 
 - Each unit has **4 AP** a turn. Moving costs 1 AP per quarter of the unit's
-  Move (set by what it carries: the fire team's machine gun slows it to 12 m).
+  Move (set by what it carries: the LMG team's machine gun slows it to 12 m).
 - Every bullet is traced through the voxels. Sandbags, crates and stone soak
   up energy; the thorn hedge stops charges but not bullets. Scrub hides men
   and halves their speed but barely slows a bullet.
