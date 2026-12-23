@@ -13,6 +13,7 @@ var ammo: Dictionary = {}
 var armour: Dictionary = {}
 var units: Dictionary = {}
 var abilities: Dictionary = {}
+var sounds: Dictionary = {}
 var battles: Dictionary = {}     # key -> battle setup
 var errors: PackedStringArray = []
 
@@ -46,6 +47,7 @@ func _load() -> void:
 	battles = _read_dir(DATA_DIR + "/battles")
 	for a in _read_json(DATA_DIR + "/abilities.json").get("abilities", []):
 		abilities[a["key"]] = a
+	sounds = _read_json(DATA_DIR + "/sounds.json")
 	for f in _list_json(DATA_DIR + "/units"):
 		var u: Dictionary = _read_json(f)
 		for entry in u.get("units", []):

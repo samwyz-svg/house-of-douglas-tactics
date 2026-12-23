@@ -60,6 +60,7 @@ var _roster_ok: Button
 var dressing: TofrekDressing
 var fx: BattleFx
 var director: BattleDirector
+var sound: BattleSound
 
 
 func _ready() -> void:
@@ -82,6 +83,10 @@ func _ready() -> void:
 	fx = BattleFx.new()
 	fx.name = "Fx"
 	add_child(fx)
+	sound = BattleSound.new()
+	sound.name = "Sound"
+	add_child(sound)
+	sound.setup(data)
 	sim = BattleSim.create(data, BATTLE, grid)
 	print("map built, battle ready in %d ms: %d units" % [Time.get_ticks_msec() - t0, sim.units.size()])
 	cam = OrbitCamera.new()
@@ -402,13 +407,13 @@ func _build_ui() -> void:
 	bar.anchor_right = 0.5
 	bar.anchor_top = 1.0
 	bar.anchor_bottom = 1.0
-	bar.offset_left = -410
-	bar.offset_right = 410
+	bar.offset_left = -490
+	bar.offset_right = 490
 	bar.offset_top = -64
 	bar.offset_bottom = -16
 	bar.add_theme_constant_override("separation", 10)
 	layer.add_child(bar)
-	for spec in [["next", "Next unit [Tab]"], ["reload", "Reload [F]"], ["switch", "Switch weapon [X]"], ["camera", "Camera [C]"], ["end", "End turn [Space]"]]:
+	for spec in [["next", "Next unit [Tab]"], ["reload", "Reload [F]"], ["switch", "Switch weapon [X]"], ["camera", "Camera [C]"], ["sound", "Sound [M]"], ["end", "End turn [Space]"]]:
 		var b := Button.new()
 		b.text = spec[1]
 		b.custom_minimum_size = Vector2(150, 44)
@@ -593,6 +598,7 @@ func _empty_box() -> ImageTexture:
 
 
 func _change_men(id: int, by: int) -> void:
+	sound.flat("ui_click")
 	var r: Dictionary = _roster_boxes[id]
 	r["men"] = clampi(r["men"] + by, sim.min_men(sim.units[id]), sim.max_men(sim.units[id]))
 	r["box"].set_pressed_no_signal(true)
@@ -646,6 +652,7 @@ func _update_roster() -> void:
 
 
 func _close_roster() -> void:
+	sound.flat("ui_click")
 	var picked := _picked()
 	if sim.lineup_problem(picked) != "":
 		return
@@ -768,7 +775,7 @@ func _update_status() -> void:
 	_status.text = "\n".join(lines)
 	var can_act := not _busy and sim.side_to_move == BattleSim.HOUSE and sim.outcome == BattleSim.ONGOING
 	for k in _buttons:
-		_buttons[k].disabled = not can_act and k != "camera"
+		_buttons[k].disabled = not can_act and k not in ["camera", "sound"]
 	if _selected != null:
 		_buttons["switch"].disabled = not can_act or _selected.weapons.size() < 2
 	_update_abilities(can_act and not sim.deploying)
@@ -839,11 +846,12 @@ func _on_ability(i: int) -> void:
 	var key: String = _selected.abilities[i]
 	var why := sim.ability_problem(_selected, key)
 	if why != "":
-		_log_line("[color=#ffb0a0]%s: %s.[/color]" % [data.abilities[key]["name"], why])
+		_refuse("%s: %s." % [data.abilities[key]["name"], why])
 		return
 	if data.abilities[key]["target"] == "none":
 		_use_ability(key, null)
 		return
+	sound.flat("ui_click")
 	_aiming = "" if _aiming == key else key
 	_update_status()
 
@@ -851,12 +859,17 @@ func _on_ability(i: int) -> void:
 func _use_ability(key: String, target: BattleSim.Unit) -> void:
 	var why := sim.ability_target_problem(_selected, key, target)
 	if why != "":
-		_log_line("[color=#ffb0a0]%s: %s.[/color]" % [data.abilities[key]["name"], why])
+		_refuse("%s: %s." % [data.abilities[key]["name"], why])
 		return
 	var ev := sim.use_ability(_selected, key, target)
 	_aiming = ""
 	if not ev.is_empty():
 		_play(ev)
+
+
+func _refuse(why: String) -> void:
+	sound.flat("ui_refuse")
+	_log_line("[color=#ffb0a0]%s[/color]" % why)
 
 
 func _log_line(text: String) -> void:
@@ -991,9 +1004,10 @@ func _deploy_click(pick: Dictionary) -> void:
 		if Input.is_key_pressed(KEY_SHIFT) and _selected != null and u != _selected:
 			ev = sim.deploy_place(_selected, u.cell)
 			if ev.is_empty():
-				_log_line("[color=#ffb0a0]Those two can't swap: one would leave its deployment area.[/color]")
+				_refuse("Those two can't swap: one would leave its deployment area.")
 		else:
 			_select(u)
+			sound.flat("ui_select")
 			return
 	elif pick.has("cell") and _selected != null:
 		ev = sim.deploy_place(_selected, pick["cell"])
@@ -1001,6 +1015,7 @@ func _deploy_click(pick: Dictionary) -> void:
 		var fig: UnitFigure = _figures[e["id"]]
 		fig.position = sim.walk.world_pos(e["cell"])
 		_pose(sim.units[e["id"]])
+		sound.at("step", fig.position, 8.0)
 	if not ev.is_empty():
 		_refresh()
 
@@ -1046,6 +1061,9 @@ func _draw_path(path: Array) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M:
+		_on_button("sound")
+		return
 	if _roster_panel != null and _roster_panel.visible:
 		if event is InputEventKey and event.pressed and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 			_close_roster()
@@ -1096,10 +1114,11 @@ func _click() -> void:
 		var u: BattleSim.Unit = pick["unit"]
 		if u.side == BattleSim.HOUSE:
 			_select(u)
+			sound.flat("ui_select")
 		elif _selected != null:
 			var ev := sim.shoot(_selected, u)
 			if ev.is_empty():
-				_log_line("[color=#ffb0a0]Can't fire: %s[/color]" % ("reload first" if _selected.weapon()["mag"] <= 0 else "not enough AP"))
+				_refuse("Can't fire: %s" % ("reload first" if _selected.weapon()["mag"] <= 0 else "not enough AP"))
 			else:
 				_play(ev)
 	elif pick.has("cell") and _selected != null:
@@ -1115,12 +1134,19 @@ func _cycle_camera() -> void:
 
 func _on_button(which: String) -> void:
 	if which == "camera":
+		sound.flat("ui_click")
 		_cycle_camera()
+		return
+	if which == "sound":
+		sound.cycle_volume()
+		sound.flat("ui_click")
+		director.banner("Sound: %s" % sound.volume_text(), Color("fff2d8"), 0.7)
 		return
 	if _busy or sim.outcome != BattleSim.ONGOING or sim.side_to_move != BattleSim.HOUSE:
 		return
 	if sim.deploying and which not in ["next", "start", "units"]:
 		return
+	sound.flat("ui_click")
 	match which:
 		"units":
 			_open_roster()
@@ -1129,11 +1155,15 @@ func _on_button(which: String) -> void:
 				_roster_panel.visible = false
 				_bar.visible = true
 				_deploy_bar.visible = false
+				sound.flat("your_turn")
 				_play(sim.start_battle())
 		"end":
 			_busy = true
 			_refresh()
-			_play(sim.end_turn())
+			sound.flat("enemy_turn")
+			await _play(sim.end_turn())
+			if sim.outcome == BattleSim.ONGOING:
+				sound.flat("your_turn")
 		"next":
 			var house := sim.living(BattleSim.HOUSE)
 			if house.is_empty():
@@ -1150,7 +1180,7 @@ func _on_button(which: String) -> void:
 			if _selected != null:
 				var ev := sim.reload(_selected)
 				if ev.is_empty():
-					_log_line("[color=#ffb0a0]Can't reload: already full or not enough AP.[/color]")
+					_refuse("Can't reload: already full or not enough AP.")
 				_play(ev)
 		"switch":
 			if _selected != null:
@@ -1166,7 +1196,7 @@ func _play(events: Array) -> void:
 	_path_line.visible = false
 	# Not _update_status(): the sim already knows the outcome, and that would give it away.
 	for k in _buttons:
-		_buttons[k].disabled = k != "camera"
+		_buttons[k].disabled = k not in ["camera", "sound"]
 	_update_abilities(false)
 	await director.play(events)
 	_reach_mm.visible = true
@@ -1218,6 +1248,7 @@ func _fall(id: int, dir := Vector3.ZERO) -> void:
 
 
 func _show_end() -> void:
+	sound.flat("victory" if sim.outcome == BattleSim.WON else "defeat")
 	_end_panel.visible = true
 	if sim.outcome == BattleSim.WON:
 		_end_label.text = "Victory\nThe bands are broken and the camp holds."

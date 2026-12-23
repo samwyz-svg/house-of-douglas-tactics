@@ -32,6 +32,7 @@ var battle: Node3D                 # scenes/battle.gd
 var sim: BattleSim
 var cam: OrbitCamera
 var fx: BattleFx
+var sound: BattleSound
 var mode := FULL
 
 var _banner: Label
@@ -46,6 +47,7 @@ func setup(b: Node3D, ui: CanvasLayer) -> void:
 	sim = b.sim
 	cam = b.cam
 	fx = b.fx
+	sound = b.sound
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS) == OK:
 		mode = clampi(int(cfg.get_value("camera", "mode", FULL)), FULL, MANUAL)
@@ -188,6 +190,8 @@ func _play_chunk(chunk: Array) -> void:
 
 	for e in after:
 		match e["t"]:
+			"reload":
+				sound.at("reload", _figure(e["id"]).position)
 			"walls":
 				battle.dressing.refresh_supports()
 			"hit":
@@ -248,6 +252,7 @@ func _announce(moves: Array, beats: Array, enters: Array) -> void:
 		banner("Enemy in the scrub: %s" % b.name)
 	elif strikes and not moves.is_empty():
 		banner("%s charges!" % b.name, Color("ff9a80"))
+		sound.at("charge", _figure(id).position)
 	elif strikes:
 		banner("%s closes in" % b.name, Color("ff9a80"))
 	elif shots:
@@ -261,6 +266,7 @@ func _announce(moves: Array, beats: Array, enters: Array) -> void:
 func _show_ability(e: Dictionary) -> void:
 	var u: BattleSim.Unit = sim.units[e["id"]]
 	_follow(_figure(u.id).position, 0.3)
+	sound.at("order", _figure(u.id).position)
 	banner("%s: %s" % [battle._short(u), sim.data.abilities[e["key"]]["name"]], Color("ffe08a"), 0.8)
 	await _wait(0.6)
 
@@ -291,6 +297,7 @@ func _animate_move(e: Dictionary) -> float:
 		tw.tween_property(fig, "position", to, from.distance_to(to) / speed)
 	tw.tween_callback(fig.set_moving.bind(0.0))
 	tw.tween_callback(battle._pose.bind(u))
+	sound.footsteps(fig, length / speed, speed, u.kind == "riders" or u.kind == "horse")
 	fx.dust_trail(fig, length / speed, u.kind == "riders" or u.kind == "horse" or u.side == BattleSim.ENEMY)
 	return length / speed
 
@@ -351,13 +358,15 @@ func _fire(shots: Array, results: Array) -> float:
 	# The sim fires every round from the leader's place; draw it from the man's.
 	var shift := man.global_position - fig.global_position
 	fx.muzzle(e["from"] + shift, e["to"], shooter.side == BattleSim.ENEMY)
+	sound.shot(e["weapon"], man.global_position)
 	var delay := 0.0
 	for s in shots:
 		fx.tracer(s["from"] + shift, s["to"], not battle._hits_body(s["to"]))
 		delay = maxf(delay, BattleFx.flight_time(s["from"].distance_to(s["to"])))
 	if shooter.side == BattleSim.HOUSE:
-		var heavy: bool = not shooter.weapons.is_empty() and shooter.weapon()["key"] in HEAVY_WEAPONS
-		cam.shake(0.45 if heavy else 0.16)
+		cam.shake(0.45 if e["weapon"] in HEAVY_WEAPONS else 0.16)
+	if not battle._hits_body(e["to"]):
+		_later(delay, func(): sound.at("hit_ground", e["to"]))
 	_land_later(results, delay, e["to"] - e["from"])
 	return delay
 
@@ -370,8 +379,13 @@ func _strike(e: Dictionary, results: Array) -> float:
 	if sim.units[e["target"]].alive:
 		b.face_dir(-dir)
 	a.lunge(dir)
+	sound.at("blade", b.position)
 	_land_later(results, 0.14, dir)
 	return 0.14
+
+
+func _later(delay: float, what: Callable) -> void:
+	get_tree().create_timer(delay).timeout.connect(what)
 
 
 func _land_later(results: Array, delay: float, dir: Vector3) -> void:
@@ -402,6 +416,7 @@ func _land_hit(e: Dictionary, dmg := -1, dir := Vector3.ZERO) -> void:
 	var fig := _figure(u.id)
 	fig.flash()
 	fig.flinch(dir)
+	sound.at("hit_body", fig.position)
 	var ours := u.side == BattleSim.HOUSE
 	fx.floating_text(fig.position + Vector3(0, u.height + 0.3, 0), str(dmg if dmg >= 0 else e["dmg"]),
 		Color("ff6a50") if ours else Color("ffe9b0"))
@@ -412,6 +427,10 @@ func _land_hit(e: Dictionary, dmg := -1, dir := Vector3.ZERO) -> void:
 func _land_death(e: Dictionary, dir: Vector3) -> void:
 	var u: BattleSim.Unit = sim.units[e["id"]]
 	battle._fall(u.id, dir)
+	var pos := _figure(u.id).position
+	if u.kind != "horse":
+		sound.at("cry", pos, 4.0 if u.side == BattleSim.HOUSE else 0.0)
+	_later(0.4, func(): sound.at("body_fall", pos))
 	cam.shake(0.8 if u.side == BattleSim.HOUSE else 0.3)
 	_freeze_left = FREEZE_S * (2.0 if u.side == BattleSim.HOUSE else 1.0)
 	if u.side == BattleSim.HOUSE:
@@ -436,6 +455,7 @@ func _band_breaks(b: BattleSim.Band) -> void:
 			n += 1
 	if n > 0:
 		_follow(c / n, 0.4)
+		sound.at("rout", c / n)
 	banner("%s breaks!" % b.name, Color("b8e6b0"), 1.2)
 	await _wait(1.1)
 

@@ -87,9 +87,15 @@ men instead of half.
 | Camera | **WASD** pan, **Q/E** rotate, mouse wheel zoom, right-drag orbit, **Home** reset |
 | Camera behaviour | **C** or the Camera button: *close-ups* (follows the action, cuts in close for big moments), *follow* (never cuts in), *manual* (never moves by itself) |
 | Speed up | Hold **Shift** while men move, shoot or the enemy takes its turn |
+| Sound volume | **M** or the Sound button: 100%, 60%, 30%, off. Remembered between games |
 | Test range | **F1** (Tab there to come back) |
 
-## New in this build: the feel pass
+## New in this build: first sounds
+
+- Guns, bullets hitting men and ground, blades, footsteps, hooves, cries, a shout when a band charges or breaks, drums at each turn, button clicks, a horn at the end, and wind.
+- Every sound is a **stand-in made in code**, not a recording. Recorded guns come later, under the same file names (`audio/sfx/`). Loudness is set in `data/sounds.json`.
+
+## The feel pass
 
 - The camera starts closer and glides to whoever is acting. Pan with WASD and it leaves you alone until the next action.
 - Close-ups only for big moments: a House unit going down, a leader or rider killed, two or more kills in one go, or a band breaking. At most one per side per turn.
@@ -125,6 +131,5 @@ men instead of half.
 4. Is the fight too easy or too hard? Do the charges feel dangerous?
 5. Anything that breaks, gets stuck, or is confusing.
 
-Known limits: teams are one figure each (their extra members add health),
-no overwatch or suppression yet, no throwing spears, horses don't trample,
+Known limits: no throwing spears, horses don't trample,
 and friendly fire is on (bullets hit whoever is in the way).

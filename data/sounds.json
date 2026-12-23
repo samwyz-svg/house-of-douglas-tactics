@@ -1,0 +1,15 @@
+{
+  "_notes": "Loudness in dB for each sound in audio/sfx/, and which sound each weapon makes. Files are <name>.ogg, or <name>_1.ogg, <name>_2.ogg... for versions picked at random. All stand-ins made by tools/assets/make_sounds.py; to use a recording, save it under the same name. The levels are first guesses.",
+  "weapons": {
+    "express_mk1": "rifle", "express_mk3": "rifle", "lee_enfield": "rifle", "enfield_revolver": "rifle",
+    "express_lmg": "lmg", "spats_25a": "spats", "dsl_cx": "crossbow",
+    "remington_rolling_block": "black_powder", "martini_henry": "black_powder", "muzzle_loader": "black_powder"
+  },
+  "levels": {
+    "rifle": -4, "lmg": -7, "spats": 0, "black_powder": -5, "crossbow": -10,
+    "hit_body": -7, "hit_ground": -14, "blade": -7, "body_fall": -8, "cry": -11,
+    "step": -17, "hoof": -9, "charge": -4, "rout": -7, "reload": -9,
+    "ui_click": -16, "ui_select": -16, "ui_refuse": -13,
+    "order": -11, "enemy_turn": -9, "your_turn": -11, "victory": -9, "defeat": -9, "wind": -27
+  }
+}

@@ -352,6 +352,29 @@ func test_house_rifle_accuracy() -> void:
 
 
 ## The battle scene groups pellets by round and needs to know who was aimed at.
+func test_every_weapon_and_sound_has_a_file() -> void:
+	var d := GameData.load_all()
+	for key in d.sounds["levels"]:
+		check(not BattleSound.versions(key).is_empty(), "no file for the sound " + key)
+	for key in d.weapons:
+		if d.weapons[key].has("reload"):
+			check(d.sounds["levels"].has(d.sounds["weapons"].get(key, "")), "no sound for " + key)
+
+
+func test_shot_events_name_the_gun_that_fired() -> void:
+	var s := _tofrek()
+	var spats := _house(s, "spats_team")
+	var foe: BattleSim.Unit = s.units[s.bands[0].members[1]]
+	foe.waiting = false
+	foe.cell = spats.cell + Vector2i(4, 0)
+	var guns := {}
+	for e in s.shoot(spats, foe):
+		if e["t"] == "shot":
+			guns[e["weapon"]] = true
+	check(guns.has("spats_25a"), "the Spats gun is named")
+	check(guns.has("express_mk1"), "the loader's rifle is named, not the Spats gun")
+
+
 func test_shot_events_carry_round_and_target() -> void:
 	var s := _tofrek()
 	var spats := _house(s, "spats_team")

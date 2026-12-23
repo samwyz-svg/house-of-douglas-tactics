@@ -620,7 +620,7 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int) -> Array:
 		elif aims[r % aims.size()].active():
 			aimed = aims[r % aims.size()]
 		for res in _fire_round(u, aimed, r, rng, true):
-			events.append({"t": "shot", "id": u.id, "target": target.id, "round": shot_counter, "man": shots[i]["man"], "from": res["from"], "to": res["end"]})
+			events.append({"t": "shot", "id": u.id, "target": target.id, "round": shot_counter, "man": shots[i]["man"], "weapon": e["key"], "from": res["from"], "to": res["end"]})
 			ends.append(res["end"])
 			destroyed.append_array(res["voxels"])
 			for h in res["hits"]:

@@ -57,3 +57,6 @@ pneumatic crossbow (no canon drawing exists), about 0.94 m long, about 1.2k
 triangles, flat colours. Searched first for a CC0 or CC-BY crossbow
 (2026-12-20); the free ones found were medieval or fantasy designs that don't
 fit a pneumatic repeater with a cassette, so none was used.
+
+## Sounds (made in code for this project)
+`audio/sfx/`: all synthesised by `tools/assets/make_sounds.py`. No recordings or third-party samples.
