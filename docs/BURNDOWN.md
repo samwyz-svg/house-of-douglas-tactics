@@ -112,8 +112,8 @@ None of these block the first playable; they feed the items after it.
 | A3 | Teams with several bodies, one hero ability each, battle report | M | Plan milestone 6 |
 | A4 | Full free aim: spread rings, 6 body zones, deflection | M | Plan milestone 3 |
 | A5 | Demolition charge and floating-voxel collapse | M | |
-| A6 | Random map seed: the village generator is already procedural, so a new seed per battle gives a new layout | S | Cheap; could move onto the critical path if wanted |
-| A7 | Region map generator: Nile bank kit (river, palms, fields, compounds), then other regions | L | Off the critical path |
+| A6 | Random maps: done for the Sudan region (`sim/maps/region_map.gd`), with points-matched forces (`sim/skirmish.gd`). A map number and the chosen points give the same battle every time | S | Done 23 Dec |
+| A7 | More regions for the map generator: Nile bank kit (river, palms, fields, compounds), then other regions | L | Off the critical path |
 | A8 | Adobe look pass: 1 m modular wall pieces with staged damage, textures, lighting to the quality bar | L | Needs S6 |
 | A9 | Stand-in characters replaced with real figures; portraits in the HUD | L | Uses ChatGPT/Gemini art |
 | A10 | Cleaner combat UI (Dropnauts clarity, fewer buttons), sound | M | Deferred by Samuel |

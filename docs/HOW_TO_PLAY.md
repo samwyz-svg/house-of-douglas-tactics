@@ -1,4 +1,42 @@
-# How to play: first playable (Tofrek, 1885)
+# How to play
+
+The game opens on a **setup screen**. Choose a points battle on a random map, or
+**Play Tofrek, 1885** for the first scenario (described further down).
+
+## Points battles on random maps
+
+Both sides are bought from points lists, and the map is new every time.
+
+- **Points for each side**: 80, 120 or 160. This is what you may spend on your units.
+- **The enemy gets** the same points (*Even*), fewer (*Easy*) or more (*Hard*, *Desperate*).
+- **Map number**: the same number and choices always give the same battle, so you can
+  replay one or pass it on. **New map** (or **R**) rolls another.
+- The picture shows the map from above. The blue square is your camp, where all your
+  units deploy. Each arrow is an enemy band, in the colour of the dots over its men.
+- The list on the right is the enemy's whole force, with the side each band comes from,
+  the enemy turn it steps out on, and its points.
+- **To battle** (**Enter**), then choose your units as usual. *Other battle* on the
+  deployment bar, or *Set up another battle* at the end, comes back here.
+
+Your camp can be a thorn enclosure, a farmstead, wells, a stony rise or a halted
+convoy. The enemy attacks from two or three sides, always out of scrub, over ground
+that may have a dry stream bed, rises, thickets, boulders, old walls and houses. Broken
+bands run back the way they came. You win when every band is broken.
+
+| Enemy | Smallest band | Each 2 more men | Largest band |
+|---|---|---|---|
+| Spears | 8 men, 16 points | 4 | 12 men, 24 points |
+| Horsemen | 4 men, 10 points | 5 | 8 men, 20 points |
+| Rifles | 6 men, 6 points | 2 | 10 men, 10 points |
+| Old guns | 8 men, 7 points | 2 | 12 men, 11 points |
+| Marksmen | 2 men, 3 points | 3 | 4 men, 6 points |
+| A leader in a band | 2 points | | |
+
+The prices come from test battles: what each kind costs a 160-point House in men.
+Rifles are cheap because they rarely hit men in cover. Tofrek's enemy is worth 124 points
+against your 160. A force never has more than 120 men.
+
+# The first scenario: Tofrek, 1885
 
 One fight, based on the real battle of Tofrek near Suakin (22 March 1885). The
 House of Douglas (up to 160 points of units: olive-coated soldiers in slouch hats and red scarves) holds

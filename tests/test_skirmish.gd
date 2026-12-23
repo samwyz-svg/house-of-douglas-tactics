@@ -1,0 +1,154 @@
+## Generated maps, the enemy's points list, and points battles.
+extends TestBase
+
+const SEEDS := 24
+
+var data: GameData
+
+
+func _data() -> GameData:
+	if data == null:
+		data = GameData.load_all()
+	return data
+
+
+func _make(seed_value: int, limit := 160, pct := 100) -> Dictionary:
+	return Skirmish.make(_data(), {"seed": seed_value, "limit": limit, "enemy_pct": pct})
+
+
+func test_same_number_same_battle() -> void:
+	var a := _make(7)
+	var b := _make(7)
+	check_eq(a["grid"].checksum(), b["grid"].checksum(), "same map")
+	check_eq(str(a["battle"]), str(b["battle"]), "same forces")
+	check(a["grid"].checksum() != _make(8)["grid"].checksum(), "another number is another map")
+
+
+## Nothing about a map may leave a battle unplayable.
+func test_maps_are_playable_first_half() -> void:
+	_check_maps(1, SEEDS / 2)
+
+
+func test_maps_are_playable_second_half() -> void:
+	_check_maps(SEEDS / 2 + 1, SEEDS)
+
+
+func _check_maps(from: int, to: int) -> void:
+	var sites := {}
+	for sd in range(from, to + 1):
+		var made := _make(sd)
+		if not check(not made.is_empty(), "map %d could be made" % sd):
+			continue
+		var layout: Dictionary = made["layout"]
+		sites[layout["site"]] = true
+		check(layout["edges"].size() >= 2, "map %d: attacked from two sides or more" % sd)
+		var g: VoxelGrid = made["grid"]
+		for i in g.sx:
+			for p in [Vector2i(i, 0), Vector2i(i, g.sz - 1), Vector2i(0, i), Vector2i(g.sx - 1, i)]:
+				var y := g.column_top(p.x, p.y)
+				while y >= 0 and g.get_mat(p.x, y, p.y) == int(_data().material_by_key["scrub"]["id"]):
+					y -= 1
+				if y != RegionMap.GROUND - 1:
+					check(false, "map %d: the edge is not level at %s" % [sd, p])
+		var s := BattleSim.create(_data(), Skirmish.KEY, g)
+		var dist: PackedInt32Array = s.walk.search([s.units[0].cell], WalkGrid.INF - 1, {})["dist"]
+		var cells := {}
+		for u in s.units:
+			if u.side == BattleSim.HOUSE:
+				check(s.deploy_camp.has_point(u.cell), "map %d: %s starts in the camp" % [sd, u.name])
+				check(not cells.has(u.cell), "map %d: %s has a cell of its own" % [sd, u.name])
+				cells[u.cell] = true
+				check(dist[s.walk.idx(u.cell)] < WalkGrid.INF, "map %d: %s can be reached" % [sd, u.name])
+		for b in s.bands:
+			check(b.enter_turn >= 1, "map %d: %s waits in the scrub" % [sd, b.name])
+			check(dist[s.walk.idx(b.spawn)] < WalkGrid.INF, "map %d: %s can reach the camp" % [sd, b.name])
+			check(layout["edges"].has(b.exit), "map %d: %s runs back the way it came" % [sd, b.name])
+		var names := s.bands.map(func(b): return b.name)
+		for n in names:
+			check_eq(names.count(n), 1, "map %d: one band called %s;" % [sd, n])
+	check_eq(sites.size(), _data().skirmish["regions"]["sudan"]["sites"].size(), "every kind of place turns up")
+
+
+func test_all_bands_step_onto_the_map() -> void:
+	for sd in [3, 11, 21]:
+		var made := _make(sd, 160, 150)
+		var s := BattleSim.create(_data(), Skirmish.KEY, made["grid"])
+		s.start_battle()
+		for t in range(1, 6):
+			s.turn = t
+			s._bring_in_waves()
+		var cells := {}
+		for u in s.living(BattleSim.ENEMY):
+			check(s.walk.walkable(u.cell), "map %d: %s stands on the ground" % [sd, u.name])
+			check(not cells.has(u.cell), "map %d: %s has a cell of its own" % [sd, u.name])
+			cells[u.cell] = true
+		check(not s.units.any(func(u): return u.side == BattleSim.ENEMY and u.waiting), "map %d: nobody left behind" % sd)
+
+
+func test_enemy_points_are_spent_and_never_overspent() -> void:
+	for limit in _data().skirmish["limits"]:
+		for share in _data().skirmish["enemy_share"]:
+			var allowed := roundi(int(limit) * int(share["pct"]) / 100.0)
+			for sd in range(1, SEEDS + 1):
+				var f := Skirmish.buy_force(_data(), "sudan", allowed, SimRng.new(sd))
+				var men := 0
+				var cost := 0
+				for b in f["bands"]:
+					men += b["count"]
+					cost += Skirmish.band_cost(_data(), b["unit"], b["count"], b["leader"])
+				check_eq(cost, f["points"], "the bands add up")
+				check(cost <= allowed and cost >= allowed * 0.94, "%d of %d points spent (dice %d)" % [cost, allowed, sd])
+				check(men <= int(_data().skirmish["max_enemy_bodies"]), "%d men is too many" % men)
+
+
+func test_every_enemy_unit_has_points() -> void:
+	for u in _data().units.values():
+		if String(u["key"]).begins_with("mahdist_"):
+			check(int(u.get("points", {}).get("cost", 0)) > 0, "%s has a price" % u["key"])
+	check_eq(Skirmish.band_cost(_data(), "mahdist_spear_mob", 12), 24, "12 spearmen")
+	check_eq(Skirmish.battle_cost(_data(), _data().battles["tofrek"]), 124, "Tofrek's enemy")
+
+
+func test_default_lineups_fit_their_limit() -> void:
+	for limit in _data().skirmish["limits"]:
+		var s := BattleSim.create(_data(), Skirmish.KEY, _make(4, int(limit))["grid"])
+		var picks := {}
+		for u in s.living(BattleSim.HOUSE):
+			picks[u.id] = u.members
+		check_eq(s.lineup_problem(picks), "", "%d points: the default line-up" % limit)
+		check_eq(s.lineup_cost(picks), int(limit), "%d points: all of them spent" % limit)
+
+
+func test_nobody_deploys_on_a_roof() -> void:
+	for sd in range(1, SEEDS + 1):
+		var made := _make(sd)
+		if made["layout"]["site"] != "farm":
+			continue
+		var s := BattleSim.create(_data(), Skirmish.KEY, made["grid"])
+		for c in s.deploy_cells(s.units[0]):
+			check(s.walk.floor_y[s.walk.idx(c)] <= RegionMap.GROUND + 4, "map %d: %s is up on something" % [sd, c])
+		return
+	check(false, "no farm among the test maps")
+
+
+func test_broken_band_runs_to_its_own_edge() -> void:
+	var s := BattleSim.create(_data(), Skirmish.KEY, _make(5)["grid"])
+	s.start_battle()
+	s._bring_in_waves()
+	var b: BattleSim.Band = s.bands[0]
+	b.broken = true
+	for t in 3:
+		s._start_turn(BattleSim.ENEMY)
+		EnemyAI.new(s).run()
+	check(b.members.all(func(id): return s.units[id].fled), "%s has left by the %s edge" % [b.name, b.exit])
+
+
+func test_points_battle_plays_to_an_end() -> void:
+	var player := preload("res://tools/auto_player.gd")
+	var s := BattleSim.create(_data(), Skirmish.KEY, _make(9, 80)["grid"])
+	s.start_battle()
+	while s.outcome == BattleSim.ONGOING and s.turn < 25:
+		for u in s.living(BattleSim.HOUSE):
+			player.play(s, u, true)
+		s.end_turn()
+	check(s.outcome != BattleSim.ONGOING, "someone wins")

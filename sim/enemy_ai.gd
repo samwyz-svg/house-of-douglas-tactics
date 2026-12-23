@@ -11,7 +11,7 @@
 ## - A man stepping into view of a House unit on overwatch is shot at there. If
 ##   he is killed or pinned he goes no further.
 ## - Suppressed men advance but do not charge; pinned men do nothing.
-## - A broken band runs for the north edge and leaves the map.
+## - A broken band runs for its own map edge (north at Tofrek) and leaves the map.
 ## Every member is still a separate body that bullets can hit.
 class_name EnemyAI
 extends RefCounted
@@ -23,6 +23,7 @@ var _pre: Array = []
 var _reaction: Array = []
 var _post: Array = []
 var _occupied := {}      # cell index -> unit id
+var _flee_fields := {}   # map edge -> distance field
 var _fields := {}        # House unit id -> distance field, -1 = to the nearest of them
 
 
@@ -122,7 +123,6 @@ func run() -> Array:
 	var house: Array = sim.living(BattleSim.HOUSE)
 	if house.is_empty():
 		return events
-	var flee := _field_to_north()
 	for b in sim.bands:
 		if sim.band_alive(b) == 0:
 			continue
@@ -134,7 +134,7 @@ func run() -> Array:
 			if not u.active() or u.ap <= 0:
 				continue
 			if b.broken:
-				_post.append_array(_flee(u, flee))
+				_post.append_array(_flee(u, b.exit))
 			else:
 				_post.append_array(_act(u, b))
 			if sim.living(BattleSim.HOUSE).is_empty():
@@ -219,16 +219,15 @@ func _advance(u: BattleSim.Unit, path: Array) -> Array:
 	return []
 
 
-## Panicked horses bolt for the north edge (toward the coast, as the real
-## transport animals did), weaving round anything in the way, and leave the map.
+## Panicked horses bolt for a quiet edge (at Tofrek north, toward the coast, as the
+## real transport animals did), weaving round anything in the way, and leave the map.
 func stampede() -> Array:
 	for u in sim.units:
 		if u.active():
 			_occupied[sim.walk.idx(u.cell)] = u.id
-	var flee := _field_to_north()
 	var ev: Array = []
 	for u in sim.living(BattleSim.NEUTRAL):
-		ev.append_array(_flee(u, flee, u.move_m * 10.0))
+		ev.append_array(_flee(u, sim.herd_exit, u.move_m * 10.0))
 	return ev
 
 
@@ -275,15 +274,17 @@ func _shoot(u: BattleSim.Unit, target: BattleSim.Unit) -> Array:
 	return ev.filter(func(e): return e["t"] != "log")
 
 
-func _flee(u: BattleSim.Unit, flee: Dictionary, budget := -1.0) -> Array:
-	var dist: PackedInt32Array = flee["dist"]
+func _flee(u: BattleSim.Unit, edge: String, budget := -1.0) -> Array:
+	if not _flee_fields.has(edge):
+		_flee_fields[edge] = _field_to_edge(edge)
+	var dist: PackedInt32Array = _flee_fields[edge]["dist"]
 	var path := _step_down(u, dist, int(budget) if budget >= 0.0 else u.ap * sim.leg_cost(u))
 	var ev: Array = []
 	if path.size() > 1:
 		_move(u, path)
 		ev.append({"t": "move", "id": u.id, "path": path})
 	u.ap = 0
-	if u.cell.y <= 1:
+	if _from_edge(u.cell, edge) <= 1:
 		u.fled = true
 		_occupied.erase(sim.walk.idx(u.cell))
 		ev.append({"t": "fled", "id": u.id})
@@ -354,11 +355,23 @@ func _field_to_house(id: int) -> Dictionary:
 	return sim.walk.search(sources, furthest, blocked)
 
 
-func _field_to_north() -> Dictionary:
+func _from_edge(c: Vector2i, edge: String) -> int:
+	match edge:
+		"s":
+			return sim.walk.h - 1 - c.y
+		"w":
+			return c.x
+		"e":
+			return sim.walk.w - 1 - c.x
+	return c.y
+
+
+func _field_to_edge(edge: String) -> Dictionary:
 	var sources: Array = []
-	for x in sim.walk.w:
-		if sim.walk.walkable(Vector2i(x, 0)):
-			sources.append(Vector2i(x, 0))
+	for i in sim.walk.w * sim.walk.h:
+		var c := sim.walk.cell_of(i)
+		if _from_edge(c, edge) == 0 and sim.walk.walkable(c):
+			sources.append(c)
 	return sim.walk.search(sources, WalkGrid.INF - 1, {})
 
 
