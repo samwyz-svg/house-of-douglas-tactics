@@ -5,6 +5,7 @@
 ##   tracer()      a bright streak flying from muzzle to impact, then impact()
 ##   impact()      a spurt of dust (and grit) where a round lands
 ##   dust_trail()  dust kicked up behind a moving figure
+##   floating_text()  damage numbers and "Miss"
 ##   puff()        a low dust cloud (a man falling, a melee scuffle)
 class_name BattleFx
 extends Node3D
@@ -14,6 +15,7 @@ const ROUND_SPEED_MPS := 260.0      # drawn speed, slower than real so the eye c
 
 static var _soft: Texture2D
 static var _quad: QuadMesh
+var _text_n := 0
 
 
 static func soft_texture() -> Texture2D:
@@ -130,6 +132,35 @@ func muzzle(from: Vector3, to: Vector3, black_powder: bool) -> void:
 		_burst(at, 8, 1.6, Color(0.9, 0.89, 0.85, 0.5), 0.8, 1.6, dir, 20.0, 1.0, 2.5, Vector3(0.2, 0.2, 0.0), 2.0)
 
 
+## Seconds a drawn round takes to cover a distance.
+static func flight_time(dist: float) -> float:
+	return clampf(dist / ROUND_SPEED_MPS, 0.05, 0.35)
+
+
+## A number or word that rises from a point and fades. Same size at any zoom.
+func floating_text(at: Vector3, text: String, color: Color) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.fixed_size = true
+	l.pixel_size = 0.0011
+	l.font_size = 34
+	l.outline_size = 10
+	l.modulate = color
+	l.render_priority = 4
+	l.outline_render_priority = 3
+	add_child(l)
+	# Spread out a burst's numbers so they don't stack.
+	_text_n += 1
+	l.position = at + Vector3(sin(_text_n * 2.4) * 0.45, 0.12 * (_text_n % 3), cos(_text_n * 2.4) * 0.45)
+	var tw := l.create_tween()
+	tw.tween_property(l, "position:y", l.position.y + 0.6, 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 0.35).set_delay(0.55)
+	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.35).set_delay(0.55)
+	tw.tween_callback(l.queue_free)
+
+
 func tracer(a: Vector3, b: Vector3, kick_dust: bool) -> void:
 	var d := b - a
 	var dist := d.length()
@@ -149,7 +180,7 @@ func tracer(a: Vector3, b: Vector3, kick_dust: bool) -> void:
 	streak.position = a
 	if absf(d.normalized().dot(Vector3.UP)) < 0.99:
 		streak.look_at_from_position(a, b, Vector3.UP)
-	var t := clampf(dist / ROUND_SPEED_MPS, 0.05, 0.35)
+	var t := flight_time(dist)
 	var tw := create_tween()
 	tw.tween_property(streak, "position", b, t)
 	tw.tween_callback(func():

@@ -4,7 +4,9 @@
 ##
 ## Controls: left-click a House unit to select it, left-click ground to move,
 ## left-click an enemy to shoot. Space ends the turn, Tab picks the next unit,
-## F reloads, X switches weapon. Camera: WASD, Q/E, wheel, right-drag, Home.
+## F reloads, X switches weapon. Camera: WASD, Q/E, wheel, right-drag, Home; C
+## picks how much it moves by itself. Hold Shift to speed up playback.
+## Playback itself (timing, close-ups, banners) is in BattleDirector.
 ##
 ## Deployment (battles with a "deploy" block, e.g. Tofrek): before turn 1 the
 ## enemy is not on the map. Click a soldier, then a highlighted cell to put him
@@ -16,7 +18,6 @@ const HOUSE_COLOR := Color("4f5a34")
 const HOUSE_SASH := Color("b3261e")
 const ENEMY_COLOR := Color("e6dcc4")
 const DEAD_COLOR := Color("5a4f45")
-const MOVE_STEP_S := 0.07
 const BATTLE := "tofrek"
 
 var data: GameData
@@ -34,7 +35,9 @@ var _reach_mm: MultiMeshInstance3D
 var _ring: MeshInstance3D
 var _hover_cell: MeshInstance3D
 var _path_line: MeshInstance3D
+var _states: Dictionary = {}       # unit id -> Label3D: "!" suppressed, "!!" pinned
 var _busy := false
+var _aiming := ""                  # ability waiting for a target
 var _estimate_key := ""
 var _estimate_text := ""
 
@@ -45,10 +48,22 @@ var _end_panel: PanelContainer
 var _end_label: Label
 var _buttons: Dictionary = {}
 var _bar: HBoxContainer
+var _ability_bar: HBoxContainer
+var _hint: Label                    # what the ability under the cursor does
+var _ui: Control                    # everything but banners; hidden in close-ups
 var _deploy_bar: HBoxContainer
 var _deploy_any: Dictionary = {}    # cell -> true: where any House unit may deploy
+var _roster_panel: Control
+var _roster_boxes: Dictionary = {}  # unit id -> {box, men, count, cost, less, more}
+var _roster_count: Label
+var _roster_ok: Button
 var dressing: TofrekDressing
 var fx: BattleFx
+var director: BattleDirector
+var sound: BattleSound
+var intents: IntentMarkers
+var _momentum: ProgressBar
+var _momentum_label: Label
 
 
 func _ready() -> void:
@@ -71,14 +86,19 @@ func _ready() -> void:
 	fx = BattleFx.new()
 	fx.name = "Fx"
 	add_child(fx)
+	sound = BattleSound.new()
+	sound.name = "Sound"
+	add_child(sound)
+	sound.setup(data)
 	sim = BattleSim.create(data, BATTLE, grid)
 	print("map built, battle ready in %d ms: %d units" % [Time.get_ticks_msec() - t0, sim.units.size()])
 	cam = OrbitCamera.new()
 	cam.bounds = AABB(Vector3.ZERO, Vector3(grid.sx, 0, grid.sz) * world.voxel_m)
 	cam.target = Vector3(32, 2, 54)
 	cam.yaw_deg = -35.0
-	cam.pitch_deg = 52.0
-	cam.distance = 40.0
+	cam.pitch_deg = 46.0
+	cam.distance = 27.0
+	cam.fov = 52.0
 	cam.far = 600.0
 	add_child(cam)
 	_build_markers()
@@ -88,13 +108,13 @@ func _ready() -> void:
 	var b: Dictionary = data.battles[BATTLE]
 	_log_line("[b]%s.[/b] %s" % [b["name"], b.get("briefing", "Break the mobs before they reach you.")])
 	if sim.deploying:
-		for u in sim.living(BattleSim.HOUSE):
-			for c in sim.deploy_cells(u):
-				_deploy_any[c] = true
 		_log_line("[color=#ffe08a]Deployment.[/color] The enemy is not in sight yet. Click a soldier, then a highlighted cell to place him (Shift-click a comrade to swap, R to turn). Press Start battle when ready.")
 	else:
 		_log_line("Click a House soldier (slouch hat, red scarf) to select. Click ground to move, an enemy to shoot.")
-	_select(sim.units[0])
+	_select(sim.living(BattleSim.HOUSE)[0])
+	if sim.deploying:
+		_apply_lineup(_saved_lineup())
+		_open_roster()
 
 
 # --- scene building ------------------------------------------------------------------
@@ -201,6 +221,9 @@ func _flat_mat(c: Color, unshaded := false) -> StandardMaterial3D:
 
 
 func _build_markers() -> void:
+	intents = IntentMarkers.new()
+	add_child(intents)
+	intents.visible = false
 	_reach_mm = MultiMeshInstance3D.new()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -246,6 +269,9 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	else:
 		fig.position = sim.feet(u)
 	fig.setup(_model_for(u), u.kind == "riders")
+	for i in range(1, u.members):
+		var gun: Dictionary = u.weapons[mini(1, u.weapons.size() - 1)]
+		fig.add_mate("house_rifleman", gun["key"])
 	if not u.weapons.is_empty():
 		fig.hold(u.weapon()["key"])
 	elif not u.melee.is_empty():
@@ -271,18 +297,27 @@ func _make_figure(u: BattleSim.Unit) -> void:
 		mark.position = Vector3(0, top + 0.25, 0)
 		fig.add_child(mark)
 		_marks[u.id] = mark
+		var st := _head_label(top + 0.55)
+		st.font_size = 34
+		fig.add_child(st)
+		_states[u.id] = st
 	if u.side == BattleSim.HOUSE:
-		var lbl := Label3D.new()
-		lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		lbl.no_depth_test = true
-		lbl.fixed_size = true
-		lbl.pixel_size = 0.0009
-		lbl.font_size = 26
-		lbl.outline_size = 8
-		lbl.position = Vector3(0, top + 0.5, 0)
+		var lbl := _head_label(top + 0.5)
 		fig.add_child(lbl)
 		_labels[u.id] = lbl
 	_pose(u)
+
+
+func _head_label(y: float) -> Label3D:
+	var lbl := Label3D.new()
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lbl.no_depth_test = true
+	lbl.fixed_size = true
+	lbl.pixel_size = 0.0009
+	lbl.font_size = 26
+	lbl.outline_size = 8
+	lbl.position = Vector3(0, y, 0)
+	return lbl
 
 
 ## Which prototype model stands in for a unit.
@@ -307,8 +342,31 @@ func _pose(u: BattleSim.Unit) -> void:
 			fig.hold(u.weapon()["key"])
 	if _labels.has(u.id):
 		var l: Label3D = _labels[u.id]
-		l.text = "%s\n%d/%d" % [_short(u), u.hp, u.hp_max]
+		l.text = "%s\n%d/%d%s" % [_short(u), u.hp, u.hp_max, _condition(u)]
 		l.modulate = Color("ffffff") if u.hp > u.hp_max / 2 else Color("ffb0a0")
+
+
+func _condition(u: BattleSim.Unit) -> String:
+	var out := ""
+	if u.watch_ap > 0:
+		out += "\non watch"
+	if u.guarded:
+		out += "\nholding"
+	match sim.suppression_level(u):
+		BattleSim.SUPPRESSED:
+			out += "\nsuppressed"
+		BattleSim.PINNED:
+			out += "\npinned"
+	return out
+
+
+## Marks an enemy as suppressed or pinned; for the House's men it is in their label.
+func show_state(u: BattleSim.Unit, level: int) -> void:
+	if _states.has(u.id):
+		_states[u.id].text = ["", "!", "!!"][level]
+		_states[u.id].modulate = Color("ffb040") if level == BattleSim.PINNED else Color("ffe9a0")
+	elif _labels.has(u.id):
+		_pose(u)
 
 
 func _short(u: BattleSim.Unit) -> String:
@@ -316,14 +374,45 @@ func _short(u: BattleSim.Unit) -> String:
 
 
 func _build_ui() -> void:
-	var layer := CanvasLayer.new()
-	add_child(layer)
+	var canvas := CanvasLayer.new()
+	add_child(canvas)
+	_ui = Control.new()
+	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	canvas.add_child(_ui)
+	var layer := _ui
+	director = BattleDirector.new()
+	add_child(director)
+	director.setup(self, canvas)
 	var panel := _panel()
 	panel.position = Vector2(16, 16)
 	layer.add_child(panel)
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 18)
-	panel.add_child(_status)
+	var top := VBoxContainer.new()
+	panel.add_child(top)
+	top.add_child(_status)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	top.add_child(row)
+	_momentum_label = Label.new()
+	_momentum_label.add_theme_font_size_override("font_size", 18)
+	row.add_child(_momentum_label)
+	_momentum = ProgressBar.new()
+	_momentum.max_value = sim.momentum_max()
+	_momentum.show_percentage = false
+	_momentum.custom_minimum_size = Vector2(260, 16)
+	_momentum.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("e0a83c")
+	fill.set_corner_radius_all(3)
+	_momentum.add_theme_stylebox_override("fill", fill)
+	var empty := StyleBoxFlat.new()
+	empty.bg_color = Color(1, 1, 1, 0.16)
+	empty.set_corner_radius_all(3)
+	_momentum.add_theme_stylebox_override("background", empty)
+	row.add_child(_momentum)
+	show_momentum(sim.momentum)
 
 	var logp := _panel()
 	logp.anchor_left = 1.0
@@ -347,13 +436,13 @@ func _build_ui() -> void:
 	bar.anchor_right = 0.5
 	bar.anchor_top = 1.0
 	bar.anchor_bottom = 1.0
-	bar.offset_left = -330
-	bar.offset_right = 330
+	bar.offset_left = -490
+	bar.offset_right = 490
 	bar.offset_top = -64
 	bar.offset_bottom = -16
 	bar.add_theme_constant_override("separation", 10)
 	layer.add_child(bar)
-	for spec in [["next", "Next unit [Tab]"], ["reload", "Reload [F]"], ["switch", "Switch weapon [X]"], ["end", "End turn [Space]"]]:
+	for spec in [["next", "Next unit [Tab]"], ["reload", "Reload [F]"], ["switch", "Switch weapon [X]"], ["camera", "Camera [C]"], ["sound", "Sound [M]"], ["end", "End turn [Space]"]]:
 		var b := Button.new()
 		b.text = spec[1]
 		b.custom_minimum_size = Vector2(150, 44)
@@ -363,19 +452,44 @@ func _build_ui() -> void:
 		bar.add_child(b)
 		_buttons[spec[0]] = b
 
+	# Abilities of the selected unit, in a row above the turn buttons.
+	_ability_bar = HBoxContainer.new()
+	_ability_bar.anchor_left = 0.0
+	_ability_bar.anchor_right = 1.0
+	_ability_bar.anchor_top = 1.0
+	_ability_bar.anchor_bottom = 1.0
+	_ability_bar.offset_top = -118
+	_ability_bar.offset_bottom = -76
+	_ability_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_ability_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ability_bar.add_theme_constant_override("separation", 10)
+	layer.add_child(_ability_bar)
+	_hint = Label.new()
+	_hint.anchor_right = 1.0
+	_hint.anchor_top = 1.0
+	_hint.anchor_bottom = 1.0
+	_hint.offset_top = -152
+	_hint.offset_bottom = -124
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint.add_theme_font_size_override("font_size", 16)
+	_hint.add_theme_color_override("font_outline_color", Color.BLACK)
+	_hint.add_theme_constant_override("outline_size", 6)
+	layer.add_child(_hint)
+
 	# Deployment bar: shown instead of the turn buttons until the battle starts.
 	_deploy_bar = HBoxContainer.new()
 	_deploy_bar.anchor_left = 0.5
 	_deploy_bar.anchor_right = 0.5
 	_deploy_bar.anchor_top = 1.0
 	_deploy_bar.anchor_bottom = 1.0
-	_deploy_bar.offset_left = -170
-	_deploy_bar.offset_right = 170
+	_deploy_bar.offset_left = -255
+	_deploy_bar.offset_right = 255
 	_deploy_bar.offset_top = -64
 	_deploy_bar.offset_bottom = -16
 	_deploy_bar.add_theme_constant_override("separation", 10)
 	layer.add_child(_deploy_bar)
-	for spec in [["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
+	for spec in [["units", "Choose units"], ["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
 		var b := Button.new()
 		b.text = spec[1]
 		b.custom_minimum_size = Vector2(160, 44)
@@ -391,6 +505,9 @@ func _build_ui() -> void:
 	_tip.add_theme_color_override("font_outline_color", Color.BLACK)
 	_tip.add_theme_constant_override("outline_size", 6)
 	layer.add_child(_tip)
+
+	if sim.deploying:
+		_build_roster(layer)
 
 	_end_panel = _panel()
 	_end_panel.anchor_left = 0.5
@@ -427,12 +544,185 @@ func _panel() -> PanelContainer:
 	return panel
 
 
+# --- choosing units ------------------------------------------------------------------------
+
+func _build_roster(layer: Control) -> void:
+	# The dimmed backdrop also keeps clicks off the map.
+	var back := ColorRect.new()
+	back.color = Color(0, 0, 0, 0.45)
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.visible = false
+	layer.add_child(back)
+	_roster_panel = back
+	var centre := CenterContainer.new()
+	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.add_child(centre)
+	var panel := _panel()
+	centre.add_child(panel)
+	(panel.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a = 0.97
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	panel.add_child(box)
+	var title := Label.new()
+	title.text = "Who comes with you?"
+	title.add_theme_font_size_override("font_size", 26)
+	box.add_child(title)
+	_roster_count = Label.new()
+	_roster_count.add_theme_font_size_override("font_size", 16)
+	box.add_child(_roster_count)
+	for id in sim.roster:
+		box.add_child(_roster_row(sim.units[id]))
+	_roster_ok = Button.new()
+	_roster_ok.text = "Go to deployment [Enter]"
+	_roster_ok.custom_minimum_size = Vector2(0, 44)
+	_roster_ok.focus_mode = Control.FOCUS_NONE
+	_roster_ok.pressed.connect(_close_roster)
+	box.add_child(_roster_ok)
+
+
+## Tick box, what the unit is, a - / + for its men, and its cost.
+func _roster_row(u: BattleSim.Unit) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	var cb := CheckBox.new()
+	cb.text = "%s\n%s" % [u.name, _loadout(u)]
+	cb.custom_minimum_size = Vector2(640, 46)
+	cb.add_theme_font_size_override("font_size", 15)
+	cb.add_theme_icon_override("unchecked", _empty_box())   # the stock one vanishes on a dark panel
+	cb.focus_mode = Control.FOCUS_NONE
+	cb.toggled.connect(func(_on: bool): _update_roster())
+	row.add_child(cb)
+	var r := {"box": cb, "men": u.members}
+	for part in ["less", "count", "more"]:
+		if part == "count":
+			var l := Label.new()
+			l.custom_minimum_size = Vector2(56, 0)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			row.add_child(l)
+			r[part] = l
+			continue
+		var b := Button.new()
+		b.text = "-" if part == "less" else "+"
+		b.custom_minimum_size = Vector2(34, 34)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_change_men.bind(u.id, -1 if part == "less" else 1))
+		if sim.max_men(u) == sim.min_men(u):
+			b.modulate.a = 0.0          # keeps the columns lined up
+			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(b)
+		r[part] = b
+	var cost := Label.new()
+	cost.custom_minimum_size = Vector2(130, 0)
+	row.add_child(cost)
+	r["cost"] = cost
+	_roster_boxes[u.id] = r
+	return row
+
+
+func _empty_box() -> ImageTexture:
+	var img := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill_rect(Rect2i(1, 1, 14, 14), Color(0.85, 0.82, 0.75))
+	img.fill_rect(Rect2i(3, 3, 10, 10), Color(0.1, 0.08, 0.06))
+	return ImageTexture.create_from_image(img)
+
+
+func _change_men(id: int, by: int) -> void:
+	sound.flat("ui_click")
+	var r: Dictionary = _roster_boxes[id]
+	r["men"] = clampi(r["men"] + by, sim.min_men(sim.units[id]), sim.max_men(sim.units[id]))
+	r["box"].set_pressed_no_signal(true)
+	_update_roster()
+
+
+## Weapons and special abilities, for telling units apart on the roster.
+func _loadout(u: BattleSim.Unit) -> String:
+	var guns: PackedStringArray = []
+	for e in u.weapons:
+		guns.append(e["w"]["name"])
+	var skills: PackedStringArray = []
+	for key in u.abilities:
+		if key != "overwatch":
+			skills.append(data.abilities[key]["name"])
+	return "%s   |   %s" % [", ".join(guns), ", ".join(skills)]
+
+
+func _open_roster() -> void:
+	for id in _roster_boxes:
+		_roster_boxes[id]["box"].set_pressed_no_signal(sim.units[id].active())
+		_roster_boxes[id]["men"] = sim.units[id].members
+	_update_roster()
+	_roster_panel.visible = true
+	_deploy_bar.visible = false
+
+
+## Unit id -> men, for every ticked unit.
+func _picked() -> Dictionary:
+	var out := {}
+	for id in _roster_boxes:
+		if _roster_boxes[id]["box"].button_pressed:
+			out[id] = _roster_boxes[id]["men"]
+	return out
+
+
+func _update_roster() -> void:
+	var picks := _picked()
+	for id in _roster_boxes:
+		var u: BattleSim.Unit = sim.units[id]
+		var r: Dictionary = _roster_boxes[id]
+		r["count"].text = "%d %s" % [r["men"], "man" if r["men"] == 1 else "men"]
+		r["less"].disabled = r["men"] <= sim.min_men(u)
+		r["more"].disabled = r["men"] >= sim.max_men(u)
+		var extra := sim.unit_cost(u, sim.min_men(u) + 1) - sim.unit_cost(u, sim.min_men(u))
+		r["cost"].text = "%d points" % sim.unit_cost(u, r["men"]) + ("\n+%d per man" % extra if extra > 0 else "")
+	var why := sim.lineup_problem(picks)
+	_roster_count.text = "%d of %d points spent%s" % [sim.lineup_cost(picks), sim.budget, "   (%s)" % why if why != "" else ""]
+	_roster_count.modulate = Color("ff9a80") if why != "" else Color.WHITE
+	_roster_ok.disabled = why != ""
+
+
+func _close_roster() -> void:
+	sound.flat("ui_click")
+	var picked := _picked()
+	if sim.lineup_problem(picked) != "":
+		return
+	_apply_lineup(picked)
+	var cfg := ConfigFile.new()
+	cfg.load(BattleDirector.SETTINGS)
+	cfg.set_value("lineup", BATTLE, picked)
+	cfg.save(BattleDirector.SETTINGS)
+	_roster_panel.visible = false
+	_deploy_bar.visible = true
+
+
+## The units picked last time, or the battle's own default.
+func _saved_lineup() -> Dictionary:
+	var cfg := ConfigFile.new()
+	cfg.load(BattleDirector.SETTINGS)
+	return cfg.get_value("lineup", BATTLE, {})
+
+
+func _apply_lineup(picks: Dictionary) -> void:
+	for e in sim.set_lineup(picks):
+		var fig: UnitFigure = _figures[e["id"]]
+		if e["t"] == "place":
+			fig.queue_free()               # the team may have changed size
+			_make_figure(sim.units[e["id"]])
+		else:
+			fig.visible = false
+	_deploy_any.clear()
+	for u in sim.living(BattleSim.HOUSE):
+		for c in sim.deploy_cells(u):
+			_deploy_any[c] = true
+	_refresh()
+
+
 # --- state display -------------------------------------------------------------------------
 
 func _select(u: BattleSim.Unit) -> void:
 	if u == null or not u.active() or u.side != BattleSim.HOUSE:
 		return
 	_selected = u
+	_aiming = ""
 	_refresh()
 
 
@@ -449,7 +739,7 @@ func _refresh() -> void:
 	if sim.deploying:
 		_show_deploy_zone(mm)
 		return
-	if _selected != null and sim.side_to_move == BattleSim.HOUSE and sim.outcome == BattleSim.ONGOING and _selected.ap > 0:
+	if _selected != null and sim.side_to_move == BattleSim.HOUSE and sim.outcome == BattleSim.ONGOING and sim.move_budget(_selected) > 0:
 		_reach = sim.reachable(_selected)
 	var cells: Array = []
 	if not _reach.is_empty():
@@ -497,10 +787,11 @@ func _update_status() -> void:
 	lines.append("House of Douglas  |  %s  |  Turn %d  |  %s" % [data.battles[BATTLE]["name"], sim.turn, whose])
 	if _selected != null:
 		var u := _selected
-		lines.append("%s   HP %d/%d   AP %d/%d   Move %d m%s" % [u.name, u.hp, u.hp_max, u.ap, sim.ap_per_turn, int(u.move_m), "   (in cover)" if u.crouched else ""])
+		lines.append("%s   HP %d/%d   AP %d/%d   Nerve %d/%d   Move %d m%s%s" % [u.name, u.hp, u.hp_max, u.ap, sim.ap_per_turn, u.nerve, u.nerve_max, int(u.move_m),
+			"   %d AP of free movement" % u.free_move_ap if u.free_move_ap > 0 else "", "   (in cover)" if u.crouched else ""])
 		if not u.weapons.is_empty():
 			var e: Dictionary = u.weapon()
-			var shot := "burst" if e["w"].has("rounds_per_burst") else "shot"
+			var shot := "burst" if e["w"].has("rounds_per_burst") else ("volley of %d:" % u.shooters(u.wi) if u.shooters(u.wi) > 1 else "shot")
 			lines.append("%s   rounds %d/%d   %s %d AP   reload %d AP" % [e["w"]["name"], e["mag"], e["mag_max"], shot, sim.shot_ap(u), sim.reload_ap(u)])
 	var broken := 0
 	for b in sim.bands:
@@ -513,12 +804,127 @@ func _update_status() -> void:
 	_status.text = "\n".join(lines)
 	var can_act := not _busy and sim.side_to_move == BattleSim.HOUSE and sim.outcome == BattleSim.ONGOING
 	for k in _buttons:
-		_buttons[k].disabled = not can_act
+		_buttons[k].disabled = not can_act and k not in ["camera", "sound"]
 	if _selected != null:
 		_buttons["switch"].disabled = not can_act or _selected.weapons.size() < 2
+	show_momentum(sim.momentum)
+	intents.visible = can_act and not sim.deploying
+	if intents.visible:
+		intents.update(sim)
+	_update_abilities(can_act and not sim.deploying)
 	for u in sim.units:
 		if u.side == BattleSim.HOUSE and u.active():
 			_pose(u)
+		elif _states.has(u.id):
+			show_state(u, sim.suppression_level(u) if u.active() else BattleSim.STEADY)
+
+
+## Called as each kill lands during playback, and again when it is over.
+func show_momentum(now: int) -> void:
+	_momentum.value = now
+	var full := now >= sim.momentum_max()
+	_momentum_label.text = "Momentum full: heroic move ready [5]" if full else "Momentum %d/%d" % [now, sim.momentum_max()]
+	_momentum_label.modulate = Color("ffd24a") if full else Color.WHITE
+
+
+# --- abilities -----------------------------------------------------------------------------
+
+## The selected unit's abilities, with its heroic move last once the bar is full.
+func _choices() -> Array:
+	var out: Array = _selected.abilities.duplicate()
+	if _selected.heroic != "" and sim.momentum >= sim.momentum_max():
+		out.append(_selected.heroic)
+	return out
+
+
+func _update_abilities(can_act: bool) -> void:
+	for b in _ability_bar.get_children():
+		_ability_bar.remove_child(b)
+		b.queue_free()
+	_hint.text = ""
+	if _selected == null or not can_act:
+		_aiming = ""
+		return
+	var choices := _choices()
+	for i in choices.size():
+		var key: String = choices[i]
+		var a: Dictionary = data.abilities[key]
+		var heroic: bool = a.get("heroic", false)
+		var b := Button.new()
+		b.text = "%s [%d]   %s" % [a["name"], 5 if heroic else i + 1, _ability_cost(a)]
+		if heroic:
+			b.add_theme_color_override("font_color", Color("ffd24a"))
+		b.custom_minimum_size = Vector2(170, 42)
+		b.add_theme_font_size_override("font_size", 16)
+		b.focus_mode = Control.FOCUS_NONE
+		b.disabled = sim.ability_problem(_selected, key) != ""
+		if key == _aiming:
+			b.modulate = Color("ffe08a")
+		b.pressed.connect(_on_ability.bind(i))
+		b.mouse_entered.connect(_show_hint.bind(key))
+		b.mouse_exited.connect(_show_hint.bind(""))
+		_ability_bar.add_child(b)
+	_show_hint("")
+
+
+func _ability_cost(a: Dictionary) -> String:
+	if a.get("heroic", false):
+		return "heroic"
+	if a.get("passive", false):
+		return "always on, %d Nerve" % a["nerve"]
+	var parts: PackedStringArray = []
+	if a["key"] == "overwatch":
+		parts.append("all AP")
+	elif int(a["ap"]) > 0:
+		parts.append("%d AP" % a["ap"])
+	if int(a["nerve"]) > 0:
+		parts.append("%d Nerve" % a["nerve"])
+	return ", ".join(parts)
+
+
+## The hovered ability's description; with nothing hovered, the one being aimed.
+func _show_hint(key: String) -> void:
+	if key == "" and _aiming != "":
+		_hint.text = "%s: click %s, or Esc to cancel." % [data.abilities[_aiming]["name"],
+			"one of your units" if data.abilities[_aiming]["target"] == "ally" else "an enemy"]
+		return
+	if key == "" or _selected == null:
+		_hint.text = ""
+		return
+	var why := sim.ability_problem(_selected, key)
+	_hint.text = data.abilities[key]["text"] + ("  (%s)" % why.capitalize() if why != "" and why != "always on" else "")
+
+
+func _on_ability(i: int) -> void:
+	if _busy or sim.deploying or _selected == null or i >= _choices().size():
+		return
+	var key: String = _choices()[i]
+	var why := sim.ability_problem(_selected, key)
+	if why != "":
+		_refuse("%s: %s." % [data.abilities[key]["name"], why])
+		return
+	if data.abilities[key]["target"] == "none":
+		_use_ability(key, null)
+		return
+	sound.flat("ui_click")
+	_aiming = "" if _aiming == key else key
+	_update_status()
+
+
+func _use_ability(key: String, target: BattleSim.Unit) -> void:
+	var why := sim.ability_target_problem(_selected, key, target)
+	if why != "":
+		_refuse("%s: %s." % [data.abilities[key]["name"], why])
+		return
+	var ev := sim.use_ability(_selected, key, target)
+	_aiming = ""
+	if not ev.is_empty():
+		_play(ev)
+
+
+func _refuse(why: String) -> void:
+	sound.flat("ui_refuse")
+	_log_line("[color=#ffb0a0]%s[/color]" % why)
 
 
 func _log_line(text: String) -> void:
@@ -559,6 +965,16 @@ func _pick() -> Dictionary:
 
 
 func _update_hover() -> void:
+	if _roster_panel != null and _roster_panel.visible:
+		_hover_cell.visible = false
+		_tip.text = ""
+		return
+	if _busy:
+		_hover_cell.visible = false
+		_tip.text = "Hold Shift to speed up"
+		var view := get_viewport().get_visible_rect().size
+		_tip.position = Vector2(view.x * 0.5 - 85.0, view.y - 100.0)
+		return
 	_tip.text = ""
 	_hover_cell.visible = false
 	var im: ImmediateMesh = _path_line.mesh
@@ -570,7 +986,15 @@ func _update_hover() -> void:
 	if sim.deploying:
 		_deploy_hover(pick)
 		return
-	if pick.has("unit"):
+	if _aiming != "":
+		if pick.has("unit"):
+			var why := sim.ability_target_problem(_selected, _aiming, pick["unit"])
+			text = "%s\n%s" % [pick["unit"].name, "Click to use %s" % data.abilities[_aiming]["name"] if why == "" else why.capitalize()]
+			if why == "" and data.abilities[_aiming]["target"] == "enemy":
+				var friend := sim.friend_in_line(_selected, pick["unit"])
+				if friend != null:
+					text += "\nCareful: %s is in the line of fire" % friend.name
+	elif pick.has("unit"):
 		var u: BattleSim.Unit = pick["unit"]
 		if u.side == BattleSim.HOUSE:
 			text = "%s  HP %d/%d  AP %d  (click to select)" % [u.name, u.hp, u.hp_max, u.ap]
@@ -578,6 +1002,14 @@ func _update_hover() -> void:
 			text = "Horse" + ("  (bolting)" if sim.herd_panicked else "  (shots nearby will make the herd bolt)")
 		else:
 			text = u.name + ("  (fleeing)" if sim.bands[u.band].broken else "")
+			match sim.suppression_level(u):
+				BattleSim.SUPPRESSED:
+					text += "  (suppressed: slower, will not charge)"
+				BattleSim.PINNED:
+					text += "  (pinned: loses his next turn)"
+			var plan := IntentMarkers.sentence(sim, sim.bands[u.band])
+			if plan != "":
+				text += "\n" + plan
 			if _selected != null and not _selected.weapons.is_empty():
 				text += "\n" + _shot_text(_selected, u)
 	elif pick.has("cell") and _selected != null:
@@ -588,11 +1020,12 @@ func _update_hover() -> void:
 			var cost := -1
 			if not _reach.is_empty():
 				cost = sim.move_ap(_selected, _reach, c)
-			if cost > 0 and cost <= _selected.ap:
-				text = "Move here: %d AP (%d left)" % [cost, _selected.ap - cost]
+			if cost > 0 and cost <= sim.move_budget(_selected):
+				var paid := maxi(0, cost - _selected.free_move_ap)
+				text = "Move here: %d AP (%d left)" % [paid, _selected.ap - paid]
 				_draw_path(sim.walk.path_to(_reach, c))
 			else:
-				text = "Too far"
+				text = "Too far to walk"
 	_tip.text = text
 	_tip.position = get_viewport().get_mouse_position() + Vector2(18, 14)
 
@@ -629,9 +1062,10 @@ func _deploy_click(pick: Dictionary) -> void:
 		if Input.is_key_pressed(KEY_SHIFT) and _selected != null and u != _selected:
 			ev = sim.deploy_place(_selected, u.cell)
 			if ev.is_empty():
-				_log_line("[color=#ffb0a0]Those two can't swap: one would leave its deployment area.[/color]")
+				_refuse("Those two can't swap: one would leave its deployment area.")
 		else:
 			_select(u)
+			sound.flat("ui_select")
 			return
 	elif pick.has("cell") and _selected != null:
 		ev = sim.deploy_place(_selected, pick["cell"])
@@ -639,6 +1073,7 @@ func _deploy_click(pick: Dictionary) -> void:
 		var fig: UnitFigure = _figures[e["id"]]
 		fig.position = sim.walk.world_pos(e["cell"])
 		_pose(sim.units[e["id"]])
+		sound.at("step", fig.position, 8.0)
 	if not ev.is_empty():
 		_refresh()
 
@@ -653,12 +1088,15 @@ func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	var dist := sim.distance_m(u, target)
 	var t := ""
 	if est["rounds"] > 1:
-		t = "Burst of %d: about %.1f hits   (%d AP)" % [est["rounds"], est["expected"], cost]
+		t = ("Burst" if e["w"].has("rounds_per_burst") else "Volley") + " of %d: about %.1f hits   (%d AP)" % [est["rounds"], est["expected"], cost]
 	else:
 		t = "Hit chance %d%%   (%d AP)" % [roundi(est["chance"] * 100.0), cost]
 	t += "   %d m" % roundi(dist)
 	if not sim.can_see(u, target):
 		t += "   no clear sight"
+	var friend := sim.friend_in_line(u, target)
+	if friend != null:
+		t += "\nCareful: %s is in the line of fire" % friend.name
 	if e["mag"] <= 0:
 		t += "\nEmpty: reload first [F]"
 	elif cost > u.ap:
@@ -681,6 +1119,13 @@ func _draw_path(path: Array) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_M:
+		_on_button("sound")
+		return
+	if _roster_panel != null and _roster_panel.visible:
+		if event is InputEventKey and event.pressed and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+			_close_roster()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_SPACE:
@@ -698,6 +1143,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_button("reload")
 			KEY_X:
 				_on_button("switch")
+			KEY_C:
+				_cycle_camera()
+			KEY_1, KEY_2, KEY_3, KEY_4:
+				if _selected != null and event.keycode - KEY_1 < _selected.abilities.size():
+					_on_ability(event.keycode - KEY_1)
+			KEY_5:
+				if _selected != null and _choices().size() > _selected.abilities.size():
+					_on_ability(_selected.abilities.size())
+			KEY_ESCAPE:
+				if _aiming != "":
+					_aiming = ""
+					_update_status()
 			KEY_F1:
 				get_tree().change_scene_to_file("res://scenes/test_range.tscn")
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -711,14 +1168,19 @@ func _click() -> void:
 	if sim.deploying:
 		_deploy_click(pick)
 		return
+	if _aiming != "":
+		if pick.has("unit"):
+			_use_ability(_aiming, pick["unit"])
+		return
 	if pick.has("unit"):
 		var u: BattleSim.Unit = pick["unit"]
 		if u.side == BattleSim.HOUSE:
 			_select(u)
+			sound.flat("ui_select")
 		elif _selected != null:
 			var ev := sim.shoot(_selected, u)
 			if ev.is_empty():
-				_log_line("[color=#ffb0a0]Can't fire: %s[/color]" % ("reload first" if _selected.weapon()["mag"] <= 0 else "not enough AP"))
+				_refuse("Can't fire: %s" % ("reload first" if _selected.weapon()["mag"] <= 0 else "not enough AP"))
 			else:
 				_play(ev)
 	elif pick.has("cell") and _selected != null:
@@ -727,21 +1189,43 @@ func _click() -> void:
 			_play(ev)
 
 
+func _cycle_camera() -> void:
+	director.cycle_mode()
+	director.banner("Camera: %s" % BattleDirector.MODE_NAMES[director.mode], Color("fff2d8"), 0.7)
+
+
 func _on_button(which: String) -> void:
+	if which == "camera":
+		sound.flat("ui_click")
+		_cycle_camera()
+		return
+	if which == "sound":
+		sound.cycle_volume()
+		sound.flat("ui_click")
+		director.banner("Sound: %s" % sound.volume_text(), Color("fff2d8"), 0.7)
+		return
 	if _busy or sim.outcome != BattleSim.ONGOING or sim.side_to_move != BattleSim.HOUSE:
 		return
-	if sim.deploying and which not in ["next", "start"]:
+	if sim.deploying and which not in ["next", "start", "units"]:
 		return
+	sound.flat("ui_click")
 	match which:
+		"units":
+			_open_roster()
 		"start":
 			if sim.deploying:
+				_roster_panel.visible = false
 				_bar.visible = true
 				_deploy_bar.visible = false
+				sound.flat("your_turn")
 				_play(sim.start_battle())
 		"end":
 			_busy = true
 			_refresh()
-			_play(sim.end_turn())
+			sound.flat("enemy_turn")
+			await _play(sim.end_turn())
+			if sim.outcome == BattleSim.ONGOING:
+				sound.flat("your_turn")
 		"next":
 			var house := sim.living(BattleSim.HOUSE)
 			if house.is_empty():
@@ -751,13 +1235,14 @@ func _on_button(which: String) -> void:
 				var u: BattleSim.Unit = house[(i + 1 + k) % house.size()]
 				if u.ap > 0 or k == house.size() - 1:
 					_select(u)
-					cam.target = sim.feet(u)
+					cam.allow_glide()
+					cam.glide_to(sim.feet(u), 0.3)
 					break
 		"reload":
 			if _selected != null:
 				var ev := sim.reload(_selected)
 				if ev.is_empty():
-					_log_line("[color=#ffb0a0]Can't reload: already full or not enough AP.[/color]")
+					_refuse("Can't reload: already full or not enough AP.")
 				_play(ev)
 		"switch":
 			if _selected != null:
@@ -769,99 +1254,31 @@ func _on_button(which: String) -> void:
 
 func _play(events: Array) -> void:
 	_busy = true
-	var chunk: Array = []
-	for e in events:
-		if e["t"] == "group":
-			await _play_chunk(chunk)
-			chunk = []
-		else:
-			chunk.append(e)
-	await _play_chunk(chunk)
+	_reach_mm.visible = false
+	_path_line.visible = false
+	intents.visible = false
+	# Not _update_status(): the sim already knows the outcome, and that would give it away.
+	for k in _buttons:
+		_buttons[k].disabled = k not in ["camera", "sound"]
+	_update_abilities(false)
+	await director.play(events)
+	_reach_mm.visible = true
+	_path_line.visible = true
 	_busy = false
 	_refresh()
 	if sim.outcome != BattleSim.ONGOING:
 		_show_end()
 
 
-func _play_chunk(chunk: Array) -> void:
-	if chunk.is_empty():
-		return
-	var longest := 0.0
-	for e in chunk:
-		if e["t"] == "enter":
-			# Place at the spawn cell: the first move event starts from there.
-			var fig: Node3D = _figures[e["id"]]
-			var first: Vector2i = sim.units[e["id"]].cell
-			for m in chunk:
-				if m["t"] == "move" and m["id"] == e["id"]:
-					first = m["path"][0]
-					break
-			fig.position = sim.walk.world_pos(first)
-			fig.visible = true
-	for e in chunk:
-		if e["t"] == "move":
-			longest = maxf(longest, _animate_move(e))
-	if longest > 0.0:
-		await get_tree().create_timer(longest).timeout
-	var shots := false
-	for e in chunk:
-		match e["t"]:
-			"shot":
-				var shooter: BattleSim.Unit = sim.units[e["id"]]
-				(_figures[shooter.id] as UnitFigure).face_dir(e["to"] - e["from"])
-				fx.muzzle(e["from"], e["to"], shooter.side == BattleSim.ENEMY)
-				fx.tracer(e["from"], e["to"], not _hits_body(e["to"]))
-				_tracer(e["from"], e["to"], Color(1.0, 0.95, 0.7, 0.45))
-				shots = true
-			"walls":
-				dressing.refresh_supports()
-			"melee":
-				var a: BattleSim.Unit = sim.units[e["id"]]
-				var b: BattleSim.Unit = sim.units[e["target"]]
-				(_figures[a.id] as UnitFigure).face_dir(_figures[b.id].position - _figures[a.id].position)
-				(_figures[b.id] as UnitFigure).face_dir(_figures[a.id].position - _figures[b.id].position)
-				_tracer(_figures[a.id].position + Vector3(0, 1.2, 0), _figures[b.id].position + Vector3(0, 1.0, 0), Color("ff4030"))
-				fx.puff(_figures[b.id].position)
-				shots = true
-			"hit":
-				_flash(e["id"])
-				if _labels.has(e["id"]):
-					var u: BattleSim.Unit = sim.units[e["id"]]
-					_labels[e["id"]].text = "%s\n%d/%d" % [_short(u), e["hp"], u.hp_max]
-			"death":
-				_fall(e["id"])
-				fx.puff(_figures[e["id"]].position, sim.units[e["id"]].kind == "riders")
-			"fled":
-				_figures[e["id"]].visible = false
-
-			"log":
-				var txt: String = e["text"]
-				_log_line("[color=#a0e0a0]%s[/color]" % txt if txt.ends_with("runs!") else txt)
-	if shots:
-		await get_tree().create_timer(0.35).timeout
-
-
-func _animate_move(e: Dictionary) -> float:
-	var fig: UnitFigure = _figures[e["id"]]
-	var path: Array = e["path"]
-	var u: BattleSim.Unit = sim.units[e["id"]]
-	var step := MOVE_STEP_S if u.side == BattleSim.HOUSE else minf(MOVE_STEP_S, 1.4 / path.size())
-	var secs := step * (path.size() - 1)
-	if path.size() < 2:
-		_pose(u)
-		return 0.0
-	fig.set_crouch(false)
-	fig.set_moving(sim.walk.world_pos(path[0]).distance_to(sim.walk.world_pos(path[path.size() - 1])) / secs * 1.15)
-	var tw := create_tween()
-	for i in range(1, path.size()):
-		var to := sim.walk.world_pos(path[i])
-		tw.tween_callback(fig.face_dir.bind(to - sim.walk.world_pos(path[i - 1])))
-		tw.tween_property(fig, "position", to, step)
-	tw.tween_callback(fig.set_moving.bind(0.0))
-	tw.tween_callback(_pose.bind(u))
-	var heavy := u.kind == "riders" or u.kind == "horse" or u.side == BattleSim.ENEMY
-	fx.dust_trail(fig, secs, heavy)
-	return secs
+## Hides the markers and names during a close-up.
+func show_overlays(on: bool) -> void:
+	_ring.visible = on and _selected != null
+	_ui.visible = on
+	for id in _labels:
+		_labels[id].visible = on and sim.units[id].active()
+	for id in _marks:
+		_marks[id].visible = on and sim.units[id].active()
+		_states[id].visible = _marks[id].visible
 
 
 ## True if a round ending here stopped in a man or horse (no dust spurt then).
@@ -875,41 +1292,26 @@ func _hits_body(p: Vector3) -> bool:
 	return false
 
 
-func _tracer(a: Vector3, b: Vector3, col: Color) -> void:
-	var mi := MeshInstance3D.new()
-	var im := ImmediateMesh.new()
-	im.surface_begin(Mesh.PRIMITIVE_LINES)
-	im.surface_add_vertex(a)
-	im.surface_add_vertex(b)
-	im.surface_end()
-	mi.mesh = im
-	var mat := _flat_mat(col, true)
-	mi.material_override = mat
-	add_child(mi)
-	var tw := create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.6)
-	tw.tween_callback(mi.queue_free)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+func _set_label(u: BattleSim.Unit, hp: int, dir := Vector3.ZERO) -> void:
+	if u.hp_per_man > 0:
+		(_figures[u.id] as UnitFigure).set_men(ceili(float(hp) / u.hp_per_man), dir)
+	_labels[u.id].text = "%s\n%d/%d%s" % [_short(u), hp, u.hp_max, _condition(u)]
 
 
-func _flash(id: int) -> void:
-	(_figures[id] as UnitFigure).flash()
-
-
-func _fall(id: int) -> void:
-	var fig: UnitFigure = _figures[id]
-	fig.die()
-	var tw := create_tween()
-	tw.tween_property(fig, "rotation_degrees:x", -88.0 if sim.units[id].kind != "horse" else 0.0, 0.3)
-	if sim.units[id].kind == "horse" or sim.units[id].kind == "riders":
-		tw.parallel().tween_property(fig, "rotation_degrees:z", 80.0, 0.4)
+func _fall(id: int, dir := Vector3.ZERO) -> void:
+	var u: BattleSim.Unit = sim.units[id]
+	(_figures[id] as UnitFigure).fall(dir)
+	get_tree().create_timer(0.4).timeout.connect(func():
+		fx.puff(_figures[id].position, u.kind == "riders"))
 	if _labels.has(id):
 		_labels[id].visible = false
 	if _marks.has(id):
 		_marks[id].visible = false
+		_states[id].visible = false
 
 
 func _show_end() -> void:
+	sound.flat("victory" if sim.outcome == BattleSim.WON else "defeat")
 	_end_panel.visible = true
 	if sim.outcome == BattleSim.WON:
 		_end_label.text = "Victory\nThe bands are broken and the camp holds."

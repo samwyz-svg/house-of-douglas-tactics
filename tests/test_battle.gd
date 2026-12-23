@@ -329,3 +329,392 @@ func test_tofrek_transport_and_stampede() -> void:
 	s.end_turn()
 	check(horses[2].cell != before or horses[2].fled or not horses[2].alive, "a panicked horse bolts on the enemy turn")
 	check(horses[2].cell.y <= before.y or horses[2].fled, "it runs north")
+
+
+## House riflemen hit a standing man about 9 times in 10 at 40 m and about 7 in
+## 10 right across the map (Samuel, 22 Dec 2026). Nothing in the way.
+func test_house_rifle_accuracy() -> void:
+	var s := _tofrek()
+	var nco := _house(s, "hero_rifleman")
+	nco.crouched = false
+	var pct := {}
+	for d in [40, 90]:
+		var hits := 0
+		for i in 2000:
+			var dir := s.scatter(nco, Vector3.RIGHT, 0, SimRng.new(i * 7919 + d))
+			# A man 1.8 m tall, aimed at 65% of his height.
+			if Ballistics.cylinder_hit(Vector3.ZERO, dir, Vector3(d, -1.17, 0), 0.3, 1.8) >= 0.0:
+				hits += 1
+		pct[d] = hits / 20.0
+	print("    Express Mk1 hits: %.0f%% at 40 m, %.0f%% at 90 m" % [pct[40], pct[90]])
+	check(pct[40] >= 86.0 and pct[40] <= 95.0, "about 90% at 40 m")
+	check(pct[90] >= 64.0 and pct[90] <= 76.0, "about 70% at 90 m")
+
+
+## The battle scene groups pellets by round and needs to know who was aimed at.
+## A band on the map a given distance west of a unit, with a fresh plan.
+func _band_near(s: BattleSim, b: BattleSim.Band, u: BattleSim.Unit, metres: int) -> void:
+	for id in b.members:
+		s.units[id].waiting = false
+		s.units[id].cell = s._free_cell_near(u.cell + Vector2i(-metres, 0))
+	b.enter_turn = 0
+	s.plan_enemy()
+
+
+func _first_band(s: BattleSim, guns: bool) -> BattleSim.Band:
+	for b in s.bands:
+		if b.kind != "riders" and s.units[b.members[-1]].weapons.is_empty() != guns:
+			return b
+	return null
+
+
+func test_a_band_charges_whom_it_said_it_would() -> void:
+	var s := _tofrek()
+	var u := _house(s, "fire_team")
+	var b := _first_band(s, false)
+	_band_near(s, b, u, 9)
+	check_eq(s.intent(b)["kind"], "charge", "spearmen 9 m off mean to charge")
+	var whom: int = s.intent(b)["target"]
+	var struck := {}
+	for e in s.end_turn():
+		if e["t"] == "melee":
+			struck[e["target"]] = true
+	check(struck.has(whom), "and they strike that unit")
+
+
+func test_an_advancing_band_does_not_attack() -> void:
+	var s := _tofrek()
+	var u := _house(s, "fire_team")
+	var b := _first_band(s, false)
+	_band_near(s, b, u, 9)
+	b.plan = {"kind": "advance", "target": -1}
+	for e in s.end_turn():
+		check(e["t"] != "melee" or not b.members.has(e["id"]), "no blow from a band that only advances")
+
+
+func test_a_volley_goes_where_it_was_aimed() -> void:
+	var s := _tofrek()
+	var u := _house(s, "hero_marksman")
+	var b := _first_band(s, true)
+	_band_near(s, b, u, -8)
+	check_eq(s.intent(b)["kind"], "shoot", "riflemen in sight mean to fire")
+	var whom: int = s.intent(b)["target"]
+	var n := 0
+	for e in s.end_turn():
+		if e["t"] == "shot" and b.members.has(e["id"]):
+			n += 1
+			check_eq(e["target"], whom, "aimed at the unit they picked")
+	check(n > 0, "they fire")
+
+
+func test_suppression_changes_a_plan() -> void:
+	var s := _tofrek()
+	var b := _first_band(s, false)
+	_band_near(s, b, _house(s, "fire_team"), 9)
+	for id in b.members:
+		s.add_suppression(s.units[id], ceili(s.units[id].nerve_max * 0.5))
+	check_eq(s.intent(b)["kind"], "advance", "a suppressed band won't charge")
+	for id in b.members:
+		s.add_suppression(s.units[id], 100)
+	check_eq(s.intent(b)["kind"], "pinned", "a pinned one does nothing")
+
+
+func test_momentum_pays_for_one_heroic_move() -> void:
+	var s := _tofrek()
+	var officer := _house(s, "hero_marksman")
+	var foe: BattleSim.Unit = s.units[_first_band(s, false).members[-1]]
+	foe.waiting = false
+	s._wound(foe, 999, officer)
+	check_eq(s.momentum, int(s.data.rule("momentum_per_kill")), "a kill builds momentum")
+	check(s.use_ability(officer, "follow_me").is_empty(), "no heroics without a full bar")
+	s.momentum = s.momentum_max()
+	check_eq(s._gain_momentum(5), [], "a full bar banks no more")
+	var before := officer.ap
+	check(not s.use_ability(officer, "follow_me").is_empty(), "a full bar pays")
+	check_eq(officer.ap, before + 2, "2 extra AP")
+	check_eq(s.momentum, 0, "and the bar is spent")
+
+
+func test_every_house_unit_has_a_heroic_move_that_works() -> void:
+	var probe := _tofrek_deploying()
+	for id in probe.roster:
+		var s := _tofrek_deploying()
+		s.budget = 0
+		s.set_lineup({id: s.min_men(s.units[id])})
+		s.start_battle()
+		var u: BattleSim.Unit = s.units[id]
+		var foe: BattleSim.Unit = s.units[_first_band(s, false).members[-1]]
+		foe.waiting = false
+		foe.cell = s._free_cell_near(u.cell + Vector2i(-3, 0))
+		s.momentum = s.momentum_max()
+		check(not s.use_ability(u, u.heroic, foe).is_empty(), "%s: %s works" % [u.name, u.heroic])
+
+
+func test_every_weapon_and_sound_has_a_file() -> void:
+	var d := GameData.load_all()
+	for key in d.sounds["levels"]:
+		check(not BattleSound.versions(key).is_empty(), "no file for the sound " + key)
+	for key in d.weapons:
+		if d.weapons[key].has("reload"):
+			check(d.sounds["levels"].has(d.sounds["weapons"].get(key, "")), "no sound for " + key)
+
+
+func test_shot_events_name_the_gun_that_fired() -> void:
+	var s := _tofrek()
+	var spats := _house(s, "spats_team")
+	var foe: BattleSim.Unit = s.units[s.bands[0].members[1]]
+	foe.waiting = false
+	foe.cell = spats.cell + Vector2i(4, 0)
+	var guns := {}
+	for e in s.shoot(spats, foe):
+		if e["t"] == "shot":
+			guns[e["weapon"]] = true
+	check(guns.has("spats_25a"), "the Spats gun is named")
+	check(guns.has("express_mk1"), "the loader's rifle is named, not the Spats gun")
+
+
+func test_shot_events_carry_round_and_target() -> void:
+	var s := _tofrek()
+	var spats := _house(s, "spats_team")
+	var foe: BattleSim.Unit = s.units[s.bands[0].members[1]]
+	foe.waiting = false
+	foe.cell = spats.cell + Vector2i(4, 0)
+	var rounds := {}
+	var pellets := 0
+	for e in s.shoot(spats, foe):
+		if e["t"] == "shot" and e["man"] == 0:      # not the loader's rifle
+			rounds[e["round"]] = true
+			pellets += 1
+			check_eq(e["target"], foe.id, "target")
+	check(pellets > 1, "canister throws several pellets")
+	check_eq(rounds.size(), 1, "one trigger pull, one round number")
+
+
+## A House unit and one lone enemy on open ground, everyone else off the map.
+func _duel(key: String, gap: int) -> Array:
+	var s := _tofrek()
+	var u := _house(s, key)
+	var foe: BattleSim.Unit = null
+	for x in s.units:
+		if x.side == BattleSim.ENEMY and x.kind == "mob" and x.weapons.is_empty() and foe == null:
+			foe = x
+		elif x != u:
+			x.waiting = true
+	check(foe != null, "found a spearman")
+	foe.waiting = false
+	var spot := _open_strip(s, gap)
+	u.cell = spot
+	foe.cell = spot + Vector2i(gap, 0)
+	return [s, u, foe]
+
+
+func _open_strip(s: BattleSim, length: int) -> Vector2i:
+	for z in range(4, s.walk.h - 4):
+		for x in range(4, s.walk.w - length - 4):
+			var clear := true
+			for i in length + 1:
+				if not s.walk.walkable(Vector2i(x + i, z)):
+					clear = false
+					break
+			if clear and s.bal.clear_line(s.walk.world_pos(Vector2i(x, z)) + Vector3(0, 1.0, 0), s.walk.world_pos(Vector2i(x + length, z)) + Vector3(0, 1.0, 0)):
+				return Vector2i(x, z)
+	return Vector2i(-1, -1)
+
+
+func test_every_unit_has_known_abilities() -> void:
+	var s := _tofrek()
+	for u in s.living(BattleSim.HOUSE):
+		check(u.abilities.size() >= 2, "%s has an ability besides overwatch" % u.name)
+		for key in u.abilities:
+			check(s.data.abilities.has(key), "%s is defined" % key)
+
+
+func test_overwatch_holds_ap_and_fires_once_per_man() -> void:
+	var d := _duel("hero_marksman", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	check(s.react_to(foe).is_empty(), "no reaction without overwatch")
+	check(not s.use_ability(u, "overwatch").is_empty(), "overwatch set")
+	check_eq(u.ap, 0, "all AP is held")
+	var before := u.watch_ap
+	var ev := s.react_to(foe)
+	check(not ev.is_empty() and ev[0]["t"] == "react", "fires at a man who steps into view")
+	check_eq(u.watch_ap, before - s.shot_ap(u), "each shot uses up held AP")
+	var mate: BattleSim.Unit = null
+	for x in s.units:
+		if x.side == BattleSim.HOUSE and x != u:
+			mate = x
+			break
+	mate.waiting = false
+	mate.cell = u.cell + Vector2i(6, 0)
+	u.watch_ap = 4
+	check(s.react_to(foe).is_empty(), "holds fire when a comrade is in the way")
+	mate.waiting = true
+	u.watch_ap = 0
+	check(s.react_to(foe).is_empty(), "stops when the AP runs out")
+
+
+func test_suppression_slows_then_pins_then_fades() -> void:
+	var d := _duel("hero_marksman", 12)
+	var s: BattleSim = d[0]
+	var foe: BattleSim.Unit = d[2]
+	s.add_suppression(foe, 6)
+	check_eq(s.suppression_level(foe), BattleSim.SUPPRESSED, "half his nerve: suppressed")
+	s.add_suppression(foe, 6)
+	check_eq(s.suppression_level(foe), BattleSim.PINNED, "all his nerve: pinned")
+	s._start_unit_turn(foe)
+	check_eq(foe.ap, 0, "a pinned enemy loses his turn")
+	check_eq(foe.suppression, 6, "suppression halves")
+	s._start_unit_turn(foe)
+	check_eq(foe.ap, s.ap_per_turn - 1, "a suppressed enemy loses 1 AP")
+	check(foe.held_back, "and does not charge")
+	s._start_unit_turn(foe)
+	check_eq(foe.ap, s.ap_per_turn, "then he is steady again")
+
+
+func test_abilities_cost_nerve_and_work_once_a_turn() -> void:
+	var s := _tofrek()
+	var officer := _house(s, "hero_marksman")
+	var nco := _house(s, "hero_rifleman")
+	for c in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+		if s.walk.walkable(officer.cell + c):
+			nco.cell = officer.cell + c
+			break
+	var nerve := officer.nerve
+	check(not s.use_ability(officer, "fire_control", nco).is_empty(), "fire control works on a comrade")
+	check_eq(nco.ap, s.ap_per_turn + 2, "who gains 2 AP")
+	check_eq(officer.nerve, nerve - 3, "it costs nerve")
+	check(s.use_ability(officer, "fire_control", nco).is_empty(), "only once a turn")
+	check(not s.use_ability(nco, "hold_line").is_empty(), "hold the line works")
+	check(officer.guarded and nco.guarded, "for everyone close by")
+	check(s.add_suppression(officer, 99).is_empty(), "who can't be suppressed")
+	nco.nerve = 1
+	s.use_ability(officer, "rally")
+	check_eq(nco.nerve, 5, "rally gives nerve back")
+
+
+func test_stopping_blast_pins_survivors() -> void:
+	var d := _duel("spats_team", 8)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	foe.hp = 9999
+	check(not s.use_ability(u, "stopping_blast", foe).is_empty(), "blast fired")
+	check_eq(s.suppression_level(foe), BattleSim.PINNED, "the survivor is pinned")
+
+
+func test_slip_away_moves_for_free() -> void:
+	var s := _tofrek()
+	var u := _house(s, "scout_pair")
+	u.ap = 0
+	check(not s.use_ability(u, "slip_away").is_empty(), "works with no AP left")
+	var r := s.reachable(u)
+	for c in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
+		if s.move_ap(u, r, u.cell + c) > 0:
+			check(not s.move_to(u, u.cell + c).is_empty(), "moved")
+			break
+	check_eq(u.ap, 0, "no AP spent")
+	check_eq(u.free_move_ap, 1, "one leg of free movement used")
+
+
+func test_suppress_sweeps_and_pins() -> void:
+	var d := _duel("fire_team", 14)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	foe.hp = 9999
+	check(not s.use_ability(u, "suppress", foe).is_empty(), "suppress fired")
+	check(s.suppression_level(foe) == BattleSim.PINNED, "a man under the sweep is pinned")
+
+
+func _roster_id(s: BattleSim, name: String) -> int:
+	for id in s.roster:
+		if s.units[id].name == name:
+			return id
+	return -1
+
+
+func _default_picks(s: BattleSim) -> Dictionary:
+	var out := {}
+	for u in s.living(BattleSim.HOUSE):
+		out[u.id] = u.members
+	return out
+
+
+func test_lineup_budget_and_swaps() -> void:
+	var s := _tofrek_deploying()
+	var picks := _default_picks(s)
+	check_eq(picks.size(), 5, "five units come by default")
+	check(s.lineup_cost(picks) <= s.budget, "the default fits the budget")
+	check(s.set_lineup({}).is_empty(), "somebody has to come")
+	var scouts := _roster_id(s, "Scout pair")
+	var rifles := _roster_id(s, "Rifle team")
+	var all := {}
+	for id in s.roster:
+		all[id] = s.max_men(s.units[id])
+	check_eq(s.lineup_problem(all), "over budget", "everyone is too many")
+	picks.erase(scouts)
+	picks[rifles] = 2
+	check_eq(s.set_lineup(picks).size(), 2, "scouts out, riflemen in")
+	check(not s.units[scouts].active() and s.units[rifles].active(), "the scouts stay behind")
+	check(s.deploy_allowed(s.units[rifles], s.units[rifles].cell), "the rifle team stands in its zone")
+	picks[rifles] = 6
+	check(s.set_lineup(picks).is_empty(), "six riflemen are over the cap")
+	s.start_battle()
+	check(s.set_lineup(_default_picks(s)).is_empty(), "no changes once the battle starts")
+	s.end_turn()
+	check(not s.units[scouts].active(), "and the scouts never turn up")
+
+
+func test_team_caps() -> void:
+	var s := _tofrek_deploying()
+	var caps := {"Officer": 3, "NCO": 1, "Spats team": 3, "LMG team": 3, "Scout pair": 2, "Rifle team": 5}
+	for name in caps:
+		check_eq(s.max_men(s.units[_roster_id(s, name)]), caps[name], "%s cap" % name)
+
+
+func _team_duel(name: String, men: int) -> Array:
+	var s := _tofrek_deploying()
+	s.set_lineup({_roster_id(s, name): men})
+	s.start_battle()
+	var u: BattleSim.Unit = s.living(BattleSim.HOUSE)[0]
+	var foe: BattleSim.Unit = null
+	for x in s.units:
+		if x.side == BattleSim.ENEMY and x.kind == "mob" and foe == null:
+			foe = x
+		elif x != u:
+			x.waiting = true
+	foe.waiting = false
+	foe.hp = 9999
+	u.cell = _open_strip(s, 12)
+	foe.cell = u.cell + Vector2i(12, 0)
+	return [s, u, foe]
+
+
+func _count_shots(ev: Array) -> int:
+	return ev.filter(func(e): return e["t"] == "shot").size()
+
+
+func test_volley_fires_one_round_per_standing_man() -> void:
+	var d := _team_duel("Rifle team", 5)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	check_eq(u.hp_max, 500, "five men, 500 HP")
+	check_eq(_count_shots(s.shoot(u, d[2])), 5, "five rounds")
+	check_eq(u.ap, s.ap_per_turn - 2, "for 2 AP")
+	check_eq(u.weapon()["mag"], 11, "one round from each rifle")
+	s._wound(u, 250, d[2])
+	check_eq(u.standing(), 3, "250 damage leaves three standing")
+	check_eq(_count_shots(s.shoot(u, d[2])), 3, "who fire three rounds")
+	s._wound(u, 200, d[2])
+	check_eq(s.shot_ap(u), 1, "a last man fires for 1 AP")
+
+
+func test_escort_supports_first_shot_of_the_turn() -> void:
+	var d := _team_duel("Officer", 3)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	check_eq(_count_shots(s.shoot(u, d[2])), 3, "the officer and two riflemen")
+	check_eq(_count_shots(s.shoot(u, d[2])), 1, "then the officer alone")
+	check_eq(u.wi, 0, "still holding his own rifle")

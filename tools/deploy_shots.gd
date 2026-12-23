@@ -11,6 +11,7 @@ func _init() -> void:
 	root.add_child(inst)
 	for i in 10:
 		await process_frame
+	inst._close_roster()
 	var sim: BattleSim = inst.sim
 	var cam: OrbitCamera = inst.cam
 	cam.target = Vector3(30, 2, 55)

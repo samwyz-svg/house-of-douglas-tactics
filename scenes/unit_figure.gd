@@ -81,8 +81,14 @@ var _dead := false
 var _bob_t := 0.0
 var _crouch: LegPose = null
 var _flash_tw: Tween
+var _nudge_tw: Tween
+var _nudge_home := Vector2.ZERO
 var _to_model := Transform3D()
 var _carry: ArmCarry = null
+var mates: Array[UnitFigure] = []       # the rest of the team, still standing
+
+# Where the rest of a team stands around its leader (figure space, +Z is forward).
+const MATE_SPOTS := [Vector3(-0.55, 0, -0.30), Vector3(0.55, 0, -0.35), Vector3(-0.30, 0, -0.95), Vector3(0.35, 0, -1.0)]
 
 
 static func _scene(path: String) -> PackedScene:
@@ -117,6 +123,28 @@ func setup(kind: String, mounted := false) -> void:
 	anim.play("Idle")
 	# Spread the idle cycles so a mob doesn't breathe in step.
 	anim.seek(randf() * anim.current_animation_length, true)
+
+
+func add_mate(kind: String, weapon_key: String) -> void:
+	var m := UnitFigure.new()
+	m.position = MATE_SPOTS[mates.size() % MATE_SPOTS.size()]
+	add_child(m)
+	m.setup(kind)
+	m.hold(weapon_key)
+	mates.append(m)
+
+
+## Drops men until this many of the team stand. The fallen stay where they lie.
+func set_men(count: int, dir := Vector3.ZERO) -> void:
+	while mates.size() > maxi(0, count - 1):
+		var m: UnitFigure = mates.pop_back()
+		m.reparent(get_parent())
+		m.fall(dir)
+
+
+## The figure of the nth man, or the leader if he is gone.
+func man(n: int) -> UnitFigure:
+	return mates[n - 1] if n > 0 and n <= mates.size() else self
 
 
 func _collect_meshes(n: Node) -> void:
@@ -269,6 +297,8 @@ func tint_horse(v: float) -> void:
 
 ## Ground speed in m/s; 0 = standing.
 func set_moving(speed: float) -> void:
+	for m in mates:
+		m.set_moving(speed)
 	if _dead:
 		return
 	_moving = speed > 0.01
@@ -315,6 +345,8 @@ func _process(delta: float) -> void:
 
 ## Kneel behind cover (on foot only).
 func set_crouch(on: bool) -> void:
+	for m in mates:
+		m.set_crouch(on)
 	if skel == null or horse != null or on == (_crouch != null):
 		return
 	if on:
@@ -348,7 +380,55 @@ func flash() -> void:
 	_flash_tw.tween_callback(_set_overlay.bind(false))
 
 
-func die() -> void:
+## Rocks the body back for a moment, away from where the blow came from.
+func flinch(dir: Vector3) -> void:
+	if _dead:
+		return
+	_nudge(dir, 0.16, 0.05, 0.22)
+
+
+## Recoil: a small push back from the shot.
+func kick() -> void:
+	if not _dead:
+		_nudge(-global_basis.z, 0.05, 0.03, 0.10)
+
+
+## A quick step into a blow and back.
+func lunge(dir: Vector3) -> void:
+	if not _dead:
+		_nudge(dir, 0.55, 0.12, 0.2)
+
+
+## Moves the model, not the figure, so the unit's place on the grid is untouched.
+func _nudge(dir: Vector3, dist: float, out_s: float, back_s: float) -> void:
+	var body := _body_root()
+	if body == null or Vector2(dir.x, dir.z).length() < 0.01:
+		return
+	if _nudge_tw != null:
+		_nudge_tw.kill()
+	else:
+		_nudge_home = Vector2(body.position.x, body.position.z)
+	var local := global_basis.inverse() * Vector3(dir.x, 0, dir.z).normalized() * dist
+	_nudge_tw = create_tween()
+	_nudge_tw.tween_method(_set_body_xz.bind(body), _nudge_home, _nudge_home + Vector2(local.x, local.z), out_s)
+	_nudge_tw.tween_method(_set_body_xz.bind(body), _nudge_home + Vector2(local.x, local.z), _nudge_home, back_s)
+
+
+## x and z only: crouching and riding set the height.
+func _set_body_xz(p: Vector2, body: Node3D) -> void:
+	body.position.x = p.x
+	body.position.z = p.y
+
+
+func _body_root() -> Node3D:
+	return model if model != null else horse
+
+
+## Drops the figure, pushed along dir when known. There are no death clips yet,
+## so the direction, twist and speed vary to keep a mob from falling in step.
+func fall(dir := Vector3.ZERO) -> void:
+	if _dead:
+		return
 	_dead = true
 	if _flash_tw != null:
 		_flash_tw.kill()
@@ -356,6 +436,21 @@ func die() -> void:
 		anim.pause()
 	_set_overlay(true)
 	_overlay.albedo_color = Color(0.1, 0.08, 0.06, 0.35)
+	var n := int(get_instance_id() >> 4) % 97
+	var r := float(n) / 96.0
+	var secs := 0.38 + 0.22 * r
+	var tw := create_tween().set_parallel(true)
+	if horse != null:
+		tw.tween_property(self, "rotation_degrees:z", 80.0, secs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		return
+	# Hit from the front he goes over backwards, from behind onto his face.
+	var forwards := global_basis.z.dot(dir) > 0.1 if dir.length() > 0.01 else n % 2 == 0
+	if n % 5 == 0:
+		forwards = not forwards          # some crumple the other way
+	var push := Vector3(dir.x, 0, dir.z).normalized() * (0.2 + 0.5 * r) if dir.length() > 0.01 else Vector3.ZERO
+	tw.tween_property(self, "rotation_degrees:x", 86.0 if forwards else -86.0, secs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(self, "rotation_degrees:y", rotation_degrees.y + lerpf(-45.0, 45.0, r), secs)
+	tw.tween_property(self, "position", position + push, secs)
 
 
 ## Bends the hips and knees after the clip has posed the legs: seated on a

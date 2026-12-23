@@ -57,3 +57,19 @@ pneumatic crossbow (no canon drawing exists), about 0.94 m long, about 1.2k
 triangles, flat colours. Searched first for a CC0 or CC-BY crossbow
 (2026-12-20); the free ones found were medieval or fantasy designs that don't
 fit a pneumatic repeater with a cassette, so none was used.
+
+## Gun sounds: The Free Firearm Sound Library (CC0, no attribution required; listed anyway)
+Downloaded 2026-12-22 from https://opengameart.org/content/the-free-firearm-sound-library.
+Recorded by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney. Cut, compressed
+and repitched by `tools/assets/cut_gun_sounds.py`.
+
+| File stem | Recording | Used for |
+|---|---|---|
+| rifle | Marlin 336 and SKS | House Express rifles |
+| rifle_quiet | Savage 10 (muffled) | the officer's suppressed Mk3 |
+| lmg | AK-47, single shots | House LMG |
+| spats | Mossberg and Charles Daly 12 gauge shotguns, pitched down | Spats-25A |
+| black_powder | Mosin Nagant, pitched down and muffled | enemy rifles |
+
+## Sounds (made in code for this project)
+`audio/sfx/`: everything except the guns below is synthesised by `tools/assets/make_sounds.py`.

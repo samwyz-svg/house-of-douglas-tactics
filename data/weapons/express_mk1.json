@@ -2,9 +2,9 @@
   "key": "express_mk1", "name": ".45 Douglas Express Mk1", "users": ["house"],
   "energy": 209, "energy_ftlb": 4000, "ap_per_shot": 1, "shots_per_turn": 3, "magazine": 11, "chamber": 1,
   "reload": {"swap_magazine_ap": 2, "clip_rounds": 6, "clip_ap": 2, "by_hand_rounds_per_ap": 2},
-  "follow_up_spread": [1.0, 1.25, 1.5, 2.0], "spread": 1.0, "recoil": 1.0, "weight_kg": null,
+  "follow_up_spread": [1.0, 1.25, 1.5, 2.0], "spread": 1.0, "combat_spread_mult": 2.4, "pulled_shot_pct": 10, "recoil": 1.0, "weight_kg": null,
   "modes": ["semi_auto", "bolt_action"], "bolt_action": {"ap_per_shot": 2, "follow_up_spread": [1.0]},
   "mode_switch_ap": 1, "jam_chance_per_10000": 5, "jam_clear_ap": 2,
   "effective_range_m": 9999, "projectiles": 1, "ammo": ["express_type_a", "express_type_b"],
-  "sources": {"energy": "canon (Type A muzzle)", "magazine": "canon (11+1, 6-round clips)", "follow_up_spread": "assumed (doc)", "jam_chance_per_10000": "assumed (doc historical calibration: about 0.05% clean)", "weight_kg": "TBD"}
+  "sources": {"energy": "canon (Type A muzzle)", "magazine": "canon (11+1, 6-round clips)", "follow_up_spread": "assumed (doc)", "jam_chance_per_10000": "assumed (doc historical calibration: about 0.05% clean)", "combat_spread_mult": "Samuel, 22 Dec 2026: rifles accurate across the whole map (target about 90% at 40 m and 70% at 90 m on a standing man); overrides the rule of the same name for trained House riflemen", "pulled_shot_pct": "assumed: shots pulled wide under stress, halved when braced on cover", "weight_kg": "TBD"}
 }
