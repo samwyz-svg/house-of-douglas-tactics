@@ -72,10 +72,10 @@ the files in `assets\models` (ratio 0.3 for weapons). Characters end up about
   fitted: the CC0 ones found are medieval or fantasy hand-spanned bows, not a
   pneumatic repeater. It uses the rifle carry. The model sets no stats; the
   range and power conflicts stay open. Close look: tools/crossbow_shot.gd.
-- **House coat colour**: the rifleman's coat is olive-grey wool, not the light
-  linen coat over a cotton shirt; the officer is too dark and grey-green.
-- **Emblems**: the winged hearts are tiny chest marks; none on the sleeve, hat
-  badge unreadable. Not visible at battle distance.
+- **Officer's coat** is still too dark and grey-green, with tiny emblems. The
+  rifleman was redone on 2026-12-22 (sandy linen coat, cotton shirt, winged
+  hearts on hat and both sleeves); its back pack under the rolled cape is
+  Meshy's addition, not in the uniform notes.
 - **No aim, fire, reload, melee, hit or death clip yet**: rifles stay at the
   ready carry when firing; fingers do not close round the rifle (deaths are a
   tip-over). Teams show one man, not one figure per member.

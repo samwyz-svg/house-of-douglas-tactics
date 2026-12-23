@@ -73,3 +73,8 @@ and repitched by `tools/assets/cut_gun_sounds.py`.
 
 ## Sounds (made in code for this project)
 `audio/sfx/`: everything except the guns below is synthesised by `tools/assets/make_sounds.py`.
+
+## House rifleman, linen uniform (2026-12-22)
+`art/units/house_rifleman.glb` replaces the 2026-12-20 model. Made with Meshy (paid plan):
+uniform drawing guided by docs/art/style-reference-portrait.png, then image to 3D, remesh,
+rig, idle/walk/run. Coat tinted sandier and textures re-encoded in Python.
