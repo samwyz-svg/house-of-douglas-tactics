@@ -7,12 +7,12 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	DirAccess.make_dir_recursive_absolute(args[0])
 	for a in args.slice(1):
-		var options := {"seed": int(a), "limit": 160, "enemy_pct": 100}
+		var options := {"seed": int(a), "limit": 240, "enemy_pct": 100}
 		BattleChoice.skirmish = options
 		var menu = load("res://scenes/muster.tscn").instantiate()
 		root.add_child(menu)
 		await process_frame
-		menu._set_limit(160)
+		menu._set_limit(240)
 		menu._set_pct(100)
 		await _shot("%s/%s_1_setup.png" % [args[0], a])
 		menu.free()

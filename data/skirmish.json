@@ -1,13 +1,13 @@
 {
   "_about": "Points battles on generated maps. Both sides are bought from points lists: the House's in data/units/house_units.json, the enemy's 'points' in data/units/mahdist_units.json. limits = the sizes the player can pick; lineups = the House's default pick for each limit (unit id in roster order -> men). enemy_share = the enemy's points as a percentage of the limit.",
-  "limits": [80, 120, 160],
+  "limits": [120, 180, 240],
   "enemy_share": [
     {"pct": 75, "name": "Easy"},
     {"pct": 100, "name": "Even"},
-    {"pct": 125, "name": "Hard"},
-    {"pct": 150, "name": "Desperate"}
+    {"pct": 150, "name": "Hard"},
+    {"pct": 200, "name": "Desperate"}
   ],
-  "max_enemy_bodies": 120,
+  "max_enemy_bodies": 168,
   "roster": [
     {"unit": "hero_marksman"},
     {"unit": "hero_rifleman"},
@@ -20,9 +20,9 @@
     {"unit": "rifle_team", "name": "Second rifle team"}
   ],
   "lineups": {
-    "80": {"0": 1, "2": 2, "7": 2},
     "120": {"0": 1, "2": 2, "3": 2, "7": 2},
-    "160": {"0": 1, "1": 1, "2": 2, "3": 3, "4": 2}
+    "180": {"0": 1, "1": 1, "2": 2, "3": 3, "4": 2, "7": 2},
+    "240": {"0": 1, "1": 1, "2": 2, "3": 3, "4": 2, "7": 4, "8": 4}
   },
   "regions": {
     "sudan": {
@@ -42,5 +42,5 @@
       ]
     }
   },
-  "sources": {"limits": "160 is Tofrek's budget; the others are smaller games", "sites": "invented places typical of the region, not real ones"}
+  "sources": {"limits": "sized so the House fields 7, 12 or 17 men against about 50, 75 or 95 at Even (Samuel, 23 Dec 2026: too light on forces at 80 to 160)", "sites": "invented places typical of the region, not real ones"}
 }

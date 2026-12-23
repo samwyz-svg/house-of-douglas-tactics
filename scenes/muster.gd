@@ -11,7 +11,7 @@ const MAX_NUMBER := 99999
 
 var data: GameData
 var _seed := 1
-var _limit := 120
+var _limit := 180
 var _pct := 100
 var _made: Dictionary = {}
 var _made_seed := 0
@@ -35,7 +35,7 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var cfg := ConfigFile.new()
 	cfg.load(BattleDirector.SETTINGS)
-	_limit = int(cfg.get_value("skirmish", "limit", 120))
+	_limit = int(cfg.get_value("skirmish", "limit", 180))
 	_pct = int(cfg.get_value("skirmish", "enemy_pct", 100))
 	if not _limit in data.skirmish["limits"].map(func(v): return int(v)):
 		_limit = int(data.skirmish["limits"][0])

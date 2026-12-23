@@ -7,8 +7,10 @@ The game opens on a **setup screen**. Choose a points battle on a random map, or
 
 Both sides are bought from points lists, and the map is new every time.
 
-- **Points for each side**: 80, 120 or 160. This is what you may spend on your units.
-- **The enemy gets** the same points (*Even*), fewer (*Easy*) or more (*Hard*, *Desperate*).
+- **Points for each side**: 120, 180 or 240. This is what you may spend on your units:
+  about 7, 12 or 17 men.
+- **The enemy gets** the same points (*Even*), three quarters (*Easy*), half as many again
+  (*Hard*) or twice as many (*Desperate*).
 - **Map number**: the same number and choices always give the same battle, so you can
   replay one or pass it on. **New map** (or **R**) rolls another.
 - The picture shows the map from above. The blue square is your camp, where all your
@@ -25,16 +27,17 @@ bands run back the way they came. You win when every band is broken.
 
 | Enemy | Smallest band | Each 2 more men | Largest band |
 |---|---|---|---|
-| Spears | 8 men, 16 points | 4 | 12 men, 24 points |
-| Horsemen | 4 men, 10 points | 5 | 8 men, 20 points |
-| Rifles | 6 men, 6 points | 2 | 10 men, 10 points |
-| Old guns | 8 men, 7 points | 2 | 12 men, 11 points |
-| Marksmen | 2 men, 3 points | 3 | 4 men, 6 points |
-| A leader in a band | 2 points | | |
+| Spears | 8 men, 24 points | 6 | 12 men, 36 points |
+| Horsemen | 4 men, 15 points | 8 | 8 men, 31 points |
+| Rifles | 6 men, 9 points | 3 | 10 men, 15 points |
+| Old guns | 8 men, 16 points | 4 | 12 men, 24 points |
+| Marksmen | 2 men, 4 points | 4 | 4 men, 8 points |
+| A leader in a band | 3 points | | |
 
-The prices come from test battles: what each kind costs a 160-point House in men.
-Rifles are cheap because they rarely hit men in cover. Tofrek's enemy is worth 124 points
-against your 160. A force never has more than 120 men.
+The prices come from test battles: what each kind costs the House in men.
+Rifles are cheap because they rarely hit men in cover. Old guns fire one volley and then
+charge with spears. By this list Tofrek's enemy is worth 186 points against your 160, but
+it is still a gentle battle. A force never has more than 168 men.
 
 # The first scenario: Tofrek, 1885
 

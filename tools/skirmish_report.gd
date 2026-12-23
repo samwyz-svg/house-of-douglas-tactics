@@ -1,6 +1,6 @@
 ## Plays generated points battles with the simple computer player, one line per
 ## battle, for checking the map generator and tuning enemy points.
-## Usage: godot --headless --path . --script res://tools/skirmish_report.gd -- from=1 to=10 [limit=160] [pct=100]
+## Usage: godot --headless --path . --script res://tools/skirmish_report.gd -- from=1 to=10 [limit=240] [pct=100]
 ##   [only=mahdist_rider men=5 bands=4]   replaces the bought force: that many bands of one kind
 ##   [plus=mahdist_rifle_mob plus_men=8 plus_bands=3]   and these on top
 ##   [tofrek]                             plays Tofrek with these shot seeds instead
@@ -10,7 +10,7 @@ const AutoPlayer := preload("res://tools/auto_player.gd")
 
 
 func _init() -> void:
-	var o := {"from": "1", "to": "10", "limit": "160", "pct": "100"}
+	var o := {"from": "1", "to": "10", "limit": "240", "pct": "100"}
 	for a in OS.get_cmdline_user_args():
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	var data := GameData.load_all()

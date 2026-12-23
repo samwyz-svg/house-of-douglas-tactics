@@ -7,7 +7,7 @@ extends RefCounted
 
 const KEY := "skirmish"
 const COMPASS := {"n": "north", "e": "east", "s": "south", "w": "west"}
-const COLOURS := ["#c9452e", "#d9a22b", "#3f7fbf", "#e07b39", "#8b5a2b", "#7d4fa8", "#4f9d69", "#c75d8f", "#5bb5b0", "#a3a847", "#e8d9b0", "#777f8f"]
+const COLOURS := ["#c9452e", "#d9a22b", "#3f7fbf", "#e07b39", "#8b5a2b", "#7d4fa8", "#4f9d69", "#c75d8f", "#5bb5b0", "#a3a847", "#e8d9b0", "#777f8f", "#2f5d50", "#f0a6a0", "#5a3d7a", "#b5d36a"]
 
 
 ## options: {seed, limit, enemy_pct, region}. Registers the battle as
@@ -16,7 +16,7 @@ const COLOURS := ["#c9452e", "#d9a22b", "#3f7fbf", "#e07b39", "#8b5a2b", "#7d4fa
 static func make(data: GameData, options: Dictionary, map := {}) -> Dictionary:
 	var seed_value := int(options.get("seed", 1))
 	var region: String = options.get("region", "sudan")
-	var limit := int(options.get("limit", 160))
+	var limit := int(options.get("limit", 240))
 	var made: Dictionary = map if not map.is_empty() else RegionMap.build(data, seed_value, region)
 	if made.is_empty():
 		return {}
@@ -218,7 +218,7 @@ static func _place_bands(data: GameData, force: Array, layout: Dictionary, rng: 
 	for b in out:
 		var label: String = b["name"]
 		if names[label] > 1:
-			b["name"] = "%s %s" % [label, "ABCDEFGHIJKL"[seen.get(label, 0)]]
+			b["name"] = "%s %s" % [label, "ABCDEFGHIJKLMNOP"[seen.get(label, 0)]]
 			seen[label] = int(seen.get(label, 0)) + 1
 	return out
 

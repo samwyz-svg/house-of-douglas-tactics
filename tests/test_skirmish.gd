@@ -12,7 +12,7 @@ func _data() -> GameData:
 	return data
 
 
-func _make(seed_value: int, limit := 160, pct := 100) -> Dictionary:
+func _make(seed_value: int, limit := 240, pct := 100) -> Dictionary:
 	return Skirmish.make(_data(), {"seed": seed_value, "limit": limit, "enemy_pct": pct})
 
 
@@ -71,7 +71,7 @@ func _check_maps(from: int, to: int) -> void:
 
 func test_all_bands_step_onto_the_map() -> void:
 	for sd in [3, 11, 21]:
-		var made := _make(sd, 160, 150)
+		var made := _make(sd, 240, 150)
 		var s := BattleSim.create(_data(), Skirmish.KEY, made["grid"])
 		s.start_battle()
 		for t in range(1, 6):
@@ -105,8 +105,8 @@ func test_every_enemy_unit_has_points() -> void:
 	for u in _data().units.values():
 		if String(u["key"]).begins_with("mahdist_"):
 			check(int(u.get("points", {}).get("cost", 0)) > 0, "%s has a price" % u["key"])
-	check_eq(Skirmish.band_cost(_data(), "mahdist_spear_mob", 12), 24, "12 spearmen")
-	check_eq(Skirmish.battle_cost(_data(), _data().battles["tofrek"]), 124, "Tofrek's enemy")
+	check_eq(Skirmish.band_cost(_data(), "mahdist_spear_mob", 12), 36, "12 spearmen")
+	check_eq(Skirmish.battle_cost(_data(), _data().battles["tofrek"]), 186, "Tofrek's enemy")
 
 
 func test_default_lineups_fit_their_limit() -> void:
@@ -143,9 +143,41 @@ func test_broken_band_runs_to_its_own_edge() -> void:
 	check(b.members.all(func(id): return s.units[id].fled), "%s has left by the %s edge" % [b.name, b.exit])
 
 
+## Two running men and a band charging in once held each other up for good in a
+## gap between wagons.
+func test_running_men_push_past_a_charge() -> void:
+	var s := BattleSim.create(_data(), Skirmish.KEY, _make(9, 120)["grid"])
+	var a: BattleSim.Unit = s.units.filter(func(u): return u.side == BattleSim.ENEMY)[0]
+	var row: Array = s.units.filter(func(u): return u.side == BattleSim.ENEMY).slice(1, 4)
+	var ai := EnemyAI.new(s)
+	var dist: PackedInt32Array = ai._field_to_edge("n")["dist"]
+	var start := Vector2i(48, 48)
+	a.cell = start
+	var free: Array = ai._step_down(a, dist, 60)
+	check(free.size() > 4, "a clear run")
+	for i in 3:
+		ai._occupied[s.walk.idx(free[i + 1])] = row[i].id
+	var path: Array = ai._step_down(a, dist, 60, true)
+	check_eq(path, free, "straight through his own side")
+	ai._occupied[s.walk.idx(free[-1])] = row[0].id
+	check(not ai._occupied.has(s.walk.idx(ai._step_down(a, dist, 60, true)[-1])), "he stops on a free cell")
+
+
+## They once stood where they were for good, planning a shot that never came.
+func test_old_guns_do_not_wait_on_an_empty_gun() -> void:
+	var s := BattleSim.create(_data(), Skirmish.KEY, _make(9, 120)["grid"])
+	var u: BattleSim.Unit = s.units.filter(func(e): return e.side == BattleSim.ENEMY)[0]
+	var ai := EnemyAI.new(s)
+	for kind in [["muzzle_loader", false], ["remington_rolling_block", true]]:
+		u.weapons = [{"w": _data().weapons[kind[0]], "mag": 1, "mag_max": 1, "men": 1}]
+		check(ai._can_fire(u), "%s, loaded" % kind[0])
+		u.weapons[0]["mag"] = 0
+		check_eq(ai._can_fire(u), kind[1], "%s, empty" % kind[0])
+
+
 func test_points_battle_plays_to_an_end() -> void:
 	var player := preload("res://tools/auto_player.gd")
-	var s := BattleSim.create(_data(), Skirmish.KEY, _make(9, 80)["grid"])
+	var s := BattleSim.create(_data(), Skirmish.KEY, _make(9, 120)["grid"])
 	s.start_battle()
 	while s.outcome == BattleSim.ONGOING and s.turn < 25:
 		for u in s.living(BattleSim.HOUSE):
