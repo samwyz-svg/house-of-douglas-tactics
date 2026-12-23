@@ -1,18 +1,18 @@
 {
   "_about": "Units the House can field. Teams act as one unit with several bodies. members = the smallest size; extra_man = who can be added, up to max_men in all (caps: Samuel, 22 Dec 2026). cost is in roster points, spent against the battle's budget. A named hero later is one more entry with its own cost and no extra_man.",
   "units": [
-    {"key": "hero_marksman", "name": "Officer", "kind": "hero", "cost": 30, "extra_man": {"cost": 10, "max_men": 3, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "support_fire": true, "nerve": 18, "members": [{"role": "officer", "weapon": "express_mk3", "armour": "buff_coat"}], "abilities": ["overwatch", "fire_control", "rally"]},
-    {"key": "hero_rifleman", "name": "NCO", "kind": "hero", "cost": 25, "nerve": 16, "members": [{"role": "nco", "weapon": "express_mk1", "armour": "buff_coat"}], "abilities": ["overwatch", "hold_line", "point_blank"]},
-    {"key": "rifle_team", "name": "Rifle team", "kind": "team", "cost": 20, "extra_man": {"cost": 10, "max_men": 5, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "nerve": 14, "abilities": ["overwatch", "rapid_volley"], "members": [
+    {"key": "hero_marksman", "name": "Officer", "kind": "hero", "cost": 30, "extra_man": {"cost": 10, "max_men": 3, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "support_fire": true, "nerve": 18, "members": [{"role": "officer", "weapon": "express_mk3", "armour": "buff_coat"}], "abilities": ["overwatch", "fire_control", "rally"], "heroic": "follow_me"},
+    {"key": "hero_rifleman", "name": "NCO", "kind": "hero", "cost": 25, "nerve": 16, "members": [{"role": "nco", "weapon": "express_mk1", "armour": "buff_coat"}], "abilities": ["overwatch", "hold_line", "point_blank"], "heroic": "not_one_step"},
+    {"key": "rifle_team", "name": "Rifle team", "kind": "team", "cost": 20, "extra_man": {"cost": 10, "max_men": 5, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "nerve": 14, "abilities": ["overwatch", "rapid_volley"], "heroic": "mad_minute", "members": [
       {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"},
       {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}]},
-    {"key": "fire_team", "name": "LMG team", "kind": "team", "cost": 40, "extra_man": {"cost": 10, "max_men": 3, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "support_fire": true, "nerve": 15, "abilities": ["overwatch", "suppress"], "members": [
+    {"key": "fire_team", "name": "LMG team", "kind": "team", "cost": 40, "extra_man": {"cost": 10, "max_men": 3, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "support_fire": true, "nerve": 15, "abilities": ["overwatch", "suppress"], "heroic": "wall_of_fire", "members": [
       {"role": "lmg_gunner", "weapon": "express_lmg", "armour": "buff_coat"},
       {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}]},
-    {"key": "spats_team", "name": "Spats team", "kind": "team", "cost": 30, "extra_man": {"cost": 10, "max_men": 3, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "support_fire": true, "nerve": 14, "abilities": ["overwatch", "stopping_blast"], "members": [
+    {"key": "spats_team", "name": "Spats team", "kind": "team", "cost": 30, "extra_man": {"cost": 10, "max_men": 3, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "support_fire": true, "nerve": 14, "abilities": ["overwatch", "stopping_blast"], "heroic": "grand_slam", "members": [
       {"role": "gunner", "weapon": "spats_25a", "armour": "buff_coat", "ammo": ["spats25_canister", "spats25_slug"]},
       {"role": "loader", "weapon": "express_mk1", "armour": "buff_coat"}]},
-    {"key": "scout_pair", "name": "Scout pair", "kind": "team", "cost": 25, "nerve": 16, "abilities": ["overwatch", "slip_away"], "members": [
+    {"key": "scout_pair", "name": "Scout pair", "kind": "team", "cost": 25, "nerve": 16, "abilities": ["overwatch", "slip_away"], "heroic": "vanish", "members": [
       {"role": "scout", "weapon": "dsl_cx", "armour": "buff_coat"},
       {"role": "scout", "weapon": "express_mk1", "armour": "buff_coat"}]}
   ],

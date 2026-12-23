@@ -73,6 +73,37 @@ half each turn. The silent crossbow does not suppress.
 **Leaders.** A band whose leader is dead breaks after losing a quarter of its
 men instead of half.
 
+## What the enemy will do next
+
+On your turn a word over each band says what it will do on the next enemy turn,
+and it keeps to that plan unless you interfere.
+
+| Marker | What happens |
+|---|---|
+| **CHARGE** (red arrow) | It runs at the unit the arrow points to and strikes. Pin or suppress the men, kill enough to break the band, or move that unit out of reach |
+| **FIRE** (yellow arrow) | Its riflemen fire at that unit. If the unit gets out of their sight, they walk toward it instead |
+| Advance | It walks closer and does not attack |
+| Movement in the scrub | A band steps out here next enemy turn |
+| Pinned / Running | It does nothing / it leaves the field |
+
+A man already touching one of your units strikes, whatever the marker says.
+Hover an enemy to read his band's plan.
+
+## Momentum and heroic moves
+
+Kills fill one bar for the whole squad: 1 for a man, 2 for a leader or rider, 3
+when a band breaks. At 20, any one unit can make its heroic move (**5**, or the
+gold button), which empties the bar. A full bar banks no more, so spend it.
+
+| Who | Heroic move | What it does |
+|---|---|---|
+| Officer | Follow Me | Everyone within 15 m, the officer too, gets 2 extra AP and shakes off suppression |
+| NCO | Not One Step Back | Everyone within 12 m regains all Nerve, takes half damage hand to hand and can't be suppressed. The NCO gets all AP back |
+| Rifle team | Mad Minute | Reloads and takes a whole new turn |
+| LMG team | Wall of Fire | Two bursts across a band; every survivor in sight is pinned |
+| Spats team | Grand Slam | Three blasts at different men; everyone in front who survives is pinned, up to 20 m |
+| Scout pair | Vanish | Reloads, takes a whole new turn and moves for free |
+
 ## Controls
 
 | Do this | How |
@@ -82,6 +113,7 @@ men instead of half.
 | Shoot | Hover an enemy to see the hit chance (or expected hits for the machine gun burst), then left-click it |
 | Reload | **F** or the Reload button |
 | Use an ability | **1** to **4**, or its button above the turn buttons. Hover a button to read what it does. For abilities with a target, click the target next; **Esc** cancels |
+| Heroic move | **5** or the gold button, when momentum is full |
 | Switch weapon | **X** (teams with two kinds of weapon: Spats team and Scout pair) |
 | End turn | **Space** or the End turn button. The enemy then moves and attacks |
 | Camera | **WASD** pan, **Q/E** rotate, mouse wheel zoom, right-drag orbit, **Home** reset |
@@ -90,7 +122,11 @@ men instead of half.
 | Sound volume | **M** or the Sound button: 100%, 60%, 30%, off. Remembered between games |
 | Test range | **F1** (Tab there to come back) |
 
-## New in this build: first sounds
+## New in this build: enemy plans and momentum
+
+- Markers show what every enemy band will do next, and a momentum bar pays for heroic moves. Both are explained above.
+
+## First sounds
 
 - Guns, bullets hitting men and ground, blades, footsteps, hooves, cries, a shout when a band charges or breaks, drums at each turn, button clicks, a horn at the end, and wind.
 - The guns are **real recordings** of modern rifles and shotguns, fitted to ours (the crossbow is not). Every other sound is a **stand-in made in code**. To replace one, save a recording under the same name in `audio/sfx/`. Loudness is set in `data/sounds.json`.
@@ -114,7 +150,7 @@ men instead of half.
   and shoot a little steadier. The status panel says "(in cover)".
 - A band that has just come out of the scrub forms up; from the next turn,
   once close, it **charges** at double speed and strikes. Riflemen stand and
-  fire when they can see you. Bands must go round the hedge, through its gaps.
+  fire when they can see you. Its marker tells you a turn ahead. Bands must go round the hedge, through its gaps.
 - The camp's transport (an alternate-history change: horses, three wagons and
   one rare two-ton truck) is cover. Wagons stop pistol rounds only; the
   truck's engine block and loads stop rifle rounds. Shooting near the horses,

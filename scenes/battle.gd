@@ -61,6 +61,9 @@ var dressing: TofrekDressing
 var fx: BattleFx
 var director: BattleDirector
 var sound: BattleSound
+var intents: IntentMarkers
+var _momentum: ProgressBar
+var _momentum_label: Label
 
 
 func _ready() -> void:
@@ -218,6 +221,9 @@ func _flat_mat(c: Color, unshaded := false) -> StandardMaterial3D:
 
 
 func _build_markers() -> void:
+	intents = IntentMarkers.new()
+	add_child(intents)
+	intents.visible = false
 	_reach_mm = MultiMeshInstance3D.new()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -383,7 +389,30 @@ func _build_ui() -> void:
 	layer.add_child(panel)
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 18)
-	panel.add_child(_status)
+	var top := VBoxContainer.new()
+	panel.add_child(top)
+	top.add_child(_status)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	top.add_child(row)
+	_momentum_label = Label.new()
+	_momentum_label.add_theme_font_size_override("font_size", 18)
+	row.add_child(_momentum_label)
+	_momentum = ProgressBar.new()
+	_momentum.max_value = sim.momentum_max()
+	_momentum.show_percentage = false
+	_momentum.custom_minimum_size = Vector2(260, 16)
+	_momentum.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("e0a83c")
+	fill.set_corner_radius_all(3)
+	_momentum.add_theme_stylebox_override("fill", fill)
+	var empty := StyleBoxFlat.new()
+	empty.bg_color = Color(1, 1, 1, 0.16)
+	empty.set_corner_radius_all(3)
+	_momentum.add_theme_stylebox_override("background", empty)
+	row.add_child(_momentum)
+	show_momentum(sim.momentum)
 
 	var logp := _panel()
 	logp.anchor_left = 1.0
@@ -778,6 +807,10 @@ func _update_status() -> void:
 		_buttons[k].disabled = not can_act and k not in ["camera", "sound"]
 	if _selected != null:
 		_buttons["switch"].disabled = not can_act or _selected.weapons.size() < 2
+	show_momentum(sim.momentum)
+	intents.visible = can_act and not sim.deploying
+	if intents.visible:
+		intents.update(sim)
 	_update_abilities(can_act and not sim.deploying)
 	for u in sim.units:
 		if u.side == BattleSim.HOUSE and u.active():
@@ -786,7 +819,23 @@ func _update_status() -> void:
 			show_state(u, sim.suppression_level(u) if u.active() else BattleSim.STEADY)
 
 
+## Called as each kill lands during playback, and again when it is over.
+func show_momentum(now: int) -> void:
+	_momentum.value = now
+	var full := now >= sim.momentum_max()
+	_momentum_label.text = "Momentum full: heroic move ready [5]" if full else "Momentum %d/%d" % [now, sim.momentum_max()]
+	_momentum_label.modulate = Color("ffd24a") if full else Color.WHITE
+
+
 # --- abilities -----------------------------------------------------------------------------
+
+## The selected unit's abilities, with its heroic move last once the bar is full.
+func _choices() -> Array:
+	var out: Array = _selected.abilities.duplicate()
+	if _selected.heroic != "" and sim.momentum >= sim.momentum_max():
+		out.append(_selected.heroic)
+	return out
+
 
 func _update_abilities(can_act: bool) -> void:
 	for b in _ability_bar.get_children():
@@ -796,11 +845,15 @@ func _update_abilities(can_act: bool) -> void:
 	if _selected == null or not can_act:
 		_aiming = ""
 		return
-	for i in _selected.abilities.size():
-		var key: String = _selected.abilities[i]
+	var choices := _choices()
+	for i in choices.size():
+		var key: String = choices[i]
 		var a: Dictionary = data.abilities[key]
+		var heroic: bool = a.get("heroic", false)
 		var b := Button.new()
-		b.text = "%s [%d]   %s" % [a["name"], i + 1, _ability_cost(a)]
+		b.text = "%s [%d]   %s" % [a["name"], 5 if heroic else i + 1, _ability_cost(a)]
+		if heroic:
+			b.add_theme_color_override("font_color", Color("ffd24a"))
 		b.custom_minimum_size = Vector2(170, 42)
 		b.add_theme_font_size_override("font_size", 16)
 		b.focus_mode = Control.FOCUS_NONE
@@ -815,6 +868,8 @@ func _update_abilities(can_act: bool) -> void:
 
 
 func _ability_cost(a: Dictionary) -> String:
+	if a.get("heroic", false):
+		return "heroic"
 	if a.get("passive", false):
 		return "always on, %d Nerve" % a["nerve"]
 	var parts: PackedStringArray = []
@@ -841,9 +896,9 @@ func _show_hint(key: String) -> void:
 
 
 func _on_ability(i: int) -> void:
-	if _busy or sim.deploying or _selected == null or i >= _selected.abilities.size():
+	if _busy or sim.deploying or _selected == null or i >= _choices().size():
 		return
-	var key: String = _selected.abilities[i]
+	var key: String = _choices()[i]
 	var why := sim.ability_problem(_selected, key)
 	if why != "":
 		_refuse("%s: %s." % [data.abilities[key]["name"], why])
@@ -952,6 +1007,9 @@ func _update_hover() -> void:
 					text += "  (suppressed: slower, will not charge)"
 				BattleSim.PINNED:
 					text += "  (pinned: loses his next turn)"
+			var plan := IntentMarkers.sentence(sim, sim.bands[u.band])
+			if plan != "":
+				text += "\n" + plan
 			if _selected != null and not _selected.weapons.is_empty():
 				text += "\n" + _shot_text(_selected, u)
 	elif pick.has("cell") and _selected != null:
@@ -1088,7 +1146,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_C:
 				_cycle_camera()
 			KEY_1, KEY_2, KEY_3, KEY_4:
-				_on_ability(event.keycode - KEY_1)
+				if _selected != null and event.keycode - KEY_1 < _selected.abilities.size():
+					_on_ability(event.keycode - KEY_1)
+			KEY_5:
+				if _selected != null and _choices().size() > _selected.abilities.size():
+					_on_ability(_selected.abilities.size())
 			KEY_ESCAPE:
 				if _aiming != "":
 					_aiming = ""
@@ -1194,6 +1256,7 @@ func _play(events: Array) -> void:
 	_busy = true
 	_reach_mm.visible = false
 	_path_line.visible = false
+	intents.visible = false
 	# Not _update_status(): the sim already knows the outcome, and that would give it away.
 	for k in _buttons:
 		_buttons[k].disabled = k not in ["camera", "sound"]

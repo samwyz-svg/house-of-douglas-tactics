@@ -20,6 +20,7 @@
 ##   {t: "bench", id}                                   deployment: a unit is left behind
 ##   {t: "place", id, cell: Vector2i}                    deployment: a unit is set down
 ##   {t: "walls"}                                        voxels were destroyed
+##   {t: "momentum", now}                                 the squad's bar moved
 ##   {t: "log", text}
 ##   {t: "group"}                                        playback pause between steps
 class_name BattleSim
@@ -63,6 +64,7 @@ class Unit:
 	var waiting := false        # not on the map yet (a later wave, or a House unit left behind)
 	var crouched := false
 	var abilities: Array = []
+	var heroic := ""             # ability key, paid for with the squad's momentum
 	var used: Dictionary = {}   # ability key -> true, this turn
 	var nerve := 12
 	var nerve_max := 12
@@ -104,6 +106,7 @@ class Band:
 	var leader := -1            # unit id, or -1 if the band never had one
 	var enter_turn := 0
 	var spawn := Vector2i.ZERO
+	var plan: Dictionary = {}   # {kind, target} for the coming enemy turn, see enemy_ai.gd
 
 
 var data: GameData
@@ -118,6 +121,7 @@ var seed_value := 1
 var shot_counter := 0
 var outcome := ONGOING
 var herd_panicked := false
+var momentum := 0
 var ap_per_turn := 4
 var _spread_mult := 3.0
 ## Deployment: before the first turn the player may place House units inside
@@ -212,6 +216,8 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 		deploy_outside_may_enter = bool(dp.get("outside_may_enter", false))
 		deploying = true
 	_start_turn(HOUSE)
+	if not deploying:
+		plan_enemy()
 
 
 # --- unit setup ----------------------------------------------------------------
@@ -224,6 +230,7 @@ func _make_house_unit(def: Dictionary) -> Unit:
 	u.name = def["name"]
 	u.kind = def["kind"]
 	u.abilities = def.get("abilities", ["overwatch"])
+	u.heroic = def.get("heroic", "")
 	u.nerve_max = int(def.get("nerve", 12))
 	u.nerve = u.nerve_max
 	u.support_fire = def.get("support_fire", false)
@@ -531,6 +538,7 @@ func start_battle() -> Array:
 		return []
 	deploying = false
 	_start_turn(HOUSE)
+	plan_enemy()
 	return [{"t": "log", "text": "Deployment done. The battle begins."}]
 
 
@@ -738,8 +746,38 @@ func end_turn() -> Array:
 	if outcome == ONGOING:
 		turn += 1
 		_start_turn(HOUSE)
+		plan_enemy()
 		events.append({"t": "log", "text": "-- Your turn %d --" % turn})
 	return events
+
+
+## Fixes what every band will do on the coming enemy turn.
+func plan_enemy() -> void:
+	EnemyAI.new(self).make_plans()
+
+
+## What a band is going to do as things stand now: its plan, less whatever the
+## player has already done about it. kind: charge, shoot, advance, enter, pinned,
+## flee, or "" if there is nothing left to say. target: a House unit id or -1.
+func intent(b: Band) -> Dictionary:
+	if b.broken:
+		return {"kind": "flee" if band_alive(b) > 0 else "", "target": -1}
+	if b.plan.is_empty() or band_alive(b) == 0:
+		return {"kind": "", "target": -1}
+	if b.plan["kind"] == "enter":
+		return b.plan
+	var steady := 0
+	var up := 0
+	for id in b.members:
+		var level := suppression_level(units[id])
+		if units[id].active() and level != PINNED:
+			up += 1
+			steady += 1 if level == STEADY else 0
+	if up == 0:
+		return {"kind": "pinned", "target": -1}
+	if b.plan["kind"] == "charge" and steady == 0:
+		return {"kind": "advance", "target": b.plan["target"]}
+	return b.plan
 
 
 # --- internals used by the enemy AI ----------------------------------------------------
@@ -929,7 +967,7 @@ func ability_problem(u: Unit, key: String) -> String:
 	var a: Dictionary = data.abilities[key]
 	if a.get("passive", false):
 		return "always on"
-	if not _can_act(u) or not u.abilities.has(key):
+	if not _can_act(u) or not (u.abilities.has(key) or u.heroic == key):
 		return "not now"
 	if u.used.has(key):
 		return "already used this turn"
@@ -941,6 +979,8 @@ func ability_problem(u: Unit, key: String) -> String:
 		return "not enough AP"
 	if u.nerve < int(a["nerve"]):
 		return "not enough Nerve"
+	if a.get("heroic", false) and momentum < momentum_max():
+		return "needs full momentum"
 	return ""
 
 
@@ -966,6 +1006,8 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 	var a: Dictionary = data.abilities[key]
 	u.used[key] = true
 	u.nerve -= int(a["nerve"])
+	if a.get("heroic", false):
+		momentum = 0
 	var ev: Array = [{"t": "ability", "id": u.id, "key": key, "target": target.id if target != null else -1}]
 	if key == "overwatch":
 		u.watch_ap = u.ap
@@ -998,10 +1040,61 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 		"stopping_blast":
 			var front := _in_front(u, target, float(a["range_m"]), float(a["half_angle_deg"]))
 			ev.append_array(_fire(u, target, [target], 1))
-			for x in front:
-				if x.active():
-					ev.append_array(add_suppression(x, ceili(x.nerve_max * x.steadiness)))
+			_pin_all(front, ev)
+		"follow_me":
+			for x in _friends_near(u, float(a["range_m"])):
+				x.suppression = 0
+				x.ap += x.ap_lost + int(a["gives_ap"])
+				x.ap_lost = 0
+				_update_crouch(x)
+		"not_one_step":
+			for x in _friends_near(u, float(a["range_m"])):
+				x.guarded = true
+				x.nerve = x.nerve_max
+				x.suppression = 0
+				_update_crouch(x)
+			u.ap = ap_per_turn
+		"mad_minute", "vanish":
+			for e in u.weapons:
+				e["mag"] = e["mag_max"]
+			u.used.clear()
+			u.used[key] = true
+			u.ap = ap_per_turn
+			u.ap_lost = 0
+			u.free_move_ap += int(a.get("free_move_ap", 0))
+		"wall_of_fire":
+			var swept := _band_near(u, target, float(a["sweep_m"]))
+			for k in int(a["bursts"]):
+				swept = swept.filter(func(x): return x.active())
+				if not swept.is_empty() and u.weapon()["mag"] > 0:
+					ev.append_array(_fire(u, swept[0], swept, 1))
+			_pin_all(swept, ev)
+		"grand_slam":
+			var ahead := _in_front(u, target, float(a["range_m"]), float(a["half_angle_deg"]))
+			for k in int(a["bursts"]):
+				ahead = ahead.filter(func(x): return x.active())
+				if not ahead.is_empty() and u.weapon()["mag"] > 0:
+					ev.append_array(_fire(u, ahead[k % ahead.size()], [ahead[k % ahead.size()]], 1))
+			_pin_all(ahead, ev)
 	return ev
+
+
+func _pin_all(men: Array, ev: Array) -> void:
+	for x in men:
+		if x.active():
+			ev.append_array(add_suppression(x, ceili(x.nerve_max * x.steadiness)))
+
+
+func momentum_max() -> int:
+	return int(data.rule("momentum_max"))
+
+
+## Killing and breaking the enemy builds the squad's momentum. A full bar waits
+## to be spent; nothing is banked past it.
+func _gain_momentum(points: int) -> Array:
+	var before := momentum
+	momentum = mini(momentum_max(), momentum + points)
+	return [{"t": "momentum", "now": momentum}] if momentum != before else []
 
 
 func _friends_near(u: Unit, range_m: float) -> Array:
@@ -1086,6 +1179,8 @@ func _wound(victim: Unit, dmg: int, by: Unit) -> Array:
 		ev.append({"t": "death", "id": victim.id})
 		if victim.side == HOUSE:
 			ev.append({"t": "log", "text": "%s is down!" % victim.name})
+		elif victim.side == ENEMY and by.side == HOUSE:
+			ev.append_array(_gain_momentum(int(data.rule("momentum_per_big_kill" if victim.kind in ["leader", "riders"] else "momentum_per_kill"))))
 	return ev
 
 
@@ -1125,6 +1220,7 @@ func _check_morale() -> Array:
 			for h in living(HOUSE):
 				h.nerve = mini(h.nerve_max, h.nerve + int(data.rule("nerve_gain_on_band_break")))
 			ev.append({"t": "broken", "band": b.id})
+			ev.append_array(_gain_momentum(int(data.rule("momentum_per_band_break"))))
 			ev.append({"t": "log", "text": "%s breaks and runs!" % b.name})
 	return ev
 

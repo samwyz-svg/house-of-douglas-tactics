@@ -46,7 +46,9 @@ func _init() -> void:
 				for e in s.living(BattleSim.ENEMY):
 					if s.can_see(u, e) and s.friend_in_line(u, e) == null and (t == null or s.distance_m(u, e) < s.distance_m(u, t)):
 						t = e
-				if u.weapon()["mag"] <= 0:
+				if smart and t != null and u.heroic != "" and s.ability_target_problem(u, u.heroic, t) == "" and not s.use_ability(u, u.heroic, t).is_empty():
+					print("heroic %s on turn %d" % [u.heroic, s.turn])
+				elif u.weapon()["mag"] <= 0:
 					if s.reload(u).is_empty():
 						break
 				elif smart and t != null and u.key == "spats_team" and not s.use_ability(u, "stopping_blast", t).is_empty():

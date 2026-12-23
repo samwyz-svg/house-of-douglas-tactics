@@ -352,6 +352,104 @@ func test_house_rifle_accuracy() -> void:
 
 
 ## The battle scene groups pellets by round and needs to know who was aimed at.
+## A band on the map a given distance west of a unit, with a fresh plan.
+func _band_near(s: BattleSim, b: BattleSim.Band, u: BattleSim.Unit, metres: int) -> void:
+	for id in b.members:
+		s.units[id].waiting = false
+		s.units[id].cell = s._free_cell_near(u.cell + Vector2i(-metres, 0))
+	b.enter_turn = 0
+	s.plan_enemy()
+
+
+func _first_band(s: BattleSim, guns: bool) -> BattleSim.Band:
+	for b in s.bands:
+		if b.kind != "riders" and s.units[b.members[-1]].weapons.is_empty() != guns:
+			return b
+	return null
+
+
+func test_a_band_charges_whom_it_said_it_would() -> void:
+	var s := _tofrek()
+	var u := _house(s, "fire_team")
+	var b := _first_band(s, false)
+	_band_near(s, b, u, 9)
+	check_eq(s.intent(b)["kind"], "charge", "spearmen 9 m off mean to charge")
+	var whom: int = s.intent(b)["target"]
+	var struck := {}
+	for e in s.end_turn():
+		if e["t"] == "melee":
+			struck[e["target"]] = true
+	check(struck.has(whom), "and they strike that unit")
+
+
+func test_an_advancing_band_does_not_attack() -> void:
+	var s := _tofrek()
+	var u := _house(s, "fire_team")
+	var b := _first_band(s, false)
+	_band_near(s, b, u, 9)
+	b.plan = {"kind": "advance", "target": -1}
+	for e in s.end_turn():
+		check(e["t"] != "melee" or not b.members.has(e["id"]), "no blow from a band that only advances")
+
+
+func test_a_volley_goes_where_it_was_aimed() -> void:
+	var s := _tofrek()
+	var u := _house(s, "hero_marksman")
+	var b := _first_band(s, true)
+	_band_near(s, b, u, -8)
+	check_eq(s.intent(b)["kind"], "shoot", "riflemen in sight mean to fire")
+	var whom: int = s.intent(b)["target"]
+	var n := 0
+	for e in s.end_turn():
+		if e["t"] == "shot" and b.members.has(e["id"]):
+			n += 1
+			check_eq(e["target"], whom, "aimed at the unit they picked")
+	check(n > 0, "they fire")
+
+
+func test_suppression_changes_a_plan() -> void:
+	var s := _tofrek()
+	var b := _first_band(s, false)
+	_band_near(s, b, _house(s, "fire_team"), 9)
+	for id in b.members:
+		s.add_suppression(s.units[id], ceili(s.units[id].nerve_max * 0.5))
+	check_eq(s.intent(b)["kind"], "advance", "a suppressed band won't charge")
+	for id in b.members:
+		s.add_suppression(s.units[id], 100)
+	check_eq(s.intent(b)["kind"], "pinned", "a pinned one does nothing")
+
+
+func test_momentum_pays_for_one_heroic_move() -> void:
+	var s := _tofrek()
+	var officer := _house(s, "hero_marksman")
+	var foe: BattleSim.Unit = s.units[_first_band(s, false).members[-1]]
+	foe.waiting = false
+	s._wound(foe, 999, officer)
+	check_eq(s.momentum, int(s.data.rule("momentum_per_kill")), "a kill builds momentum")
+	check(s.use_ability(officer, "follow_me").is_empty(), "no heroics without a full bar")
+	s.momentum = s.momentum_max()
+	check_eq(s._gain_momentum(5), [], "a full bar banks no more")
+	var before := officer.ap
+	check(not s.use_ability(officer, "follow_me").is_empty(), "a full bar pays")
+	check_eq(officer.ap, before + 2, "2 extra AP")
+	check_eq(s.momentum, 0, "and the bar is spent")
+
+
+func test_every_house_unit_has_a_heroic_move_that_works() -> void:
+	var probe := _tofrek_deploying()
+	for id in probe.roster:
+		var s := _tofrek_deploying()
+		s.budget = 0
+		s.set_lineup({id: s.min_men(s.units[id])})
+		s.start_battle()
+		var u: BattleSim.Unit = s.units[id]
+		var foe: BattleSim.Unit = s.units[_first_band(s, false).members[-1]]
+		foe.waiting = false
+		foe.cell = s._free_cell_near(u.cell + Vector2i(-3, 0))
+		s.momentum = s.momentum_max()
+		check(not s.use_ability(u, u.heroic, foe).is_empty(), "%s: %s works" % [u.name, u.heroic])
+
+
 func test_every_weapon_and_sound_has_a_file() -> void:
 	var d := GameData.load_all()
 	for key in d.sounds["levels"]:

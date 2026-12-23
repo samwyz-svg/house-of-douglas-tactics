@@ -190,6 +190,11 @@ func _play_chunk(chunk: Array) -> void:
 
 	for e in after:
 		match e["t"]:
+			"momentum":
+				battle.show_momentum(e["now"])
+				if e["now"] >= sim.momentum_max():
+					sound.flat("your_turn")
+					banner("Momentum full: heroic move ready", Color("ffd24a"), 1.0)
 			"reload":
 				sound.at("reload", _figure(e["id"]).position)
 			"walls":
