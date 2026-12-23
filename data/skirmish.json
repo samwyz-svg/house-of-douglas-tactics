@@ -1,0 +1,46 @@
+{
+  "_about": "Points battles on generated maps. Both sides are bought from points lists: the House's in data/units/house_units.json, the enemy's 'points' in data/units/mahdist_units.json. limits = the sizes the player can pick; lineups = the House's default pick for each limit (unit id in roster order -> men). enemy_share = the enemy's points as a percentage of the limit.",
+  "limits": [120, 180, 240],
+  "enemy_share": [
+    {"pct": 75, "name": "Easy"},
+    {"pct": 100, "name": "Even"},
+    {"pct": 150, "name": "Hard"},
+    {"pct": 200, "name": "Desperate"}
+  ],
+  "max_enemy_bodies": 168,
+  "roster": [
+    {"unit": "hero_marksman"},
+    {"unit": "hero_rifleman"},
+    {"unit": "spats_team"},
+    {"unit": "fire_team"},
+    {"unit": "scout_pair"},
+    {"unit": "fire_team", "name": "Second LMG team"},
+    {"unit": "spats_team", "name": "Second Spats team"},
+    {"unit": "rifle_team"},
+    {"unit": "rifle_team", "name": "Second rifle team"}
+  ],
+  "lineups": {
+    "120": {"0": 1, "2": 2, "3": 2, "7": 2},
+    "180": {"0": 1, "1": 1, "2": 2, "3": 3, "4": 2, "7": 2},
+    "240": {"0": 1, "1": 1, "2": 2, "3": 3, "4": 2, "7": 4, "8": 4}
+  },
+  "regions": {
+    "sudan": {
+      "name": "Eastern Sudan",
+      "sites": [
+        {"key": "zariba", "name": "The thorn enclosure", "text": "The column has stopped for the night behind a half-finished thorn hedge."},
+        {"key": "farm", "name": "The farmstead", "text": "The House has taken over an empty farm. Its courtyard walls are low on the side that matters."},
+        {"key": "wells", "name": "The wells", "text": "There is no other water for a day's march, and both sides know it."},
+        {"key": "rise", "name": "The stony rise", "text": "No walls here, only boulders, but a man on the rise can see over the bush."},
+        {"key": "convoy", "name": "The halted convoy", "text": "The wagons are drawn up round the horses. Whatever happens, they are not moving before dark."}
+      ],
+      "warbands": [
+        {"key": "spears", "name": "Spear host", "weights": {"mahdist_spear_mob": 8, "mahdist_rifle_mob": 2, "mahdist_old_gun_mob": 1}},
+        {"key": "riders", "name": "Horsemen of the plain", "weights": {"mahdist_spear_mob": 4, "mahdist_rider": 6, "mahdist_old_gun_mob": 1}},
+        {"key": "guns", "name": "Captured rifles", "weights": {"mahdist_spear_mob": 4, "mahdist_rifle_mob": 4, "mahdist_old_gun_mob": 2, "mahdist_marksman": 2}},
+        {"key": "mixed", "name": "Mixed column", "weights": {"mahdist_spear_mob": 5, "mahdist_rifle_mob": 2, "mahdist_old_gun_mob": 2, "mahdist_rider": 3, "mahdist_marksman": 1}}
+      ]
+    }
+  },
+  "sources": {"limits": "sized so the House fields 7, 12 or 17 men against about 50, 75 or 95 at Even (Samuel, 23 Dec 2026: too light on forces at 80 to 160)", "sites": "invented places typical of the region, not real ones"}
+}

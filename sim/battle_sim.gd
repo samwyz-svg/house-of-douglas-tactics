@@ -106,6 +106,7 @@ class Band:
 	var leader := -1            # unit id, or -1 if the band never had one
 	var enter_turn := 0
 	var spawn := Vector2i.ZERO
+	var exit := "n"             # map edge a broken band runs for: n, e, s or w
 	var plan: Dictionary = {}   # {kind, target} for the coming enemy turn, see enemy_ai.gd
 
 
@@ -121,6 +122,7 @@ var seed_value := 1
 var shot_counter := 0
 var outcome := ONGOING
 var herd_panicked := false
+var herd_exit := "n"
 var momentum := 0
 var ap_per_turn := 4
 var _spread_mult := 3.0
@@ -131,6 +133,7 @@ var deploy_camp := Rect2i()             # cells, inclusive on both ends
 var deploy_ring_m := 6.0
 var deploy_outside_may_enter := false
 var deploy_home: Dictionary = {}        # unit id -> start cell
+var _deploy_open := PackedInt32Array()  # walking distance from the start cells: keeps men off roofs
 var roster: Array[int] = []             # ids of the House units the player may bring
 var budget := 0                         # points to spend on them; 0 = no limit
 
@@ -172,6 +175,7 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 		var centre := Vector2i(int(bd["at"][0]), int(bd["at"][1]))
 		band.spawn = centre
 		band.enter_turn = int(bd.get("enter_turn", 0))
+		band.exit = bd.get("exit", "n")
 		var count := int(bd.get("count", def.get("members", 1)))
 		for i in count:
 			var key: String = band.key
@@ -191,6 +195,7 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 		bands.append(band)
 	if b.has("herd"):
 		var hd: Dictionary = b["herd"]
+		herd_exit = hd.get("exit", "n")
 		var def: Dictionary = data.units["horse"]
 		for i in int(hd["count"]):
 			var u := Unit.new()
@@ -214,6 +219,7 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 		deploy_camp = Rect2i(int(r[0]), int(r[1]), int(r[2]) - int(r[0]) + 1, int(r[3]) - int(r[1]) + 1)
 		deploy_ring_m = float(dp.get("ring_m", 6.0))
 		deploy_outside_may_enter = bool(dp.get("outside_may_enter", false))
+		_deploy_open = walk.search(deploy_home.values(), WalkGrid.INF - 1, {})["dist"]
 		deploying = true
 	_start_turn(HOUSE)
 	if not deploying:
@@ -482,7 +488,7 @@ func deploys_in_camp(u: Unit) -> bool:
 ## May this House unit be placed on cell c during deployment? Ignores who
 ## stands there now; see deploy_place for stacking.
 func deploy_allowed(u: Unit, c: Vector2i) -> bool:
-	if not deploying or u.side != HOUSE or not u.active() or not walk.walkable(c):
+	if not deploying or u.side != HOUSE or not u.active() or not walk.walkable(c) or _deploy_open[walk.idx(c)] >= WalkGrid.INF:
 		return false
 	var in_camp := deploy_camp.has_point(c)
 	if deploys_in_camp(u):
@@ -1142,18 +1148,19 @@ func react_to(foe: Unit) -> Array:
 	for u in living(HOUSE):
 		if u.weapons.is_empty() or u.weapon()["mag"] <= 0:
 			continue
-		if friend_in_line(u, foe) != null:
-			continue
 		var d := distance_m(u, foe)
-		if u.abilities.has("point_blank") and not u.used.has("point_blank") \
-				and u.nerve >= int(data.abilities["point_blank"]["nerve"]) \
-				and d <= float(data.abilities["point_blank"]["range_m"]) and can_see(u, foe):
+		var close: bool = d <= float(data.abilities["point_blank"]["range_m"]) and u.abilities.has("point_blank") \
+				and not u.used.has("point_blank") and u.nerve >= int(data.abilities["point_blank"]["nerve"])
+		var watching: bool = u.watch_ap >= shot_ap(u) and d <= float(data.abilities["overwatch"]["range_m"]) \
+				and (best == null or u.watch_ap > best.watch_ap)
+		# The line of fire is the slow part, and this runs for every step of every man.
+		if not (close or watching) or friend_in_line(u, foe) != null or not can_see(u, foe):
+			continue
+		if close:
 			best = u
 			free = true
 			break
-		if u.watch_ap >= shot_ap(u) and d <= float(data.abilities["overwatch"]["range_m"]) \
-				and (best == null or u.watch_ap > best.watch_ap) and can_see(u, foe):
-			best = u
+		best = u
 	if best == null:
 		return []
 	if free:

@@ -1,4 +1,45 @@
-# How to play: first playable (Tofrek, 1885)
+# How to play
+
+The game opens on a **setup screen**. Choose a points battle on a random map, or
+**Play Tofrek, 1885** for the first scenario (described further down).
+
+## Points battles on random maps
+
+Both sides are bought from points lists, and the map is new every time.
+
+- **Points for each side**: 120, 180 or 240. This is what you may spend on your units:
+  about 7, 12 or 17 men.
+- **The enemy gets** the same points (*Even*), three quarters (*Easy*), half as many again
+  (*Hard*) or twice as many (*Desperate*).
+- **Map number**: the same number and choices always give the same battle, so you can
+  replay one or pass it on. **New map** (or **R**) rolls another.
+- The picture shows the map from above. The blue square is your camp, where all your
+  units deploy. Each arrow is an enemy band, in the colour of the dots over its men.
+- The list on the right is the enemy's whole force, with the side each band comes from,
+  the enemy turn it steps out on, and its points.
+- **To battle** (**Enter**), then choose your units as usual. *Other battle* on the
+  deployment bar, or *Set up another battle* at the end, comes back here.
+
+Your camp can be a thorn enclosure, a farmstead, wells, a stony rise or a halted
+convoy. The enemy attacks from two or three sides, always out of scrub, over ground
+that may have a dry stream bed, rises, thickets, boulders, old walls and houses. Broken
+bands run back the way they came. You win when every band is broken.
+
+| Enemy | Smallest band | Each 2 more men | Largest band |
+|---|---|---|---|
+| Spears | 8 men, 24 points | 6 | 12 men, 36 points |
+| Horsemen | 4 men, 15 points | 8 | 8 men, 31 points |
+| Rifles | 6 men, 9 points | 3 | 10 men, 15 points |
+| Old guns | 8 men, 16 points | 4 | 12 men, 24 points |
+| Marksmen | 2 men, 4 points | 4 | 4 men, 8 points |
+| A leader in a band | 3 points | | |
+
+The prices come from test battles: what each kind costs the House in men.
+Rifles are cheap because they rarely hit men in cover. Old guns fire one volley and then
+charge with spears. By this list Tofrek's enemy is worth 186 points against your 160, but
+it is still a gentle battle. A force never has more than 168 men.
+
+# The first scenario: Tofrek, 1885
 
 One fight, based on the real battle of Tofrek near Suakin (22 March 1885). The
 House of Douglas (up to 160 points of units: olive-coated soldiers in slouch hats and red scarves) holds

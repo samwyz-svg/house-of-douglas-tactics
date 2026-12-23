@@ -4,6 +4,7 @@
 ##            AP) and strike on contact; riders do so within one gallop.
 ## - shoot:   riflemen who can see their man stand and fire at him, reloading as
 ##            needed. If he has got out of sight they walk toward him instead.
+##            Old guns fire once, then fight as spearmen.
 ## - advance: everyone walks toward the nearest of the House and does not attack.
 ## - enter:   a band about to step out of the scrub, which then walks forward.
 ## Whatever the plan, a man already in contact strikes. If the unit a band was
@@ -11,7 +12,7 @@
 ## - A man stepping into view of a House unit on overwatch is shot at there. If
 ##   he is killed or pinned he goes no further.
 ## - Suppressed men advance but do not charge; pinned men do nothing.
-## - A broken band runs for the north edge and leaves the map.
+## - A broken band runs for its own map edge (north at Tofrek) and leaves the map.
 ## Every member is still a separate body that bullets can hit.
 class_name EnemyAI
 extends RefCounted
@@ -23,6 +24,7 @@ var _pre: Array = []
 var _reaction: Array = []
 var _post: Array = []
 var _occupied := {}      # cell index -> unit id
+var _flee_fields := {}   # map edge -> distance field
 var _fields := {}        # House unit id -> distance field, -1 = to the nearest of them
 
 
@@ -47,7 +49,7 @@ func make_plans() -> void:
 
 func _plan_for(b: BattleSim.Band, men: Array, house: Array) -> Dictionary:
 	# Riflemen first: whoever most of them can see.
-	var guns: Array = men.filter(func(u): return not u.weapons.is_empty() and b.kind != "riders")
+	var guns: Array = men.filter(func(u): return b.kind != "riders" and _can_fire(u))
 	var best := -1
 	var best_score := 0.0
 	for h in house:
@@ -90,6 +92,12 @@ func _charge_reach(u: BattleSim.Unit) -> int:
 	return sim.ap_per_turn * sim.leg_cost(u) * (1 if u.kind == "riders" else 2)
 
 
+## A muzzle-loader takes several turns to load, so after his one shot a man with an
+## old gun goes in with the spear instead of standing there with it empty.
+func _can_fire(u: BattleSim.Unit) -> bool:
+	return not u.weapons.is_empty() and (u.weapon()["mag"] > 0 or sim.reload_ap(u) <= sim.ap_per_turn)
+
+
 func _in_sight(u: BattleSim.Unit, h: BattleSim.Unit) -> bool:
 	return sim.distance_m(u, h) <= float(u.weapon()["w"].get("effective_range_m", 300)) and sim.can_see(u, h)
 
@@ -122,7 +130,6 @@ func run() -> Array:
 	var house: Array = sim.living(BattleSim.HOUSE)
 	if house.is_empty():
 		return events
-	var flee := _field_to_north()
 	for b in sim.bands:
 		if sim.band_alive(b) == 0:
 			continue
@@ -134,7 +141,7 @@ func run() -> Array:
 			if not u.active() or u.ap <= 0:
 				continue
 			if b.broken:
-				_post.append_array(_flee(u, flee))
+				_post.append_array(_flee(u, b.exit))
 			else:
 				_post.append_array(_act(u, b))
 			if sim.living(BattleSim.HOUSE).is_empty():
@@ -169,7 +176,7 @@ func _act(u: BattleSim.Unit, b: BattleSim.Band) -> Array:
 		if u.weapons.is_empty():      # the leader stays with his riflemen
 			u.ap = 0
 			return ev
-		if quarry != null and _in_sight(u, quarry):
+		if quarry != null and _can_fire(u) and _in_sight(u, quarry):
 			var e: Dictionary = u.weapon()
 			if e["mag"] <= 0 and sim.reload_ap(u) <= u.ap:
 				u.ap -= sim.reload_ap(u)
@@ -219,16 +226,15 @@ func _advance(u: BattleSim.Unit, path: Array) -> Array:
 	return []
 
 
-## Panicked horses bolt for the north edge (toward the coast, as the real
-## transport animals did), weaving round anything in the way, and leave the map.
+## Panicked horses bolt for a quiet edge (at Tofrek north, toward the coast, as the
+## real transport animals did), weaving round anything in the way, and leave the map.
 func stampede() -> Array:
 	for u in sim.units:
 		if u.active():
 			_occupied[sim.walk.idx(u.cell)] = u.id
-	var flee := _field_to_north()
 	var ev: Array = []
 	for u in sim.living(BattleSim.NEUTRAL):
-		ev.append_array(_flee(u, flee, u.move_m * 10.0))
+		ev.append_array(_flee(u, sim.herd_exit, u.move_m * 10.0))
 	return ev
 
 
@@ -275,15 +281,17 @@ func _shoot(u: BattleSim.Unit, target: BattleSim.Unit) -> Array:
 	return ev.filter(func(e): return e["t"] != "log")
 
 
-func _flee(u: BattleSim.Unit, flee: Dictionary, budget := -1.0) -> Array:
-	var dist: PackedInt32Array = flee["dist"]
-	var path := _step_down(u, dist, int(budget) if budget >= 0.0 else u.ap * sim.leg_cost(u))
+func _flee(u: BattleSim.Unit, edge: String, budget := -1.0) -> Array:
+	if not _flee_fields.has(edge):
+		_flee_fields[edge] = _field_to_edge(edge)
+	var dist: PackedInt32Array = _flee_fields[edge]["dist"]
+	var path := _step_down(u, dist, int(budget) if budget >= 0.0 else u.ap * sim.leg_cost(u), true)
 	var ev: Array = []
 	if path.size() > 1:
 		_move(u, path)
 		ev.append({"t": "move", "id": u.id, "path": path})
 	u.ap = 0
-	if u.cell.y <= 1:
+	if _from_edge(u.cell, edge) <= 1:
 		u.fled = true
 		_occupied.erase(sim.walk.idx(u.cell))
 		ev.append({"t": "fled", "id": u.id})
@@ -297,8 +305,11 @@ func _move(u: BattleSim.Unit, path: Array) -> void:
 	sim._update_crouch(u)
 
 
-## Greedy walk downhill on a distance field, avoiding occupied cells.
-func _step_down(u: BattleSim.Unit, dist: PackedInt32Array, budget: int) -> Array:
+## Greedy walk downhill on a distance field, avoiding occupied cells. through:
+## push past men of the same side, stopping only on a free cell. Men who run must:
+## in a narrow gap they and the band charging in would otherwise block each other
+## for good.
+func _step_down(u: BattleSim.Unit, dist: PackedInt32Array, budget: int, through := false) -> Array:
 	var path: Array = [u.cell]
 	var c := u.cell
 	var spent := 0
@@ -315,7 +326,7 @@ func _step_down(u: BattleSim.Unit, dist: PackedInt32Array, budget: int) -> Array
 			if not walk.in_bounds(nb):
 				continue
 			var j := walk.idx(nb)
-			if _occupied.has(j) or dist[j] >= best_d:
+			if dist[j] >= best_d or (_occupied.has(j) and not (through and sim.units[_occupied[j]].side == u.side)):
 				continue
 			var e := walk.edge_cost(c, nb)
 			if e < 0:
@@ -330,6 +341,8 @@ func _step_down(u: BattleSim.Unit, dist: PackedInt32Array, budget: int) -> Array
 		path.append(c)
 		if u.side == BattleSim.ENEMY and _foe_in_reach_at(u, c):
 			break
+	while path.size() > 1 and _occupied.has(walk.idx(path[-1])):
+		path.pop_back()
 	return path
 
 
@@ -354,11 +367,23 @@ func _field_to_house(id: int) -> Dictionary:
 	return sim.walk.search(sources, furthest, blocked)
 
 
-func _field_to_north() -> Dictionary:
+func _from_edge(c: Vector2i, edge: String) -> int:
+	match edge:
+		"s":
+			return sim.walk.h - 1 - c.y
+		"w":
+			return c.x
+		"e":
+			return sim.walk.w - 1 - c.x
+	return c.y
+
+
+func _field_to_edge(edge: String) -> Dictionary:
 	var sources: Array = []
-	for x in sim.walk.w:
-		if sim.walk.walkable(Vector2i(x, 0)):
-			sources.append(Vector2i(x, 0))
+	for i in sim.walk.w * sim.walk.h:
+		var c := sim.walk.cell_of(i)
+		if _from_edge(c, edge) == 0 and sim.walk.walkable(c):
+			sources.append(c)
 	return sim.walk.search(sources, WalkGrid.INF - 1, {})
 
 

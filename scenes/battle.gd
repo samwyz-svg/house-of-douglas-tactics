@@ -1,4 +1,5 @@
-## The first playable battle (Tofrek, 1885; the village edge map is kept for tests).
+## The battle: Tofrek, 1885, or a points battle on a generated map (see
+## BattleChoice; the setup screen, muster.gd, fills it in).
 ## Presentation only. Every rule lives in sim/BattleSim; this scene turns
 ## clicks into sim actions and plays back the events the sim returns.
 ##
@@ -18,8 +19,12 @@ const HOUSE_COLOR := Color("4f5a34")
 const HOUSE_SASH := Color("b3261e")
 const ENEMY_COLOR := Color("e6dcc4")
 const DEAD_COLOR := Color("5a4f45")
-const BATTLE := "tofrek"
+const TOFREK_VIEW := [Vector3(32, 2, 54), -35.0]   # camera target and yaw
+const LOOK_YAW := {"n": 0.0, "w": 90.0, "s": 180.0, "e": -90.0}
+const TOWARD := {"n": Vector3(0, 0, -1), "w": Vector3(-1, 0, 0), "s": Vector3(0, 0, 1), "e": Vector3(1, 0, 0)}
 
+var battle_key := "tofrek"
+var layout: Dictionary = {}        # of a generated map, see RegionMap.build; empty for Tofrek
 var data: GameData
 var grid: VoxelGrid
 var world: VoxelWorld
@@ -73,16 +78,22 @@ func _ready() -> void:
 	else:
 		printerr("DATA ERRORS: ", data.errors)
 	var t0 := Time.get_ticks_msec()
-	grid = MapLibrary.for_battle(BATTLE, data)
+	if BattleChoice.skirmish.is_empty():
+		grid = MapLibrary.for_battle(battle_key, data)
+	else:
+		var made := Skirmish.make(data, BattleChoice.skirmish)
+		battle_key = Skirmish.KEY
+		grid = made["grid"]
+		layout = made["layout"]
 	_build_environment()
 	world = VoxelWorld.new()
 	add_child(world)
-	world.setup(grid, data, TofrekDressing.TRACKS)
+	world.setup(grid, data, layout.get("tracks", TofrekDressing.TRACKS))
 	_build_scatter()
 	dressing = TofrekDressing.new()
 	dressing.name = "Dressing"
 	add_child(dressing)
-	dressing.build(grid, data, world)
+	dressing.build(grid, data, world, layout)
 	fx = BattleFx.new()
 	fx.name = "Fx"
 	add_child(fx)
@@ -90,12 +101,15 @@ func _ready() -> void:
 	sound.name = "Sound"
 	add_child(sound)
 	sound.setup(data)
-	sim = BattleSim.create(data, BATTLE, grid)
+	sim = BattleSim.create(data, battle_key, grid)
 	print("map built, battle ready in %d ms: %d units" % [Time.get_ticks_msec() - t0, sim.units.size()])
 	cam = OrbitCamera.new()
 	cam.bounds = AABB(Vector3.ZERO, Vector3(grid.sx, 0, grid.sz) * world.voxel_m)
-	cam.target = Vector3(32, 2, 54)
-	cam.yaw_deg = -35.0
+	cam.target = TOFREK_VIEW[0]
+	cam.yaw_deg = TOFREK_VIEW[1]
+	if not layout.is_empty():
+		cam.target = _camp_middle()                       # over the House's shoulder
+		cam.yaw_deg = LOOK_YAW[layout["main"]] + 20.0
 	cam.pitch_deg = 46.0
 	cam.distance = 27.0
 	cam.fov = 52.0
@@ -105,7 +119,7 @@ func _ready() -> void:
 	for u in sim.units:
 		_make_figure(u)
 	_build_ui()
-	var b: Dictionary = data.battles[BATTLE]
+	var b: Dictionary = data.battles[battle_key]
 	_log_line("[b]%s.[/b] %s" % [b["name"], b.get("briefing", "Break the mobs before they reach you.")])
 	if sim.deploying:
 		_log_line("[color=#ffe08a]Deployment.[/color] The enemy is not in sight yet. Click a soldier, then a highlighted cell to place him (Shift-click a comrade to swap, R to turn). Press Start battle when ready.")
@@ -115,6 +129,19 @@ func _ready() -> void:
 	if sim.deploying:
 		_apply_lineup(_saved_lineup())
 		_open_roster()
+
+
+## The middle of a generated map's camp; of the map itself at Tofrek.
+func _camp_middle() -> Vector3:
+	if layout.is_empty():
+		return Vector3(48, 0, 48)
+	var c: Array = layout["camp"]
+	return Vector3((c[0] + c[2] + 1) * 0.5, 2, (c[1] + c[3] + 1) * 0.5)
+
+
+## Where this battle's line-up is remembered: one per points limit on generated maps.
+func _lineup_key() -> String:
+	return battle_key if layout.is_empty() else "%s_%d" % [battle_key, sim.budget]
 
 
 # --- scene building ------------------------------------------------------------------
@@ -281,9 +308,9 @@ func _make_figure(u: BattleSim.Unit) -> void:
 		fig.face_now(Vector3(sin(u.id * 1.7), 0, cos(u.id * 1.7)))
 		fig.tint_horse([1.0, 0.55, 0.8, 0.35][u.id % 4])
 	elif u.side == BattleSim.HOUSE:
-		fig.face_now(Vector3(-1, 0, 0.6))
+		fig.face_now(Vector3(-1, 0, 0.6) if layout.is_empty() else TOWARD[layout["main"]])
 	else:
-		fig.face_now(Vector3(48, 0, 48) - sim.feet(u))
+		fig.face_now(_camp_middle() - sim.feet(u))
 	_figures[u.id] = fig
 	var top := 2.6 if u.kind == "riders" else (2.1 if u.kind == "horse" else 1.8)
 	if u.side == BattleSim.ENEMY:
@@ -483,13 +510,13 @@ func _build_ui() -> void:
 	_deploy_bar.anchor_right = 0.5
 	_deploy_bar.anchor_top = 1.0
 	_deploy_bar.anchor_bottom = 1.0
-	_deploy_bar.offset_left = -255
-	_deploy_bar.offset_right = 255
+	_deploy_bar.offset_left = -340
+	_deploy_bar.offset_right = 340
 	_deploy_bar.offset_top = -64
 	_deploy_bar.offset_bottom = -16
 	_deploy_bar.add_theme_constant_override("separation", 10)
 	layer.add_child(_deploy_bar)
-	for spec in [["units", "Choose units"], ["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
+	for spec in [["menu", "Other battle"], ["units", "Choose units"], ["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
 		var b := Button.new()
 		b.text = spec[1]
 		b.custom_minimum_size = Vector2(160, 44)
@@ -532,6 +559,15 @@ func _build_ui() -> void:
 	again.custom_minimum_size = Vector2(0, 44)
 	again.pressed.connect(func(): get_tree().reload_current_scene())
 	eb.add_child(again)
+	var other := Button.new()
+	other.text = "Set up another battle"
+	other.custom_minimum_size = Vector2(0, 44)
+	other.pressed.connect(_to_muster)
+	eb.add_child(other)
+
+
+func _to_muster() -> void:
+	get_tree().change_scene_to_file("res://scenes/muster.tscn")
 
 
 func _panel() -> PanelContainer:
@@ -675,7 +711,8 @@ func _update_roster() -> void:
 		var extra := sim.unit_cost(u, sim.min_men(u) + 1) - sim.unit_cost(u, sim.min_men(u))
 		r["cost"].text = "%d points" % sim.unit_cost(u, r["men"]) + ("\n+%d per man" % extra if extra > 0 else "")
 	var why := sim.lineup_problem(picks)
-	_roster_count.text = "%d of %d points spent%s" % [sim.lineup_cost(picks), sim.budget, "   (%s)" % why if why != "" else ""]
+	_roster_count.text = "%d of %d points spent%s   |   The enemy: %d points" % [sim.lineup_cost(picks), sim.budget,
+		"   (%s)" % why if why != "" else "", Skirmish.battle_cost(data, data.battles[battle_key])]
 	_roster_count.modulate = Color("ff9a80") if why != "" else Color.WHITE
 	_roster_ok.disabled = why != ""
 
@@ -688,7 +725,7 @@ func _close_roster() -> void:
 	_apply_lineup(picked)
 	var cfg := ConfigFile.new()
 	cfg.load(BattleDirector.SETTINGS)
-	cfg.set_value("lineup", BATTLE, picked)
+	cfg.set_value("lineup", _lineup_key(), picked)
 	cfg.save(BattleDirector.SETTINGS)
 	_roster_panel.visible = false
 	_deploy_bar.visible = true
@@ -698,7 +735,7 @@ func _close_roster() -> void:
 func _saved_lineup() -> Dictionary:
 	var cfg := ConfigFile.new()
 	cfg.load(BattleDirector.SETTINGS)
-	return cfg.get_value("lineup", BATTLE, {})
+	return cfg.get_value("lineup", _lineup_key(), {})
 
 
 func _apply_lineup(picks: Dictionary) -> void:
@@ -784,7 +821,7 @@ func _update_status() -> void:
 	var whose := "Your turn" if sim.side_to_move == BattleSim.HOUSE else "Enemy turn"
 	if sim.deploying:
 		whose = "Deployment"
-	lines.append("House of Douglas  |  %s  |  Turn %d  |  %s" % [data.battles[BATTLE]["name"], sim.turn, whose])
+	lines.append("House of Douglas  |  %s  |  Turn %d  |  %s" % [data.battles[battle_key]["name"], sim.turn, whose])
 	if _selected != null:
 		var u := _selected
 		lines.append("%s   HP %d/%d   AP %d/%d   Nerve %d/%d   Move %d m%s%s" % [u.name, u.hp, u.hp_max, u.ap, sim.ap_per_turn, u.nerve, u.nerve_max, int(u.move_m),
@@ -1046,7 +1083,7 @@ func _deploy_hover(pick: Dictionary) -> void:
 			if sim.deploy_allowed(_selected, c):
 				text = "Place %s here" % _short(_selected)
 			elif sim.deploys_in_camp(_selected):
-				text = "Outside the deployment zone (inside the redoubt hedge)"
+				text = "Outside the deployment zone (%s)" % data.battles[battle_key]["deploy"].get("zone", "inside the redoubt hedge")
 			else:
 				text = "Outside this team's deployment area"
 	_tip.text = text
@@ -1206,10 +1243,12 @@ func _on_button(which: String) -> void:
 		return
 	if _busy or sim.outcome != BattleSim.ONGOING or sim.side_to_move != BattleSim.HOUSE:
 		return
-	if sim.deploying and which not in ["next", "start", "units"]:
+	if sim.deploying and which not in ["next", "start", "units", "menu"]:
 		return
 	sound.flat("ui_click")
 	match which:
+		"menu":
+			_to_muster()
 		"units":
 			_open_roster()
 		"start":
@@ -1313,8 +1352,9 @@ func _fall(id: int, dir := Vector3.ZERO) -> void:
 func _show_end() -> void:
 	sound.flat("victory" if sim.outcome == BattleSim.WON else "defeat")
 	_end_panel.visible = true
+	var b: Dictionary = data.battles[battle_key]
 	if sim.outcome == BattleSim.WON:
-		_end_label.text = "Victory\nThe bands are broken and the camp holds."
+		_end_label.text = "Victory\n%s" % b.get("win", "The bands are broken and the camp holds.")
 	else:
-		_end_label.text = "Defeat\nThe House is overrun in the half-built redoubt."
+		_end_label.text = "Defeat\n%s" % b.get("lose", "The House is overrun in the half-built redoubt.")
 	_log_line("[b]%s on turn %d.[/b]" % ["Victory" if sim.outcome == BattleSim.WON else "Defeat", sim.turn])

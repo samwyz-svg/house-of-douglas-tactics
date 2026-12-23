@@ -1,4 +1,5 @@
-## Environment art for the Tofrek battle. Presentation only: nothing here is
+## Environment art for the Sudan battles: Tofrek, or a generated map described by
+## its layout (see RegionMap.build). Presentation only: nothing here is
 ## seen by the rules (sim/), so cover, sight and movement are unchanged.
 ##   - sky, sun, haze
 ##   - ground and scrub carried on past the 96 m map edge, the Red Sea Hills
@@ -40,14 +41,18 @@ const TRACKS := [
 var grid: VoxelGrid
 var data: GameData
 var vm := 0.5
+var layout: Dictionary = {}     # empty at Tofrek
+var _edges: Dictionary = {"w": 12, "s": 16}   # map edge -> metres of scrub inside it
 var ground_mat: ShaderMaterial
 var _noise := FastNoiseLite.new()
 var _props: Dictionary = {}        # name -> {mesh, xf, items: [[Transform3D, support Vector3i or null]], mmi}
 var _rng := RandomNumberGenerator.new()
 
 
-func build(g: VoxelGrid, d: GameData, world: VoxelWorld) -> void:
+func build(g: VoxelGrid, d: GameData, world: VoxelWorld, map_layout := {}) -> void:
 	grid = g
+	layout = map_layout
+	_edges = layout.get("edges", _edges)
 	data = d
 	vm = world.voxel_m
 	ground_mat = world.material()
@@ -57,8 +62,11 @@ func build(g: VoxelGrid, d: GameData, world: VoxelWorld) -> void:
 	_noise.fractal_octaves = 4
 	_skirt()
 	_skirt_scrub()
-	_outer_camp()
-	_dress_map()
+	if layout.is_empty():
+		_outer_camp()
+		_dress_map()
+	else:
+		_dress_generated()
 	_flush_props()
 	_ambient_dust()
 
@@ -142,9 +150,23 @@ func _skirt_h(x: float, z: float) -> float:
 	return h
 
 
+## Metres into the scrub on the sides the enemy comes from; negative = in the open.
+func _depth(x: float, z: float) -> float:
+	var best := -INF
+	for e in _edges:
+		var from_edge: float = {"n": z, "s": MAP_M - z, "w": x, "e": MAP_M - x}[e]
+		best = maxf(best, float(_edges[e]) - from_edge)
+	return best
+
+
+## The rest of the Tofrek camp lies here, north-east of its map.
+func _in_outer_camp(x: float, z: float) -> bool:
+	return layout.is_empty() and x > 40.0 and z < 40.0 and x < 175.0 and z > -85.0
+
+
 func _scrubby(x: float, z: float) -> float:
-	# 1 = under thorn scrub (west and south of the clearing), 0 = open ground.
-	var depth := maxf(12.0 - x, z - 80.0)
+	# 1 = under thorn scrub, 0 = open ground.
+	var depth := _depth(x, z)
 	return clampf((depth + 4.0) / 6.0, 0.0, 1.0) * (0.75 + 0.25 * _noise.get_noise_2d(x * 4.0, z * 4.0))
 
 
@@ -177,7 +199,7 @@ func _skirt() -> void:
 				var shade := slope * (0.85 if p.y > 12.0 else 1.0)
 				var sc := _scrubby(p.x, p.z)
 				var camp := 0.0
-				if p.x > 40.0 and p.z < 40.0 and p.x < 170.0 and p.z > -80.0:
+				if _in_outer_camp(p.x, p.z):
 					camp = 0.45 + 0.3 * _noise.get_noise_2d(p.x * 5.0, p.z * 5.0)
 				verts.append(p)
 				norms.append(nrm)
@@ -209,15 +231,15 @@ func _skirt_scrub() -> void:
 			var z := -110.0 + j * step + _rng.randf_range(-0.9, 0.9)
 			if x >= -1.0 and x <= MAP_M + 1.0 and z >= -1.0 and z <= MAP_M + 1.0:
 				continue
-			var depth := maxf(12.0 - x, z - 80.0)
-			var far := maxf(maxf(-x, z - MAP_M), 0.0)
+			var depth := _depth(x, z)
+			var far := maxf(maxf(maxf(-x, x - MAP_M), maxf(-z, z - MAP_M)), 0.0)
 			var p := 0.02
 			if depth > 0.0 and x > -45.0 and z < MAP_M + 45.0 and x < MAP_M + 45.0 and z > -45.0:
 				p = 0.0          # filled densely below
 			elif depth > 0.0:
 				p = 0.8 if far < 50.0 else lerpf(0.8, 0.25, clampf((far - 50.0) / 100.0, 0.0, 1.0))
 			# Keep the camp beyond the map clear.
-			if x > 40.0 and z < 40.0 and x < 175.0 and z > -85.0:
+			if _in_outer_camp(x, z):
 				p = 0.0
 			if _rng.randf() >= p:
 				continue
@@ -236,7 +258,7 @@ func _skirt_scrub() -> void:
 			var z := -near + j * fine + _rng.randf_range(-0.4, 0.4)
 			if x >= -0.5 and x <= MAP_M + 0.5 and z >= -0.5 and z <= MAP_M + 0.5:
 				continue
-			var depth := maxf(12.0 - x, z - 80.0)
+			var depth := _depth(x, z)
 			if depth <= 0.0 or _rng.randf() >= 0.92:
 				continue
 			var y := _skirt_h(x, z)
@@ -521,41 +543,12 @@ func _stores_pile(p: Vector2) -> void:
 # --- props on the map ---------------------------------------------------------------
 
 func _dress_map() -> void:
-	var timber := int(data.material_by_key["timber"]["id"])
-	var bag := int(data.material_by_key["sandbag"]["id"])
 	# Stores stacks inside the stores enclosure (see TofrekMap._stores_enclosure).
 	for row in 2:
 		for k in 6:
-			var x := 116 + k * 12
-			var z := 10 + row * 14
-			var m := grid.get_mat(x, GROUND_V, z)
-			if m == 0:
-				continue
-			var top := grid.column_top(x + 1, z + 1)
-			var y_top := (top + 1) * vm
-			var c := Vector3((x + 2) * vm, y_top, (z + 1.5) * vm)
-			var sup := Vector3i(x + 1, top, z + 1)
-			if m == timber:
-				_add_prop("stores_crate", Transform3D(_prop_basis("stores_crate"), c + Vector3(-0.35, 0, 0)), sup)
-				_add_prop("biscuit_box", Transform3D(_prop_basis("biscuit_box"), c + Vector3(0.5, 0, 0.1)), Vector3i(x + 2, top, z + 1))
-			else:
-				_add_prop("grain_sack", Transform3D(_lying("grain_sack"), c + Vector3(0, 0, -0.2)), sup)
-				_add_prop("grain_sack", Transform3D(_lying("grain_sack"), c + Vector3(0.1, 0, 0.35)), sup)
-			# Around the base.
-			var base_y := GROUND_Y
-			var kinds := ["water_cask", "ammo_box", "biscuit_box", "grain_sack", "stores_crate"]
-			for s in 3:
-				var kind: String = kinds[(k + row * 2 + s) % kinds.size()]
-				var side := Vector3(-0.35 if s == 0 else (2.35 if s == 1 else 1.0), base_y, -0.35 if s == 2 else 0.6)
-				_add_prop(kind, Transform3D(_prop_basis(kind), Vector3(x * vm, 0, z * vm) + side))
-	# Loads on the wagons and the truck: on top of whatever voxel is there.
+			_stack(116 + k * 12, 10 + row * 14, k + row * 2)
 	for w in [[120, 46, 1], [150, 40, 0], [168, 52, 1]]:
-		for k in 3:
-			var along := 2 + k * 2
-			var vx: int = w[0] + (1 + (k % 2) if w[2] == 0 else along)
-			var vz: int = w[1] + (along if w[2] == 0 else 1 + (k % 2))
-			var kind: String = ["grain_sack", "stores_crate", "ammo_box"][k]
-			_on_top(vx, vz, kind, kind == "grain_sack")
+		_wagon_load(w)
 	for k in 3:
 		_on_top(101 + (k % 2), 113 + k * 2, ["stores_crate", "water_cask", "grain_sack"][k], k == 2)
 	# The House's redoubt: sandbags being laid on the parapets, ammunition and
@@ -575,6 +568,57 @@ func _dress_map() -> void:
 	_cluster(Vector3(53.6, GROUND_Y, 26.0), ["ammo_box", "ammo_box", "ammo_box"])
 
 
+## Crates or sacks on a stores stack of 4 x 3 voxels, and odds and ends round it.
+func _stack(x: int, z: int, pick: int) -> void:
+	var foot := GROUND_V
+	while grid.get_mat(x, foot, z) == int(data.material_by_key["earth"]["id"]):
+		foot += 1                                     # on a rise
+	var m := grid.get_mat(x, foot, z)
+	if m == 0:
+		return
+	var top := grid.column_top(x + 1, z + 1)
+	var c := Vector3((x + 2) * vm, (top + 1) * vm, (z + 1.5) * vm)
+	var sup := Vector3i(x + 1, top, z + 1)
+	if m == int(data.material_by_key["timber"]["id"]):
+		_add_prop("stores_crate", Transform3D(_prop_basis("stores_crate"), c + Vector3(-0.35, 0, 0)), sup)
+		_add_prop("biscuit_box", Transform3D(_prop_basis("biscuit_box"), c + Vector3(0.5, 0, 0.1)), Vector3i(x + 2, top, z + 1))
+	else:
+		_add_prop("grain_sack", Transform3D(_lying("grain_sack"), c + Vector3(0, 0, -0.2)), sup)
+		_add_prop("grain_sack", Transform3D(_lying("grain_sack"), c + Vector3(0.1, 0, 0.35)), sup)
+	var kinds := ["water_cask", "ammo_box", "biscuit_box", "grain_sack", "stores_crate"]
+	for s in 3:
+		var kind: String = kinds[(pick + s) % kinds.size()]
+		var side := Vector3(-0.35 if s == 0 else (2.35 if s == 1 else 1.0), foot * vm, -0.35 if s == 2 else 0.6)
+		_add_prop(kind, Transform3D(_prop_basis(kind), Vector3(x * vm, 0, z * vm) + side))
+
+
+## Loads on a wagon [x, z, facing]: on top of whatever voxel is there.
+func _wagon_load(w: Array) -> void:
+	for k in 3:
+		var along := 2 + k * 2
+		var vx: int = w[0] + (1 + (k % 2) if w[2] == 0 else along)
+		var vz: int = w[1] + (along if w[2] == 0 else 1 + (k % 2))
+		var kind: String = ["grain_sack", "stores_crate", "ammo_box"][k]
+		_on_top(vx, vz, kind, kind == "grain_sack")
+
+
+## The same dressing for a generated map, from its layout.
+func _dress_generated() -> void:
+	for k in layout["stacks"].size():
+		_stack(layout["stacks"][k][0], layout["stacks"][k][1], k)
+	for w in layout["wagons"] + layout["trucks"]:
+		_wagon_load(w)
+	for p in layout["parapets"]:
+		_parapet(Vector2i(p[0], p[1]), Vector2i(p[2], p[3]))
+	var sets := [["water_cask", "water_cask", "wire_reel", "ammo_box"], ["ammo_box", "ammo_box", "biscuit_box"],
+		["biscuit_box", "grain_sack", "stores_crate"], ["sandbag", "sandbag", "sandbag"]]
+	for k in layout["clusters"].size():
+		var c: Array = layout["clusters"][k]
+		var top := grid.column_top(c[0] * 2, c[1] * 2)
+		if top >= 0 and grid.get_mat(c[0] * 2, top, c[1] * 2) == int(data.material_by_key["earth"]["id"]):
+			_cluster(Vector3(c[0], (top + 1) * vm, c[1]), sets[(k + int(layout["main"].unicode_at(0))) % sets.size()])
+
+
 ## Sandbags (prop model) laid along the top of a sandbag voxel line.
 func _parapet(a: Vector2i, b: Vector2i) -> void:
 	var along_x := a.y == b.y
@@ -586,7 +630,7 @@ func _parapet(a: Vector2i, b: Vector2i) -> void:
 		var vx := a.x + (int(t / vm) if along_x else 0)
 		var vz := a.y + (0 if along_x else int(t / vm))
 		var top := grid.column_top(vx, vz)
-		if top < GROUND_V:
+		if top < GROUND_V or grid.get_mat(vx, top, vz) != int(data.material_by_key["sandbag"]["id"]):
 			continue
 		var pos := Vector3(a.x * vm + (t if along_x else vm * 0.5), (top + 1) * vm - 0.05, a.y * vm + (vm * 0.5 if along_x else t))
 		var basis := _lying("sandbag").rotated(Vector3.UP, (0.0 if along_x else PI * 0.5) + _rng.randf_range(-0.12, 0.12))
@@ -615,10 +659,14 @@ func _prop_basis(kind: String) -> Basis:
 	return Basis(Vector3.UP, _rng.randf_range(0.0, TAU)).scaled(Vector3.ONE * s)
 
 
-## A sack or sandbag lying on its side (the models stand upright).
+## A sack lying on its side (the model stands upright), or a sandbag, which is
+## modelled lying flat already.
 func _lying(kind: String) -> Basis:
 	var s := _rng.randf_range(0.92, 1.08)
-	return Basis(Vector3.UP, _rng.randf_range(-0.2, 0.2)) * Basis(Vector3.FORWARD, PI * 0.5).scaled(Vector3.ONE * s)
+	var turn := Basis(Vector3.UP, _rng.randf_range(-0.2, 0.2))
+	if kind == "sandbag":
+		return turn.scaled(Vector3.ONE * s)
+	return turn * Basis(Vector3.FORWARD, PI * 0.5).scaled(Vector3.ONE * s)
 
 
 func _prop(kind: String) -> Dictionary:
