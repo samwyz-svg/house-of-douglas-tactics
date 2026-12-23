@@ -1,4 +1,4 @@
-"""Makes the game's stand-in sound effects from noise and tones, so nothing is
+"""Makes the game's stand-in sound effects (all but the guns, see cut_gun_sounds.py) from noise and tones, so nothing is
 sampled and nothing needs a licence. Writes OGG files to audio/sfx/.
 
 Usage: python3 tools/assets/make_sounds.py [output folder]
@@ -41,7 +41,7 @@ def decay(sec, tau, attack=0.0005):
 
 
 def drop(sec, f0, f1, tau):
-    """A tone falling from f0 to f1 Hz: the thump in a gun or a body blow."""
+    """A tone falling from f0 to f1 Hz: the thump in a body blow."""
     k = t(sec)
     return np.sin(2 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-k / tau)) / SR)
 
@@ -51,36 +51,6 @@ def add(into, x, at=0.0, gain=1.0):
     n = min(len(x), len(into) - i)
     if n > 0:
         into[i:i + n] += gain * x[:n]
-
-
-def gun(rng, sec, crack, boom_hz, boom, tail, dark, drive):
-    """Crack of the bullet, thump of the charge, then echo rolling off the plain."""
-    out = np.zeros(int(SR * sec))
-    add(out, unit(band(noise(rng, 0.08), 900, 11000)) * decay(0.08, 0.006), 0, crack)
-    add(out, unit(band(noise(rng, 0.3), 120, dark)) * decay(0.3, 0.035), 0.001, 0.9)
-    add(out, drop(0.4, boom_hz * 3, boom_hz, 0.02) * decay(0.4, 0.07, 0.002), 0, boom)
-    out = np.tanh(out * drive)
-    roll = unit(band(noise(rng, sec), 60, dark * 0.35)) * decay(sec, sec / 5, 0.03)
-    add(out, roll, 0.02, tail)
-    for gap in rng.uniform(0.09, 0.32, 3):
-        add(out, unit(band(noise(rng, 0.25), 150, dark * 0.4)) * decay(0.25, 0.05, 0.01), gap, tail * 0.5)
-    return out
-
-
-def rifle(rng):
-    return gun(rng, 1.3, 1.0, 85 * rng.uniform(0.94, 1.06), 1.0, 0.22, 4200, 2.0)
-
-
-def lmg(rng):
-    return gun(rng, 0.55, 0.8, 100 * rng.uniform(0.95, 1.05), 0.9, 0.12, 3600, 2.2)
-
-
-def spats(rng):
-    return gun(rng, 1.9, 0.6, 48 * rng.uniform(0.95, 1.05), 1.6, 0.4, 2400, 2.8)
-
-
-def black_powder(rng):
-    return gun(rng, 1.7, 0.35, 62 * rng.uniform(0.9, 1.1), 1.2, 0.35, 1700, 1.6)
 
 
 def crossbow(rng):
@@ -268,8 +238,7 @@ def wind(rng):
 
 # name: (maker, how many versions, loudest point)
 SOUNDS = {
-    "rifle": (rifle, 4, 0.9), "lmg": (lmg, 4, 0.85), "spats": (spats, 3, 0.95),
-    "black_powder": (black_powder, 4, 0.9), "crossbow": (crossbow, 2, 0.7),
+    "crossbow": (crossbow, 2, 0.7),
     "hit_body": (hit_body, 4, 0.8), "hit_ground": (hit_ground, 4, 0.7), "blade": (blade, 4, 0.8),
     "body_fall": (body_fall, 3, 0.8), "cry": (cry, 5, 0.7), "step": (step, 5, 0.6), "hoof": (hoof, 5, 0.8),
     "charge": (charge, 2, 0.85), "rout": (rout, 2, 0.8), "reload": (reload, 1, 0.7),
@@ -281,7 +250,7 @@ SOUNDS = {
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    for number, (name, (maker, count, peak)) in enumerate(SOUNDS.items()):
+    for number, (name, (maker, count, peak)) in enumerate(SOUNDS.items(), 4):
         for i in range(count):
             x = unit(maker(np.random.default_rng([number, i]))) * peak
             if name != "wind":

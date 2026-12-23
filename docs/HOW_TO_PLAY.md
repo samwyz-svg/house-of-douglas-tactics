@@ -93,7 +93,7 @@ men instead of half.
 ## New in this build: first sounds
 
 - Guns, bullets hitting men and ground, blades, footsteps, hooves, cries, a shout when a band charges or breaks, drums at each turn, button clicks, a horn at the end, and wind.
-- Every sound is a **stand-in made in code**, not a recording. Recorded guns come later, under the same file names (`audio/sfx/`). Loudness is set in `data/sounds.json`.
+- The guns are **real recordings** of modern rifles and shotguns, fitted to ours (the crossbow is not). Every other sound is a **stand-in made in code**. To replace one, save a recording under the same name in `audio/sfx/`. Loudness is set in `data/sounds.json`.
 
 ## The feel pass
 
