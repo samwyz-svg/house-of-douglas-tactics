@@ -16,7 +16,7 @@
       {"role": "scout", "weapon": "express_mk1", "armour": "buff_coat"}]},
     {"key": "medic", "name": "Medic", "kind": "hero", "cost": 15, "nerve": 16, "dressings": 4, "about": "Keeps men alive, now and after the battle.", "abilities": ["overwatch", "take_cover", "patch_up", "save_life"], "heroic": "no_man_left", "members": [
       {"role": "medic", "weapon": "helical_pistol", "armour": "buff_coat"}]},
-    {"key": "swordsman", "name": "Big Tam", "kind": "hero", "cost": 40, "hp_per_body": 220, "height_m": 2.05, "nerve": 18, "model": "house_big_man",
+    {"key": "swordsman", "name": "Big Tam", "kind": "hero", "cost": 30, "hp_per_body": 260, "height_m": 2.05, "nerve": 18, "model": "house_big_man",
       "about": "Goes in alone with broadsword and pistol.", "abilities": ["overwatch", "headlong", "point_blank"], "heroic": "clear_a_space", "members": [
       {"role": "swordsman", "weapon": "pistol_50", "melee": "broadsword", "armour": "buff_coat"}]}
   ],

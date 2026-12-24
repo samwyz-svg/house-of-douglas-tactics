@@ -61,7 +61,7 @@ func _init() -> void:
 	while inst._busy:
 		await process_frame
 	inst._play(s.strike(tam, foes[0]))
-	await create_timer(0.18).timeout
+	await create_timer(0.42).timeout
 	_look(tam, 20, 7.0)
 	await _shot("4_sword", 1)
 	while inst._busy:

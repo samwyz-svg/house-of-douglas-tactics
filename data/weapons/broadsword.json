@@ -1,5 +1,5 @@
 {
   "key": "broadsword", "name": "Basket-hilted broadsword", "users": ["swordsman"],
-  "melee": true, "melee_damage": 75, "melee_ap": 1, "reach_m": 1.4, "weight_kg": 1.4, "length_m": 1.0,
-  "sources": {"key": "House of Douglas is Scottish: the pattern Highland officers carried (chosen for the big man, 24 Dec 2026)", "melee_damage": "assumed: kills a spearman or a rifleman outright, a horseman or a mailed leader in two blows", "reach_m": "assumed: a long arm, but a spear still outreaches it", "weight_kg": "assumed", "length_m": "assumed, about 40 in overall"}
+  "melee": true, "melee_damage": 75, "melee_ap": 1, "reach_m": 1.4, "parry_mult": 0.6, "weight_kg": 1.4, "length_m": 1.0,
+  "sources": {"key": "House of Douglas is Scottish: the pattern Highland officers carried (chosen for the big man, 24 Dec 2026)", "melee_damage": "assumed: kills a spearman or a rifleman outright, a horseman or a mailed leader in two blows", "parry_mult": "assumed: a trained swordsman turns some of every blow. Share of hand to hand damage that gets through; no help against bullets", "reach_m": "assumed: a long arm, but a spear still outreaches it", "weight_kg": "assumed", "length_m": "assumed, about 40 in overall"}
 }

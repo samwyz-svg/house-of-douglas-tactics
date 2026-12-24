@@ -1685,7 +1685,7 @@ func _after_blows(u: Unit, struck: Array) -> Array:
 ## What one blow takes off this man.
 func melee_damage(u: Unit, target: Unit) -> int:
 	var dmg := maxi(int(data.rule("min_wound")), int(u.melee["melee_damage"]) - target.armour_res)
-	dmg = ceili(dmg * float(_specialty(target).get("melee_mult", 1.0)))
+	dmg = ceili(dmg * float(_specialty(target).get("melee_mult", 1.0)) * float(target.melee.get("parry_mult", 1.0)))
 	return ceili(dmg / 2.0) if target.guarded else dmg
 
 
