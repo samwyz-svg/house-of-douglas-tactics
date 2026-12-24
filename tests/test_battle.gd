@@ -399,6 +399,7 @@ func test_a_volley_goes_where_it_was_aimed() -> void:
 	_band_near(s, b, u, -8)
 	check_eq(s.intent(b)["kind"], "shoot", "riflemen in sight mean to fire")
 	var whom: int = s.intent(b)["target"]
+	s.units[whom].hp = 100000      # if he fell, the men still to fire would pick someone else
 	var n := 0
 	for e in s.end_turn():
 		if e["t"] == "shot" and b.members.has(e["id"]):
@@ -727,3 +728,62 @@ func test_escort_supports_first_shot_of_the_turn() -> void:
 	check_eq(_count_shots(s.shoot(u, d[2])), 3, "the officer and two riflemen")
 	check_eq(_count_shots(s.shoot(u, d[2])), 1, "then the officer alone")
 	check_eq(u.wi, 0, "still holding his own rifle")
+
+
+## A House unit that _duel sent off the field, brought back.
+func _waiting(s: BattleSim, key: String) -> BattleSim.Unit:
+	for x in s.units:
+		if x.side == BattleSim.HOUSE and x.key == key:
+			x.waiting = false
+			return x
+	return null
+
+
+## A comrade in the line of fire is caught now and then, never as a matter of course.
+func _comrade_wounds(gap: int, pct: int) -> Array:
+	var d := _duel("fire_team", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	var mate := _waiting(s, "hero_marksman")
+	mate.cell = u.cell + Vector2i(gap, 0)
+	var rule: Dictionary = s.data.rules["friendly_fire_pct"]
+	var was = rule["value"]
+	rule["value"] = pct
+	foe.hp = 1000000
+	mate.hp = 1000000
+	var bursts_that_hit := 0
+	var most := 0
+	for i in 200:
+		u.ap = 4
+		u.weapon()["mag"] = u.weapon()["mag_max"]
+		var before := mate.hp
+		var wounds := 0
+		for e in s.shoot(u, foe):
+			if e["t"] == "log" and e["text"].begins_with(mate.name + " is hit by"):
+				wounds += 1
+		most = maxi(most, wounds)
+		if mate.hp < before:
+			bursts_that_hit += 1
+	rule["value"] = was
+	return [bursts_that_hit, most]
+
+
+func test_friendly_fire_is_not_automatic() -> void:
+	var usual := _comrade_wounds(6, int(_data().rule("friendly_fire_pct")))
+	check(usual[0] >= 5 and usual[0] <= 35, "about 1 burst in 10 catches him: %d of 200" % usual[0])
+	check_eq(usual[1], 1, "and with one round at most")
+	check(_comrade_wounds(6, 100)[0] > 150, "he really is in the line of fire")
+	check_eq(_comrade_wounds(6, 0)[0], 0, "0 turns it off")
+	check_eq(_comrade_wounds(1, 100)[0], 0, "a man at the shooter's elbow is never hit")
+
+
+func test_warning_skips_men_beside_the_shooter() -> void:
+	var d := _duel("hero_marksman", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var mate := _waiting(s, "spats_team")
+	mate.cell = u.cell + Vector2i(6, 0)
+	check_eq(s.friend_in_line(u, d[2]), mate, "warned about a man in the way")
+	mate.cell = u.cell + Vector2i(1, 0)
+	check_eq(s.friend_in_line(u, d[2]), null, "not about a man alongside")

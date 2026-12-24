@@ -174,6 +174,14 @@ cannot act, so you can set your men up first.
 - **Start battle** (or **Enter**) begins turn 1 with full AP. After that the
   normal rules apply.
 
+## Comrades in the line of fire
+
+Your men look out for each other, so a round normally passes a comrade by. Each time
+a weapon fires, a comrade in the way has at most a **10%** chance of being hit, and then by one
+round, never a whole burst. A man within 2 m of the shooter is never hit. You get a
+**Careful** warning before you click if someone is in the way. The enemy follows the same rule.
+(`friendly_fire_pct` in `data/rules.json`: 0 turns it off.)
+
 ## Abilities and Nerve
 
 Abilities cost AP, **Nerve**, or both, and each works once per turn. A wound
@@ -305,5 +313,4 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 4. Is the fight too easy or too hard? Do the charges feel dangerous?
 5. Anything that breaks, gets stuck, or is confusing.
 
-Known limits: no throwing spears, horses don't trample,
-and friendly fire is on (bullets hit whoever is in the way).
+Known limits: no throwing spears, and horses don't trample.
