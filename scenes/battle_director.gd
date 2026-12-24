@@ -196,6 +196,7 @@ func _play_chunk(chunk: Array) -> void:
 					sound.flat("your_turn")
 					banner("Momentum full: heroic move ready", Color("ffd24a"), 1.0)
 			"reload":
+				_figure(e["id"]).reload()
 				sound.at("reload", _figure(e["id"]).position)
 			"walls":
 				battle.dressing.refresh_supports()
@@ -307,11 +308,24 @@ func _animate_move(e: Dictionary) -> float:
 	return length / speed
 
 
+## Everyone about to fire turns and brings his rifle up before the first round.
+## (On overwatch each man does so in his own turn, see _play_beats.)
 func _turn_first_shooter(beats: Array) -> void:
-	var lead: Dictionary = beats[0][0][0]
-	if lead["t"] == "shot":
-		_figure(lead["id"]).face_dir(lead["to"] - lead["from"])
-		await _wait(0.22)
+	if beats[0][0][0]["t"] != "shot":
+		return
+	var seen := {}
+	for beat in beats:
+		var e: Dictionary = beat[0][0]
+		if e["t"] == "shot" and not seen.has(e["id"]) and (beat.size() == 2 or seen.is_empty()):
+			seen[e["id"]] = true
+			_take_aim(e, MAX_VOLLEY_S)
+	await _wait(0.28)
+
+
+func _take_aim(e: Dictionary, hold_s := UnitFigure.AIM_HOLD_S) -> void:
+	var fig := _figure(e["id"])
+	fig.face_dir(e["to"] - e["from"])
+	fig.aim(e["to"] - e["from"], hold_s)
 
 
 func _play_beats(beats: Array) -> void:
@@ -333,6 +347,8 @@ func _play_beats(beats: Array) -> void:
 			last = maxf(last - gap, _strike(lead[0], beats[i][1]))
 		if i < beats.size() - 1:
 			gap = _gap_after(beats, i) * squeeze
+			if beats[i + 1].size() > 2:
+				_take_aim(beats[i + 1][0][0])
 			await _wait(gap)
 	await _wait(last + 0.4)
 	var first: Dictionary = beats[0][0][0]
@@ -357,9 +373,10 @@ func _fire(shots: Array, results: Array) -> float:
 	var e: Dictionary = shots[0]
 	var shooter: BattleSim.Unit = sim.units[e["id"]]
 	var fig := _figure(shooter.id)
-	fig.face_dir(e["to"] - e["from"])
+	_take_aim(e)
 	var man := fig.man(int(e.get("man", 0)))
-	man.kick()
+	var heavy: bool = e["weapon"] in HEAVY_WEAPONS
+	man.kick(heavy)
 	# The sim fires every round from the leader's place; draw it from the man's.
 	var shift := man.global_position - fig.global_position
 	fx.muzzle(e["from"] + shift, e["to"], shooter.side == BattleSim.ENEMY)
@@ -369,10 +386,10 @@ func _fire(shots: Array, results: Array) -> float:
 		fx.tracer(s["from"] + shift, s["to"], not battle._hits_body(s["to"]))
 		delay = maxf(delay, BattleFx.flight_time(s["from"].distance_to(s["to"])))
 	if shooter.side == BattleSim.HOUSE:
-		cam.shake(0.45 if e["weapon"] in HEAVY_WEAPONS else 0.16)
+		cam.shake(0.45 if heavy else 0.16)
 	if not battle._hits_body(e["to"]):
 		_later(delay, func(): sound.at("hit_ground", e["to"]))
-	_land_later(results, delay, e["to"] - e["from"])
+	_land_later(results, delay, e["to"] - e["from"], heavy)
 	return delay
 
 
@@ -383,17 +400,17 @@ func _strike(e: Dictionary, results: Array) -> float:
 	a.face_dir(dir)
 	if sim.units[e["target"]].alive:
 		b.face_dir(-dir)
-	a.lunge(dir)
-	sound.at("blade", b.position)
-	_land_later(results, 0.14, dir)
-	return 0.14
+	var delay := a.strike(dir)
+	_later(delay, func(): sound.at("blade", b.position))
+	_land_later(results, delay, dir)
+	return delay
 
 
 func _later(delay: float, what: Callable) -> void:
 	get_tree().create_timer(delay).timeout.connect(what)
 
 
-func _land_later(results: Array, delay: float, dir: Vector3) -> void:
+func _land_later(results: Array, delay: float, dir: Vector3, heavy := false) -> void:
 	if results.is_empty():
 		return
 	await _wait(delay)
@@ -407,7 +424,7 @@ func _land_later(results: Array, delay: float, dir: Vector3) -> void:
 			_land_hit(e, totals[e["id"]], dir)
 			totals.erase(e["id"])
 		elif e["t"] == "death":
-			_land_death(e, dir)
+			_land_death(e, dir, heavy)
 		elif e["t"] == "state":
 			_land_state(e)
 	for e in results:
@@ -429,13 +446,13 @@ func _land_hit(e: Dictionary, dmg := -1, dir := Vector3.ZERO) -> void:
 		cam.shake(0.4)
 
 
-func _land_death(e: Dictionary, dir: Vector3) -> void:
+func _land_death(e: Dictionary, dir: Vector3, heavy := false) -> void:
 	var u: BattleSim.Unit = sim.units[e["id"]]
-	battle._fall(u.id, dir)
+	var secs: float = battle._fall(u.id, dir, heavy)
 	var pos := _figure(u.id).position
 	if u.kind != "horse":
 		sound.at("cry", pos, 4.0 if u.side == BattleSim.HOUSE else 0.0)
-	_later(0.4, func(): sound.at("body_fall", pos))
+	_later(secs, func(): sound.at("body_fall", pos))
 	cam.shake(0.8 if u.side == BattleSim.HOUSE else 0.3)
 	_freeze_left = FREEZE_S * (2.0 if u.side == BattleSim.HOUSE else 1.0)
 	if u.side == BattleSim.HOUSE:
