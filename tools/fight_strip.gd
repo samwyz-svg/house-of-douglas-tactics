@@ -8,6 +8,13 @@ const CELL := Vector2i(190, 200)
 # name: [body, weapon, mounted, crouched, what happens]
 const ROWS := {
 	"officer_shot": ["house_officer", "express_mk3", false, false, "shot"],
+	"big_sword": ["house_big_man", "broadsword", false, false, "strike"],
+	"big_pistol": ["house_big_man", "broadsword", false, false, "shot"],
+	"big_reload": ["house_big_man", "broadsword", false, false, "reload"],
+	"big_walk": ["house_big_man", "broadsword", false, false, "run"],
+	"big_hit": ["house_big_man", "broadsword", false, false, "hit"],
+	"big_kneel": ["house_big_man", "broadsword", false, true, "none"],
+	"big_death": ["house_big_man", "broadsword", false, false, "death"],
 	"rifle_burst": ["house_rifleman", "express_mk1", false, false, "burst"],
 	"kneel_burst": ["house_rifleman", "express_mk1", false, true, "burst"],
 	"kneel_hit": ["house_rifleman", "express_mk1", false, true, "hit"],
@@ -78,6 +85,8 @@ func _init() -> void:
 		view.add_child(f)
 		f.setup(d[0], d[2])
 		f.hold(d[1])
+		if d[1] == "broadsword":
+			f.hold_pistol("enfield_revolver")
 		f.set_crouch(d[3])
 		f.face_now(Vector3(0, 0, 1))
 		figs.append(f)
@@ -110,6 +119,9 @@ func _do(f: UnitFigure, what: String, frame: int) -> void:
 		"reload":
 			if frame == 1:
 				f.reload()
+		"run":
+			if frame == 1:
+				f.set_moving(3.0)
 		"strike":
 			if frame == 1:
 				f.strike(ahead)

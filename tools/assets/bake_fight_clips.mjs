@@ -13,7 +13,7 @@ import path from 'path';
 import { Document, NodeIO } from '@gltf-transform/core';
 
 const FPS = 20;
-const BODIES = ['house_rifleman', 'house_officer', 'enemy_spear', 'enemy_rifle', 'enemy_rider'];
+const BODIES = ['house_rifleman', 'house_officer', 'house_big_man', 'enemy_spear', 'enemy_rifle', 'enemy_rider'];
 const CLIPS = JSON.parse(fs.readFileSync(new URL('./fight_clips.json', import.meta.url)));
 const [clipDir, rigDir, rawFlag] = process.argv.slice(2);
 const RAW = rawFlag === '--raw';

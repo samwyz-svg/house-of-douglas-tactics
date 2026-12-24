@@ -13,6 +13,7 @@ extends Node3D
 const MODELS := {
 	"house_rifleman": "res://art/units/house_rifleman.glb",
 	"house_officer": "res://art/units/house_officer.glb",
+	"house_big_man": "res://art/units/house_big_man.glb",
 	"house_rifleman_headless": "res://art/units/house_rifleman_headless.glb",
 	"house_officer_headless": "res://art/units/house_officer_headless.glb",
 	"enemy_spear": "res://art/units/enemy_spear.glb",
@@ -41,6 +42,7 @@ const WEAPON_MODELS := {
 	"rider_spear": "spear_thrusting",
 	"throwing_spear": "spear_throwing",
 	"sword": "kaskara",
+	"broadsword": "broadsword",
 	"express_mk1": "lee_enfield",
 	"express_mk3": "lee_enfield",
 	"express_lmg": "lee_enfield",
@@ -49,6 +51,15 @@ const WEAPON_MODELS := {
 	"lee_enfield": "lee_enfield",
 	"muzzle_loader": "remington_rolling_block",
 }
+
+## Pistols carried in the left hand by a man with a sword in his right: model,
+## made in metres with the muzzle at +Z, and the point the hand holds.
+const PISTOLS := {
+	"enfield_revolver": {"model": "service_revolver", "grip": Vector3.ZERO},
+}
+
+## Weapons that cut rather than stab.
+const SWORDS := ["sword", "broadsword"]
 
 ## How each weapon sits in the right hand, in the figure's own space at the
 ## first frame of Idle (x = figure's left, y = up, z = forward):
@@ -70,6 +81,8 @@ const HOLDS := {
 	"spear_throwing": {"grip": Vector3(0, -0.05, 0), "front": Vector3(0, 1, 0), "up": Vector3(0, 0, 1), "fwd": Vector3(0, 1, 0.35), "upv": Vector3(0, 0, 1)},
 	# Kaskara: hilt is model +X (grip near x = 0.4), blade -X. Point forward and down.
 	"kaskara": {"grip": Vector3(0.4, 0, 0), "front": Vector3(-1, 0, 0), "up": Vector3(0, 1, 0), "fwd": Vector3(0, -0.8, 1), "upv": Vector3(0, 1, 0)},
+	# Broadsword: grip at the origin, blade +Y, edges to +-X. Held low, point forward and a little out.
+	"broadsword": {"grip": Vector3.ZERO, "front": Vector3(0, 1, 0), "up": Vector3(1, 0, 0), "fwd": Vector3(-0.15, -0.45, 1), "upv": Vector3(0, 1, 0)},
 }
 
 const WALK_SPEED := 1.42   # m/s the Walk clip covers at speed 1 (measured)
@@ -119,6 +132,8 @@ var _nudge_tw: Tween
 var _nudge_home := Vector2.ZERO
 var _to_model := Transform3D()
 var _carry: ArmCarry = null
+var _pistol: PistolArm = null            # in the left hand
+var pistol_key := ""
 var mates: Array[UnitFigure] = []       # the rest of the team, still standing
 
 # Where the rest of a team stands around its leader (figure space, +Z is forward).
@@ -308,6 +323,30 @@ func hold(weapon_key: String) -> void:
 	skel.add_child(_point)
 
 
+## A pistol in the left hand, hanging at his side until he aims it.
+func hold_pistol(weapon_key: String) -> void:
+	if weapon_key == pistol_key or skel == null:
+		return
+	pistol_key = weapon_key
+	if _pistol != null:
+		_pistol.holder.queue_free()
+		_pistol.queue_free()
+		_pistol = null
+	if not PISTOLS.has(weapon_key):
+		return
+	_idle_hand()                            # works out _to_model
+	var p: Dictionary = PISTOLS[weapon_key]
+	_pistol = PistolArm.new()
+	_pistol.holder = Node3D.new()
+	skel.add_child(_pistol.holder)
+	_pistol.rifle = _scene("res://art/units/%s.glb" % p["model"]).instantiate()
+	_pistol.holder.add_child(_pistol.rifle)
+	_collect_meshes(_pistol.rifle)
+	_pistol.grip_l = p["grip"]
+	_pistol.per_metre = 1.0 / _to_model.basis.get_scale().x
+	skel.add_child(_pistol)
+
+
 ## Rifles: carried across the body at the ready, right hand on the wrist of
 ## the stock, left hand on the forend. The rifle rides on the chest bone and
 ## ArmCarry reaches both arms to it after the clip has played.
@@ -430,7 +469,7 @@ func _settle(blend: float) -> void:
 		rate = clampf(_speed / WALK_SPEED, 0.6, 1.4) if clip == "Walk" else clampf(_speed / RUN_SPEED, 0.8, 4.0)
 	elif horse == null and _crouched:
 		clip = "fight/Kneel"
-	elif horse == null and _aim_left > 0.0:
+	elif horse == null and _aim_left > 0.0 and _carry != null:
 		clip = "fight/Aim"
 	if _point != null:
 		_point.aim_at(_point.upright, 1.0 if clip == "fight/Kneel" else 0.0)
@@ -458,11 +497,12 @@ func _clip_done(_clip: StringName) -> void:
 func aim(dir: Vector3, hold_s := AIM_HOLD_S) -> void:
 	for m in mates:
 		m.aim(dir, hold_s)
-	if _dead or _carry == null or _moving:
+	var arm: ArmCarry = _carry if _carry != null else _pistol
+	if _dead or arm == null or _moving:
 		return
 	var was := _aim_left
 	_aim_left = maxf(_aim_left, hold_s)
-	_carry.pitch = clampf(atan2(dir.y, Vector2(dir.x, dir.z).length()), -0.6, 0.6)
+	arm.pitch = clampf(atan2(dir.y, Vector2(dir.x, dir.z).length()), -0.6, 0.6)
 	if was <= 0.0:
 		_settle(0.15)
 
@@ -475,6 +515,9 @@ func reload() -> void:
 		_aim_left = 0.0
 		_carry.reload_t = 0.0
 		_settle(0.2)
+	if not _dead and _pistol != null:
+		_aim_left = 0.0
+		_pistol.reload_t = 0.0
 
 
 func face_dir(d: Vector3) -> void:
@@ -498,6 +541,8 @@ func _process(delta: float) -> void:
 			_settle(0.25)
 	if _carry != null:
 		_carry.advance(delta, _aim_left > 0.0 and not _acting)
+	if _pistol != null:
+		_pistol.advance(delta, _aim_left > 0.0 and not _acting)
 	if _point != null:
 		_point.advance(delta)
 	if _jolt != null:
@@ -554,7 +599,7 @@ func flinch(dir: Vector3) -> void:
 		return
 	_jolt.hit(global_basis.inverse() * dir)
 	if horse == null and not _crouched and not _moving:
-		if _point != null and held_key != "sword":
+		if _point != null and not held_key in SWORDS:
 			_point.aim_at(_point.upright, 1.0)     # or the clip's wrists wave the spear about
 		_act(HITS[randi() % HITS.size()])
 
@@ -566,15 +611,17 @@ func kick(heavy := false) -> void:
 	_nudge(-global_basis.z, 0.08 if heavy else 0.03, 0.03, 0.10)
 	if _carry != null:
 		_carry.kick = 1.6 if heavy else 1.0
+	if _pistol != null:
+		_pistol.kick = 1.0
 
 
 ## Stabs or cuts at a man in that direction. Returns the seconds until it lands.
 func strike(dir: Vector3) -> float:
 	if _dead or skel == null:
 		return 0.0
-	var blows := SLASHES if held_key == "sword" else THRUST
+	var blows := SLASHES if held_key in SWORDS else THRUST
 	var clip: String = blows.keys()[randi() % blows.size()]
-	if _point != null and held_key != "sword":
+	if _point != null and not held_key in SWORDS:
 		_point.aim_at(_point.forward, 1.0)
 	if horse != null:
 		_nudge(dir, 0.3, 0.2, 0.25)
@@ -638,6 +685,8 @@ func fall(dir := Vector3.ZERO, heavy := false) -> float:
 	var clip: String = clips[randi() % clips.size()]
 	var start: float = LOW_START[clip] if _crouched else 0.0
 	var rate := randf_range(0.92, 1.12)          # so a mob doesn't fall in step
+	if _pistol != null:                          # stays in his fist, arm down
+		_pistol.relax()
 	_drop_weapon()
 	anim.play(clip, 0.2 if _crouched else 0.1)
 	anim.seek(start)
@@ -861,6 +910,57 @@ class ArmCarry:
 		var pg := sk.get_bone_global_pose(p) if p >= 0 else Transform3D()
 		var ng := Transform3D(Basis(q) * g.basis, g.origin)
 		sk.set_bone_pose_rotation(b, (pg.affine_inverse() * ng).basis.get_rotation_quaternion())
+
+
+## A pistol in the left hand. The arm swings with the clip until he aims: then
+## it comes up straight from the shoulder. Uses ArmCarry's reaching.
+class PistolArm:
+	extends ArmCarry
+	var per_metre := 100.0         # skeleton units
+	func relax() -> void:
+		_raised = 0.0
+		reload_t = -1.0
+
+	const REACH := Vector3(-0.10, 0.03, 0.47)      # wrist from the shoulder when aiming (figure space)
+
+	func _process_modification() -> void:
+		var sk := get_skeleton()
+		if sk == null:
+			return
+		var k := per_metre
+		var a := smoothstep(0.0, 1.0, _raised)
+		var hand := sk.find_bone("LeftHand")
+		if a > 0.0 or reload_t >= 0.0:
+			var was := {}
+			for n in ["LeftArm", "LeftForeArm", "LeftHand"]:
+				was[n] = sk.get_bone_pose_rotation(sk.find_bone(n))
+			var tilt := pitch + kick * 0.35
+			var f := Vector3(0, sin(tilt), cos(tilt))
+			var to := sk.get_bone_global_pose(sk.find_bone("LeftArm")).origin + (Vector3(REACH.x, REACH.y, 0) + f * REACH.z) * k
+			if reload_t >= 0.0:
+				# Down in front of his belt, muzzle up, while the sword hand feeds it.
+				a = smoothstep(0.0, 0.15, reload_t / RELOAD_S) * (1.0 - smoothstep(0.85, 1.0, reload_t / RELOAD_S))
+				to = sk.get_bone_global_pose(sk.find_bone("Hips")).origin + Vector3(0.12, 0.22, 0.30) * k
+				f = Vector3(-0.35, 0.5, 0.8).normalized()
+			_reach(sk, "LeftArm", "LeftForeArm", "LeftHand", to, Vector3(0.5, -1, 0))
+			_orient(sk, "LeftForeArm", "LeftHand", f, Vector3(-1, 0, 0))
+			for n in was:
+				var i := sk.find_bone(n)
+				sk.set_bone_pose_rotation(i, (was[n] as Quaternion).slerp(sk.get_bone_pose_rotation(i), a))
+		if rifle == null:
+			return
+		# In the fist: barrel along the fingers' line, sights on the thumb's side.
+		var hr := sk.get_bone_global_rest(hand)
+		var f_rest := (hr.origin - sk.get_bone_global_rest(sk.find_bone("LeftForeArm")).origin).normalized()
+		var turn := sk.get_bone_global_pose(hand).basis.orthonormalized() * hr.basis.orthonormalized().inverse()
+		var fwd := (turn * f_rest).normalized()
+		var palm := turn * palm_rest
+		palm = (palm - fwd * palm.dot(fwd)).normalized()
+		var up := palm.cross(fwd)
+		# Pistol models: muzzle +Z, sights +Y.
+		var b := Basis(up.cross(fwd), up, fwd)
+		var at := sk.get_bone_global_pose(hand).origin + (fwd * 0.085 + palm * 0.03) * k
+		holder.transform = Transform3D(b.scaled(Vector3.ONE * k), at - b * grip_l * k)
 
 
 ## Points a spear or sword where he means it, whatever the clip does with the

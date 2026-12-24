@@ -346,10 +346,7 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	for i in range(1, u.members):
 		var gun: Dictionary = u.weapons[mini(1, u.weapons.size() - 1)]
 		fig.add_mate("house_rifleman", gun["key"], faces[i] if i < faces.size() else "")
-	if not u.weapons.is_empty():
-		fig.hold(u.weapon()["key"])
-	elif not u.melee.is_empty():
-		fig.hold(u.melee.get("key", ""))
+	_arm(fig, u)
 	# Start facing the fight: the House looks west and south, enemies east and north.
 	if u.kind == "horse":
 		fig.face_now(Vector3(sin(u.id * 1.7), 0, cos(u.id * 1.7)))
@@ -359,7 +356,7 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	else:
 		fig.face_now(_camp_middle() - sim.feet(u))
 	_figures[u.id] = fig
-	var top := 2.6 if u.kind == "riders" else (2.1 if u.kind == "horse" else 1.8)
+	var top := 2.6 if u.kind == "riders" else (2.1 if u.kind == "horse" else u.stand_height)
 	if u.side == BattleSim.ENEMY:
 		# Band colour above the head, so mobs read at a glance.
 		var mark := MeshInstance3D.new()
@@ -380,6 +377,16 @@ func _make_figure(u: BattleSim.Unit) -> void:
 		fig.add_child(lbl)
 		_labels[u.id] = lbl
 	_pose(u)
+
+
+## What he carries: a gun in both hands, or a sword with a pistol in the other hand.
+func _arm(fig: UnitFigure, u: BattleSim.Unit) -> void:
+	if u.weapons.is_empty() or (u.side == BattleSim.HOUSE and not u.melee.is_empty()):
+		fig.hold(u.melee.get("key", ""))
+		if not u.weapons.is_empty():
+			fig.hold_pistol(u.weapon()["key"])
+	else:
+		fig.hold(u.weapon()["key"])
 
 
 func _head_label(y: float) -> Label3D:
@@ -430,7 +437,7 @@ func _model_for(u: BattleSim.Unit) -> String:
 	if u.kind == "horse":
 		return "horse"
 	if u.side == BattleSim.HOUSE:
-		return "house_officer" if u.key == "hero_marksman" else "house_rifleman"
+		return data.units[u.key].get("model", "house_officer" if u.key == "hero_marksman" else "house_rifleman")
 	if u.kind == "riders" or u.kind == "leader":
 		return "enemy_rider"
 	for w in u.weapons:
@@ -444,7 +451,7 @@ func _pose(u: BattleSim.Unit) -> void:
 	if u.alive:
 		fig.set_crouch(u.crouched)
 		if not u.weapons.is_empty():
-			fig.hold(u.weapon()["key"])
+			_arm(fig, u)
 	if _labels.has(u.id):
 		var l: Label3D = _labels[u.id]
 		l.text = "%s\n%d/%d%s" % [_short(u), u.hp, u.hp_max, _condition(u)]
@@ -843,6 +850,8 @@ func _update_status() -> void:
 			var e: Dictionary = u.weapon()
 			var shot := "burst" if e["w"].has("rounds_per_burst") else ("volley of %d:" % u.shooters(u.wi) if u.shooters(u.wi) > 1 else "shot")
 			lines.append("%s   rounds %d/%d   %s %d AP   reload %d AP" % [e["w"]["name"], e["mag"], e["mag_max"], shot, sim.shot_ap(u), sim.reload_ap(u)])
+		if not u.melee.is_empty():
+			lines[-1] += "   |   %s %d AP: click an enemy beside him" % [u.melee["name"], int(u.melee.get("melee_ap", 1))]
 		var squad := _squad_line()
 		if squad != "":
 			lines.append(squad)
@@ -1088,9 +1097,19 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 	var command := IntentMarkers.commander_sentence(sim, u)
 	if command != "":
 		text += "\n" + command
-	if _selected != null and not _selected.weapons.is_empty():
+	if _selected != null and not _selected.melee.is_empty() and sim.in_reach(_selected, u):
+		text += "\n" + _blow_text(_selected, u)
+	elif _selected != null and not _selected.weapons.is_empty():
 		text += "\n" + _shot_text(_selected, u)
 	return text
+
+
+## What the sword will do to a man within reach.
+func _blow_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
+	var dmg := sim.melee_damage(u, target)
+	var why := sim.strike_problem(u, target)
+	return "%s: %s   (%d AP)\n%s" % [u.melee["name"], "kills him" if dmg >= target.hp else "takes %d of his %d HP" % [dmg, target.hp],
+		int(u.melee.get("melee_ap", 1)), "Click to strike" if why == "" else why.capitalize()]
 
 
 ## And about a cell the selected unit can walk to.
@@ -1264,8 +1283,11 @@ func _click() -> void:
 			_select(u)
 			sound.flat("ui_select")
 		elif _selected != null:
-			var ev := sim.shoot(_selected, u)
-			if ev.is_empty():
+			var blade := not _selected.melee.is_empty() and sim.in_reach(_selected, u)
+			var ev := sim.strike(_selected, u) if blade else sim.shoot(_selected, u)
+			if ev.is_empty() and blade:
+				_refuse("Can't strike: %s." % sim.strike_problem(_selected, u))
+			elif ev.is_empty():
 				_refuse("Can't fire: %s" % ("reload first" if _selected.weapon()["mag"] <= 0 else "not enough AP"))
 			else:
 				_play(ev)

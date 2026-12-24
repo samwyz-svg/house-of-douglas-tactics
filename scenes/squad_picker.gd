@@ -179,7 +179,7 @@ func _officer_row(u: BattleSim.Unit) -> void:
 	_officers.add_child(panel)
 	var row := _row(panel)
 	_text(row, u.name, 20, INK if on else DIM).custom_minimum_size.x = 110
-	var what := _text(row, "Commands every squad.   %s" % _skills(u), 14, DIM)
+	var what := _text(row, "%s   %s" % [_data.units[u.key].get("about", "Commands every squad."), _skills(u)], 14, DIM)
 	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if on:
 		_men(row, u)
@@ -276,7 +276,10 @@ func _men(row: Control, u: BattleSim.Unit) -> void:
 
 ## His weapon and what he can do besides overwatch.
 func _skills(u: BattleSim.Unit) -> String:
-	return "%s. %s" % [u.weapons[0]["w"]["name"], _ability_names(u.key)]
+	var arms: String = u.weapons[0]["w"]["name"]
+	if not u.melee.is_empty():
+		arms = "%s, %s" % [u.melee["name"], arms]
+	return "%s. %s" % [arms, _ability_names(u.key)]
 
 
 func _ability_names(key: String) -> String:

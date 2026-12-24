@@ -21,7 +21,8 @@
     {"unit": "fire_team", "name": "Second LMG team"},
     {"unit": "spats_team"},
     {"unit": "spats_team", "name": "Second Spats team"},
-    {"unit": "scout_pair"}
+    {"unit": "scout_pair"},
+    {"unit": "swordsman"}
   ],
   "lineups": {
     "120": {"0": 1, "1": 1, "5": 3, "8": 2},

@@ -1,5 +1,5 @@
 {
-  "_about": "Units the House can field. Teams act as one unit with several bodies. members = the smallest size; extra_man = who can be added, up to max_men in all (caps: Samuel, 22 Dec 2026). pool = which of a campaign company's men it takes (man unless given). cost is in roster points, spent against the battle's budget. The named NCOs who lead squads of these teams are in house_ncos.json.",
+  "_about": "Units the House can field. Teams act as one unit with several bodies. members = the smallest size; extra_man = who can be added, up to max_men in all (caps: Samuel, 22 Dec 2026). member's melee = the blade he fights with hand to hand. hp_per_body, height_m = where a man is not the usual 100 and 1.8 m. pool = which of a campaign company's men it takes (man unless given). cost is in roster points, spent against the battle's budget. The named NCOs who lead squads of these teams are in house_ncos.json.",
   "units": [
     {"key": "hero_marksman", "name": "Officer", "kind": "hero", "cost": 30, "extra_man": {"cost": 10, "max_men": 3, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "support_fire": true, "nerve": 18, "members": [{"role": "officer", "weapon": "express_mk3", "armour": "buff_coat"}], "abilities": ["overwatch", "fire_control", "rally", "take_cover"], "heroic": "follow_me"},
     {"key": "rifle_team", "name": "Rifle team", "kind": "team", "cost": 20, "extra_man": {"cost": 10, "max_men": 5, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "nerve": 14, "abilities": ["overwatch", "rapid_volley", "take_cover"], "heroic": "mad_minute", "members": [
@@ -13,7 +13,10 @@
       {"role": "loader", "weapon": "express_mk1", "armour": "buff_coat"}]},
     {"key": "scout_pair", "pool": "scout", "name": "Scout pair", "kind": "team", "cost": 25, "nerve": 16, "abilities": ["overwatch", "slip_away", "take_cover"], "heroic": "vanish", "members": [
       {"role": "scout", "weapon": "dsl_cx", "armour": "buff_coat"},
-      {"role": "scout", "weapon": "express_mk1", "armour": "buff_coat"}]}
+      {"role": "scout", "weapon": "express_mk1", "armour": "buff_coat"}]},
+    {"key": "swordsman", "name": "Big Tam", "kind": "hero", "cost": 40, "hp_per_body": 220, "height_m": 2.05, "nerve": 18, "model": "house_big_man",
+      "about": "Goes in alone with broadsword and pistol.", "abilities": ["overwatch", "headlong", "point_blank"], "heroic": "clear_a_space", "members": [
+      {"role": "swordsman", "weapon": "enfield_revolver", "melee": "broadsword", "armour": "buff_coat"}]}
   ],
-  "sources": {"cost": "first guess (22 Dec 2026), to tune in playtests. In auto-played battles two LMG teams held out best for their points, so an LMG team costs more than a Spats team", "nerve": "assumed (doc: about 10 to 20)"}
+  "sources": {"swordsman": "Samuel, 24 Dec 2026: a big sword and pistol fighter, risky but powerful. Name and numbers assumed", "cost": "first guess (22 Dec 2026), to tune in playtests. In auto-played battles two LMG teams held out best for their points, so an LMG team costs more than a Spats team", "nerve": "assumed (doc: about 10 to 20)"}
 }

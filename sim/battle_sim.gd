@@ -83,6 +83,7 @@ class Unit:
 	var held_back := false      # suppressed at the start of this turn: will not charge
 	var radius := 0.3
 	var height := 1.8
+	var stand_height := 1.8     # on his feet; a big man is easier to hit and sees further
 
 	func weapon() -> Dictionary:
 		return weapons[wi] if not weapons.is_empty() else {}
@@ -281,7 +282,8 @@ func _fit_out(u: Unit, men: int) -> void:
 	while team.size() < men:
 		team.append(def["extra_man"]["member"])
 	u.members = men
-	u.hp_per_man = int(data.rule("house_hp_per_body"))
+	u.hp_per_man = int(def.get("hp_per_body", data.rule("house_hp_per_body")))
+	u.stand_height = float(def.get("height_m", 1.8))
 	u.hp_max = u.hp_per_man * men
 	u.hp = u.hp_max
 	u.weapons.clear()
@@ -293,6 +295,9 @@ func _fit_out(u: Unit, men: int) -> void:
 		var kg := float(data.rule("base_kit_kg"))
 		var wd: Dictionary = data.weapons[m["weapon"]]
 		kg += _kg(wd.get("weight_kg"))
+		if m.has("melee"):
+			u.melee = data.weapons[m["melee"]]
+			kg += _kg(u.melee.get("weight_kg"))
 		if m.has("armour"):
 			kg += _kg(data.armour[m["armour"]].get("weight_kg"))
 			u.armour_res = maxi(u.armour_res, int(data.armour[m["armour"]]["resistance"]))
@@ -1313,6 +1318,8 @@ func ability_problem(u: Unit, key: String) -> String:
 		return "no cover next to them"
 	if a.get("heroic", false) and momentum < momentum_max():
 		return "needs full momentum"
+	if key == "clear_a_space" and foes_in_reach(u).is_empty():
+		return "nobody within reach"
 	return ""
 
 
@@ -1367,7 +1374,7 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 				x.guarded = true
 		"take_cover":
 			u.in_cover = true
-		"slip_away":
+		"slip_away", "headlong":
 			u.free_move_ap = int(a["free_move_ap"])
 		"on_me":
 			for x in squad_of(u):
@@ -1408,6 +1415,15 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 			u.ap = ap_per_turn
 			u.ap_lost = 0
 			u.free_move_ap += int(a.get("free_move_ap", 0))
+		"clear_a_space":
+			var ring := foes_in_reach(u)
+			var had := u.ap                      # the blows are free
+			for x in ring:
+				ev.append_array(melee_attack(u, x))
+			u.ap = had
+			ev.append_array(_after_blows(u, ring))
+			if outcome == ONGOING:
+				_pin_all(ring, ev)
 		"wall_of_fire":
 			var swept := _band_near(u, target, float(a["sweep_m"]))
 			for k in int(a["bursts"]):
@@ -1539,15 +1555,50 @@ func _wound(victim: Unit, dmg: int, by: Unit) -> Array:
 	return ev
 
 
+## Why a House unit can't strike this enemy hand to hand, or "" if it can.
+func strike_problem(u: Unit, target: Unit) -> String:
+	if u.melee.is_empty():
+		return "no blade"
+	if not _can_act(u) or not target.active() or target.side != ENEMY:
+		return "not now"
+	if not in_reach(u, target):
+		return "out of reach"
+	if u.ap < int(u.melee.get("melee_ap", 1)):
+		return "not enough AP"
+	return ""
+
+
+## A House unit's blow on its own turn, with all that follows from it.
+func strike(u: Unit, target: Unit) -> Array:
+	if strike_problem(u, target) != "":
+		return []
+	var ev := melee_attack(u, target)
+	ev.append_array(_after_blows(u, [target]))
+	return ev
+
+
+func _after_blows(u: Unit, struck: Array) -> Array:
+	var down := struck.filter(func(x): return not x.alive).size()
+	var ev: Array = [{"t": "log", "text": "%s strikes %s with the %s: %s." % [u.name, struck[0].name if struck.size() == 1 else "%d men" % struck.size(),
+		u.melee["name"], "%d down" % down if down > 0 else "wounded"]}]
+	ev.append_array(_check_morale())
+	_check_outcome()
+	return ev
+
+
+## What one blow takes off this man.
+func melee_damage(u: Unit, target: Unit) -> int:
+	var dmg := maxi(int(data.rule("min_wound")), int(u.melee["melee_damage"]) - target.armour_res)
+	dmg = ceili(dmg * float(_specialty(target).get("melee_mult", 1.0)))
+	return ceili(dmg / 2.0) if target.guarded else dmg
+
+
 func melee_attack(u: Unit, target: Unit) -> Array:
 	var w := u.melee
 	if w.is_empty() or not target.active():
 		return []
 	u.ap -= int(w.get("melee_ap", 1))
-	var dmg := maxi(int(data.rule("min_wound")), int(w["melee_damage"]) - target.armour_res)
-	dmg = ceili(dmg * float(_specialty(target).get("melee_mult", 1.0)))
-	if target.guarded:
-		dmg = ceili(dmg / 2.0)
+	var dmg := melee_damage(u, target)
 	var ev: Array = [{"t": "melee", "id": u.id, "target": target.id, "dmg": dmg}]
 	ev.append_array(_wound(target, dmg, u))
 	return ev
@@ -1557,6 +1608,13 @@ func in_reach(u: Unit, target: Unit) -> bool:
 	if u.melee.is_empty():
 		return distance_m(u, target) <= 1.5
 	return distance_m(u, target) <= float(u.melee["reach_m"]) + 0.5
+
+
+## Enemies a unit's blade can reach from where it stands, nearest first.
+func foes_in_reach(u: Unit) -> Array:
+	var out := living(ENEMY).filter(func(x): return in_reach(u, x))
+	out.sort_custom(func(a, b): return distance_m(u, a) < distance_m(u, b))
+	return out
 
 
 func _check_morale() -> Array:
@@ -1607,7 +1665,7 @@ func _check_outcome() -> void:
 
 
 func _update_crouch(u: Unit) -> void:
-	u.height = u.height if u.kind == "riders" else 1.8
+	u.height = u.height if u.kind == "riders" else u.stand_height
 	u.crouched = false
 	u.cover = cover_at(u.cell) if u.kind != "riders" else []
 	if u.cover.is_empty():
@@ -1616,7 +1674,7 @@ func _update_crouch(u: Unit) -> void:
 		return
 	if not u.cover.is_empty() or suppression_level(u) == PINNED:
 		u.crouched = true
-		u.height = 1.3
+		u.height = u.stand_height - 0.5
 
 
 ## Cover beside a cell: anything bullet-stopping up to 1 m above its floor in the
