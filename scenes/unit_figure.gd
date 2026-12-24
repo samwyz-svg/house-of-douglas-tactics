@@ -48,7 +48,11 @@ const WEAPON_MODELS := {
 	"dsl_cx": "dsl_cx",
 	"lee_enfield": "lee_enfield",
 	"muzzle_loader": "remington_rolling_block",
+	"helical_pistol": "helical_pistol",
+	"pistol_50": "pistol_50",
+	"enfield_revolver": "pistol_50",
 }
+const PISTOLS := ["helical_pistol", "pistol_50"]
 
 ## How each weapon sits in the right hand, in the figure's own space at the
 ## first frame of Idle (x = figure's left, y = up, z = forward):
@@ -90,6 +94,8 @@ const AIM_HOLD_S := 0.7            # keeps the rifle up this long after a shot
 const LEG_BONES := ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]
 const CARRY_R_WRIST := Vector3(-0.15, 1.03, 0.14)   # right wrist at the ready (figure space)
 const CARRY_L_WRIST := Vector3(0.07, 1.07, 0.34)    # left wrist on the forend
+const SATCHEL_AT := Vector3(0.17, -0.06, 0.0)       # from the hips (figure space)
+const ARMBAND_R := 0.078                            # radius over the sleeve
 const SEAT := Vector3(0, 1.70, -0.12)   # rider's hips on the horse (horse space, after turning it to +Z)
 
 static var _scenes: Dictionary = {}
@@ -278,6 +284,9 @@ func hold(weapon_key: String) -> void:
 	if wm == "":
 		return
 	var hold_kind := wm if HOLDS.has(wm) else "rifle"
+	if wm in PISTOLS:
+		_hold_pistol(wm)
+		return
 	if hold_kind == "rifle":
 		_hold_two_handed(wm)
 		return
@@ -349,6 +358,47 @@ func _hold_two_handed(wm: String) -> void:
 	_carry.grip_r = Vector3(0.30, 0.03, 0.0)   # wrist of the stock
 	_carry.grip_l = Vector3(-0.06, 0.085, 0.0) # forend, ahead of the action
 	skel.add_child(_carry)
+
+
+## A pistol in the right hand: muzzle down at his side, out at arm's length to fire.
+func _hold_pistol(wm: String) -> void:
+	_idle_hand()                       # works out _to_model
+	var att := Node3D.new()            # placed each frame by PistolArm
+	skel.add_child(att)
+	held = _scene("res://art/units/%s.glb" % wm).instantiate()
+	att.add_child(held)
+	_collect_meshes(held)
+	_carry = PistolArm.new()
+	_carry.rifle = held
+	_carry.holder = att
+	_carry.scale_up = 1.0 / _to_model.basis.x.length()
+	skel.add_child(_carry)
+
+
+## The medic's satchel on his left hip and plain white band on his left arm.
+func add_medic_kit() -> void:
+	_idle_hand()
+	var to_sk := _to_model.affine_inverse()
+	var bag := BoneAttachment3D.new()
+	skel.add_child(bag)
+	bag.bone_name = "Hips"
+	var hips := skel.get_bone_global_rest(skel.find_bone("Hips"))
+	var satchel: Node3D = _scene("res://art/units/medic_satchel.glb").instantiate()
+	bag.add_child(satchel)
+	satchel.transform = hips.affine_inverse() * to_sk * Transform3D(Basis(), _to_model * hips.origin + SATCHEL_AT)
+	var sleeve := BoneAttachment3D.new()
+	skel.add_child(sleeve)
+	sleeve.bone_name = "LeftArm"
+	var arm := skel.get_bone_global_rest(skel.find_bone("LeftArm"))
+	var a := _to_model * arm.origin
+	var b := _to_model * skel.get_bone_global_rest(skel.find_bone("LeftForeArm")).origin
+	var y := (b - a).normalized()
+	var x := y.cross(Vector3.BACK).normalized()
+	var band: Node3D = _scene("res://art/units/medic_armband.glb").instantiate()
+	sleeve.add_child(band)
+	band.transform = arm.affine_inverse() * to_sk * Transform3D(Basis(x * ARMBAND_R, y, x.cross(y) * ARMBAND_R), a.lerp(b, 0.55))
+	_collect_meshes(satchel)
+	_collect_meshes(band)
 
 
 ## The right hand's transform in figure (model-root) space at Idle frame 0, per model.
@@ -443,6 +493,8 @@ func _settle(blend: float) -> void:
 		clip = "fight/Kneel"
 	elif horse == null and _aim_left > 0.0:
 		clip = "fight/Aim"
+	if _carry is PistolArm:
+		_carry.low = clip == "fight/Kneel"
 	if _point != null:
 		_point.aim_at(_point.upright, 1.0 if clip == "fight/Kneel" else 0.0)
 	anim.play(clip, blend)
@@ -993,6 +1045,61 @@ class ArmCarry:
 		var pg := sk.get_bone_global_pose(p) if p >= 0 else Transform3D()
 		var ng := Transform3D(Basis(q) * g.basis, g.origin)
 		sk.set_bone_pose_rotation(b, (pg.affine_inverse() * ng).basis.get_rotation_quaternion())
+
+
+## A pistol: the clip carries the arm, with the muzzle along the fingers, until he
+## aims; then the arm goes out toward the target and the left hand steadies it.
+## Kneeling he holds it ready in both hands, muzzle down.
+class PistolArm:
+	extends ArmCarry
+	var scale_up := 100.0          # skeleton units per metre
+	var low := false               # kneeling
+	var _low_w := 0.0
+
+	func advance(delta: float, up: bool) -> void:
+		super(delta, up)
+		_low_w = move_toward(_low_w, 1.0 if low else 0.0, delta / 0.25)
+
+	func _process_modification() -> void:
+		var sk := get_skeleton()
+		if sk == null:
+			return
+		var hand := sk.find_bone("RightHand")
+		var up_w := smoothstep(0.0, 1.0, _raised)
+		var a := maxf(up_w, _low_w) * weight
+		if reload_t >= 0.0:
+			up_w = 0.0
+			a = maxf(a, sin(clampf(reload_t / RELOAD_S, 0.0, 1.0) * PI))
+		if a > 0.0:
+			var clip := {}
+			for n in BONES:
+				clip[n] = sk.get_bone_pose_rotation(sk.find_bone(n))
+			var tilt := lerpf(-0.75, pitch + kick * 0.16, up_w)
+			var d := Vector3(0, sin(tilt), cos(tilt))
+			var joint := sk.get_bone_global_pose(sk.find_bone("RightArm")).origin
+			var wrist := joint + (d * lerpf(0.36, 0.42, up_w) + Vector3(0.12, 0.04, 0) - d * kick * 0.04) * scale_up
+			_reach(sk, "RightArm", "RightForeArm", "RightHand", wrist, Vector3(-0.5, -1, 0))
+			_orient(sk, "RightForeArm", "RightHand", d, Vector3(1, 0, 0))
+			# The left hand comes in from below and wraps the right one.
+			var in_f := (d * 0.75 + Vector3(-0.65, 0.1, 0)).normalized()
+			_reach(sk, "LeftArm", "LeftForeArm", "LeftHand", wrist + (d * 0.02 + Vector3(0.075, -0.035, 0)) * scale_up, Vector3(0.6, -1, 0))
+			_orient(sk, "LeftForeArm", "LeftHand", in_f, Vector3(-0.7, 0.3, 0.0))
+			for n in clip:
+				var i := sk.find_bone(n)
+				sk.set_bone_pose_rotation(i, (clip[n] as Quaternion).slerp(sk.get_bone_pose_rotation(i), a))
+		if rifle == null:
+			return
+		# Muzzle (model -X) along the fingers, its left side toward the palm.
+		var rest := sk.get_bone_global_rest(hand)
+		var rb := rest.basis.orthonormalized()
+		var f_rest := (rest.origin - sk.get_bone_global_rest(sk.find_bone("RightForeArm")).origin).normalized()
+		var now := sk.get_bone_global_pose(hand)
+		var turn := now.basis.orthonormalized() * rb.inverse()
+		var f := (turn * f_rest).normalized()
+		var palm := turn * (palm_rest - f_rest * palm_rest.dot(f_rest)).normalized()
+		var up := f.cross(palm).normalized()
+		holder.transform = Transform3D(Basis(-f, up, (-f).cross(up)).scaled(Vector3.ONE * scale_up),
+			now.origin + (f * 0.075 + palm * 0.030) * scale_up)
 
 
 ## Points a spear or sword where he means it, whatever the clip does with the

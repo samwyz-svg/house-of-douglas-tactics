@@ -1114,7 +1114,7 @@ func test_friends_fire_over_men_who_are_down() -> void:
 	mate.cell = u.cell + Vector2i(6, 0)
 	s.data.rules["friendly_fire_pct"]["value"] = 100
 	var caught := func() -> int:
-		return s._comrades_caught(u, SimRng.new(1)).size()
+		return s._comrades_caught(u, foe, SimRng.new(1)).size()
 	check_eq([s.friend_in_line(u, foe), caught.call()], [mate, 1], "standing, he is in the way")
 	_down(s, mate, BattleSim.PRONE)
 	check_eq([s.friend_in_line(u, foe), caught.call()], [null, 0], "prone, he is not, even with certain friendly fire")

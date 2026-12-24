@@ -130,3 +130,7 @@ A new body needs its own Walk, Run and Idle, a line in `BODIES`, and a rerun.
   replacements are listed in the same CREDITS.md.
 - Characters are true size (1.75 m), so they are smaller on screen than the old
   capsules; labels and band dots carry the read at the default camera distance.
+- **Pistols and medic (2026-12-24)**: provisional looks made in code by
+  tools/make_sidearms.gd; the armoury notes give magazine sizes only. The medic is the
+  rifleman body with a satchel and a plain white armband. **Do not add a red cross**: the
+  emblem is protected by law. He has no body, head or portrait of his own yet.

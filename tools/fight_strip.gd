@@ -14,6 +14,7 @@ const ROWS := {
 	"kneel_walk": ["house_rifleman", "express_mk1", false, true, "walk"],
 	"lie_down": ["house_rifleman", "express_mk1", false, false, "lie"],
 	"prone_burst": ["house_rifleman", "express_mk1", false, false, "prone burst"],
+	"prone_pistol": ["house_rifleman", "helical_pistol", false, false, "prone burst"],
 	"prone_reload": ["house_rifleman", "express_mk1", false, false, "prone reload"],
 	"prone_crawl": ["house_rifleman", "express_mk1", false, false, "prone walk"],
 	"prone_death": ["house_rifleman", "express_mk1", false, false, "prone death"],
