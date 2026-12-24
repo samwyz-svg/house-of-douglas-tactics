@@ -40,7 +40,7 @@ var _marks: Dictionary = {}         # enemy unit id -> band-colour marker
 var _selected: BattleSim.Unit = null
 var _reach: Dictionary = {}
 var _reach_mm: MultiMeshInstance3D
-var _ring: MeshInstance3D
+var _glow: MeshInstance3D           # soft marker on the ground under the selected unit
 var _hover_cell: MeshInstance3D
 var _path_line: MeshInstance3D
 var _cover_marks: MultiMeshInstance3D   # bars on the sides of a cell that have cover
@@ -50,14 +50,17 @@ var _aiming := ""                  # ability waiting for a target
 var _estimate_key := ""
 var _estimate_text := ""
 
-var _status: Label
+var _status: Label                  # turn and enemy count, top centre
+var _card: UnitCard                 # the selected unit, top left
 var _tip: Label
 var _log: RichTextLabel
 var _end_panel: PanelContainer
 var _end_label: Label
 var _buttons: Dictionary = {}
-var _bar: HBoxContainer
+var _bar: Control                   # the buttons shown once the battle is on
+var _unit_bar: HBoxContainer        # what the selected unit can do: abilities, reload, switch
 var _ability_bar: HBoxContainer
+var _turn_bar: VBoxContainer
 var _hint: Label                    # what the ability under the cursor does
 var _ui: Control                    # everything but banners; hidden in close-ups
 var _deploy_bar: HBoxContainer
@@ -292,13 +295,10 @@ func _build_markers() -> void:
 	_reach_mm.multimesh = mm
 	add_child(_reach_mm)
 
-	_ring = MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.42
-	tm.outer_radius = 0.55
-	tm.material = _flat_mat(Color("ffd24a"), true)
-	_ring.mesh = tm
-	add_child(_ring)
+	_glow = MeshInstance3D.new()
+	_glow.mesh = _glow_disc()
+	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_glow)
 
 	_squad_ring = MeshInstance3D.new()
 	var sm := TorusMesh.new()
@@ -333,6 +333,34 @@ func _build_markers() -> void:
 	_path_line.mesh = ImmediateMesh.new()
 	_path_line.material_override = _flat_mat(Color("fff6c8"), true)
 	add_child(_path_line)
+
+
+## A faint pool of shade with a soft pale rim: it reads as "this one" on bright sand
+## and at night without hiding the ground. GLOW is its rim, GLOW_M its width.
+const GLOW := Color(1.0, 0.93, 0.74, 0.8)
+const GLOW_SHADE := Color(0.12, 0.08, 0.03, 0.3)
+const GLOW_M := 2.3
+
+
+func _glow_disc() -> PlaneMesh:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.6, 0.7, 0.8, 1.0])
+	g.colors = PackedColorArray([Color(GLOW_SHADE, 0.12), GLOW_SHADE, GLOW, GLOW_SHADE, Color(GLOW_SHADE, 0.0)])
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 128
+	t.height = 128
+	var m := _flat_mat(Color.WHITE, true)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = t
+	m.render_priority = 1                  # over the movement squares
+	var disc := PlaneMesh.new()
+	disc.size = Vector2(GLOW_M, GLOW_M)
+	disc.material = m
+	return disc
 
 
 func _make_figure(u: BattleSim.Unit) -> void:
@@ -462,25 +490,41 @@ func _pose(u: BattleSim.Unit) -> void:
 
 
 func _condition(u: BattleSim.Unit) -> String:
-	var out := ""
+	var out := _state_words(u)
 	var nco := sim.led_by(u)
 	if nco != null:
-		out += "\nwith " + nco.name.get_slice(" ", 1)
+		out.insert(0, "with " + nco.name.get_slice(" ", 1))
+	return "" if out.is_empty() else "\n" + "\n".join(out)
+
+
+## What he is doing, or what is being done to him, in a word or two each.
+func _state_words(u: BattleSim.Unit) -> PackedStringArray:
+	var out: PackedStringArray = []
 	if u.watch_ap > 0:
-		out += "\non watch"
+		out.append("on watch")
 	if u.guarded:
-		out += "\nholding"
+		out.append("holding")
 	if u.in_cover:
-		out += "\nin cover"
+		out.append("in cover")
 	if u.aimed:
-		out += "\naiming"
+		out.append("aiming")
 	if u.stance != BattleSim.STAND:
-		out += "\n" + data.rule("stances")[BattleSim.STANCES[u.stance]]["name"].to_lower()
+		out.append(data.rule("stances")[BattleSim.STANCES[u.stance]]["name"].to_lower())
 	match sim.suppression_level(u):
 		BattleSim.SUPPRESSED:
-			out += "\nsuppressed"
+			out.append("suppressed")
 		BattleSim.PINNED:
-			out += "\npinned"
+			out.append("pinned")
+	return out
+
+
+## The same for his card, which has room for what the label over his head leaves out.
+func _card_words(u: BattleSim.Unit) -> PackedStringArray:
+	var out := _state_words(u)
+	if u.stance == BattleSim.STAND and u.posture() != BattleSim.STAND:
+		out.append("ducking")
+	if not u.in_cover and not u.cover.is_empty():
+		out.append("beside cover")
 	return out
 
 
@@ -503,29 +547,40 @@ func _build_ui() -> void:
 	_ui = Control.new()
 	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.theme = _button_theme()
 	canvas.add_child(_ui)
 	var layer := _ui
 	director = _make_director()
 	add_child(director)
 	director.setup(self, canvas)
+	_card = UnitCard.new()
+	_card.position = Vector2(16, 16)
+	layer.add_child(_card)
+
+	# Top centre: whose turn it is, how the fight stands, and Momentum.
 	var panel := _panel()
-	panel.position = Vector2(16, 16)
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.offset_top = 16
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	layer.add_child(panel)
 	_status = Label.new()
-	_status.add_theme_font_size_override("font_size", 18)
+	_status.add_theme_font_size_override("font_size", 17)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var top := VBoxContainer.new()
 	panel.add_child(top)
 	top.add_child(_status)
 	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)
 	top.add_child(row)
 	_momentum_label = Label.new()
-	_momentum_label.add_theme_font_size_override("font_size", 18)
+	_momentum_label.add_theme_font_size_override("font_size", 15)
 	row.add_child(_momentum_label)
 	_momentum = ProgressBar.new()
 	_momentum.max_value = sim.momentum_max()
 	_momentum.show_percentage = false
-	_momentum.custom_minimum_size = Vector2(260, 16)
+	_momentum.custom_minimum_size = Vector2(180, 10)
 	_momentum.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var fill := StyleBoxFlat.new()
 	fill.bg_color = Color("e0a83c")
@@ -541,59 +596,77 @@ func _build_ui() -> void:
 	var logp := _panel()
 	logp.anchor_left = 1.0
 	logp.anchor_right = 1.0
-	logp.offset_left = -470
+	logp.offset_left = -400
 	logp.offset_right = -16
 	logp.offset_top = 16
-	logp.offset_bottom = 220
+	logp.offset_bottom = 140
 	layer.add_child(logp)
 	_log = RichTextLabel.new()
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
-	_log.custom_minimum_size = Vector2(430, 180)
-	_log.add_theme_font_size_override("normal_font_size", 15)
-	_log.add_theme_font_size_override("bold_font_size", 15)
+	_log.custom_minimum_size = Vector2(360, 100)
+	_log.add_theme_font_size_override("normal_font_size", 14)
+	_log.add_theme_font_size_override("bold_font_size", 14)
 	logp.add_child(_log)
 
-	var bar := HBoxContainer.new()
-	_bar = bar
-	bar.anchor_left = 0.5
-	bar.anchor_right = 0.5
-	bar.anchor_top = 1.0
-	bar.anchor_bottom = 1.0
-	bar.offset_left = -490
-	bar.offset_right = 490
-	bar.offset_top = -64
-	bar.offset_bottom = -16
-	bar.add_theme_constant_override("separation", 10)
-	layer.add_child(bar)
-	for spec in [["next", "Next unit [Tab]"], ["reload", "Reload [F]"], ["switch", "Switch weapon [X]"], ["camera", "Camera [C]"], ["sound", "Sound [M]"], ["end", "End turn [Space]"]]:
-		var b := Button.new()
-		b.text = spec[1]
-		b.custom_minimum_size = Vector2(150, 44)
-		b.add_theme_font_size_override("font_size", 16)
-		b.pressed.connect(_on_button.bind(spec[0]))
-		b.focus_mode = Control.FOCUS_NONE
-		bar.add_child(b)
-		_buttons[spec[0]] = b
+	_bar = Control.new()
+	_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_bar)
 
-	# Abilities of the selected unit, in a row above the turn buttons.
+	# Settings, small and out of the way under the log.
+	var small := HBoxContainer.new()
+	small.anchor_left = 1.0
+	small.anchor_right = 1.0
+	small.offset_left = -400
+	small.offset_right = -16
+	small.offset_top = 148
+	small.alignment = BoxContainer.ALIGNMENT_END
+	small.add_theme_constant_override("separation", 6)
+	small.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_child(small)
+	_bar_button(small, "camera", "Camera [C]", Vector2(96, 28), 13)
+	_bar_button(small, "sound", "Sound [M]", Vector2(96, 28), 13)
+
+	# Bottom right: get on with the turn.
+	_turn_bar = VBoxContainer.new()
+	_turn_bar.anchor_left = 1.0
+	_turn_bar.anchor_right = 1.0
+	_turn_bar.anchor_top = 1.0
+	_turn_bar.anchor_bottom = 1.0
+	_turn_bar.offset_left = -176
+	_turn_bar.offset_right = -16
+	_turn_bar.offset_bottom = -16
+	_turn_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_turn_bar.add_theme_constant_override("separation", 6)
+	_bar.add_child(_turn_bar)
+	_bar_button(_turn_bar, "next", "Next unit [Tab]", Vector2(160, 36), 15)
+	var end := _bar_button(_turn_bar, "end", "End turn [Space]", Vector2(160, 52), 17)
+	end.add_theme_color_override("font_color", Color("ffd24a"))
+
+	# Bottom centre: everything the selected unit can do, in one row.
+	_unit_bar = HBoxContainer.new()
+	_unit_bar.anchor_right = 1.0
+	_unit_bar.anchor_top = 1.0
+	_unit_bar.anchor_bottom = 1.0
+	_unit_bar.offset_top = -68
+	_unit_bar.offset_bottom = -16
+	_unit_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_unit_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_unit_bar.add_theme_constant_override("separation", 6)
+	_bar.add_child(_unit_bar)
 	_ability_bar = HBoxContainer.new()
-	_ability_bar.anchor_left = 0.0
-	_ability_bar.anchor_right = 1.0
-	_ability_bar.anchor_top = 1.0
-	_ability_bar.anchor_bottom = 1.0
-	_ability_bar.offset_top = -118
-	_ability_bar.offset_bottom = -76
-	_ability_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	_ability_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ability_bar.add_theme_constant_override("separation", 10)
-	layer.add_child(_ability_bar)
+	_ability_bar.add_theme_constant_override("separation", 6)
+	_unit_bar.add_child(_ability_bar)
+	_bar_button(_unit_bar, "reload", "Reload", ACTION_SIZE, 15)
+	_bar_button(_unit_bar, "switch", "Switch\n[X]", ACTION_SIZE, 15)
 	_hint = Label.new()
 	_hint.anchor_right = 1.0
 	_hint.anchor_top = 1.0
 	_hint.anchor_bottom = 1.0
-	_hint.offset_top = -152
-	_hint.offset_bottom = -124
+	_hint.offset_top = -100
+	_hint.offset_bottom = -74
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_theme_font_size_override("font_size", 16)
@@ -601,19 +674,19 @@ func _build_ui() -> void:
 	_hint.add_theme_constant_override("outline_size", 6)
 	layer.add_child(_hint)
 
-	# Stances of the selected unit, up the left side.
+	# Stances of the selected unit, bottom left.
 	_stance_bar = VBoxContainer.new()
 	_stance_bar.anchor_top = 1.0
 	_stance_bar.anchor_bottom = 1.0
 	_stance_bar.offset_left = 16
-	_stance_bar.offset_top = -300
-	_stance_bar.offset_bottom = -160
+	_stance_bar.offset_bottom = -16
+	_stance_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_stance_bar.add_theme_constant_override("separation", 6)
 	layer.add_child(_stance_bar)
 	for i in 3:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(170, 40)
-		b.add_theme_font_size_override("font_size", 16)
+		b.custom_minimum_size = Vector2(140, 34)
+		b.add_theme_font_size_override("font_size", 15)
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(_on_stance.bind(i))
 		b.mouse_entered.connect(_stance_hint.bind(i))
@@ -640,7 +713,7 @@ func _build_ui() -> void:
 		b.pressed.connect(_on_button.bind(spec[0]))
 		b.focus_mode = Control.FOCUS_NONE
 		_deploy_bar.add_child(b)
-	bar.visible = not sim.deploying
+	_bar.visible = not sim.deploying
 	_deploy_bar.visible = sim.deploying
 
 	_tip = Label.new()
@@ -684,6 +757,36 @@ func _build_ui() -> void:
 	other.custom_minimum_size = Vector2(0, 44)
 	other.pressed.connect(_to_muster)
 	eb.add_child(other)
+
+
+## Dark enough to read over sand and hay alike.
+func _button_theme() -> Theme:
+	var t := Theme.new()
+	var looks := {"normal": Color(0.1, 0.08, 0.06, 0.84), "hover": Color(0.27, 0.22, 0.15, 0.94), "pressed": Color(0.36, 0.29, 0.18, 0.96), "disabled": Color(0.1, 0.08, 0.06, 0.6)}
+	for state in looks:
+		var box := StyleBoxFlat.new()
+		box.bg_color = looks[state]
+		box.set_corner_radius_all(4)
+		box.content_margin_left = 8
+		box.content_margin_right = 8
+		t.set_stylebox(state, "Button", box)
+	return t
+
+
+const ACTION_SIZE := Vector2(112, 52)
+
+
+## A button of the battle screen; _on_button does what it says.
+func _bar_button(parent: Control, key: String, text: String, size: Vector2, font: int) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = size
+	b.add_theme_font_size_override("font_size", font)
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(_on_button.bind(key))
+	parent.add_child(b)
+	_buttons[key] = b
+	return b
 
 
 func _to_muster() -> void:
@@ -794,9 +897,10 @@ func _refresh() -> void:
 		var c := sim.walk.cell_of(cells[k])
 		mm.set_instance_transform(k, Transform3D(Basis(), sim.walk.world_pos(c) + Vector3(0, 0.04, 0)))
 		mm.set_instance_color(k, _reach_colour(c))
-	_ring.visible = _selected != null
+	_glow.visible = _selected != null
 	if _selected != null:
-		_ring.position = sim.feet(_selected) + Vector3(0, 0.06, 0)
+		_glow.position = sim.feet(_selected) + Vector3(0, 0.08, 0)
+		_glow.scale = Vector3.ONE * (1.4 if _selected.members > 1 else 1.0)
 	_show_squad_ring()
 	_update_status()
 
@@ -819,9 +923,10 @@ func _show_deploy_zone(mm: MultiMesh) -> void:
 		var c: Vector2i = cells[k]
 		mm.set_instance_transform(k, Transform3D(Basis(), sim.walk.world_pos(c) + Vector3(0, 0.04, 0)))
 		mm.set_instance_color(k, Color(0.35, 0.65, 1.0, 0.34) if mine.has(c) else Color(0.75, 0.82, 0.95, 0.22))
-	_ring.visible = _selected != null
+	_glow.visible = _selected != null
 	if _selected != null:
-		_ring.position = sim.feet(_selected) + Vector3(0, 0.06, 0)
+		_glow.position = sim.feet(_selected) + Vector3(0, 0.08, 0)
+		_glow.scale = Vector3.ONE * (1.4 if _selected.members > 1 else 1.0)
 	_show_squad_ring()
 	_update_status()
 
@@ -862,43 +967,31 @@ func _squad_line() -> String:
 	return "With %s: harder to suppress, +%d Nerve a turn. %s" % [nco.name, int(data.rule("squad_nerve_per_turn")), leads["text"] if leads["units"].has(_selected.key) else ""]
 
 
+## The line at the top of the screen.
+func _turn_text() -> String:
+	var where: String = data.battles[battle_key]["name"]
+	if sim.deploying:
+		return "%s   |   Deployment\nPlace your soldiers in the blue area, then Start battle" % where
+	var broken := sim.bands.filter(func(b): return b.broken).size()
+	return "%s   |   Turn %d   |   %s\nEnemies %d   |   Mobs broken %d of %d" % [where, sim.turn,
+		"Your turn" if sim.side_to_move == BattleSim.HOUSE else "Enemy turn", sim.living(BattleSim.ENEMY).size(), broken, sim.bands.size()]
+
+
 func _update_status() -> void:
-	var lines: PackedStringArray = []
-	var whose := "Your turn" if sim.side_to_move == BattleSim.HOUSE else "Enemy turn"
-	if sim.deploying:
-		whose = "Deployment"
-	lines.append("House of Douglas  |  %s  |  Turn %d  |  %s" % [data.battles[battle_key]["name"], sim.turn, whose])
+	_status.text = _turn_text()
+	_momentum.get_parent().visible = _momentum_applies()
+	_card.visible = _selected != null
 	if _selected != null:
-		var u := _selected
-		lines.append("%s   HP %d/%d   AP %d/%d   Nerve %d/%d   Move %d m%s%s" % [u.name, u.hp, u.hp_max, u.ap, sim.ap_per_turn, u.nerve, u.nerve_max, int(u.move_m * float(sim.stance_rule(u.stance)["move_pct"]) / 100.0),
-			"   %d AP of free movement" % u.free_move_ap if u.free_move_ap > 0 else "", "   (in cover)" if u.in_cover else ("   (cover beside them)" if not u.cover.is_empty() else "")])
-		if u.posture() != BattleSim.STAND:
-			lines[-1] += "   " + (sim.stance_rule(u.stance)["name"] if u.stance != BattleSim.STAND else "Ducking")
-		if u.dressings > 0 or data.units[u.key].has("dressings"):
-			lines.append("Dressings %d/%d" % [u.dressings, int(data.units[u.key]["dressings"])])
-		if not u.weapons.is_empty():
-			var e: Dictionary = u.weapon()
-			var shot := "burst" if e["w"].has("rounds_per_burst") else ("volley of %d:" % u.shooters(u.wi) if u.shooters(u.wi) > 1 else "shot")
-			lines.append("%s   rounds %d/%d   %s %d AP   reload %d AP" % [e["w"]["name"], e["mag"], e["mag_max"], shot, sim.shot_ap(u), sim.reload_ap(u)])
-		if not u.melee.is_empty():
-			lines[-1] += "   |   %s %d AP: click an enemy beside him" % [u.melee["name"], int(u.melee.get("melee_ap", 1))]
-		var squad := _squad_line()
-		if squad != "":
-			lines.append(squad)
-	var broken := 0
-	for b in sim.bands:
-		if b.broken:
-			broken += 1
-	if sim.deploying:
-		lines.append("Place your soldiers in the blue area, then Start battle.")
-	else:
-		lines.append("Enemies standing: %d   Mobs broken: %d of %d" % [sim.living(BattleSim.ENEMY).size(), broken, sim.bands.size()])
-	_status.text = "\n".join(lines)
+		var faces := _faces_for(_selected)
+		_card.show_unit(sim, _selected, faces[0] if not faces.is_empty() else "", _card_words(_selected), _squad_line())
 	var can_act := not _busy and sim.side_to_move == BattleSim.HOUSE and sim.outcome == BattleSim.ONGOING
 	for k in _buttons:
 		_buttons[k].disabled = not can_act and k not in ["camera", "sound"]
 	if _selected != null:
-		_buttons["switch"].disabled = not can_act or _selected.weapons.size() < 2
+		_buttons["switch"].visible = _selected.weapons.size() > 1
+		_buttons["reload"].visible = not _selected.weapons.is_empty()
+		if _buttons["reload"].visible:
+			_buttons["reload"].text = "Reload\n[F]  %d AP" % sim.reload_ap(_selected)
 	show_momentum(sim.momentum)
 	intents.visible = can_act and not sim.deploying
 	if intents.visible:
@@ -910,6 +1003,10 @@ func _update_status() -> void:
 			_pose(u)
 		elif _states.has(u.id):
 			show_state(u, sim.suppression_level(u) if u.active() else BattleSim.STEADY)
+
+
+func _momentum_applies() -> bool:
+	return not sim.deploying
 
 
 ## Called as each kill lands during playback, and again when it is over.
@@ -944,11 +1041,11 @@ func _update_abilities(can_act: bool) -> void:
 		var a: Dictionary = data.abilities[key]
 		var heroic: bool = a.get("heroic", false)
 		var b := Button.new()
-		b.text = "%s [%s]   %s" % [a["name"], "G" if i < 0 else "5" if heroic else str(i + 1), _ability_cost(a)]
+		b.text = "%s\n[%s]  %s" % [a["name"], "G" if i < 0 else "5" if heroic else str(i + 1), _ability_cost(a)]
 		if heroic:
 			b.add_theme_color_override("font_color", Color("ffd24a"))
-		b.custom_minimum_size = Vector2(170, 42)
-		b.add_theme_font_size_override("font_size", 16)
+		b.custom_minimum_size = ACTION_SIZE
+		b.add_theme_font_size_override("font_size", 15)
 		b.focus_mode = Control.FOCUS_NONE
 		var on := key == "aim" and _selected.aimed           # lit, as the stance he is in
 		b.disabled = not on and sim.ability_problem(_selected, key) != ""
@@ -1118,7 +1215,7 @@ func _update_hover() -> void:
 		_hover_cell.visible = false
 		_tip.text = "Hold Shift to speed up"
 		var view := get_viewport().get_visible_rect().size
-		_tip.position = Vector2(view.x * 0.5 - 85.0, view.y - 100.0)
+		_tip.position = Vector2(view.x * 0.5 - 85.0, view.y - 60.0)
 		return
 	_tip.text = ""
 	_hover_cell.visible = false
@@ -1479,11 +1576,13 @@ func _play(events: Array) -> void:
 		_buttons[k].disabled = k not in ["camera", "sound"]
 	_update_abilities(false)
 	_update_stances(false)
+	_unit_bar.visible = false
 	await director.play(events)
 	_reach_mm.visible = true
 	_path_line.visible = true
 	_cover_marks.visible = true
 	_busy = false
+	_unit_bar.visible = true
 	_refresh()
 	if sim.outcome != BattleSim.ONGOING:
 		_show_end()
@@ -1491,7 +1590,7 @@ func _play(events: Array) -> void:
 
 ## Hides the markers and names during a close-up.
 func show_overlays(on: bool) -> void:
-	_ring.visible = on and _selected != null
+	_glow.visible = on and _selected != null
 	_squad_ring.visible = _squad_ring.visible and on
 	_ui.visible = on
 	for id in _labels:

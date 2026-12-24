@@ -1,5 +1,6 @@
-## Renders the NCOs' portraits for the squad screen into art/portraits/.
-## Run it again when an NCO gets another head. Needs a display.
+## Renders the portraits for the squad screen and the battle's unit card into
+## art/portraits/: one per NCO, one per other House head, the Officer and Big Tam.
+## Run it again when somebody gets another head. Needs a display.
 ##   godot --path . --script res://tools/nco_portraits.gd
 extends SceneTree
 
@@ -32,20 +33,36 @@ func _init() -> void:
 	cam.fov = 26.0
 	cam.near = 0.05
 	view.add_child(cam)
+	var sitters: Array = []              # [file, model, head]
+	var taken := {}
 	for u in data.units.values():
-		if not u.get("nco", false):
-			continue
+		if u.get("nco", false):
+			sitters.append([u["key"], "house_rifleman", u["head"]])
+			taken[u["head"]] = true
+		elif u.has("model"):
+			sitters.append([u["model"], u["model"], ""])
+	for h in UnitFigure.HOUSE_HEADS:
+		if not taken.has(h):
+			sitters.append([h, "house_rifleman", h])
+	sitters.append([UnitFigure.OFFICER_HEAD, "house_officer", UnitFigure.OFFICER_HEAD])
+	for s in sitters:
 		var fig := UnitFigure.new()
 		view.add_child(fig)
-		fig.setup("house_rifleman", false, u["head"])
+		fig.setup(s[1], false, s[2])
 		for i in 4:
 			await process_frame
-		var at: Vector3 = fig.skel.global_transform * fig.skel.get_bone_global_pose(fig.skel.find_bone("Head")).origin + Vector3(0, 0.07, 0)
+		fig.process_mode = Node.PROCESS_MODE_DISABLED
+		# The idle clip looks about, so turn the whole man until his face is square on.
+		var bone := fig.skel.find_bone("Head")
+		var turned := fig.skel.global_basis * fig.skel.get_bone_global_pose(bone).basis * fig.skel.get_bone_global_rest(bone).basis.inverse()
+		var face: Vector3 = turned * Vector3(0, 0, 1)
+		fig.rotation.y -= atan2(face.x, face.z)
+		var at: Vector3 = fig.skel.global_transform * fig.skel.get_bone_global_pose(bone).origin + Vector3(0, 0.07, 0)
 		cam.global_position = at + Vector3(0.42, 0.02, 1.1)
 		cam.look_at(at)
 		for i in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw
-		view.get_texture().get_image().save_png("res://art/portraits/%s.png" % u["key"])
+		view.get_texture().get_image().save_png("res://art/portraits/%s.png" % s[0])
 		fig.free()
 	quit()
