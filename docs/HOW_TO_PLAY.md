@@ -101,7 +101,9 @@ screen plays one on its own, with a new camp each time.
 bonuses, 5 XP each, which only count if there was no alarm:
 
 - **No detections**: no guard ever spots one of your men, not even one you silence in time.
-- **No bodies**: nobody is left lying where he can be found. Bodies hidden in scrub are fine.
+- **No bodies found**: no guard finds a body. One left in the open costs nothing unless a guard
+  sees it; one hidden in scrub is never found. A guard who finds a body shouts on his next turn,
+  so silence him in time and only this bonus is lost, not the main objective.
 - **No combat**: no takedowns and no shots at all.
 
 How it works:

@@ -676,7 +676,7 @@ func bonus_kept(key: String) -> bool:
 		"unseen":
 			return detections == 0
 		"no_bodies":
-			return not body_found and bodies.values().all(func(b): return b["hidden"])
+			return not body_found             # one that nobody finds costs nothing
 		"no_combat":
 			return attacks == 0
 	return false

@@ -90,7 +90,7 @@ func test_silenced_in_time() -> void:
 	check(not s.use_ability(other, "takedown", s.units[g]).is_empty(), "taken from behind")
 	s.end_turn()
 	check(not s.alarm and not s.bonus_kept("unseen") and not s.bonus_kept("no_combat"), "quiet, but seen and fought")
-	check(not s.bonus_kept("no_bodies"), "a body in the open")
+	check(s.bonus_kept("no_bodies"), "a body in the open that nobody has found")
 	other.ap = 4
 	check(not s.use_ability(other, "body").is_empty(), "picked up")
 	check_eq(s.leg_cost(other), 20, "slow under the weight")
@@ -113,6 +113,29 @@ func test_a_body_is_found() -> void:
 	check_eq(s.detections, 0, "nobody was seen")
 	s.end_turn()
 	check(s.alarm, "and shouts")
+
+
+## Silencing the man who finds a body saves the main objective, but not this bonus.
+func test_a_found_body_costs_its_own_bonus() -> void:
+	for found in [false, true]:
+		var s := _raid()
+		var g := _one_guard(s)
+		var fallen: int = s.units.filter(func(x): return x.side == BattleSim.ENEMY and x.id != g)[0].id
+		s.bodies[fallen] = {"cell": Vector2i(55, 66) if found else Vector2i(2, 2), "hidden": false, "by": -1}
+		s.end_turn()
+		check_eq(s.body_found, found)
+		if found:
+			var u := _man(s)
+			u.cell = s.units[g].cell - WalkGrid.DIRS[s.guards[g]["dir"]]
+			check(not s.use_ability(u, "takedown", s.units[g]).is_empty(), "silences the finder")
+		for id in s.roster:
+			s.units[id].cell = s.layout["starts"][s.roster.find(id)]
+		s.end_turn()
+		s.charge_set = true
+		s._check_outcome()
+		var r := s.results()
+		check(r["quiet"], "no alarm")
+		check_eq(r["bonuses"].has("no_bodies"), not found, "found: %s" % found)
 
 
 func test_noise_draws_him_and_he_goes_back() -> void:

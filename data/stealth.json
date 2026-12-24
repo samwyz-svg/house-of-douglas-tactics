@@ -10,9 +10,9 @@
   "main_xp": 10,
   "bonuses": [
     {"key": "unseen", "name": "No detections", "text": "no guard ever spots one of your men", "xp": 5, "on": true},
-    {"key": "no_bodies", "name": "No bodies", "text": "nobody finds a body, and none is left in the open", "xp": 5, "on": true},
+    {"key": "no_bodies", "name": "No bodies found", "text": "no guard finds a body, wherever it lies", "xp": 5, "on": true},
     {"key": "no_combat", "name": "No combat", "text": "your men never shoot or strike anyone", "xp": 5, "on": true}
   ],
   "maps": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-  "sources": {"objectives": "Samuel, 24 Dec 2026: no alarms is the main objective; no detections, no bodies and no combat are bonuses; all give extra campaign XP", "rules": "assumed. Sight cones and quiet takedowns as in Commandos, hiding bodies as in Hitman, turns with visible patrols as in Invisible, Inc.", "numbers": "assumed, to tune in playtests"}
+  "sources": {"objectives": "Samuel, 24 Dec 2026: no alarms is the main objective; no detections, no bodies and no combat are bonuses; all give extra campaign XP; no bodies means that none is found", "rules": "assumed. Sight cones and quiet takedowns as in Commandos, hiding bodies as in Hitman, turns with visible patrols as in Invisible, Inc.", "numbers": "assumed, to tune in playtests"}
 }
