@@ -212,6 +212,8 @@ func _play_chunk(chunk: Array) -> void:
 				_figure(e["id"]).visible = false
 			"broken":
 				await _band_breaks(sim.bands[e["band"]])
+			"rally":
+				await _band_rallies(e)
 			"log":
 				var txt: String = e["text"]
 				battle._log_line("[color=#a0e0a0]%s[/color]" % txt if txt.ends_with("runs!") else txt)
@@ -490,6 +492,27 @@ func _band_breaks(b: BattleSim.Band) -> void:
 		sound.at("rout", c / n)
 	banner("%s breaks!" % b.name, Color("b8e6b0"), 1.2)
 	await _wait(1.1)
+
+
+func _band_rallies(e: Dictionary) -> void:
+	var b: BattleSim.Band = sim.bands[e["band"]]
+	var chief := _figure(e["id"])
+	var c := Vector3.ZERO
+	var n := 0
+	for id in b.members:
+		if sim.units[id].active():
+			c += _figure(id).position
+			n += 1
+	c /= maxi(n, 1)
+	_follow(chief.position.lerp(c, 0.5), 0.4)
+	sound.at("charge", chief.position)
+	fx.floating_text(chief.position + Vector3(0, 2.4, 0), "Rally!", Color("e0a0ff"))
+	banner("The commander rallies %s!" % b.name, Color("e0a0ff"), 1.4)
+	var toward: Vector3 = battle._camp_middle()
+	for id in b.members:
+		if sim.units[id].active() and id != e["id"]:
+			_figure(id).face_dir(toward - _figure(id).position)
+	await _wait(1.3)
 
 
 # --- camera ----------------------------------------------------------------------------

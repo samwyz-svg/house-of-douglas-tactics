@@ -13,6 +13,9 @@
 ##   he is killed or pinned he goes no further.
 ## - Suppressed men advance but do not charge; pinned men do nothing.
 ## - A broken band runs for its own map edge (north at Tofrek) and leaves the map.
+## - In a big battle the commander stays out of it until a band has broken. Then he
+##   comes to where he can see the House and, before anyone moves on the turn after,
+##   brings that band back (BattleSim.rally_band). He does not run with his own band.
 ## Every member is still a separate body that bullets can hit.
 class_name EnemyAI
 extends RefCounted
@@ -130,6 +133,7 @@ func run() -> Array:
 	var house: Array = sim.living(BattleSim.HOUSE)
 	if house.is_empty():
 		return events
+	events.append_array(sim.rally_band())
 	for b in sim.bands:
 		if sim.band_alive(b) == 0:
 			continue
@@ -140,7 +144,7 @@ func run() -> Array:
 			var u: BattleSim.Unit = sim.units[id]
 			if not u.active() or u.ap <= 0:
 				continue
-			if b.broken:
+			if b.broken and u.id != sim.commander:
 				_post.append_array(_flee(u, b.exit))
 			else:
 				_post.append_array(_act(u, b))
@@ -170,6 +174,8 @@ func _act(u: BattleSim.Unit, b: BattleSim.Band) -> Array:
 			ev.append_array(sim.melee_attack(u, foe))
 			foe = _foe_in_reach(u)
 		return ev
+	if u.id == sim.commander:
+		return _command(u)
 	var kind: String = b.plan.get("kind", "advance")
 	var quarry := _quarry(b, u)
 	if kind == "shoot":
@@ -203,6 +209,36 @@ func _act(u: BattleSim.Unit, b: BattleSim.Band) -> Array:
 		u.ap = 1
 		ev.append_array(sim.melee_attack(u, foe))
 	return ev
+
+
+## The commander stays where he came on until he has a broken band to bring back.
+## Then he comes forward until he can see the House, which he needs to do to command.
+func _command(u: BattleSim.Unit) -> Array:
+	var ev: Array = []
+	if sim.rally_wanted() and not sim.in_view(u):
+		var path := _until_in_view(u, _step_down(u, _field(-1)["dist"], u.ap * sim.leg_cost(u), true))
+		if path.size() > 1:
+			ev.append_array(_advance(u, path))
+	u.ap = 0
+	return ev
+
+
+## The path as far as the first free cell a House unit can see, and no nearer to the
+## House than his stand-off distance.
+func _until_in_view(u: BattleSim.Unit, path: Array) -> Array:
+	var gap := float(sim.data.rule("commander_standoff_m"))
+	var from := u.cell
+	var last := 0
+	for i in range(1, path.size()):
+		u.cell = path[i]
+		if sim.living(BattleSim.HOUSE).any(func(h): return sim.distance_m(u, h) < gap):
+			break
+		if not _occupied.has(sim.walk.idx(path[i])):
+			last = i
+			if sim.in_view(u):
+				break
+	u.cell = from
+	return path.slice(0, last + 1)
 
 
 ## Walks the path, drawing overwatch fire at the first step where someone can

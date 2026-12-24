@@ -1060,7 +1060,7 @@ func _update_hover() -> void:
 
 ## What the pointer says about an enemy.
 func _enemy_text(u: BattleSim.Unit) -> String:
-	var text := u.name + ("  (fleeing)" if sim.bands[u.band].broken else "")
+	var text := u.name + ("  (fleeing)" if sim.bands[u.band].broken and u.id != sim.commander else "")
 	match sim.suppression_level(u):
 		BattleSim.SUPPRESSED:
 			text += "  (suppressed: slower, will not charge)"
@@ -1069,6 +1069,9 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 	var plan := IntentMarkers.sentence(sim, sim.bands[u.band])
 	if plan != "":
 		text += "\n" + plan
+	var command := IntentMarkers.commander_sentence(sim, u)
+	if command != "":
+		text += "\n" + command
 	if _selected != null and not _selected.weapons.is_empty():
 		text += "\n" + _shot_text(_selected, u)
 	return text

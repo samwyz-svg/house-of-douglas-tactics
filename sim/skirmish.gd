@@ -124,7 +124,28 @@ static func _roll_force(data: GameData, list: Dictionary, limit: int, rng: SimRn
 		if data.units[b["unit"]]["kind"] == "mob" and left >= leader:
 			b["leader"] = true
 			left -= leader
+	left += _find_commander(data, bands, left)
 	return {"name": list["name"], "points": limit - left, "bands": bands}
+
+
+## A big force always has a leader, to command it: if the points ran out, a band
+## gives up men to pay for him. Returns the change in points left.
+static func _find_commander(data: GameData, bands: Array, left: int) -> int:
+	var men := 0
+	for b in bands:
+		if b["leader"]:
+			return 0
+		men += b["count"]
+	if men < int(data.rule("commander_min_enemies")):
+		return 0
+	var leader := int(data.units["mahdist_leader"]["points"]["cost"])
+	for b in bands:
+		var p: Dictionary = data.units[b["unit"]]["points"]
+		if data.units[b["unit"]]["kind"] == "mob" and b["count"] - int(p["step_men"]) >= int(p["min_men"]) and left + int(p["step_cost"]) >= leader:
+			b["count"] -= int(p["step_men"])
+			b["leader"] = true
+			return int(p["step_cost"]) - leader
+	return 0
 
 
 static func _pick(data: GameData, weights: Dictionary, left: int, bodies: int, rng: SimRng) -> String:
