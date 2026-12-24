@@ -138,6 +138,48 @@ func test_a_found_body_costs_its_own_bonus() -> void:
 		check_eq(r["bonuses"].has("no_bodies"), not found, "found: %s" % found)
 
 
+func test_a_box_hides_a_body() -> void:
+	var s := _raid()
+	var g := _one_guard(s)
+	var dead: Array = s.units.filter(func(x): return x.side == BattleSim.ENEMY and x.id != g).slice(0, 2).map(func(x): return x.id)
+	var u := _man(s)
+	check_eq(s.boxes.size(), 5)
+	var box: Array = s.layout["boxes"][0]
+	for c in s._cells_round(box[0], 1.5):
+		if s.walk.walkable(c):
+			u.cell = c
+	for id in dead:
+		s.bodies[id] = {"cell": u.cell, "hidden": false, "by": u.id}
+		u.ap = 4
+		var ev := s.use_ability(u, "body")
+		check_eq(ev[-1]["box"], 0 if id == dead[0] else -1, "one in the box, the next on the ground")
+	check(s.bodies[dead[0]]["hidden"] and not s.bodies[dead[1]]["hidden"], "only the first is hidden")
+	check_eq(s._body_beside(u), dead[1], "the one in the box stays there")
+
+
+func test_the_silenced_rifle() -> void:
+	var s := _raid()
+	var g := _one_guard(s)
+	var u := _man(s)
+	check(s.set_kit(u, 1) and s.set_kit(_man(s, 1), 1) and not s.set_kit(_man(s, 2), 1), "two at most")
+	check_eq([s.kit_of(u), s.shot_ap(u), s.is_quiet(u)], [1, 2, true])
+	# A second guard stands within hearing of the strike, a third is out of it.
+	var more: Array = s.units.filter(func(x): return x.side == BattleSim.ENEMY and x.id != g).slice(0, 2)
+	for i in 2:
+		more[i].fled = false
+		more[i].waiting = false
+		more[i].cell = Vector2i(66 if i == 0 else 73, 66)
+		s.guards[more[i].id] = {"state": StealthSim.CALM, "dir": 0, "beat": [more[i].cell], "at": 0, "look": [0], "turn": 0, "spot": more[i].cell}
+	u.cell = Vector2i(43, 66)
+	check_eq(s.hear_shot(u, s.units[g]), [more[0].id])
+	check(s.kill_chance(u, s.units[g]) > 0.5, "a rifle kills")
+	var ev := s.shoot(u, s.units[g])
+	check(not ev.is_empty() and not s.alarm and s.attacks == 1, "no alarm")
+	check(s.guards[more[0].id]["state"] != StealthSim.CALM and s.guards[more[1].id]["state"] == StealthSim.CALM, "one hears it, one does not")
+	s._raise_alarm([])
+	check_eq([u.weapon()["key"], s.shot_ap(u)], ["express_mk3", 1], "and he fights on with it")
+
+
 func test_noise_draws_him_and_he_goes_back() -> void:
 	var s := _raid()
 	var g := _one_guard(s)

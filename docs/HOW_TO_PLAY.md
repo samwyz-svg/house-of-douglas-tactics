@@ -102,7 +102,7 @@ bonuses, 5 XP each, which only count if there was no alarm:
 
 - **No detections**: no guard ever spots one of your men, not even one you silence in time.
 - **No bodies found**: no guard finds a body. One left in the open costs nothing unless a guard
-  sees it; one hidden in scrub is never found. A guard who finds a body shouts on his next turn,
+  sees it; one hidden in scrub or in a box is never found. A guard who finds a body shouts on his next turn,
   so silence him in time and only this bonus is lost, not the main objective.
 - **No combat**: no takedowns and no shots at all.
 
@@ -118,9 +118,14 @@ How it works:
 - A guard who spots you (**!**) shouts on his next turn. You have what is left of yours to
   silence him. One who only heard or noticed something (**?**) walks over to look.
 - **Takedown** [1], next to a guard: silent and certain. The **crossbow** is quiet too, but has
-  one cassette of 6 bolts. Any rifle shot raises the alarm.
+  one cassette of 6 bolts. An ordinary rifle shot raises the alarm.
+- Before you start, up to two men can swap the crossbow for a **silenced rifle**. It hits
+  harder and can be reloaded, but it is quieter, not silent: guards within 15 m of the man who
+  fires, or 8 m of where the bullet strikes, come to look, and may find the body. Point at a
+  guard to see how many others would hear. A shot costs 2 AP until the alarm is up.
 - **Throw a pebble** [2] to draw guards to a spot. **Pick up / put down body** [3] and carry it
-  to the scrub. **Set the charge** [4] beside the store.
+  to the scrub, or to one of the five **long boxes** in the camp. A box holds one body, and
+  "Empty box" shows over each that has room while a man carries one. **Set the charge** [4] beside the store.
 - Men sneak 12 m a turn. **R** makes one run 20 m, and guards within 8 m hear him.
 - To finish, bring everyone back to the scrub in the south. **L** calls it off from there.
 - If the alarm goes up it is an ordinary fight, with every man in the camp awake. You can

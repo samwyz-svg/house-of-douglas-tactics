@@ -1,8 +1,12 @@
 {
-  "_about": "The men who go on the night raid (stealth.json). Every man of the party, the NCO too, is fitted out as this one body: the quiet crossbow with one cassette, and a rifle for when it goes wrong. abilities are for as long as nobody has raised the alarm, loud_abilities for after it.",
+  "_about": "The men who go on the night raid (stealth.json). Every man of the party, the NCO too, is fitted out as this one body: the quiet crossbow with one cassette, and a rifle for when it goes wrong. kits: what he may carry instead, picked before the raid starts; the first is what he has unless told otherwise, max = how many men may take it. abilities are for as long as nobody has raised the alarm, loud_abilities for after it.",
   "units": [
     {"key": "raider", "name": "Raider", "kind": "hero", "cost": 0, "nerve": 16, "members": [{"role": "raider", "weapon": "dsl_cx", "armour": "buff_coat"}], "loud_weapon": "express_mk1",
+      "kits": [
+        {"key": "crossbow", "name": "Crossbow", "weapons": ["dsl_cx", "express_mk1"], "max": 5},
+        {"key": "silenced_rifle", "name": "Silenced rifle", "weapons": ["express_mk3"], "max": 2}
+      ],
       "abilities": ["takedown", "pebble", "body", "set_charge"], "loud_abilities": ["overwatch", "set_charge"], "heroic": ""}
   ],
-  "sources": {"kit": "assumed: the Scouts' DSL-CX for everyone, and the House's own rifle", "nerve": "as the Scouts"}
+  "sources": {"silenced_rifle": "Samuel, 24 Dec 2026: the silenced rifle as an option for night raids; it is the Express Mk3 of the combat doc. Two at most is assumed", "kit": "assumed: the Scouts' DSL-CX for everyone, and the House's own rifle", "nerve": "as the Scouts"}
 }

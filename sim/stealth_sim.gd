@@ -11,12 +11,15 @@
 ## - A guard who has noticed or heard something goes to look on his turn, then goes
 ##   back to his round. One who has spotted a man or a body raises the alarm on his
 ##   next turn, unless he is silenced first.
-## - Any shot but the crossbow's raises the alarm at once.
+## - Any shot but a crossbow's or a silenced rifle's raises the alarm at once. The
+##   rifle is quieter, not silent: guards near the man who fires, or near where the
+##   bullet strikes, come to look.
+## - A body in scrub or in a box is never found. A box holds one.
 ## The raid is won when the charge is set and everyone still on his feet is back in
 ## the scrub; whether the alarm was raised on the way is in results().
 ##
 ## Events besides BattleSim's: {t: "guard", id, state}, {t: "noise", at: Vector2i, radius},
-## {t: "take", id, body}, {t: "lay", id, body, cell, hidden}, {t: "charge", id}, {t: "alarm"}
+## {t: "take", id, body}, {t: "lay", id, body, cell, hidden, box: its number or -1}, {t: "charge", id}, {t: "alarm"}
 class_name StealthSim
 extends BattleSim
 
@@ -38,6 +41,7 @@ var body_found := false
 ## is, look: directions of a man who stands, spot: what he goes to look at}.
 var guards: Dictionary = {}
 var bodies: Dictionary = {}             # dead guard's id -> {cell, hidden, by: who carries him, or -1}
+var boxes: Array = []                   # for each of layout.boxes: the dead guard in it, or -1
 var running: Dictionary = {}            # unit id -> true: runs instead of sneaking
 var _views: Dictionary = {}             # [cell index, direction] -> what is seen from there
 var _lit: Dictionary = {}               # cell index -> true
@@ -68,6 +72,7 @@ static func open(d: GameData, map: VoxelGrid, lay: Dictionary) -> StealthSim:
 	var s := StealthSim.new()
 	s.layout = lay
 	s._setup(d, KEY, map)
+	s.boxes = lay["boxes"].map(func(_b): return -1)
 	s._light()
 	s._post_guards()
 	for u in s.living(HOUSE):
@@ -88,6 +93,40 @@ func _make_house_unit(def: Dictionary) -> Unit:
 	u.weapons.append(_weapon_entry(kit["loud_weapon"], data.weapons[kit["loud_weapon"]]["ammo"][0]))
 	u.key = def["key"]
 	return u
+
+
+func kits() -> Array:
+	return data.units["raider"]["kits"]
+
+
+## Which of kits() he carries.
+func kit_of(u: Unit) -> int:
+	for i in kits().size():
+		if kits()[i]["weapons"][0] == u.weapons[0]["key"]:
+			return i
+	return 0
+
+
+## Fits a man out before anything has happened. False if no more may carry that.
+func set_kit(u: Unit, which: int) -> bool:
+	var kit: Dictionary = kits()[which]
+	if turn > 1 or alarm or attacks > 0:
+		return false
+	if living(HOUSE).filter(func(x): return x != u and kit_of(x) == which).size() >= int(kit["max"]):
+		return false
+	u.weapons.assign(kit["weapons"].map(func(k): return _weapon_entry(k, data.weapons[k].get("ammo", [""])[0])))
+	u.wi = 0
+	return true
+
+
+## Can the weapon in his hands be fired without raising the alarm?
+func is_quiet(u: Unit) -> bool:
+	var w: Dictionary = u.weapon()["w"]
+	return w.get("silent", false) or w.get("suppressed", false)
+
+
+func shot_ap(u: Unit) -> int:
+	return int(data.stealth["quiet_rifle_ap"]) if not alarm and u.side == HOUSE and u.weapon()["w"].get("suppressed", false) else super(u)
 
 
 func _light() -> void:
@@ -517,21 +556,45 @@ func shoot(u: Unit, target: Unit) -> Array:
 		return super(u, target)
 	if carried_by(u) >= 0:
 		return []
-	var before := target.hp
+	var before := {}
+	for id in guards:
+		before[id] = units[id].hp
 	var ev := super(u, target)
 	if ev.is_empty() or u.side != HOUSE:
 		return ev
 	attacks += 1
-	if not u.weapon()["w"].get("silent", false):
+	if not is_quiet(u):
 		_collect_bodies([])
 		_raise_alarm(ev)
 		plan_enemy()
 		return ev
-	_noise(target.cell, float(data.stealth["noise"]["crossbow"]), ev, u.cell)
-	if target.active() and target.hp < before and guards[target.id]["state"] != ALERT:
-		_spot(target.id, u, ev)
+	for n in _shot_noises(u, target):
+		_noise(n[0], n[1], ev, n[2])
+	for id in guards:                                     # a rifle bullet may go on into a second man
+		if _on_guard(id) and units[id].hp < before[id] and guards[id]["state"] != ALERT:
+			_spot(id, u, ev)
 	_collect_bodies(ev)
 	return ev
+
+
+## What a quiet shot sounds like: [[where, how far it is heard, where that sends them]].
+func _shot_noises(u: Unit, target: Unit) -> Array:
+	var n: Dictionary = data.stealth["noise"]
+	if u.weapon()["w"].get("silent", false):
+		return [[target.cell, float(n["crossbow"]), u.cell]]
+	return [[target.cell, float(n["rifle_strike"]), target.cell], [u.cell, float(n["rifle_shot"]), u.cell]]
+
+
+## Guards besides the target who would hear it.
+func hear_shot(u: Unit, target: Unit) -> Array:
+	var noises := _shot_noises(u, target)
+	return guards.keys().filter(func(id): return id != target.id and _on_guard(id) \
+			and noises.any(func(x): return Vector2(units[id].cell - x[0]).length() <= x[1]))
+
+
+## Nobody ducks from shots he does not hear.
+func _suppress_along(by_side: int, from: Vector3, to: Vector3, points: int) -> Array:
+	return super(by_side, from, to, points) if alarm else []
 
 
 ## Chance (0 to 1) that the next shot from the weapon in hand kills.
@@ -578,9 +641,24 @@ func by_store(c: Vector2i) -> bool:
 	return layout["store"].any(func(s): return Vector2(s - c).length() <= float(data.abilities["set_charge"]["range_m"]))
 
 
+## An empty box within his reach, or -1.
+func box_beside(u: Unit) -> int:
+	for i in boxes.size():
+		if boxes[i] < 0 and layout["boxes"][i].any(func(c): return Vector2(c - u.cell).length() <= float(data.abilities["body"]["range_m"])):
+			return i
+	return -1
+
+
+func box_at(c: Vector2i) -> int:
+	for i in boxes.size():
+		if layout["boxes"][i].has(c):
+			return i
+	return -1
+
+
 func _body_beside(u: Unit) -> int:
 	for id in bodies:
-		if bodies[id]["by"] < 0 and Vector2(bodies[id]["cell"] - u.cell).length() <= float(data.abilities["body"]["range_m"]):
+		if bodies[id]["by"] < 0 and not boxes.has(id) and Vector2(bodies[id]["cell"] - u.cell).length() <= float(data.abilities["body"]["range_m"]):
 			return id
 	return -1
 
@@ -605,7 +683,7 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 		"body":
 			var id := carried_by(u)
 			if id >= 0:
-				_lay(id, ev)
+				_lay(id, ev, box_beside(u))
 			else:
 				id = _body_beside(u)
 				bodies[id]["by"] = u.id
@@ -619,13 +697,16 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 	return ev
 
 
-func _lay(id: int, ev: Array) -> void:
+## box: the one it goes into, or -1 for the ground at his feet.
+func _lay(id: int, ev: Array, box := -1) -> void:
 	var b: Dictionary = bodies[id]
 	var who: int = b["by"]
 	b["by"] = -1
-	b["cell"] = units[who].cell
-	b["hidden"] = in_scrub(b["cell"])
-	ev.append({"t": "lay", "id": who, "body": id, "cell": b["cell"], "hidden": b["hidden"]})
+	b["cell"] = units[who].cell if box < 0 else layout["boxes"][box][0]
+	b["hidden"] = box >= 0 or in_scrub(b["cell"])
+	if box >= 0:
+		boxes[box] = id
+	ev.append({"t": "lay", "id": who, "body": id, "cell": b["cell"], "hidden": b["hidden"], "box": box})
 
 
 ## Why a pebble can't be thrown there, or "".

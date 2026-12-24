@@ -12,6 +12,7 @@ const HEDGE := [26, 22, 70, 62]          # x0, z0, x1, z1 in cells
 const GATES := {"n": [40, 43], "s": [46, 49], "w": [44, 46], "e": [30, 33]}
 const HUTS := [[36, 52], [58, 55], [63, 46], [32, 40], [42, 38], [55, 38], [48, 27]]
 const STORES := [[35, 29], [61, 27], [62, 38]]
+const BOXES := [[28, 53], [64, 52], [54, 25], [37, 41], [55, 45]]      # west or east cell of two
 const FIRES := [[48, 46, 5], [52, 59, 4], [37, 45, 3]]           # the last number is how far it lights
 const BUSHES := [[36, 73, 4], [59, 71, 4], [18, 68, 4], [78, 58, 5], [79, 38, 4], [21, 34, 3], [48, 78, 3], [66, 79, 4],
 	[30, 57, 1], [66, 59, 1], [29, 26, 1], [66, 24, 1], [53, 32, 1], [44, 51, 1], [38, 34, 1], [59, 44, 1], [28, 47, 1]]
@@ -27,6 +28,7 @@ var layout: Dictionary
 ## Returns {grid, layout}. layout has what the dressing needs (see RegionMap.build)
 ## and, in cells:
 ##   store   the crates the charge goes against;   exit  Rect2i the men leave by
+##   boxes   [cell, cell] of each long chest a body fits in
 ##   starts  where they begin;   fires  [cell, metres it lights]
 ##   guards  [{unit, route: [cells]}] walkers, there and round again, or
 ##           [{unit, route: [one cell], look: [direction, ...]}] men who stand,
@@ -56,6 +58,7 @@ func _build() -> void:
 	var which := rng.range_int(STORES.size())
 	for i in STORES.size():
 		_stack(STORES[i], i == which)
+	layout["boxes"] = BOXES.map(func(b): return _box(_c(b[0], b[1])))
 	layout["fires"] = FIRES.map(func(f): return [_c(f[0], f[1]), f[2]])
 	_scrub()
 	layout["exit"] = Rect2i(0, 84, SIZE, SIZE - 84)
@@ -148,6 +151,11 @@ func _stack(at: Array, ammunition: bool) -> void:
 	for dz in range(-2, 3):
 		_block(c + Vector2i(-4, dz), 1, 1, 2, m["mud_brick"])
 		_block(c + Vector2i(4, dz), 1, 1, 2, m["mud_brick"])
+
+
+func _box(c: Vector2i) -> Array:
+	_block(c, 2, 1, 2, m["timber"])
+	return [c, c + Vector2i(1, 0)]
 
 
 func _scrub() -> void:

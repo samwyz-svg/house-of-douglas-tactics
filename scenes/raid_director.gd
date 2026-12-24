@@ -54,9 +54,9 @@ func _play_other(e: Dictionary) -> void:
 			battle.carry(e["id"], e["body"])
 			sound.at("reload", _figure(e["id"]).position, -8.0)
 		"lay":
-			battle.lay(e["body"], sim.walk.world_pos(e["cell"]))
+			battle.lay(e["body"], sim.walk.world_pos(e["cell"]), e["box"])
 			if e["hidden"]:
-				fx.floating_text(sim.walk.world_pos(e["cell"]) + Vector3(0, 1.6, 0), "Hidden", Color("a9e08a"))
+				fx.floating_text(sim.walk.world_pos(e["cell"]) + Vector3(0, 1.6, 0), "Hidden" if e["box"] < 0 else "In the box", Color("a9e08a"))
 		"charge":
 			battle.show_charge()
 			sound.at("reload", _figure(e["id"]).position)
