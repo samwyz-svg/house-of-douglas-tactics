@@ -399,6 +399,7 @@ func test_a_volley_goes_where_it_was_aimed() -> void:
 	_band_near(s, b, u, -8)
 	check_eq(s.intent(b)["kind"], "shoot", "riflemen in sight mean to fire")
 	var whom: int = s.intent(b)["target"]
+	s.units[whom].hp = 100000      # if he fell, the men still to fire would pick someone else
 	var n := 0
 	for e in s.end_turn():
 		if e["t"] == "shot" and b.members.has(e["id"]):
@@ -836,3 +837,171 @@ func test_commander_stops_where_he_can_be_seen() -> void:
 	chief.ap = 4
 	EnemyAI.new(s)._act(chief, s.bands[0])
 	check_eq(chief.cell, at, "and stops there")
+
+
+## A duel with a metre-high row of sandbags between the two, right in front of the unit.
+func _cover_duel(key: String, gap: int) -> Array:
+	var d := _duel(key, gap)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var x := (u.cell.x + 1) * 2
+	var z := u.cell.y * 2
+	var fy: int = s.walk.floor_y[s.walk.idx(u.cell)]
+	s.grid.fill_box(x, fy, z, x, fy + 1, z + 1, _mat("sandbag"))
+	s.walk.update_voxels([Vector3i(x, fy, z), Vector3i(x, fy, z + 1)])
+	s._update_crouch(u)
+	return d
+
+
+func test_take_cover_needs_cover_and_lasts_until_he_moves() -> void:
+	var open := _duel("fire_team", 12)
+	open[0]._update_crouch(open[1])
+	check_eq(open[0].ability_problem(open[1], "take_cover"), "no cover next to them", "not in the open")
+	var d := _cover_duel("fire_team", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	check(not s.use_ability(u, "take_cover").is_empty(), "takes cover at the sandbags")
+	check_eq(u.ap, s.ap_per_turn - 1, "for 1 AP")
+	s._start_unit_turn(u)
+	check(u.in_cover, "still in cover next turn")
+	check_eq(s.ability_problem(u, "take_cover"), "already in cover", "nothing to pay twice")
+	check(not s.move_to(u, u.cell + Vector2i(-1, 0)).is_empty(), "steps back")
+	check(not u.in_cover, "and has left his cover")
+
+
+func test_cover_ends_when_it_is_shot_away() -> void:
+	var d := _cover_duel("fire_team", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	s.use_ability(u, "take_cover")
+	var fy: int = s.walk.floor_y[s.walk.idx(u.cell)]
+	var x := (u.cell.x + 1) * 2
+	s.grid.fill_box(x, fy, u.cell.y * 2, x, fy + 1, u.cell.y * 2 + 1, VoxelGrid.AIR)
+	s._update_crouch(u)
+	check(not u.in_cover, "no sandbags, no cover")
+
+
+## Rounds out of 400 that hit the unit, fired from the foe's cell with an enemy rifle.
+func _hits_on(s: BattleSim, u: BattleSim.Unit, foe: BattleSim.Unit) -> int:
+	foe.weapons = [s._weapon_entry("martini_henry", "")]
+	foe.wi = 0
+	s.side_to_move = BattleSim.ENEMY
+	var hits := 0
+	for i in 400:
+		for res in s._fire_round(foe, u, 0, SimRng.new(i * 97 + 5), false):
+			hits += res["hits"].filter(func(h): return h[0] == u.id).size()
+	s.side_to_move = BattleSim.HOUSE
+	return hits
+
+
+func test_cover_halves_hits_from_its_own_side_only() -> void:
+	var d := _cover_duel("fire_team", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	var before := _hits_on(s, u, foe)
+	u.in_cover = true
+	var after := _hits_on(s, u, foe)
+	print("    front: %d hits of 400 before, %d in cover" % [before, after])
+	check(before > 100, "he can be hit over the sandbags")
+	check(after > before * 0.4 and after < before * 0.6, "about half of them miss now")
+	foe.cell = u.cell + Vector2i(0, 5)        # round the flank
+	u.in_cover = false
+	var flank := _hits_on(s, u, foe)
+	u.in_cover = true
+	check_eq(_hits_on(s, u, foe), flank, "no help against a man on the flank")
+
+
+func test_bracing_takes_the_recoil() -> void:
+	var d := _cover_duel("fire_team", 40)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	var loose: float = s.hit_estimate(u, foe)["expected"]
+	u.in_cover = true
+	var braced: float = s.hit_estimate(u, foe)["expected"]
+	print("    burst at 40 m: %.2f hits, braced %.2f" % [loose, braced])
+	check(braced > loose * 1.1, "a braced burst is tighter")
+	check(not s.covered_toward(u, Vector2(-1, 0)), "but not when firing away from the cover")
+
+
+func test_enemy_rifles_prefer_a_man_in_the_open() -> void:
+	var d := _cover_duel("fire_team", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	foe.weapons = [s._weapon_entry("martini_henry", "")]
+	var other: BattleSim.Unit = s.units.filter(func(x): return x.key == "hero_marksman")[0]
+	other.waiting = false
+	for i in s.walk.w * s.walk.h:              # somewhat further off, in the open
+		other.cell = s.walk.cell_of(i)
+		var far := s.distance_m(foe, other)
+		if far > 14.0 and far < 30.0 and s.walk.walkable(other.cell) and s.cover_at(other.cell).is_empty() and s.can_see(foe, other):
+			break
+	check(s.can_see(foe, other), "both are in sight")
+	s._update_crouch(other)
+	s.bands[foe.band].enter_turn = 0          # not a later wave
+	s.plan_enemy()
+	check_eq(s.bands[foe.band].plan, {"kind": "shoot", "target": u.id}, "goes for the nearest")
+	u.in_cover = true
+	s.plan_enemy()
+	check_eq(s.bands[foe.band].plan, {"kind": "shoot", "target": other.id}, "unless he has taken cover")
+
+
+## A House unit that _duel sent off the field, brought back.
+func _waiting(s: BattleSim, key: String) -> BattleSim.Unit:
+	for x in s.units:
+		if x.side == BattleSim.HOUSE and x.key == key:
+			x.waiting = false
+			return x
+	return null
+
+
+## A comrade in the line of fire is caught now and then, never as a matter of course.
+func _comrade_wounds(gap: int, pct: int) -> Array:
+	var d := _duel("fire_team", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	var mate := _waiting(s, "hero_marksman")
+	mate.cell = u.cell + Vector2i(gap, 0)
+	var rule: Dictionary = s.data.rules["friendly_fire_pct"]
+	var was = rule["value"]
+	rule["value"] = pct
+	foe.hp = 1000000
+	mate.hp = 1000000
+	var bursts_that_hit := 0
+	var most := 0
+	for i in 200:
+		u.ap = 4
+		u.weapon()["mag"] = u.weapon()["mag_max"]
+		var before := mate.hp
+		var wounds := 0
+		for e in s.shoot(u, foe):
+			if e["t"] == "log" and e["text"].begins_with(mate.name + " is hit by"):
+				wounds += 1
+		most = maxi(most, wounds)
+		if mate.hp < before:
+			bursts_that_hit += 1
+	rule["value"] = was
+	return [bursts_that_hit, most]
+
+
+func test_friendly_fire_is_not_automatic() -> void:
+	var usual := _comrade_wounds(6, int(_data().rule("friendly_fire_pct")))
+	check(usual[0] >= 5 and usual[0] <= 35, "about 1 burst in 10 catches him: %d of 200" % usual[0])
+	check_eq(usual[1], 1, "and with one round at most")
+	check(_comrade_wounds(6, 100)[0] > 150, "he really is in the line of fire")
+	check_eq(_comrade_wounds(6, 0)[0], 0, "0 turns it off")
+	check_eq(_comrade_wounds(1, 100)[0], 0, "a man at the shooter's elbow is never hit")
+
+
+func test_warning_skips_men_beside_the_shooter() -> void:
+	var d := _duel("hero_marksman", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var mate := _waiting(s, "spats_team")
+	mate.cell = u.cell + Vector2i(6, 0)
+	check_eq(s.friend_in_line(u, d[2]), mate, "warned about a man in the way")
+	mate.cell = u.cell + Vector2i(1, 0)
+	check_eq(s.friend_in_line(u, d[2]), null, "not about a man alongside")

@@ -3,6 +3,8 @@
   "abilities": [
     {"key": "overwatch", "name": "Overwatch", "ap": 2, "nerve": 0, "target": "none", "range_m": 20,
       "text": "Uses all AP left (2 or more). Fires at enemies who come into view within 20 m on their turn, one after another until the AP runs out. Holds fire if a comrade is in the way."},
+    {"key": "take_cover", "name": "Take Cover", "ap": 1, "nerve": 0, "target": "none", "dodge_pct": 50, "recoil_pct": 50, "arc_deg": 45,
+      "text": "Next to a wall, sandbags or a wagon. Until they move, half the shots from that side miss them, and recoil throws their aim off half as much that way. No help from behind or hand to hand."},
     {"key": "fire_control", "name": "Fire Control", "ap": 1, "nerve": 3, "target": "ally", "range_m": 10, "gives_ap": 2,
       "text": "One other unit within 10 m gets 2 extra AP this turn."},
     {"key": "rally", "name": "Rally", "ap": 1, "nerve": 3, "target": "none", "range_m": 10, "gives_nerve": 4,
@@ -44,5 +46,5 @@
     {"key": "set_charge", "name": "Set the charge", "ap": 2, "nerve": 0, "target": "none", "range_m": 1.5,
       "text": "Night raid. Lays the charge against the ammunition crates. Then get everyone back to the scrub you came from."}
   ],
-  "sources": {"fire_control": "doc gives +1 AP; +2 here so it is worth the officer's own AP", "rally": "doc", "point_blank": "doc: free shot at a charging enemy within 3 m", "hold_line": "doc idea (cannot be pinned), melee part added because this enemy fights hand to hand", "overwatch": "doc: all remaining AP, min 2; no cone yet. 20 m assumed: at 30 m a simple bot won almost unhurt", "slip_away": "doc: scouts hit and withdraw", "suppress": "doc: machine gun suppression", "stopping_blast": "doc: Spats knockback and shock"}
+  "sources": {"take_cover": "Samuel, 24 Dec 2026: brace against structures against recoil, and be harder to hit by ranged attacks. dodge_pct = share of rounds from the covered side that find nobody there; recoil_pct = share of the recoil left when firing over the cover; arc_deg = how far to each side of a piece of cover it protects. All assumed. Lasting until they move, and flanking, as in the rest of the genre", "fire_control": "doc gives +1 AP; +2 here so it is worth the officer's own AP", "rally": "doc", "point_blank": "doc: free shot at a charging enemy within 3 m", "hold_line": "doc idea (cannot be pinned), melee part added because this enemy fights hand to hand", "overwatch": "doc: all remaining AP, min 2; no cone yet. 20 m assumed: at 30 m a simple bot won almost unhurt", "slip_away": "doc: scouts hit and withdraw", "suppress": "doc: machine gun suppression", "stopping_blast": "doc: Spats knockback and shock"}
 }

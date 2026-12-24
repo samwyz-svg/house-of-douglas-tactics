@@ -138,6 +138,7 @@ func test_broken_band_runs_to_its_own_edge() -> void:
 	s._bring_in_waves()
 	var b: BattleSim.Band = s.bands[0]
 	b.broken = true
+	b.broke_turn = s.turn         # too soon for the commander to call them back
 	for t in 3:
 		s._start_turn(BattleSim.ENEMY)
 		EnemyAI.new(s).run()

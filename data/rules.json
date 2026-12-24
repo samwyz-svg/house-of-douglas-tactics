@@ -29,6 +29,8 @@
   "rally_max": {"value": 2, "source": "assumed", "note": "Rallies in one battle. Without a limit battles last twice as long and the end is a trickle of small bands."},
   "rally_min_men": {"value": 4, "source": "assumed", "note": "Fewer runners than this are past rallying."},
   "rallied_loss_fraction": {"value": 0.35, "source": "assumed", "note": "A rallied band breaks for good after losing this share of the men who came back."},
+  "friendly_fire_pct": {"value": 10, "source": "assumed", "note": "Chance, each time a weapon fires, that a comrade in the line of fire can be hit at all; then by one round at most. 0 turns friendly fire off, 100 makes it a sure thing (Samuel, 24 Dec 2026: friendly fire should not be automatic)."},
+  "friendly_safe_m": {"value": 2, "source": "assumed", "note": "Comrades this close to the shooter are never hit: he fires past them."},
   "volley_ap": {"value": 2, "source": "assumed", "note": "AP for two or more men with the same rifle to fire one round each."},
   "volley_shift_m": {"value": 4, "source": "assumed", "note": "Men in a volley whose target has fallen shift to his band mates this close to him."},
   "team_radius_per_man_m": {"value": 0.08, "source": "assumed", "note": "Each man beyond the first makes a team easier to hit."},

@@ -539,9 +539,10 @@ func kill_chance(u: Unit, target: Unit) -> float:
 	var kills := 0
 	for s in HIT_SAMPLES:
 		var hp := target.hp
+		var caught := _comrades_caught(u, SimRng.new(COMRADE_SALT + s * 131 + u.id * 1009 + target.id * 17))
 		for shot in _shots_for(u):
 			var rng := SimRng.new(0x51A7 + s * 131 + shot["r"] * 7 + u.id * 1009 + target.id * 17)
-			for res in _fire_round(u, target, shot["r"], rng, false):
+			for res in _fire_round(u, target, shot["r"], rng, false, caught):
 				for h in res["hits"]:
 					if h[0] == target.id:
 						hp -= _bullet_wound(u.weapon(), h[1], target)
@@ -556,7 +557,7 @@ func reload(u: Unit) -> Array:
 # --- what our men can do besides ---------------------------------------------------------------
 
 func ability_problem(u: Unit, key: String) -> String:
-	if key == "overwatch" or data.abilities[key]["target"] == "enemy" and key != "takedown":
+	if key in ["overwatch", "take_cover"] or data.abilities[key]["target"] == "enemy" and key != "takedown":
 		return super(u, key)
 	if not _can_act(u) or not u.abilities.has(key):
 		return "not now"
@@ -586,7 +587,7 @@ func _body_beside(u: Unit) -> int:
 
 
 func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
-	if key == "overwatch":
+	if key in ["overwatch", "take_cover"]:
 		return super(u, key, target)
 	if ability_problem(u, key) != "" or ability_target_problem(u, key, target) != "" or data.abilities[key]["target"] == "cell":
 		return []

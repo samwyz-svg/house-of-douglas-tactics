@@ -174,6 +174,14 @@ cannot act, so you can set your men up first.
 - **Start battle** (or **Enter**) begins turn 1 with full AP. After that the
   normal rules apply.
 
+## Comrades in the line of fire
+
+Your men look out for each other, so a round normally passes a comrade by. Each time
+a weapon fires, a comrade in the way has at most a **10%** chance of being hit, and then by one
+round, never a whole burst. A man within 2 m of the shooter is never hit. You get a
+**Careful** warning before you click if someone is in the way. The enemy follows the same rule.
+(`friendly_fire_pct` in `data/rules.json`: 0 turns it off.)
+
 ## Abilities and Nerve
 
 Abilities cost AP, **Nerve**, or both, and each works once per turn. A wound
@@ -183,6 +191,7 @@ turn with 2 or more AP unspent and no enemy in sight gets 1 back.
 | Who | Ability | Cost | What it does |
 |---|---|---|---|
 | Everyone | Overwatch | all AP (2 or more) | Fires on the enemy's turn at men who come into view within 20 m. Holds fire if a comrade is in the way |
+| Everyone | Take Cover | 1 AP | Next to a wall, sandbags or a wagon: see *Taking cover* |
 | Officer | Fire Control | 1 AP, 3 Nerve | A unit within 10 m gets 2 extra AP |
 | Officer | Rally | 1 AP, 3 Nerve | Other units within 10 m regain 4 Nerve and shake off suppression |
 | Bell, Hesketh | Hold the Line | 1 AP, 3 Nerve | Units within 8 m take half damage hand to hand and can't be suppressed until your next turn |
@@ -193,6 +202,19 @@ turn with 2 or more AP unspent and no enemy in sight gets 1 back.
 | LMG team | Suppress | 3 AP, 2 Nerve | Sweeps a burst across a whole band. Machine gun only |
 | Spats team, Pike | Stopping Blast | 2 AP, 2 Nerve | Pins everyone in front who survives, up to 15 m. Spats-25A only |
 | Scout pair, Ozaawindib | Slip Away | 2 Nerve | The next moves this turn, up to half a full move, are free |
+
+**Taking cover.** A unit next to cover crouches by itself, as before. **Take Cover** puts it
+properly behind it, for 1 AP, until it moves or the cover is shot away. It works toward the
+side the cover is on, and nowhere else:
+
+- Half the shots from that side miss the unit altogether. The men can still be suppressed.
+- Recoil throws their aim off only half as much when they fire that way. This matters most
+  for the machine gun and for a second or third volley in a turn.
+- It does nothing against shots from the flank or from behind, or hand to hand.
+- Enemy riflemen would rather shoot at someone in the open.
+
+Point at a square you can walk to: **blue bars** show the sides that have cover there. A unit
+that has taken cover says "in cover" under its name.
 
 **Suppression.** Bullets passing within 1.5 m of a man wear him down. **!** over
 his head means suppressed: he has 1 AP less and will not charge. **!!** means
@@ -265,11 +287,12 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | Sound volume | **M** or the Sound button: 100%, 60%, 30%, off. Remembered between games |
 | Test range | **F1** (Tab there to come back) |
 
-## New in this build: the enemy commander
+## New in this build
 
 - In big battles the enemy commander can rally broken bands. See *The enemy commander*.
+- **Take Cover**: an action for every unit. See *Taking cover*, under *Abilities and Nerve*.
 
-## The night raid
+## The night raid mission
 
 - A stealth mission, in the campaign and as practice. See *The night raid*.
 - Battles and raids earn the company XP, which steadies its Nerve.
@@ -303,7 +326,8 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
   up energy; the thorn hedge stops charges but not bullets. Scrub hides men
   and halves their speed but barely slows a bullet.
 - Units next to cover (sandbags, walls) crouch: they show less of themselves
-  and shoot a little steadier. The status panel says "(in cover)".
+  and shoot a little steadier. The status panel says "(cover beside them)", or "(in cover)"
+  once they have used Take Cover.
 - A band that has just come out of the scrub forms up; from the next turn,
   once close, it **charges** at double speed and strikes. Riflemen stand and
   fire when they can see you. Its marker tells you a turn ahead. Bands must go round the hedge, through its gaps.
@@ -323,5 +347,4 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 4. Is the fight too easy or too hard? Do the charges feel dangerous?
 5. Anything that breaks, gets stuck, or is confusing.
 
-Known limits: no throwing spears, horses don't trample,
-and friendly fire is on (bullets hit whoever is in the way).
+Known limits: no throwing spears, and horses don't trample.

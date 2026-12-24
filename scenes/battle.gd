@@ -42,6 +42,7 @@ var _reach_mm: MultiMeshInstance3D
 var _ring: MeshInstance3D
 var _hover_cell: MeshInstance3D
 var _path_line: MeshInstance3D
+var _cover_marks: MultiMeshInstance3D   # bars on the sides of a cell that have cover
 var _states: Dictionary = {}       # unit id -> Label3D: "!" suppressed, "!!" pinned
 var _busy := false
 var _aiming := ""                  # ability waiting for a target
@@ -316,6 +317,17 @@ func _build_markers() -> void:
 	_hover_cell.visible = false
 	add_child(_hover_cell)
 
+	_cover_marks = MultiMeshInstance3D.new()
+	var bars := MultiMesh.new()
+	bars.transform_format = MultiMesh.TRANSFORM_3D
+	var bar := BoxMesh.new()
+	bar.size = Vector3(0.4, 0.14, 0.4)
+	bar.material = _flat_mat(Color("6fc3ff"), true)
+	bar.material.no_depth_test = true          # the cover itself must not hide them
+	bars.mesh = bar
+	_cover_marks.multimesh = bars
+	add_child(_cover_marks)
+
 	_path_line = MeshInstance3D.new()
 	_path_line.mesh = ImmediateMesh.new()
 	_path_line.material_override = _flat_mat(Color("fff6c8"), true)
@@ -448,6 +460,8 @@ func _condition(u: BattleSim.Unit) -> String:
 		out += "\non watch"
 	if u.guarded:
 		out += "\nholding"
+	if u.in_cover:
+		out += "\nin cover"
 	match sim.suppression_level(u):
 		BattleSim.SUPPRESSED:
 			out += "\nsuppressed"
@@ -824,7 +838,7 @@ func _update_status() -> void:
 	if _selected != null:
 		var u := _selected
 		lines.append("%s   HP %d/%d   AP %d/%d   Nerve %d/%d   Move %d m%s%s" % [u.name, u.hp, u.hp_max, u.ap, sim.ap_per_turn, u.nerve, u.nerve_max, int(u.move_m),
-			"   %d AP of free movement" % u.free_move_ap if u.free_move_ap > 0 else "", "   (in cover)" if u.crouched else ""])
+			"   %d AP of free movement" % u.free_move_ap if u.free_move_ap > 0 else "", "   (in cover)" if u.in_cover else ("   (cover beside them)" if not u.cover.is_empty() else "")])
 		if not u.weapons.is_empty():
 			var e: Dictionary = u.weapon()
 			var shot := "burst" if e["w"].has("rounds_per_burst") else ("volley of %d:" % u.shooters(u.wi) if u.shooters(u.wi) > 1 else "shot")
@@ -1016,6 +1030,7 @@ func _update_hover() -> void:
 		return
 	_tip.text = ""
 	_hover_cell.visible = false
+	_show_cover(_selected.cell if _selected != null and _selected.in_cover else Vector2i(-1, -1))
 	var im: ImmediateMesh = _path_line.mesh
 	im.clear_surfaces()
 	if _busy or sim.outcome != BattleSim.ONGOING or sim.side_to_move != BattleSim.HOUSE:
@@ -1032,7 +1047,7 @@ func _update_hover() -> void:
 			if why == "" and data.abilities[_aiming]["target"] == "enemy":
 				var friend := sim.friend_in_line(_selected, pick["unit"])
 				if friend != null:
-					text += "\nCareful: %s is in the line of fire" % friend.name
+					text += _friend_warning(friend)
 	elif pick.has("unit"):
 		var u: BattleSim.Unit = pick["unit"]
 		if u.side == BattleSim.HOUSE:
@@ -1051,6 +1066,7 @@ func _update_hover() -> void:
 				cost = sim.move_ap(_selected, _reach, c)
 			if cost > 0 and cost <= sim.move_budget(_selected):
 				text = _move_text(c, cost)
+				_show_cover(c)
 				_draw_path(sim.route(_reach, c))
 			else:
 				text = "Too far to walk"
@@ -1078,9 +1094,20 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 
 
 ## And about a cell the selected unit can walk to.
-func _move_text(_c: Vector2i, cost: int) -> String:
+func _move_text(c: Vector2i, cost: int) -> String:
 	var paid := maxi(0, cost - _selected.free_move_ap)
-	return "Move here: %d AP (%d left)" % [paid, _selected.ap - paid]
+	return "Move here: %d AP (%d left)%s" % [paid, _selected.ap - paid, "" if sim.cover_at(c).is_empty() else "\nCover on the blue sides"]
+
+
+## Marks the sides of a cell that have cover.
+func _show_cover(c: Vector2i) -> void:
+	var sides := sim.cover_at(c)
+	var mm := _cover_marks.multimesh
+	mm.instance_count = sides.size()
+	for i in sides.size():
+		var at: Vector2 = sides[i].clamp(Vector2(-0.45, -0.45), Vector2(0.45, 0.45))
+		var thin := Vector3(0.2 if absf(sides[i].x) > 0.5 else 1.0, 1.0, 0.2 if absf(sides[i].y) > 0.5 else 1.0)
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(thin), sim.walk.world_pos(c) + Vector3(at.x, 0.1, at.y)))
 
 
 func _deploy_hover(pick: Dictionary) -> void:
@@ -1131,6 +1158,10 @@ func _deploy_click(pick: Dictionary) -> void:
 		_refresh()
 
 
+func _friend_warning(friend: BattleSim.Unit) -> String:
+	return "\nCareful: %s is in the line of fire (up to %d%% risk per shot)" % [friend.name, int(data.rule("friendly_fire_pct"))]
+
+
 func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	var e: Dictionary = u.weapon()
 	var key := "%d/%d/%d/%d/%d/%d" % [u.id, target.id, u.ap, e["mag"], u.shots_this_turn, u.wi]
@@ -1145,11 +1176,13 @@ func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	else:
 		t = "Hit chance %d%%   (%d AP)" % [roundi(est["chance"] * 100.0), cost]
 	t += "   %d m" % roundi(dist)
+	if sim.covered_from(u, target):
+		t += "   braced on cover"
 	if not sim.can_see(u, target):
 		t += "   no clear sight"
 	var friend := sim.friend_in_line(u, target)
 	if friend != null:
-		t += "\nCareful: %s is in the line of fire" % friend.name
+		t += _friend_warning(friend)
 	if e["mag"] <= 0:
 		t += "\nEmpty: reload first [F]"
 	elif cost > u.ap:
@@ -1313,6 +1346,7 @@ func _play(events: Array) -> void:
 	_busy = true
 	_reach_mm.visible = false
 	_path_line.visible = false
+	_cover_marks.visible = false
 	intents.visible = false
 	# Not _update_status(): the sim already knows the outcome, and that would give it away.
 	for k in _buttons:
@@ -1321,6 +1355,7 @@ func _play(events: Array) -> void:
 	await director.play(events)
 	_reach_mm.visible = true
 	_path_line.visible = true
+	_cover_marks.visible = true
 	_busy = false
 	_refresh()
 	if sim.outcome != BattleSim.ONGOING:

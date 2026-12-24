@@ -37,6 +37,7 @@ const LOST := 2
 const HIT_SAMPLES := 100
 enum { STEADY, SUPPRESSED, PINNED }
 const PULLED_SPREAD := 12.0
+const COMRADE_SALT := 0x2F3D    # keeps the friendly fire roll apart from the shot rolls
 
 
 class Unit:
@@ -64,6 +65,8 @@ class Unit:
 	var fled := false
 	var waiting := false        # not on the map yet (a later wave, or a House unit left behind)
 	var crouched := false
+	var cover: Array = []       # Vector2 (x, z) in metres from him to each piece of cover beside him
+	var in_cover := false       # Take Cover: lasts until he moves or the cover is shot away
 	var abilities: Array = []
 	var heroic := ""             # ability key, paid for with the squad's momentum
 	var used: Dictionary = {}   # ability key -> true, this turn
@@ -737,6 +740,7 @@ func move_to(u: Unit, c: Vector2i) -> Array:
 	u.free_move_ap -= free
 	u.ap -= cost - free
 	u.cell = c
+	u.in_cover = false
 	_update_crouch(u)
 	if u.nco:
 		_squad_changed(u)
@@ -794,6 +798,7 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int) -> Array:
 	var hits_on_target := 0
 	var ends: Array = []
 	var horse_hit := false
+	var caught := _comrades_caught(u, SimRng.for_shot(seed_value ^ COMRADE_SALT, shot_counter))
 	for i in shots.size():
 		u.wi = shots[i]["wi"]
 		var r: int = shots[i]["r"]
@@ -810,7 +815,7 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int) -> Array:
 					break
 		elif aims[r % aims.size()].active():
 			aimed = aims[r % aims.size()]
-		for res in _fire_round(u, aimed, r, rng, true):
+		for res in _fire_round(u, aimed, r, rng, true, caught):
 			events.append({"t": "shot", "id": u.id, "target": target.id, "round": shot_counter, "man": shots[i]["man"], "weapon": e["key"], "from": res["from"], "to": res["end"]})
 			ends.append(res["end"])
 			destroyed.append_array(res["voxels"])
@@ -818,6 +823,10 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int) -> Array:
 				var victim: Unit = units[h[0]]
 				if victim.side == NEUTRAL:
 					horse_hit = true
+				elif victim.side == u.side:
+					if not caught.erase(victim.id):
+						continue        # one wound at most, however many rounds or pellets
+					events.append({"t": "log", "text": "%s is hit by %s's fire!" % [victim.name, u.name]})
 				if victim == target:
 					hits_on_target += 1
 				events.append_array(_wound(victim, _bullet_wound(e, h[1], victim), u))
@@ -900,9 +909,10 @@ func hit_estimate(u: Unit, target: Unit) -> Dictionary:
 	var total := 0
 	for s in HIT_SAMPLES:
 		var hit_this := false
+		var caught := _comrades_caught(u, SimRng.new(COMRADE_SALT + s * 131 + u.id * 1009 + target.id * 17))
 		for r in rounds:
 			var rng := SimRng.new(0x51A7 + s * 131 + r * 7 + u.id * 1009 + target.id * 17)
-			for res in _fire_round(u, target, r if burst else 0, rng, false):
+			for res in _fire_round(u, target, r if burst else 0, rng, false, caught):
 				for h in res["hits"]:
 					if h[0] == target.id:
 						total += 1
@@ -1127,7 +1137,8 @@ func _occupied_except(u: Unit) -> Dictionary:
 
 
 ## One bullet (or one load of pellets). Returns trace results.
-func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bool) -> Array:
+## caught: the comrades this fire can hit (see _comrades_caught); the rest are missed.
+func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bool, caught := {}) -> Array:
 	var e: Dictionary = u.weapon()
 	var w: Dictionary = e["w"]
 	var origin := eye(u)
@@ -1142,7 +1153,7 @@ func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bo
 	if pellets > 1:
 		energy = int(ammo.get("energy_per_pellet", 6))
 	var max_m := minf(float(ammo.get("effective_range_m", w.get("effective_range_m", 150))) * 2.0, 160.0)
-	var bodies := _bodies(u)
+	var bodies := _bodies(u, caught, rng)
 	var out: Array = []
 	for p in pellets:
 		var d := dir
@@ -1159,10 +1170,13 @@ func scatter(u: Unit, dir: Vector3, round_index: int, rng: SimRng) -> Vector3:
 	var w: Dictionary = u.weapon()["w"]
 	var spread := float(w.get("spread", 1.5)) * float(w.get("combat_spread_mult", _spread_mult))
 	var follow: Array = w.get("follow_up_spread", [])
+	var recoil := 1.0
+	if covered_toward(u, Vector2(dir.x, dir.z)):     # the cover takes part of it
+		recoil = float(data.abilities["take_cover"]["recoil_pct"]) / 100.0
 	if not follow.is_empty():
-		spread *= float(follow[mini(u.shots_this_turn, follow.size() - 1)])
+		spread *= 1.0 + (float(follow[mini(u.shots_this_turn, follow.size() - 1)]) - 1.0) * recoil
 	if w.has("rounds_per_burst"):
-		spread *= 1.0 + 0.08 * round_index      # recoil climbs during a burst
+		spread *= 1.0 + 0.08 * recoil * round_index      # recoil climbs during a burst
 	spread *= float(_specialty(u).get("spread_mult", 1.0))
 	if side_to_move != u.side:
 		spread *= float(data.rule("overwatch_spread_mult"))
@@ -1188,10 +1202,29 @@ func _jitter(dir: Vector3, radius: float, rng: SimRng) -> Vector3:
 	return (dir + side * cos(a) * r + up * sin(a) * r).normalized()
 
 
-func _bodies(shooter: Unit) -> Array:
+## Men hold their fire or duck for each other, so rounds normally pass a comrade
+## by. Each time a weapon fires, every comrade more than friendly_safe_m away has
+## friendly_fire_pct chance of being caught out, and only then can it hit him.
+func _comrades_caught(u: Unit, rng: SimRng) -> Dictionary:
+	var out := {}
+	for x in living(u.side):
+		if x != u and rng.range_int(100) < int(data.rule("friendly_fire_pct")) and not _beside(u, x):
+			out[x.id] = true
+	return out
+
+
+func _beside(u: Unit, x: Unit) -> bool:
+	return distance_m(u, x) <= float(data.rule("friendly_safe_m"))
+
+
+## Everyone a round from the shooter could hit. Those who took cover on his side
+## are down behind it for some of the rounds, which then pass over them.
+func _bodies(shooter: Unit, caught: Dictionary, rng: SimRng) -> Array:
 	var out: Array = []
 	for x in units:
-		if x != shooter and x.active():
+		if x != shooter and x.active() and (x.side != shooter.side or caught.has(x.id)):
+			if covered_from(x, shooter) and rng.range_int(100) < int(data.abilities["take_cover"]["dodge_pct"]):
+				continue
 			out.append([x.id, feet(x), x.radius, x.height])
 	return out
 
@@ -1205,6 +1238,19 @@ func _bullet_wound(e: Dictionary, energy: int, victim: Unit) -> int:
 	else:
 		dmg = int(minf(energy, 150) * float(data.rule("wound_energy_factor"))) + int(w.get("wound_bonus", 0))
 	return maxi(int(data.rule("min_wound")), dmg - victim.armour_res)
+
+
+## Took cover, and the cover is on the side another unit would shoot from.
+func covered_from(u: Unit, by: Unit) -> bool:
+	return u.in_cover and covered_toward(u, Vector2(by.cell - u.cell))
+
+
+## Took cover, and the cover is on this side (x, z) of him.
+func covered_toward(u: Unit, dir: Vector2) -> bool:
+	if not u.in_cover:
+		return false
+	var arc := deg_to_rad(float(data.abilities["take_cover"]["arc_deg"]))
+	return u.cover.any(func(c): return absf(dir.angle_to(c)) <= arc)
 
 
 ## Every enemy of the shooter that a round passes close to takes suppression.
@@ -1261,6 +1307,10 @@ func ability_problem(u: Unit, key: String) -> String:
 		return "not enough AP"
 	if u.nerve < int(a["nerve"]):
 		return "not enough Nerve"
+	if key == "take_cover" and u.in_cover:
+		return "already in cover"
+	if key == "take_cover" and u.cover.is_empty():
+		return "no cover next to them"
 	if a.get("heroic", false) and momentum < momentum_max():
 		return "needs full momentum"
 	return ""
@@ -1315,6 +1365,8 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 		"hold_line":
 			for x in _friends_near(u, float(a["range_m"])):
 				x.guarded = true
+		"take_cover":
+			u.in_cover = true
 		"slip_away":
 			u.free_move_ap = int(a["free_move_ap"])
 		"on_me":
@@ -1411,14 +1463,15 @@ func _in_front(u: Unit, target: Unit, range_m: float, half_deg: float) -> Array:
 
 
 ## A friend of the shooter who stands in or just beside the line of fire, up to
-## a few metres past the target; null if the line is clear.
+## a few metres past the target; null if the line is clear. Men right beside the
+## shooter are never in the way.
 func friend_in_line(u: Unit, target: Unit) -> Unit:
 	var from := Vector2(feet(u).x, feet(u).z)
 	var dir := Vector2(feet(target).x, feet(target).z) - from
 	var reach := dir.length() + 6.0
 	dir = dir.normalized()
 	for x in living(u.side):
-		if x == u:
+		if x == u or _beside(u, x):
 			continue
 		var d := Vector2(feet(x).x, feet(x).z) - from
 		var along := d.dot(dir)
@@ -1554,27 +1607,33 @@ func _check_outcome() -> void:
 
 
 func _update_crouch(u: Unit) -> void:
-	# Crouch behind cover: anything bullet-stopping 0.5 to 1 m high next to the cell.
-	var base := u.height if u.kind == "riders" else 1.8
-	u.height = base
+	u.height = u.height if u.kind == "riders" else 1.8
 	u.crouched = false
+	u.cover = cover_at(u.cell) if u.kind != "riders" else []
+	if u.cover.is_empty():
+		u.in_cover = false                       # it was shot away
 	if u.kind == "riders" or not walk.walkable(u.cell):
 		return
-	if suppression_level(u) == PINNED:
+	if not u.cover.is_empty() or suppression_level(u) == PINNED:
 		u.crouched = true
 		u.height = 1.3
-		return
-	var fy: int = walk.floor_y[walk.idx(u.cell)]
+
+
+## Cover beside a cell: anything bullet-stopping up to 1 m above its floor in the
+## ring of voxels round it. Vector2 (x, z) in metres from the cell's centre to each.
+func cover_at(c: Vector2i) -> Array:
+	var out: Array = []
+	if not walk.walkable(c):
+		return out
+	var fy: int = walk.floor_y[walk.idx(c)]
 	for dz in range(-1, 3):
 		for dx in range(-1, 3):
-			var x := u.cell.x * 2 + dx
-			var z := u.cell.y * 2 + dz
 			for y in [fy, fy + 1]:
-				var m := grid.get_mat(x, y, z)
+				var m := grid.get_mat(c.x * 2 + dx, y, c.y * 2 + dz)
 				if m != VoxelGrid.AIR and bal.resistance[m] >= Ballistics.SIGHT_BLOCK_RESISTANCE:
-					u.crouched = true
-					u.height = 1.3
-					return
+					out.append(Vector2(dx - 0.5, dz - 0.5) * 0.5)
+					break
+	return out
 
 
 func _free_cell_near(c: Vector2i) -> Vector2i:
