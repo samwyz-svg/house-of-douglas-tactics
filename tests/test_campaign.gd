@@ -186,11 +186,11 @@ func test_veterans_are_steadier() -> void:
 	c.send(s)
 	var before := _unit(s, "rifle_team").nerve_max
 	for p in c.people("man"):
-		p["battles"] = 1
+		p["xp"] = int(c.def["xp_per_battle"])
 	s = _sim(c)
 	c.send(s)
 	check_eq(_unit(s, "rifle_team").nerve_max, before + 1)
-	check_eq(c.nerve_bonus([{"battles": 5}]), int(c.def["nerve_max_bonus"]), "up to a point")
+	check_eq(c.nerve_bonus([{"xp": 990}]), int(c.def["nerve_max_bonus"]), "up to a point")
 
 
 func test_saved_and_loaded() -> void:
@@ -201,6 +201,15 @@ func test_saved_and_loaded() -> void:
 	check_eq(JSON.stringify(l.s), JSON.stringify(c.s), "just as it was")
 	check_eq(l.options(), c.options(), "the same battle next")
 	check_eq(_fight(l, BattleSim.WON)["pay"], int(c.def["battles"][1]["pay_won"]), "and it plays on")
+	var old: Dictionary = c.s.duplicate(true)
+	old.erase("raid")
+	for p in old["people"]:
+		p.erase("xp")
+	var o := FileAccess.open(PATH, FileAccess.WRITE)
+	o.store_string(JSON.stringify(old))
+	o.close()
+	check_eq(JSON.stringify(Campaign.load_saved(data, PATH).s["people"].map(func(p): return p["xp"])),
+		JSON.stringify(c.s["people"].map(func(p): return p["xp"])), "a save from before XP still loads")
 	var f := FileAccess.open(PATH, FileAccess.WRITE)
 	f.store_string("{}")
 	f.close()

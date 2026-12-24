@@ -95,6 +95,7 @@ func _build() -> void:
 	go.add_theme_color_override("font_color", GOLD)
 	_button(left, "Play Tofrek, 1885 instead", _tofrek, 360)
 	_button(left, "Campaign: three linked battles", _campaign, 360).add_theme_color_override("font_color", GOLD)
+	_button(left, "Night raid (practice)", _raid, 360)
 
 	var mid := _column(cols, MAP_PX)
 	_site = _text("", 24, INK)
@@ -193,6 +194,11 @@ func _go() -> void:
 func _tofrek() -> void:
 	BattleChoice.skirmish = {}
 	get_tree().change_scene_to_file("res://scenes/battle.tscn")
+
+
+func _raid() -> void:
+	BattleChoice.raid = {}                                  # a new camp and party every time
+	get_tree().change_scene_to_file("res://scenes/raid.tscn")
 
 
 func _campaign() -> void:

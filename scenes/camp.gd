@@ -14,6 +14,7 @@ const RIGHT_W := 880.0
 var data: GameData
 var campaign: Campaign
 var _page: VBoxContainer
+var _raiders := 0                  # how many men the raid takes
 var _sure := false                 # "Start again" has been pressed once
 
 
@@ -49,6 +50,16 @@ func _roll() -> int:
 func _go() -> void:
 	if not campaign.over():
 		get_tree().change_scene_to_file("res://scenes/battle.tscn")
+
+
+func _go_raiding() -> void:
+	BattleChoice.raid = campaign.raid_options(_raiders)
+	get_tree().change_scene_to_file("res://scenes/raid.tscn")
+
+
+func _set_raiders(n: int) -> void:
+	_raiders = n
+	_draw_page()
 
 
 func _leave() -> void:
@@ -134,10 +145,45 @@ func _next(parent: Control) -> void:
 	_para(parent, b["text"], 16, INK)
 	_para(parent, "You may field %d points. The enemy has about %d." % [campaign.limit(), campaign.enemy_points()], 16, DIM)
 	_para(parent, "Pay: %s for a win, %s for a defeat. Wages afterwards: about %s." % [_pounds(b["pay_won"]), _pounds(b["pay_lost"]), _pounds(campaign.wages())], 16, DIM)
+	if campaign.raid_open():
+		_offer_raid(parent)
+	elif campaign.def.has("raid") and campaign.s["battle"] == int(campaign.def["raid"]["before"]) and not campaign.s["raid"].is_empty():
+		_raid_report(parent)
 	var go := _button(parent, "To battle [Enter]", _go, LEFT_W)
 	go.custom_minimum_size.y = 60
 	go.add_theme_font_size_override("font_size", 24)
 	go.add_theme_color_override("font_color", GOLD)
+
+
+## The night raid that can go before this battle.
+func _offer_raid(parent: Control) -> void:
+	var size: Dictionary = data.stealth["party"]
+	if _raiders == 0:
+		_raiders = int(size["default"])
+	_raiders = mini(_raiders, campaign.raid_party(int(size["max"])).size())
+	_text(parent, "First, if you like: %s" % data.stealth["name"].to_lower(), 20, GOLD)
+	_para(parent, "Slip into their camp and blow up the ammunition store. Raise no alarm, and their reserves come %d turns late to this battle. Pays %s, and XP for a quiet job. Anyone who goes down misses the battle." % [int(campaign.def["raid"]["delay_turns"]), _pounds(campaign.def["raid"]["pay"])], 16, DIM)
+	var row := _row(parent)
+	for n in range(int(size["min"]), int(size["max"]) + 1):
+		var b := _button(row, "%d men" % n, _set_raiders.bind(n), 90)
+		b.disabled = n > campaign.raid_party(n).size()
+		if n == _raiders:
+			b.add_theme_color_override("font_color", GOLD)
+	_button(row, "Go on the raid", _go_raiding, 214)
+	_para(parent, "Going: %s" % ", ".join(campaign.raid_party(_raiders).map(func(p): return p["name"])), 16, INK)
+
+
+func _raid_report(parent: Control) -> void:
+	var r: Dictionary = campaign.s["raid"]
+	var text := "The raid failed. The store still stands."
+	if r["quiet"]:
+		text = "The raid was a clean job: +%d XP, and their reserves will be %d turns late." % [r["xp"], r["delay"]]
+	elif r["done"]:
+		text = "The raid blew up the store, but the alarm was raised. Their reserves will be on time."
+	_para(parent, text, 16, GOLD if r["quiet"] else INK)
+	for what in ["dead", "wounded"]:
+		if not r[what].is_empty():
+			_para(parent, "%s: %s" % [what.capitalize(), ", ".join(r[what])], 16, BAD)
 
 
 func _leaders(parent: Control) -> void:
@@ -200,7 +246,7 @@ func _state_text(p: Dictionary) -> String:
 			return "dead"
 		"wounded":
 			return "wounded" if campaign.over() else "wounded, misses one"
-	return "new" if p["battles"] == 0 else ("1 battle" if p["battles"] == 1 else "%d battles" % p["battles"])
+	return "%d XP" % p["xp"] if p["xp"] > 0 else "new"
 
 
 static func _pounds(n) -> String:

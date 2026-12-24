@@ -527,6 +527,7 @@ func set_crouch(on: bool) -> void:
 
 ## The overlay costs a draw per mesh, so it is only on while it shows.
 func _set_overlay(on: bool) -> void:
+	_meshes = _meshes.filter(func(m): return is_instance_valid(m))     # a changed weapon is gone
 	for m in _meshes:
 		m.material_overlay = _overlay if on else null
 

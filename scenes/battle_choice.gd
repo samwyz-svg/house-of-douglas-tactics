@@ -7,3 +7,6 @@ extends RefCounted
 static var skirmish: Dictionary = {}
 ## The campaign this battle belongs to, or null.
 static var campaign: Campaign = null
+## The night raid the raid scene opens: {map, party}, see StealthSim.prepare. In a
+## campaign the party comes from Campaign.raid_options.
+static var raid: Dictionary = {}

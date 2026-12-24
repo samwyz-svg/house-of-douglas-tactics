@@ -78,17 +78,7 @@ func _ready() -> void:
 	else:
 		printerr("DATA ERRORS: ", data.errors)
 	var t0 := Time.get_ticks_msec()
-	var campaign := BattleChoice.campaign
-	if campaign != null:
-		campaign.data = data
-		BattleChoice.skirmish = campaign.options()
-	if BattleChoice.skirmish.is_empty():
-		grid = MapLibrary.for_battle(battle_key, data)
-	else:
-		var made := Skirmish.make(data, BattleChoice.skirmish)
-		battle_key = Skirmish.KEY
-		grid = made["grid"]
-		layout = made["layout"]
+	_load_map()
 	_build_environment()
 	world = VoxelWorld.new()
 	add_child(world)
@@ -105,9 +95,7 @@ func _ready() -> void:
 	sound.name = "Sound"
 	add_child(sound)
 	sound.setup(data)
-	if campaign != null:
-		campaign.set_up(battle_key)
-	sim = BattleSim.create(data, battle_key, grid)
+	sim = _make_sim()
 	print("map built, battle ready in %d ms: %d units" % [Time.get_ticks_msec() - t0, sim.units.size()])
 	cam = OrbitCamera.new()
 	cam.bounds = AABB(Vector3.ZERO, Vector3(grid.sx, 0, grid.sz) * world.voxel_m)
@@ -125,6 +113,34 @@ func _ready() -> void:
 	for u in sim.units:
 		_make_figure(u)
 	_build_ui()
+	_welcome()
+
+
+## Decides on battle_key, grid and layout.
+func _load_map() -> void:
+	if BattleChoice.campaign != null:
+		BattleChoice.campaign.data = data
+		BattleChoice.skirmish = BattleChoice.campaign.options()
+	if BattleChoice.skirmish.is_empty():
+		grid = MapLibrary.for_battle(battle_key, data)
+		return
+	var made := Skirmish.make(data, BattleChoice.skirmish)
+	battle_key = Skirmish.KEY
+	grid = made["grid"]
+	layout = made["layout"]
+
+
+func _make_sim() -> BattleSim:
+	if BattleChoice.campaign != null:
+		BattleChoice.campaign.set_up(battle_key)
+	return BattleSim.create(data, battle_key, grid)
+
+
+func _make_director() -> BattleDirector:
+	return BattleDirector.new()
+
+
+func _welcome() -> void:
 	var b: Dictionary = data.battles[battle_key]
 	_log_line("[b]%s.[/b] %s" % [b["name"], b.get("briefing", "Break the mobs before they reach you.")])
 	if sim.deploying:
@@ -461,7 +477,7 @@ func _build_ui() -> void:
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	canvas.add_child(_ui)
 	var layer := _ui
-	director = BattleDirector.new()
+	director = _make_director()
 	add_child(director)
 	director.setup(self, canvas)
 	var panel := _panel()
@@ -730,14 +746,17 @@ func _refresh() -> void:
 	for k in cells.size():
 		var c := sim.walk.cell_of(cells[k])
 		mm.set_instance_transform(k, Transform3D(Basis(), sim.walk.world_pos(c) + Vector3(0, 0.04, 0)))
-		var legs := sim.move_ap(_selected, _reach, c)
-		var col := Color(0.35, 0.85, 0.4, 0.28) if legs <= 1 else (Color(0.85, 0.85, 0.3, 0.24) if legs == 2 else Color(0.9, 0.55, 0.25, 0.2))
-		mm.set_instance_color(k, col)
+		mm.set_instance_color(k, _reach_colour(c))
 	_ring.visible = _selected != null
 	if _selected != null:
 		_ring.position = sim.feet(_selected) + Vector3(0, 0.06, 0)
 	_show_squad_ring()
 	_update_status()
+
+
+func _reach_colour(c: Vector2i) -> Color:
+	var legs := sim.move_ap(_selected, _reach, c)
+	return Color(0.35, 0.85, 0.4, 0.28) if legs <= 1 else (Color(0.85, 0.85, 0.3, 0.24) if legs == 2 else Color(0.9, 0.55, 0.25, 0.2))
 
 
 ## Deployment highlight: the selected soldier's cells bright blue, the rest of
@@ -906,7 +925,7 @@ func _ability_cost(a: Dictionary) -> String:
 func _show_hint(key: String) -> void:
 	if key == "" and _aiming != "":
 		_hint.text = "%s: click %s, or Esc to cancel." % [data.abilities[_aiming]["name"],
-			"one of your units" if data.abilities[_aiming]["target"] == "ally" else "an enemy"]
+			{"ally": "one of your units", "enemy": "an enemy", "cell": "a spot on the ground"}[data.abilities[_aiming]["target"]]]
 		return
 	if key == "" or _selected == null:
 		_hint.text = ""
@@ -1021,17 +1040,7 @@ func _update_hover() -> void:
 		elif u.side == BattleSim.NEUTRAL:
 			text = "Horse" + ("  (bolting)" if sim.herd_panicked else "  (shots nearby will make the herd bolt)")
 		else:
-			text = u.name + ("  (fleeing)" if sim.bands[u.band].broken else "")
-			match sim.suppression_level(u):
-				BattleSim.SUPPRESSED:
-					text += "  (suppressed: slower, will not charge)"
-				BattleSim.PINNED:
-					text += "  (pinned: loses his next turn)"
-			var plan := IntentMarkers.sentence(sim, sim.bands[u.band])
-			if plan != "":
-				text += "\n" + plan
-			if _selected != null and not _selected.weapons.is_empty():
-				text += "\n" + _shot_text(_selected, u)
+			text = _enemy_text(u)
 	elif pick.has("cell") and _selected != null:
 		var c: Vector2i = pick["cell"]
 		if sim.walk.walkable(c):
@@ -1041,13 +1050,34 @@ func _update_hover() -> void:
 			if not _reach.is_empty():
 				cost = sim.move_ap(_selected, _reach, c)
 			if cost > 0 and cost <= sim.move_budget(_selected):
-				var paid := maxi(0, cost - _selected.free_move_ap)
-				text = "Move here: %d AP (%d left)" % [paid, _selected.ap - paid]
-				_draw_path(sim.walk.path_to(_reach, c))
+				text = _move_text(c, cost)
+				_draw_path(sim.route(_reach, c))
 			else:
 				text = "Too far to walk"
 	_tip.text = text
 	_tip.position = get_viewport().get_mouse_position() + Vector2(18, 14)
+
+
+## What the pointer says about an enemy.
+func _enemy_text(u: BattleSim.Unit) -> String:
+	var text := u.name + ("  (fleeing)" if sim.bands[u.band].broken else "")
+	match sim.suppression_level(u):
+		BattleSim.SUPPRESSED:
+			text += "  (suppressed: slower, will not charge)"
+		BattleSim.PINNED:
+			text += "  (pinned: loses his next turn)"
+	var plan := IntentMarkers.sentence(sim, sim.bands[u.band])
+	if plan != "":
+		text += "\n" + plan
+	if _selected != null and not _selected.weapons.is_empty():
+		text += "\n" + _shot_text(_selected, u)
+	return text
+
+
+## And about a cell the selected unit can walk to.
+func _move_text(_c: Vector2i, cost: int) -> String:
+	var paid := maxi(0, cost - _selected.free_move_ap)
+	return "Move here: %d AP (%d left)" % [paid, _selected.ap - paid]
 
 
 func _deploy_hover(pick: Dictionary) -> void:

@@ -5,7 +5,8 @@
 ##
 ## Order of calls: start or load_saved; buy_* in camp; then in the battle scene
 ## options, set_up (before BattleSim.create), send (as the battle starts) and
-## finish (once it is decided).
+## finish (once it is decided). The night raid, where it is on offer: raid_open,
+## raid_options, then finish_raid.
 class_name Campaign
 extends RefCounted
 
@@ -14,10 +15,11 @@ const LEADER := "hero_marksman"
 
 var data: GameData
 var def: Dictionary
-## {seed, battle, wins, money, surgeon, stores, broken, last, people}. battle = index of
-## the next one. people: [{id, name, trade: man, scout, nco or officer, unit, battles,
+## {seed, battle, wins, money, surgeon, stores, broken, last, raid, people}. battle = index of
+## the next one. people: [{id, name, trade: man, scout, nco or officer, unit, battles, xp,
 ## dead, back}]; unit is set for NCOs and the Officer; back = index of the first
 ## battle he is fit for. last = the report of the battle just fought, see finish.
+## raid = how the night raid went, see finish_raid; empty until then.
 var s: Dictionary
 var path := SAVE                  # "" = never written (tests and tools)
 var _sent: Dictionary = {}        # unit id -> [people]
@@ -29,7 +31,7 @@ static func start(d: GameData, seed_value: int, save_path := SAVE) -> Campaign:
 	c.def = d.campaign
 	c.path = save_path
 	c.s = {"seed": seed_value, "battle": 0, "wins": 0, "money": int(c.def["start"]["money"]),
-		"surgeon": false, "stores": 0, "broken": false, "last": {}, "people": []}
+		"surgeon": false, "stores": 0, "broken": false, "last": {}, "raid": {}, "people": []}
 	c._add(d.units[LEADER]["name"], "officer", LEADER)
 	for u in d.units.values():
 		if u.get("nco", false):
@@ -62,8 +64,13 @@ static func load_saved(d: GameData, save_path := SAVE) -> Campaign:
 	for key in ["pay", "wages"]:
 		if c.s["last"].has(key):
 			c.s["last"][key] = int(c.s["last"][key])
+	c.s["raid"] = c.s.get("raid", {})                              # saves from before there were raids and XP
+	for key in ["pay", "xp", "delay"]:
+		if c.s["raid"].has(key):
+			c.s["raid"][key] = int(c.s["raid"][key])
 	for p in c.s["people"]:
-		for key in ["id", "battles", "back"]:
+		p["xp"] = p.get("xp", p["battles"] * int(c.def["xp_per_battle"]))
+		for key in ["id", "battles", "xp", "back"]:
 			p[key] = int(p[key])
 	return c
 
@@ -107,7 +114,7 @@ func wages() -> int:
 
 
 func _add(name: String, trade: String, unit := "") -> void:
-	s["people"].append({"id": s["people"].size(), "name": name, "trade": trade, "unit": unit, "battles": 0, "dead": false, "back": 0})
+	s["people"].append({"id": s["people"].size(), "name": name, "trade": trade, "unit": unit, "battles": 0, "xp": 0, "dead": false, "back": 0})
 
 
 func _new_name(trade: String) -> String:
@@ -198,6 +205,11 @@ func set_up(key: String) -> void:
 	b["briefing"] = spec["text"]
 	b["seed"] = _battle_seed()
 	b["bands"] = _bands(b["bands"], spec)
+	if raid_delay() > 0:
+		for bd in b["bands"]:
+			if int(bd.get("enter_turn", 0)) > 1:
+				bd["enter_turn"] = int(bd["enter_turn"]) + raid_delay()
+		b["briefing"] += " Their ammunition is gone and nobody saw it coming: the reserves are %d turns behind." % raid_delay()
 	b["budget"] = limit()
 	b["pools"] = {"man": people("man", "fit").size(), "scout": people("scout", "fit").size()}
 	for h in b["house"]:
@@ -284,12 +296,12 @@ func send(sim: BattleSim) -> Dictionary:
 	return names
 
 
-## Extra Nerve for men who have been through battles together: their average.
+## Extra Nerve for men who have learned their trade together: their average.
 func nerve_bonus(who: Array) -> int:
 	var sum := 0
 	for p in who:
-		sum += p["battles"]
-	return mini(int(def["nerve_max_bonus"]), roundi(float(sum) / who.size() * int(def["nerve_per_battle"])))
+		sum += p["xp"]
+	return mini(int(def["nerve_max_bonus"]), roundi(float(sum) / who.size() / int(def["xp_per_nerve"])))
 
 
 ## Books a decided battle, once. Returns the report, also kept as s.last:
@@ -323,6 +335,7 @@ func finish(sim: BattleSim) -> Dictionary:
 				down.append(who.pop_at(-1 if who.size() == 1 else 1 + rng.range_int(who.size() - 1)))
 		for p in _sent[id]:
 			p["battles"] += 1
+			p["xp"] += int(def["xp_per_battle"])
 		for p in down:
 			var dies: bool = fates.get(id, "") == "dead" if p["trade"] == "nco" else rng.range_int(100) < pct
 			if p["trade"] == "officer":
@@ -343,5 +356,74 @@ func finish(sim: BattleSim) -> Dictionary:
 	s["last"] = report
 	s["broken"] = s["battle"] < def["battles"].size() and people("nco", "fit").is_empty()
 	_sent.clear()
+	save()
+	return report
+
+
+# --- the night raid --------------------------------------------------------------------
+
+## Is the raid on offer now, and are there enough men for it?
+func raid_open() -> bool:
+	return def.has("raid") and not over() and s["battle"] == int(def["raid"]["before"]) and s["raid"].is_empty() \
+			and raid_party(int(data.stealth["party"]["min"])).size() >= int(data.stealth["party"]["min"])
+
+
+## Who goes: the Scouts' NCO or else another, then the scouts, then the men who
+## have seen most. Empty without a fit NCO; may be fewer than asked for.
+func raid_party(size: int) -> Array:
+	var ncos := people("nco", "fit")
+	if ncos.is_empty():
+		return []
+	var scouts: Array = ncos.filter(func(p): return data.units[p["unit"]]["leads"]["units"].has("scout_pair"))
+	var out: Array = [ncos[0] if scouts.is_empty() else scouts[0]]
+	for trade in ["scout", "man"]:
+		var ready := people(trade, "fit")
+		ready.sort_custom(func(a, b): return a["id"] < b["id"] if a["xp"] == b["xp"] else a["xp"] > b["xp"])
+		out.append_array(ready)
+	return out.slice(0, size)
+
+
+## For StealthSim.prepare.
+func raid_options(size: int) -> Dictionary:
+	var maps: Array = data.stealth["maps"]
+	var party := raid_party(size).map(func(p): return {"name": p["name"], "unit": p["unit"] if p["unit"] != "" else "raider", "id": p["id"]})
+	return {"map": int(maps[SimRng.new(SimRng.mix(s["seed"]) ^ SimRng.mix(0x2A1D)).range_int(maps.size())]), "party": party}
+
+
+## Turns the enemy's later bands are held up in the next battle.
+func raid_delay() -> int:
+	return s["raid"].get("delay", 0) if def.has("raid") and s["battle"] == int(def["raid"]["before"]) else 0
+
+
+## Books a raid that is over, once. party: as raid_options gave it. Returns the
+## report, also kept as s.raid: {done, quiet, bonuses, xp, pay, delay, dead: [names],
+## wounded: [names]}. Men who went down miss the battle the raid was for.
+func finish_raid(sim: StealthSim, party: Array) -> Dictionary:
+	if sim.outcome == BattleSim.ONGOING or not s["raid"].is_empty():
+		return s["raid"]
+	var report := sim.results()
+	report["pay"] = int(def["raid"]["pay"]) if report["done"] else 0
+	report["delay"] = int(def["raid"]["delay_turns"]) if report["quiet"] else 0
+	report["dead"] = []
+	report["wounded"] = []
+	var rng := SimRng.new(SimRng.mix(sim.seed_value) ^ SimRng.mix(0xDEAD + sim.shot_counter))
+	var how := "won" if report["done"] else "lost"
+	for i in party.size():
+		if sim.units[sim.roster[i]].alive:
+			continue
+		var p: Dictionary = s["people"][party[i]["id"]]
+		var pct := int(data.rule("nco_death_pct_" + how)) if p["trade"] == "nco" else int(def["man_death_pct_" + how])
+		if rng.range_int(100) < pct:
+			p["dead"] = true
+			report["dead"].append(p["name"])
+		else:
+			p["back"] = s["battle"] + 1
+			report["wounded"].append(p["name"])
+	for p in s["people"]:
+		if not p["dead"]:
+			p["xp"] += report["xp"]
+	s["money"] += report["pay"]
+	s["raid"] = report
+	s["broken"] = people("nco", "fit").is_empty()
 	save()
 	return report

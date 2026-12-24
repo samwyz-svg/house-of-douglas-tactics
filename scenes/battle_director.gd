@@ -215,6 +215,8 @@ func _play_chunk(chunk: Array) -> void:
 			"log":
 				var txt: String = e["text"]
 				battle._log_line("[color=#a0e0a0]%s[/color]" % txt if txt.ends_with("runs!") else txt)
+			_:
+				await _play_other(e)
 
 
 func _place_arrivals(enters: Array, chunk: Array) -> void:
@@ -287,12 +289,7 @@ func _animate_move(e: Dictionary) -> float:
 	var length := 0.0
 	for i in range(1, path.size()):
 		length += sim.walk.world_pos(path[i - 1]).distance_to(sim.walk.world_pos(path[i]))
-	var speed := HOUSE_RUN_MPS
-	if u.kind == "riders" or u.kind == "horse":
-		speed = RIDER_MPS
-	elif u.side == BattleSim.ENEMY:
-		speed = ENEMY_RUN_MPS * (0.92 + 0.16 * float((u.id * 37) % 10) / 9.0)   # a mob is not a parade
-	speed = maxf(speed, length / MAX_MOVE_S)
+	var speed := maxf(_speed_of(u), length / MAX_MOVE_S)
 	fig.set_crouch(false)
 	fig.set_moving(speed)
 	var tw := create_tween()
@@ -306,6 +303,19 @@ func _animate_move(e: Dictionary) -> float:
 	sound.footsteps(fig, length / speed, speed, u.kind == "riders" or u.kind == "horse")
 	fx.dust_trail(fig, length / speed, u.kind == "riders" or u.kind == "horse" or u.side == BattleSim.ENEMY)
 	return length / speed
+
+
+func _speed_of(u: BattleSim.Unit) -> float:
+	if u.kind == "riders" or u.kind == "horse":
+		return RIDER_MPS
+	if u.side == BattleSim.ENEMY:
+		return ENEMY_RUN_MPS * (0.92 + 0.16 * float((u.id * 37) % 10) / 9.0)   # a mob is not a parade
+	return HOUSE_RUN_MPS
+
+
+## Events only some battles have.
+func _play_other(_e: Dictionary) -> void:
+	pass
 
 
 ## Everyone about to fire turns and brings his rifle up before the first round.

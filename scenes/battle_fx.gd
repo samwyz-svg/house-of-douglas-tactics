@@ -95,7 +95,7 @@ func _burst(at: Vector3, amount: int, life: float, col: Color, size_min: float, 
 	p.position = at
 	add_child(p)
 	p.emitting = true
-	get_tree().create_timer(0.06).timeout.connect(func(): p.emitting = false)
+	get_tree().create_timer(0.06).timeout.connect(p.set_emitting.bind(false))
 	get_tree().create_timer(life + 0.3).timeout.connect(p.queue_free)
 	return p
 

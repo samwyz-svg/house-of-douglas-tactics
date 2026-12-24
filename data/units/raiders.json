@@ -1,0 +1,8 @@
+{
+  "_about": "The men who go on the night raid (stealth.json). Every man of the party, the NCO too, is fitted out as this one body: the quiet crossbow with one cassette, and a rifle for when it goes wrong. abilities are for as long as nobody has raised the alarm, loud_abilities for after it.",
+  "units": [
+    {"key": "raider", "name": "Raider", "kind": "hero", "cost": 0, "nerve": 16, "members": [{"role": "raider", "weapon": "dsl_cx", "armour": "buff_coat"}], "loud_weapon": "express_mk1",
+      "abilities": ["takedown", "pebble", "body", "set_charge"], "loud_abilities": ["overwatch", "set_charge"], "heroic": ""}
+  ],
+  "sources": {"kit": "assumed: the Scouts' DSL-CX for everyone, and the House's own rifle", "nerve": "as the Scouts"}
+}

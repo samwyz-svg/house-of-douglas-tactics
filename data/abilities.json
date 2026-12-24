@@ -1,5 +1,5 @@
 {
-  "_about": "What units can do besides move, shoot and reload. Nerve pays for abilities (combat doc, Heroes). target: none, ally or enemy. squad: only the NCO's own teams. weapon: must be the one in hand. heroic: costs a full momentum bar (rules.json) instead, any unit, one each. Each ability can be used once per turn. Every number is assumed until playtested unless noted.",
+  "_about": "What units can do besides move, shoot and reload. Nerve pays for abilities (combat doc, Heroes). target: none, ally, enemy or cell (a spot on the ground). squad: only the NCO's own teams. weapon: must be the one in hand. heroic: costs a full momentum bar (rules.json) instead, any unit, one each. Each ability can be used once per turn. Every number is assumed until playtested unless noted.",
   "abilities": [
     {"key": "overwatch", "name": "Overwatch", "ap": 2, "nerve": 0, "target": "none", "range_m": 20,
       "text": "Uses all AP left (2 or more). Fires at enemies who come into view within 20 m on their turn, one after another until the AP runs out. Holds fire if a comrade is in the way."},
@@ -34,7 +34,15 @@
     {"key": "grand_slam", "name": "Grand Slam", "heroic": true, "ap": 0, "nerve": 0, "target": "enemy", "range_m": 20, "weapon": "spats_25a", "half_angle_deg": 45, "bursts": 3,
       "text": "Three blasts, each at a different man in front of the gun, up to 20 m. Everyone in front who survives is pinned."},
     {"key": "vanish", "name": "Vanish", "heroic": true, "ap": 0, "nerve": 0, "target": "none", "free_move_ap": 4,
-      "text": "Reloads and gets a whole new turn, with a full move for free on top."}
+      "text": "Reloads and gets a whole new turn, with a full move for free on top."},
+    {"key": "takedown", "name": "Takedown", "ap": 2, "nerve": 0, "target": "enemy", "range_m": 1.5,
+      "text": "Night raid. Silences a guard within arm's reach. Heard only a couple of metres away, but he leaves a body."},
+    {"key": "pebble", "name": "Throw a pebble", "ap": 1, "nerve": 0, "target": "cell", "range_m": 14,
+      "text": "Night raid. Guards within 8 m of where it lands go and look there on their turn."},
+    {"key": "body", "name": "Pick up / put down body", "ap": 1, "nerve": 0, "target": "none", "range_m": 1.5,
+      "text": "Night raid. Picks up a body beside him, or lays down the one he carries. In scrub, or put into one of the long boxes in the camp, it is hidden for good. A man with a body is slow and cannot fight."},
+    {"key": "set_charge", "name": "Set the charge", "ap": 2, "nerve": 0, "target": "none", "range_m": 1.5,
+      "text": "Night raid. Lays the charge against the ammunition crates. Then get everyone back to the scrub you came from."}
   ],
   "sources": {"fire_control": "doc gives +1 AP; +2 here so it is worth the officer's own AP", "rally": "doc", "point_blank": "doc: free shot at a charging enemy within 3 m", "hold_line": "doc idea (cannot be pinned), melee part added because this enemy fights hand to hand", "overwatch": "doc: all remaining AP, min 2; no cone yet. 20 m assumed: at 30 m a simple bot won almost unhurt", "slip_away": "doc: scouts hit and withdraw", "suppress": "doc: machine gun suppression", "stopping_blast": "doc: Spats knockback and shock"}
 }
