@@ -457,7 +457,16 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 		text += "\nWithin reach: Takedown [1], 2 AP"
 	if raid.carried_by(_selected) >= 0:
 		return text + "\n%s has his hands full" % _short(_selected)
-	return text + "\n" + _night_shot(_selected, u)
+	text += "\n" + _in_his_words(_selected, _night_shot(_selected, u))
+	if raid.is_quiet(_selected) and _selected.weapon()["mag"] > 0 and sim.can_see(_selected, u):
+		var others := raid.hear_shot(_selected, u).size()
+		text += "\nNo other guard would hear it" if others == 0 else "\n%d other guard%s would hear it and come to look" % [others, "" if others == 1 else "s"]
+	return text
+
+
+## The crossbow's text, for whichever quiet weapon he has.
+func _in_his_words(u: BattleSim.Unit, text: String) -> String:
+	return text if u.weapon()["w"].get("silent", false) else text.replace("Crossbow", "Silenced rifle").replace("quietly", "").replace("bolts", "rounds")
 
 
 func _night_shot(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
@@ -472,9 +481,7 @@ func _night_shot(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	var key := "night/%d/%d/%d" % [u.id, target.id, e["mag"]]
 	if key != _estimate_key:
 		_estimate_key = key
-		_estimate_text = "%s, %d m: %d%% to kill   (%d AP, %d %s left)" % ["Crossbow" if bolts else "Silenced rifle", roundi(sim.distance_m(u, target)), roundi(raid.kill_chance(u, target) * 100.0), sim.shot_ap(u), e["mag"], "bolts" if bolts else "rounds"]
-		var others := raid.hear_shot(u, target).size()
-		_estimate_text += "\nNo other guard would hear it" if others == 0 else "\n%d other guard%s would hear it and come to look" % [others, "" if others == 1 else "s"]
+		_estimate_text = "Crossbow, %d m: %d%% to kill quietly   (%d AP, %d bolts left)" % [roundi(sim.distance_m(u, target)), roundi(raid.kill_chance(u, target) * 100.0), sim.shot_ap(u), e["mag"]]
 	return _estimate_text
 
 

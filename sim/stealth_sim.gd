@@ -96,7 +96,7 @@ func _make_house_unit(def: Dictionary) -> Unit:
 
 
 func kits() -> Array:
-	return data.units["raider"]["kits"]
+	return data.stealth["kits"]
 
 
 ## Which of kits() he carries.
