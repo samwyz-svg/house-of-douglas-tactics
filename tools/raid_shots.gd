@@ -90,6 +90,7 @@ func _init() -> void:
 	await _wait(10)
 	b = current_scene
 	s = b.raid
+	b._begin()
 	s.charge_set = true
 	for id in s.roster:
 		s.units[id].ap = 4
