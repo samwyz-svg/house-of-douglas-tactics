@@ -1,0 +1,34 @@
+{
+  "_about": "The campaign: three linked battles near Suakin in 1885. battles: a generated map (site, limit, enemy_pct; see skirmish.json) or a hand-built one (battle, limit). limit = points the House may field; pay_won and pay_lost in pounds. on_defeat: 'carry_on' (less pay, more dead, the next battle goes ahead), 'end' (the campaign is over) or 'again' (nothing counts, same battle once more). Men and scouts are separate pools: a team draws on the pool named in its unit entry. Anyone wounded misses the next battle. Death chances are for men who went down; the NCOs' own are nco_death_pct_* in rules.json. endings: by number of battles won.",
+  "name": "The road to the wells",
+  "on_defeat": "carry_on",
+  "start": {"money": 100, "men": 14, "scouts": 2},
+  "battles": [
+    {"name": "The halted convoy", "site": "convoy", "limit": 120, "enemy_pct": 100, "pay_won": 220, "pay_lost": 110,
+      "text": "The army is pushing inland from Suakin and its stores go by wagon. The House is hired to see one convoy through. It has stopped for the night, and there are men in the scrub."},
+    {"name": "Tofrek, 1885", "battle": "tofrek", "limit": 160, "pay_won": 280, "pay_lost": 140,
+      "text": "Six miles inland the column stops to build a fortified camp, and the House gets the half-finished corner. Some of the men are still out cutting thorn when the riders come in."},
+    {"name": "The wells", "site": "wells", "limit": 240, "enemy_pct": 150, "pay_won": 400, "pay_lost": 200,
+      "text": "Everything so far was for this: the only water for a day's march. The House holds the wells until the column comes up. The enemy needs them just as badly."}
+  ],
+  "wages": {"man": 5, "scout": 6, "nco": 8},
+  "recruit": {"man": 25, "scout": 30},
+  "surgeon": {"cost": 40, "death_mult": 0.5},
+  "stores": {"cost": 30, "points": 10, "max": 3},
+  "man_death_pct_won": 30,
+  "man_death_pct_lost": 50,
+  "nerve_per_battle": 1,
+  "nerve_max_bonus": 2,
+  "endings": [
+    "Three contracts, three defeats. What is left of the House sails home in debt to its reputation.",
+    "One battle won. The House was paid for less than it lost, and nobody will be singing about it.",
+    "Two battles won. A hard season, but the House did most of what it was hired for, and more work will come.",
+    "All three battles won. The wells are held, the road is open, and everyone on the coast knows the House's name."
+  ],
+  "broken": "There is not one NCO left fit to lead a squad. The House cannot take the next contract, and the campaign is over.",
+  "names": {
+    "man": ["Abbot", "Airey", "Barlow", "Beck", "Birch", "Calder", "Carey", "Coates", "Crewe", "Dacre", "Dunn", "Eames", "Farrow", "Finch", "Gale", "Garrick", "Hale", "Hobbs", "Innes", "Jarvis", "Keane", "Kerr", "Lomax", "Lyle", "Mercer", "Moss", "Nairn", "Nash", "Orr", "Paget", "Penn", "Quill", "Rudd", "Ryle", "Selby", "Stroud", "Tait", "Thorne", "Usher", "Vance", "Wadd", "Weir", "Yates", "Yorke"],
+    "scout": ["Beaulieu", "Cardinal", "Delorme", "Fournier", "Gagnon", "Laframboise", "Lavallee", "Morin", "Parenteau", "Roy"]
+  },
+  "sources": {"battles": "Tofrek is the real battle of 22 March 1885 (docs/reference/research_notes/tofrek_1885.md); the convoy and the wells are invented to lead up to it and on from it", "money": "assumed, to tune in playtests", "deaths": "assumed", "names": "invented; the scouts' are Métis and French Canadian surnames", "model": "wages, wounds and losses that carry over as in Battle Brothers; veterans and the wounded sitting out a mission as in XCOM"}
+}

@@ -164,7 +164,9 @@ func _refresh() -> void:
 	for id in _picks:
 		men += _picks[id]
 	var problem := _sim.lineup_problem(_picks, _squads)
-	_count.text = "%d of %d points, %d men   |   Enemy: %d points" % [_sim.lineup_cost(_picks), _sim.budget, men, _enemy_points]
+	var spare := _sim.men_left(_picks)
+	_count.text = "%d of %d points, %d men%s   |   Enemy: %d points" % [_sim.lineup_cost(_picks), _sim.budget, men,
+		"   |   Still in camp: %d men, %d scouts" % [spare["man"], spare["scout"]] if not spare.is_empty() else "", _enemy_points]
 	_count.add_theme_color_override("font_color", BAD if problem == "over budget" else INK)
 	_why.text = problem.left(1).to_upper() + problem.substr(1)
 	_ok.disabled = problem != ""
@@ -182,7 +184,7 @@ func _officer_row(u: BattleSim.Unit) -> void:
 	if on:
 		_men(row, u)
 	_text(row, "%d points" % _sim.unit_cost(u, _picks.get(u.id, _sim.min_men(u))), 16, INK if on else DIM)
-	_button(row, "Leave behind" if on else "Bring him", _toggle.bind(u.id), 130)
+	_bring(row, u, 130)
 
 
 func _card(u: BattleSim.Unit, kinds: Array) -> void:
@@ -213,7 +215,7 @@ func _card(u: BattleSim.Unit, kinds: Array) -> void:
 	_text(who, u.name, 21, INK if on else DIM)
 	_text(who, def["specialty"], 16, colour)
 	_text(who, "%d points" % _sim.unit_cost(u, 1), 16, INK if on else DIM)
-	_button(who, "Leave behind" if on else "Bring him", _toggle.bind(u.id), 150)
+	_bring(who, u, 150)
 	_para(card, def["about"], DIM, 44)
 	_para(card, def["leads"]["text"], INK, 44)
 	_para(card, _skills(u), DIM, 44)
@@ -244,9 +246,15 @@ func _card(u: BattleSim.Unit, kinds: Array) -> void:
 		var own: bool = def["leads"]["units"].has(key)
 		var b := _button(grid, "+ %s  %d" % [_data.units[key]["name"], int(_data.units[key]["cost"])], _add_team.bind(u.id, key), 172)
 		b.tooltip_text = _kit(key)
-		b.disabled = spare < 0 or teams.size() >= _max_teams()
+		b.disabled = spare < 0 or teams.size() >= _max_teams() or _sim.cannot_come.has(u.id)
 		if own:
 			b.add_theme_color_override("font_color", colour)
+
+
+func _bring(parent: Control, u: BattleSim.Unit, width: float) -> void:
+	var out: String = _sim.cannot_come.get(u.id, "")
+	var b := _button(parent, out.capitalize() if out != "" else ("Leave behind" if _picks.has(u.id) else "Bring him"), _toggle.bind(u.id), width)
+	b.disabled = out != ""
 
 
 ## - n men +, for a unit that can grow.
