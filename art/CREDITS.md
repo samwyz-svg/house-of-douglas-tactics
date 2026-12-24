@@ -34,7 +34,8 @@ stores_crate, water_cask, wire_reel.
 ## Battle characters, weapons and horse, Meshy (generated on Samuel's paid Meshy plan; the account holder owns the output)
 Folder: `art/units/`. From `C:\HOD Game\assets\models` and the raw Meshy clip files in
 `C:\HOD Game\tools\meshy_jobs\chars\` (full notes in that folder's CREDITS.md).
-Rigging and the Idle, Walk and Run clips are Meshy's auto-rig and animation library.
+Rigging, the Idle, Walk and Run clips and the fighting clips (`art/units/clips`) are
+Meshy's auto-rig and animation library.
 Slimmed with gltf-transform (textures 512 px, mesh simplified); how, and the
 known gaps, in `docs/art/characters.md`.
 house_rifleman, house_officer, enemy_spear, enemy_rifle, enemy_rider, enemy_horse,

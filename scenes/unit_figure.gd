@@ -1,7 +1,9 @@
 ## One soldier, rider or horse on the battlefield: a rigged prototype model,
-## the weapon in his right hand, and Idle / Walk / Run clips.
+## the weapon in his right hand, his Idle / Walk / Run clips and the fighting
+## clips shared by every body (art/units/clips, see docs/art/characters.md).
 ## Presentation only: the battle scene moves the node; this picks the clip,
-## turns the figure to face where it is going, and shows hits and deaths.
+## turns the figure to face where it is going, and shows shots, blows, hits and
+## deaths.
 ##
 ## Models face +Z once placed here. Characters are Meshy prototypes (see
 ## art/CREDITS.md); clip speeds below were measured from the clips' foot travel.
@@ -72,13 +74,27 @@ const HOLDS := {
 
 const WALK_SPEED := 1.42   # m/s the Walk clip covers at speed 1 (measured)
 const RUN_SPEED := 2.6     # m/s for Run
-const CROUCH_DROP := 0.34
+
+## Fighting clips (tools/assets/fight_clips.json). Strikes: seconds until the
+## blow lands. Deaths: seconds until the body is on the ground.
+const THRUST := {"fight/Thrust": 0.26}
+const SLASHES := {"fight/Slash": 0.26, "fight/Cut": 0.27}
+const HITS := ["fight/HitWaist", "fight/HitStagger", "fight/HitChest"]
+const DIE_BACK := {"fight/DieBack": 0.65, "fight/DieSink": 0.55, "fight/DieCrumple": 0.65}
+const DIE_FORWARD := {"fight/DieForward": 0.65, "fight/DieKnees": 1.0, "fight/DieFace": 0.65}
+const DIE_BLOWN := {"fight/DieBlown": 0.45}
+# A kneeling man starts these part-way, already low: seconds into the clip.
+const LOW_START := {"fight/DieSink": 0.29, "fight/DieKnees": 0.56, "fight/DieFace": 0.35}
+const TOPPLE_S := 0.4              # a horse, or a man on one
+const AIM_HOLD_S := 0.7            # keeps the rifle up this long after a shot
+const LEG_BONES := ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"]
 const CARRY_R_WRIST := Vector3(-0.15, 1.03, 0.14)   # right wrist at the ready (figure space)
 const CARRY_L_WRIST := Vector3(0.07, 1.07, 0.34)    # left wrist on the forend
 const SEAT := Vector3(0, 1.70, -0.12)   # rider's hips on the horse (horse space, after turning it to +Z)
 
 static var _scenes: Dictionary = {}
 static var _hand_cache: Dictionary = {}
+static var _fight_clips: Dictionary = {}
 
 var model: Node3D
 var anim: AnimationPlayer
@@ -92,7 +108,12 @@ var _yaw_target := 0.0
 var _moving := false
 var _dead := false
 var _bob_t := 0.0
-var _crouch: LegPose = null
+var _crouched := false
+var _speed := 0.0
+var _acting := false                    # a blow or a hit is playing
+var _aim_left := 0.0                    # seconds the rifle stays at the shoulder
+var _jolt: Jolt = null
+var _point: WeaponPoint = null
 var _flash_tw: Tween
 var _nudge_tw: Tween
 var _nudge_home := Vector2.ZERO
@@ -136,15 +157,44 @@ func setup(kind: String, mounted := false, head := "") -> void:
 	skel = model.find_child("Skeleton3D", true, false)
 	for a in ["Idle", "Walk", "Run"]:
 		anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	_add_fight_clips(kind)
 	if not own_head:
 		_fit_head(head)             # before _collect_meshes, so hits and deaths tint it too
 	_collect_meshes(model)
+	anim.animation_finished.connect(_clip_done)
+	_jolt = Jolt.new()
+	skel.add_child(_jolt)
 	if mounted:
 		model.position = SEAT - Vector3(0, 0.93, 0)
 		skel.add_child(LegPose.new())
 	anim.play("Idle")
 	# Spread the idle cycles so a mob doesn't breathe in step.
 	anim.seek(randf() * anim.current_animation_length, true)
+
+
+## Shares the fighting clips made for this body (tools/assets/bake_fight_clips.mjs).
+func _add_fight_clips(kind: String) -> void:
+	if not _fight_clips.has(kind):
+		var from: Node = _scene("res://art/units/clips/%s.glb" % kind).instantiate()
+		var lib := (from.get_node("AnimationPlayer") as AnimationPlayer).get_animation_library("")
+		from.free()
+		lib.get_animation("Kneel").loop_mode = Animation.LOOP_PINGPONG
+		lib.get_animation("Aim").loop_mode = Animation.LOOP_PINGPONG
+		_fight_clips[kind] = lib
+	if horse == null:
+		anim.add_animation_library("fight", _fight_clips[kind])
+		return
+	# In the saddle only the upper body fights.
+	if not _fight_clips.has(kind + ":mounted"):
+		var upper := AnimationLibrary.new()
+		for n in _fight_clips[kind].get_animation_list():
+			var a: Animation = _fight_clips[kind].get_animation(n).duplicate()
+			for t in range(a.get_track_count() - 1, -1, -1):
+				if a.track_get_path(t).get_concatenated_subnames() in LEG_BONES:
+					a.remove_track(t)
+			upper.add_animation(n, a)
+		_fight_clips[kind + ":mounted"] = upper
+	anim.add_animation_library("fight", _fight_clips[kind + ":mounted"])
 
 
 func add_mate(kind: String, weapon_key: String, head := "") -> void:
@@ -213,6 +263,9 @@ func hold(weapon_key: String) -> void:
 	if _carry != null:
 		_carry.queue_free()
 		_carry = null
+	if _point != null:
+		_point.queue_free()
+		_point = null
 	if wm == "":
 		return
 	var hold_kind := wm if HOLDS.has(wm) else "rifle"
@@ -245,6 +298,14 @@ func hold(weapon_key: String) -> void:
 	# hand: figure-space transform of the hand bone; the attachment follows the
 	# bone, so the weapon's offset is hand^-1 * wanted (with the armature's 0.01 scale).
 	held.transform = hand.affine_inverse() * wanted
+	_point = WeaponPoint.new()
+	_point.weapon = held
+	_point.hold = held.transform
+	_point.grip = h["grip"]
+	_point.front = front
+	_point.upright = _to_model.basis.inverse() * fwd
+	_point.forward = _to_model.basis.inverse() * Vector3(0, -0.08, 1).normalized()
+	skel.add_child(_point)
 
 
 ## Rifles: carried across the body at the ready, right hand on the wrist of
@@ -348,18 +409,72 @@ func set_moving(speed: float) -> void:
 		m.set_moving(speed)
 	if _dead:
 		return
+	var was := _moving
+	_speed = speed
 	_moving = speed > 0.01
-	if anim == null:
+	if _moving:
+		_aim_left = 0.0
+		_acting = false
+	if _moving or was:
+		_settle(0.12 if _moving else 0.2)
+
+
+## Plays the clip for what he is doing when no blow or hit is playing.
+func _settle(blend: float) -> void:
+	if anim == null or _dead or _acting:
 		return
-	if not _moving:
-		anim.play("Idle", 0.2)
-		anim.speed_scale = 1.0
-	elif speed < WALK_SPEED * 1.4:
-		anim.play("Walk", 0.12)
-		anim.speed_scale = clampf(speed / WALK_SPEED, 0.6, 1.4)
-	else:
-		anim.play("Run", 0.12)
-		anim.speed_scale = clampf(speed / RUN_SPEED, 0.8, 4.0)
+	var clip := "Idle"
+	var rate := 1.0
+	if _moving:
+		clip = "Walk" if _speed < WALK_SPEED * 1.4 else "Run"
+		rate = clampf(_speed / WALK_SPEED, 0.6, 1.4) if clip == "Walk" else clampf(_speed / RUN_SPEED, 0.8, 4.0)
+	elif horse == null and _crouched:
+		clip = "fight/Kneel"
+	elif horse == null and _aim_left > 0.0:
+		clip = "fight/Aim"
+	if _point != null:
+		_point.aim_at(_point.upright, 1.0 if clip == "fight/Kneel" else 0.0)
+	anim.play(clip, blend)
+	anim.speed_scale = rate
+
+
+## Plays a blow or a hit once, then goes back to what he was doing.
+func _act(clip: String) -> void:
+	_acting = true
+	_aim_left = 0.0
+	anim.stop(true)                    # the same clip twice running starts afresh
+	anim.play(clip, 0.08)
+	anim.speed_scale = 1.0
+
+
+func _clip_done(_clip: StringName) -> void:
+	if _acting and not _dead:
+		_acting = false
+		_settle(0.25)
+
+
+## Brings the rifles to the shoulder, toward dir. They stay up for a moment
+## after the last shot.
+func aim(dir: Vector3, hold_s := AIM_HOLD_S) -> void:
+	for m in mates:
+		m.aim(dir, hold_s)
+	if _dead or _carry == null or _moving:
+		return
+	var was := _aim_left
+	_aim_left = maxf(_aim_left, hold_s)
+	_carry.pitch = clampf(atan2(dir.y, Vector2(dir.x, dir.z).length()), -0.6, 0.6)
+	if was <= 0.0:
+		_settle(0.15)
+
+
+## Works fresh rounds into the rifle (all the team).
+func reload() -> void:
+	for m in mates:
+		m.reload()
+	if not _dead and _carry != null:
+		_aim_left = 0.0
+		_carry.reload_t = 0.0
+		_settle(0.2)
 
 
 func face_dir(d: Vector3) -> void:
@@ -377,6 +492,16 @@ func _process(delta: float) -> void:
 	if _dead:
 		return
 	rotation.y = lerp_angle(rotation.y, _yaw_target, minf(1.0, delta * 12.0))
+	if _aim_left > 0.0:
+		_aim_left -= delta
+		if _aim_left <= 0.0:
+			_settle(0.25)
+	if _carry != null:
+		_carry.advance(delta, _aim_left > 0.0 and not _acting)
+	if _point != null:
+		_point.advance(delta)
+	if _jolt != null:
+		_jolt.advance(delta)
 	if horse != null:
 		# The horse has no rig: a small bob while it moves.
 		if _moving:
@@ -394,19 +519,10 @@ func _process(delta: float) -> void:
 func set_crouch(on: bool) -> void:
 	for m in mates:
 		m.set_crouch(on)
-	if skel == null or horse != null or on == (_crouch != null):
+	if skel == null or horse != null or on == _crouched:
 		return
-	if on:
-		_crouch = LegPose.new()
-		_crouch.thigh_deg = -55.0
-		_crouch.shin_deg = 100.0
-		_crouch.spread_deg = 6.0
-		skel.add_child(_crouch)
-		model.position.y = -CROUCH_DROP
-	else:
-		_crouch.queue_free()
-		_crouch = null
-		model.position.y = 0.0
+	_crouched = on
+	_settle(0.25)
 
 
 ## The overlay costs a draw per mesh, so it is only on while it shows.
@@ -427,23 +543,42 @@ func flash() -> void:
 	_flash_tw.tween_callback(_set_overlay.bind(false))
 
 
-## Rocks the body back for a moment, away from where the blow came from.
+## Reels from a hit, away from where it came from. A kneeling man, or one on a
+## horse, stays down and is only jolted.
 func flinch(dir: Vector3) -> void:
 	if _dead:
 		return
-	_nudge(dir, 0.16, 0.05, 0.22)
+	_nudge(dir, 0.10, 0.05, 0.22)
+	if skel == null:
+		return
+	_jolt.hit(global_basis.inverse() * dir)
+	if horse == null and not _crouched and not _moving:
+		if _point != null and held_key != "sword":
+			_point.aim_at(_point.upright, 1.0)     # or the clip's wrists wave the spear about
+		_act(HITS[randi() % HITS.size()])
 
 
-## Recoil: a small push back from the shot.
-func kick() -> void:
-	if not _dead:
-		_nudge(-global_basis.z, 0.05, 0.03, 0.10)
+## Recoil: the rifle jumps and pushes him back.
+func kick(heavy := false) -> void:
+	if _dead:
+		return
+	_nudge(-global_basis.z, 0.08 if heavy else 0.03, 0.03, 0.10)
+	if _carry != null:
+		_carry.kick = 1.6 if heavy else 1.0
 
 
-## A quick step into a blow and back.
-func lunge(dir: Vector3) -> void:
-	if not _dead:
-		_nudge(dir, 0.55, 0.12, 0.2)
+## Stabs or cuts at a man in that direction. Returns the seconds until it lands.
+func strike(dir: Vector3) -> float:
+	if _dead or skel == null:
+		return 0.0
+	var blows := SLASHES if held_key == "sword" else THRUST
+	var clip: String = blows.keys()[randi() % blows.size()]
+	if _point != null and held_key != "sword":
+		_point.aim_at(_point.forward, 1.0)
+	if horse != null:
+		_nudge(dir, 0.3, 0.2, 0.25)
+	_act(clip)
+	return blows[clip]
 
 
 ## Moves the model, not the figure, so the unit's place on the grid is untouched.
@@ -471,37 +606,82 @@ func _body_root() -> Node3D:
 	return model if model != null else horse
 
 
-## Drops the figure, pushed along dir when known. There are no death clips yet,
-## so the direction, twist and speed vary to keep a mob from falling in step.
-func fall(dir := Vector3.ZERO) -> void:
+## Kills him: he goes down the way the shot or blow (along dir) sends him.
+## Returns the seconds until he is on the ground.
+func fall(dir := Vector3.ZERO, heavy := false) -> float:
 	if _dead:
-		return
+		return 0.0
 	_dead = true
 	if _flash_tw != null:
 		_flash_tw.kill()
-	if anim != null:
-		anim.pause()
 	_set_overlay(true)
-	_overlay.albedo_color = Color(0.1, 0.08, 0.06, 0.35)
-	var n := int(get_instance_id() >> 4) % 97
-	var r := float(n) / 96.0
-	var secs := 0.38 + 0.22 * r
-	var tw := create_tween().set_parallel(true)
+	_overlay.albedo_color = Color(0.1, 0.08, 0.06, 0.0)
+	create_tween().tween_property(_overlay, "albedo_color:a", 0.35, 1.2)
 	if horse != null:
-		tw.tween_property(self, "rotation_degrees:z", 80.0, secs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		if anim != null:
+			anim.pause()
+		create_tween().tween_property(self, "rotation_degrees:z", 80.0, TOPPLE_S).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		return TOPPLE_S
+	# Hit from the front he goes over backwards, from behind onto his face; some
+	# go the other way.
+	var forwards := global_basis.z.dot(dir) > 0.1 if dir.length() > 0.01 else randf() < 0.5
+	if not heavy and randf() < 0.2:
+		forwards = not forwards
+	var ways := DIE_FORWARD if forwards else (DIE_BLOWN if heavy else DIE_BACK)
+	var clips := ways.keys()
+	if _crouched:
+		clips = clips.filter(func(c): return LOW_START.has(c))
+		if clips.is_empty():
+			ways = DIE_BACK
+			clips = ["fight/DieSink"]
+	var clip: String = clips[randi() % clips.size()]
+	var start: float = LOW_START[clip] if _crouched else 0.0
+	var rate := randf_range(0.92, 1.12)          # so a mob doesn't fall in step
+	_drop_weapon()
+	anim.play(clip, 0.2 if _crouched else 0.1)
+	anim.seek(start)
+	anim.speed_scale = rate
+	create_tween().tween_property(self, "rotation:y", rotation.y + randf_range(-0.5, 0.5), 0.5)
+	return (ways[clip] - start) / rate
+
+
+## His weapon slips from his hands and lands beside him.
+func _drop_weapon() -> void:
+	if _carry != null:
+		create_tween().tween_property(_carry, "weight", 0.0, 0.15)
+	if held == null:
 		return
-	# Hit from the front he goes over backwards, from behind onto his face.
-	var forwards := global_basis.z.dot(dir) > 0.1 if dir.length() > 0.01 else n % 2 == 0
-	if n % 5 == 0:
-		forwards = not forwards          # some crumple the other way
-	var push := Vector3(dir.x, 0, dir.z).normalized() * (0.2 + 0.5 * r) if dir.length() > 0.01 else Vector3.ZERO
-	tw.tween_property(self, "rotation_degrees:x", 86.0 if forwards else -86.0, secs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(self, "rotation_degrees:y", rotation_degrees.y + lerpf(-45.0, 45.0, r), secs)
-	tw.tween_property(self, "position", position + push, secs)
+	var at := global_transform.affine_inverse() * held.global_transform
+	if _carry != null:
+		_carry.rifle = null
+	if _point != null:
+		_point.weapon = null
+	held.reparent(self)
+	var size := at.basis.get_scale()
+	var rifle := _carry != null
+	# Flat on the ground, pointing roughly where it already pointed.
+	var long := at.basis.orthonormalized() * (Vector3(-1, 0, 0) if rifle or held_key == "sword" else Vector3(0, 1, 0))
+	var yaw := atan2(long.x, long.z) if Vector2(long.x, long.z).length() > 0.2 else randf() * TAU
+	yaw += randf_range(-0.5, 0.5)
+	var ahead := Vector3(sin(yaw), 0, cos(yaw))
+	var flat := Basis(-ahead, ahead.cross(Vector3.UP), Vector3.UP).orthonormalized() if rifle or held_key == "sword" \
+		else Basis(ahead.cross(Vector3.UP), ahead, -Vector3.UP).orthonormalized()
+	if flat.determinant() < 0.0:
+		flat.z = -flat.z
+	var middle := at.origin + Vector3(randf_range(-0.25, 0.25), 0, randf_range(-0.1, 0.3))
+	middle.y = 0.04
+	var a := at.basis.get_rotation_quaternion()
+	var b := flat.get_rotation_quaternion()
+	var thing := held
+	held = null
+	var tw := create_tween()
+	tw.tween_method(func(w: float):
+		var p := at.origin.lerp(middle, w)
+		p.y = lerpf(at.origin.y, middle.y, w * w)
+		thing.transform = Transform3D(Basis(a.slerp(b, w)).scaled_local(size), p), 0.0, 1.0, 0.45)
 
 
-## Bends the hips and knees after the clip has posed the legs: seated on a
-## horse, or crouched behind cover (the clips have no crouch).
+## Bends the hips and knees after the clip has posed the legs, to sit a horse.
 class LegPose:
 	extends SkeletonModifier3D
 	var thigh_deg := -62.0
@@ -539,21 +719,61 @@ class ArmCarry:
 	const FOLLOW_TURN := 0.0          # share of the chest turn the rifle follows (run clips twist hard)
 	var grip_r := Vector3.ZERO     # in the rifle model's space
 	var grip_l := Vector3.ZERO
+	var weight := 1.0              # 0 lets go of the rifle
+	var pitch := 0.0               # of the shot, up from level
+	var kick := 0.0                # recoil, dies away by itself
+	var reload_t := -1.0           # seconds into a reload, or -1
+	var _raised := 0.0             # 0 carried, 1 at the shoulder
+	const RAISE_S := 0.18
+	const LOWER_S := 0.35
+	const RELOAD_S := 1.5
+	const BUTT := Vector3(0.62, 0.02, 0)          # where the stock meets the shoulder (rifle model)
+	const POCKET := Vector3(0.05, 0.03, 0.07)     # of the shoulder, from its joint (figure space, metres)
+	const BONES := ["RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand"]
+
+	func advance(delta: float, up: bool) -> void:
+		_raised = move_toward(_raised, 1.0 if up else 0.0, delta / (RAISE_S if up else LOWER_S))
+		kick = maxf(0.0, kick - delta * 9.0)
+		if reload_t >= 0.0:
+			reload_t += delta
+			if reload_t > RELOAD_S:
+				reload_t = -1.0
+
+	## The rifle at the shoulder, sights level with the eye, toward the target.
+	func _shouldered(sk: Skeleton3D) -> Transform3D:
+		var k := rifle_rest.basis.x.length()
+		var tilt := pitch + kick * 0.07
+		var d := Vector3(0, sin(tilt), cos(tilt))
+		var u := Vector3(0, cos(tilt), -sin(tilt))
+		var b := Basis(-d, u, (-d).cross(u))
+		var joint := sk.get_bone_global_pose(sk.find_bone("RightArm")).origin
+		return Transform3D(b.scaled(Vector3.ONE * k), joint + (POCKET - d * kick * 0.045) * k - b * BUTT * k)
 
 	## Which way the palm faces in the rest pose (skeleton space); flip to fix palms.
 	var palm_rest := Vector3(0, -1, 0)
 
 	func _process_modification() -> void:
 		var sk := get_skeleton()
-		if sk == null or rifle == null or not is_instance_valid(rifle):
+		if sk == null or weight <= 0.0:
 			return
+		var before := {}
+		if weight < 1.0:
+			for n in BONES:
+				before[n] = sk.get_bone_pose_rotation(sk.find_bone(n))
 		# The rifle moves with the chest but only follows part of its turn, so a
 		# leaning run doesn't tip the muzzle up.
 		var sp := sk.get_bone_global_pose(sk.find_bone("Spine"))
 		var turn := Quaternion.IDENTITY.slerp((sp.basis.orthonormalized() * spine_rest.basis.orthonormalized().inverse()).get_rotation_quaternion(), FOLLOW_TURN)
 		var rel := rifle_rest.origin - spine_rest.origin
 		var to_sk := Transform3D(Basis(turn) * rifle_rest.basis, sp.origin + Basis(turn) * rel)
-		holder.transform = to_sk
+		var a := smoothstep(0.0, 1.0, _raised)
+		if a > 0.0:
+			var sh := _shouldered(sk)
+			var s := to_sk.basis.x.length()
+			var q := to_sk.basis.get_rotation_quaternion().slerp(sh.basis.get_rotation_quaternion(), a)
+			to_sk = Transform3D(Basis(q).scaled(Vector3.ONE * s), to_sk.origin.lerp(sh.origin, a))
+		if rifle != null:
+			holder.transform = to_sk
 		var k := to_sk.basis.x.length()                   # skeleton units per metre
 		var ax := (to_sk.basis * Vector3(-1, 0, 0)).normalized()   # toward the muzzle
 		var up := (to_sk.basis * Vector3(0, 1, 0)).normalized()
@@ -569,10 +789,21 @@ class ArmCarry:
 		var gl := to_sk * grip_l
 		var wr := gr - nr * 0.028 * k - fr * 0.065 * k
 		var wl := gl - nl * 0.035 * k - fl * 0.045 * k
+		if reload_t >= 0.0:
+			# Twice from the pouch on his belt to the breech, then back to the stock.
+			var w := reload_t / RELOAD_S
+			var hip := sk.get_bone_global_pose(sk.find_bone("Hips")).origin + Vector3(-0.17, 0.08, 0.16) * k
+			var breech := to_sk * Vector3(0.12, 0.12, 0.0) - fr * 0.065 * k
+			var there := (sin(w * TAU * 2.0 - PI / 2.0) + 1.0) * 0.5
+			var busy := smoothstep(0.0, 0.12, w) * (1.0 - smoothstep(0.88, 1.0, w))
+			wr = wr.lerp(breech.lerp(hip, there), busy)
 		_reach(sk, "RightArm", "RightForeArm", "RightHand", wr, Vector3(-0.6, -1, -0.3))
 		_reach(sk, "LeftArm", "LeftForeArm", "LeftHand", wl, Vector3(0.6, -1, -0.1))
 		_orient(sk, "RightForeArm", "RightHand", fr, nr)
 		_orient(sk, "LeftForeArm", "LeftHand", fl, nl)
+		for n in before:
+			var i := sk.find_bone(n)
+			sk.set_bone_pose_rotation(i, (before[n] as Quaternion).slerp(sk.get_bone_pose_rotation(i), weight))
 
 	## Turn the hand so its fingers point along f and its palm faces n.
 	func _orient(sk: Skeleton3D, fore_name: String, hand_name: String, f: Vector3, n: Vector3) -> void:
@@ -629,3 +860,62 @@ class ArmCarry:
 		var pg := sk.get_bone_global_pose(p) if p >= 0 else Transform3D()
 		var ng := Transform3D(Basis(q) * g.basis, g.origin)
 		sk.set_bone_pose_rotation(b, (pg.affine_inverse() * ng).basis.get_rotation_quaternion())
+
+
+## Points a spear or sword where he means it, whatever the clip does with the
+## wrist: the grip stays in the palm.
+class WeaponPoint:
+	extends SkeletonModifier3D
+	var weapon: Node3D
+	var hold := Transform3D()      # in the hand, as carried
+	var grip := Vector3.ZERO       # weapon model space
+	var front := Vector3.UP        # weapon model space
+	var upright := Vector3.UP      # directions in skeleton space
+	var forward := Vector3.BACK
+	var _dir := Vector3.UP
+	var _want := 0.0
+	var _w := 0.0
+
+	func aim_at(dir: Vector3, w: float) -> void:
+		if w > 0.0:
+			_dir = dir.normalized()
+		_want = w
+
+	func advance(delta: float) -> void:
+		_w = move_toward(_w, _want, delta / 0.12)
+
+	func _process_modification() -> void:
+		if weapon == null:
+			return
+		if _w <= 0.0:
+			weapon.transform = hold
+			return
+		var sk := get_skeleton()
+		var hand := sk.get_bone_global_pose(sk.find_bone("RightHand"))
+		var now := hand * hold
+		var q := Quaternion((now.basis * front).normalized(), _dir)
+		var b := Basis(Quaternion.IDENTITY.slerp(q, _w)) * now.basis
+		weapon.transform = hand.affine_inverse() * Transform3D(b, now * grip - b * grip)
+
+
+## Snaps the chest away from a hit, on top of whatever clip is playing.
+class Jolt:
+	extends SkeletonModifier3D
+	var _axis := Vector3.RIGHT
+	var _w := 0.0
+
+	func hit(dir: Vector3) -> void:       # figure space
+		_axis = Vector3.UP.cross(Vector3(dir.x, 0, dir.z)).normalized() if Vector2(dir.x, dir.z).length() > 0.01 else Vector3.RIGHT
+		_w = 1.0
+
+	func advance(delta: float) -> void:
+		_w = maxf(0.0, _w - delta * 3.5)
+
+	func _process_modification() -> void:
+		if _w <= 0.0 or not _axis.is_normalized():
+			return
+		var sk := get_skeleton()
+		var i := sk.find_bone("Spine01")
+		var g := sk.get_bone_global_pose(i)
+		var pg := sk.get_bone_global_pose(sk.get_bone_parent(i))
+		sk.set_bone_pose_rotation(i, (pg.basis.inverse() * Basis(_axis, 0.35 * _w * _w) * g.basis).get_rotation_quaternion())

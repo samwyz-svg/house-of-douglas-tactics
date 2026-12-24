@@ -1323,16 +1323,17 @@ func _set_label(u: BattleSim.Unit, hp: int, dir := Vector3.ZERO) -> void:
 	_labels[u.id].text = "%s\n%d/%d%s" % [_short(u), hp, u.hp_max, _condition(u)]
 
 
-func _fall(id: int, dir := Vector3.ZERO) -> void:
+func _fall(id: int, dir := Vector3.ZERO, heavy := false) -> float:
 	var u: BattleSim.Unit = sim.units[id]
-	(_figures[id] as UnitFigure).fall(dir)
-	get_tree().create_timer(0.4).timeout.connect(func():
+	var secs := (_figures[id] as UnitFigure).fall(dir, heavy)
+	get_tree().create_timer(secs).timeout.connect(func():
 		fx.puff(_figures[id].position, u.kind == "riders"))
 	if _labels.has(id):
 		_labels[id].visible = false
 	if _marks.has(id):
 		_marks[id].visible = false
 		_states[id].visible = false
+	return secs
 
 
 func _show_end() -> void:
