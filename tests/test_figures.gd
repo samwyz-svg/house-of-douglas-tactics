@@ -2,7 +2,7 @@
 ## and a man goes back to standing after a blow or a hit, and stays down when dead.
 extends "res://tests/base_test.gd"
 
-const BODIES := ["house_rifleman", "house_officer", "enemy_spear", "enemy_rifle", "enemy_rider"]
+const BODIES := ["house_rifleman", "house_officer", "house_big_man", "enemy_spear", "enemy_rifle", "enemy_rider"]
 
 
 func _figure(kind: String, weapon: String, mounted := false) -> UnitFigure:

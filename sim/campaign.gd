@@ -227,6 +227,9 @@ func set_up(key: String) -> void:
 		b["briefing"] += " Their ammunition is gone and nobody saw it coming: the reserves are %d turns behind." % raid_delay()
 	b["budget"] = limit()
 	b["pools"] = {"man": people("man", "fit").size(), "scout": people("scout", "fit").size()}
+	# Only the company's own: a fighter on the roster of the points battles stays there.
+	b["house"] = b["house"].filter(func(h): return data.units[h["unit"]]["kind"] == "team" \
+			or s["people"].any(func(p): return p["unit"] == h["unit"]))
 	for h in b["house"]:
 		h["reserve"] = true
 		h.erase("men")

@@ -7,6 +7,8 @@ extends RefCounted
 ## Spends one unit's turn. Returns {shots, hits, kills}.
 static func play(s: BattleSim, u: BattleSim.Unit, smart: bool, verbose := false) -> Dictionary:
 	var out := {"shots": 0, "hits": 0, "kills": 0}
+	if not u.melee.is_empty():
+		_fence(s, u, smart, out)
 	var guard := 0
 	if u.dressings > 0:
 		_tend(s, u)
@@ -47,6 +49,41 @@ static func play(s: BattleSim, u: BattleSim.Unit, smart: bool, verbose := false)
 	if smart and s.ability_problem(u, "overwatch") == "":
 		s.use_ability(u, "overwatch")
 	return out
+
+
+## The swordsman: cuts down whoever is in reach, and steps up to a man standing
+## within half a move. He does not run out to meet a band.
+static func _fence(s: BattleSim, u: BattleSim.Unit, smart: bool, out: Dictionary) -> void:
+	for i in 8:
+		if s.outcome != BattleSim.ONGOING or not u.active():
+			return
+		var near := s.foes_in_reach(u)
+		if smart and near.size() >= 2 and not s.use_ability(u, u.heroic).is_empty():
+			continue
+		if not near.is_empty():
+			var ev := s.strike(u, near[0])
+			if ev.is_empty():
+				return
+			out["kills"] += ev.filter(func(e): return e["t"] == "death").size()
+			continue
+		if u.ap < 2:
+			return
+		if smart and s.living(BattleSim.ENEMY).any(func(e): return s.distance_m(u, e) < 10.0):
+			s.use_ability(u, "headlong")
+		var r: Dictionary = s.reachable(u)
+		var best := u.cell
+		var least := 999
+		for e in s.living(BattleSim.ENEMY):
+			if s.distance_m(u, e) > 10.0:
+				continue
+			for d in WalkGrid.DIRS:
+				var c: Vector2i = e.cell + d
+				var cost: int = s.move_ap(u, r, c) if s.walk.walkable(c) else -1
+				if cost > 0 and cost < least and cost < u.ap + u.free_move_ap and s.unit_at(c) == null:
+					least = cost
+					best = c
+		if best == u.cell or s.move_to(u, best).is_empty():
+			return
 
 
 ## Tofrek: a team caught outside the redoubt runs back in.

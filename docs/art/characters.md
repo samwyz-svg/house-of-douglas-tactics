@@ -9,6 +9,7 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
 |---|---|---|
 | Hero (officer), `hero_marksman` | `art/units/house_officer.glb` | stand-in rifle (Lee-Enfield model) for the Express Mk3 |
 | NCO, fire team, Spats team, scout pair | `art/units/house_rifleman.glb` | stand-in rifle: Lee-Enfield model for Express Mk1, LMG and Spats-25A; the scout pair's DSL-CX has its own model (`art/units/dsl_cx.glb`) |
+| Big Tam, `swordsman` | `art/units/house_big_man.glb`, 2.05 m | broadsword; .50 pistol in the left hand (`hold_pistol`, `OffHandArm` in unit_figure.gd) |
 | Spear mob | `art/units/enemy_spear.glb` | Beja thrusting spear, 2.2 m (historical, see docs/reference/research_notes/spear_lengths.md) |
 | Rifle mob, marksman pair | `art/units/enemy_rifle.glb` | Remington rolling-block (Martini-Henry for marksmen) |
 | Mob leader | `art/units/enemy_rider.glb` (on foot) | kaskara |
@@ -78,6 +79,9 @@ are rebuilt from Meshy's raw per-clip downloads in
     gltf-transform weld a.glb b.glb
     gltf-transform simplify b.glb c.glb --ratio 0.45 --error 0.002
     gltf-transform prune c.glb art/units/<name>.glb
+
+`tools/assets/place_model.mjs` turns, scales and re-centres a weapon model so that the hand's
+grip is its origin (broadsword: blade +Y; service_revolver: muzzle -X, sights +Y).
 
 Weapons and the horse use the same resize / weld / simplify / prune steps from
 the files in `assets\models` (ratio 0.3 for weapons). Characters end up about

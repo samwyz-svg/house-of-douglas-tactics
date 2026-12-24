@@ -1,5 +1,5 @@
 {
-  "_about": "Units the House can field. Teams act as one unit with several bodies. members = the smallest size; extra_man = who can be added, up to max_men in all (caps: Samuel, 22 Dec 2026). sidearm = the pistol the first man also carries. dressings = what a medic has for one battle. pool = which of a campaign company's men it takes (man unless given). cost is in roster points, spent against the battle's budget. The named NCOs who lead squads of these teams are in house_ncos.json.",
+  "_about": "Units the House can field. Teams act as one unit with several bodies. members = the smallest size; extra_man = who can be added, up to max_men in all (caps: Samuel, 22 Dec 2026). sidearm = the pistol the first man also carries. dressings = what a medic has for one battle. member's melee = the blade he fights with hand to hand. hp_per_body, height_m = where a man is not the usual 100 and 1.8 m. pool = which of a campaign company's men it takes (man unless given). cost is in roster points, spent against the battle's budget. The named NCOs who lead squads of these teams are in house_ncos.json.",
   "units": [
     {"key": "hero_marksman", "name": "Officer", "kind": "hero", "cost": 30, "extra_man": {"cost": 10, "max_men": 3, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "support_fire": true, "nerve": 18, "members": [{"role": "officer", "weapon": "express_mk3", "armour": "buff_coat", "sidearm": "pistol_50"}], "abilities": ["overwatch", "fire_control", "rally", "take_cover"], "heroic": "follow_me"},
     {"key": "rifle_team", "name": "Rifle team", "kind": "team", "cost": 20, "extra_man": {"cost": 10, "max_men": 5, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "nerve": 14, "abilities": ["overwatch", "rapid_volley", "take_cover"], "heroic": "mad_minute", "members": [
@@ -15,7 +15,10 @@
       {"role": "scout", "weapon": "dsl_cx", "armour": "buff_coat"},
       {"role": "scout", "weapon": "express_mk1", "armour": "buff_coat"}]},
     {"key": "medic", "name": "Medic", "kind": "hero", "cost": 15, "nerve": 16, "dressings": 4, "about": "Keeps men alive, now and after the battle.", "abilities": ["overwatch", "take_cover", "patch_up", "save_life"], "heroic": "no_man_left", "members": [
-      {"role": "medic", "weapon": "helical_pistol", "armour": "buff_coat"}]}
+      {"role": "medic", "weapon": "helical_pistol", "armour": "buff_coat"}]},
+    {"key": "swordsman", "name": "Big Tam", "kind": "hero", "cost": 30, "hp_per_body": 260, "height_m": 2.05, "nerve": 18, "model": "house_big_man",
+      "about": "Goes in alone with broadsword and pistol.", "abilities": ["overwatch", "headlong", "point_blank", "take_cover"], "heroic": "clear_a_space", "members": [
+      {"role": "swordsman", "weapon": "pistol_50", "melee": "broadsword", "armour": "buff_coat"}]}
   ],
-  "sources": {"cost": "first guess (22 Dec 2026), to tune in playtests. In auto-played battles two LMG teams held out best for their points, so an LMG team costs more than a Spats team", "nerve": "assumed (doc: about 10 to 20)", "medic": "Samuel, 24 Dec 2026: add a medic. What he does, his price and his 4 dressings are assumed", "sidearm": "Samuel, 24 Dec 2026: a use for pistols. The gunner with a pistol is from OLD_TS_PROTOTYPE_DESIGN.md; the .50 as an officer's choice too; the rest assumed"}
+  "sources": {"swordsman": "Samuel, 24 Dec 2026: a big sword and pistol fighter, risky but powerful. Name and numbers assumed", "cost": "first guess (22 Dec 2026), to tune in playtests. In auto-played battles two LMG teams held out best for their points, so an LMG team costs more than a Spats team", "nerve": "assumed (doc: about 10 to 20)", "medic": "Samuel, 24 Dec 2026: add a medic. What he does, his price and his 4 dressings are assumed", "sidearm": "Samuel, 24 Dec 2026: a use for pistols. The gunner with a pistol is from OLD_TS_PROTOTYPE_DESIGN.md; the .50 as an officer's choice too; the rest assumed"}
 }

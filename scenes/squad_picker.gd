@@ -276,7 +276,8 @@ func _men(row: Control, u: BattleSim.Unit) -> void:
 
 ## His weapon and what he can do besides overwatch.
 func _skills(u: BattleSim.Unit) -> String:
-	return "%s. %s" % [", ".join(u.weapons.map(func(e): return e["w"]["name"])) if u.members == 1 else u.weapons[0]["w"]["name"], _ability_names(u.key)]
+	var blade: String = u.melee["name"] + ", " if not u.melee.is_empty() else ""
+	return blade + "%s. %s" % [", ".join(u.weapons.map(func(e): return e["w"]["name"])) if u.members == 1 else u.weapons[0]["w"]["name"], _ability_names(u.key)]
 
 
 func _ability_names(key: String) -> String:

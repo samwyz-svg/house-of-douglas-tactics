@@ -3,6 +3,7 @@
 ## Usage: godot --headless --path . --script res://tools/skirmish_report.gd -- from=1 to=10 [limit=240] [pct=100]
 ##   [only=mahdist_rider men=5 bands=4]   replaces the bought force: that many bands of one kind
 ##   [plus=mahdist_rifle_mob plus_men=8 plus_bands=3]   and these on top
+##   [picks=hero_marksman:1,nco_bell:1,swordsman:1]   fields these instead of the usual line-up (unit:men, the first of its kind)
 ##   [tofrek]                             plays Tofrek with these shot seeds instead
 extends SceneTree
 
@@ -18,6 +19,9 @@ func _init() -> void:
 	var rallies := 0
 	var chiefs := 0
 	var n := 0
+	var tam := 0
+	var tam_down := 0
+	var men_left := 0
 	for sd in range(int(o["from"]), int(o["to"]) + 1):
 		var s: BattleSim
 		var label := "Tofrek"
@@ -34,6 +38,14 @@ func _init() -> void:
 			points = Skirmish.battle_cost(data, b)
 			label = "%s %s/%s" % [made["layout"]["site"], "".join(made["layout"]["edges"].keys()), b["warband"]]
 			s = BattleSim.create(data, Skirmish.KEY, made["grid"])
+		if o.has("picks"):
+			var picks := {}
+			for part in o["picks"].split(","):
+				picks[s.roster.filter(func(i): return s.units[i].key == part.get_slice(":", 0) and not picks.has(i))[0]] = int(part.get_slice(":", 1))
+			if s.lineup_problem(picks) != "":
+				print("can't field that: ", s.lineup_problem(picks))
+				break
+			s.set_lineup(picks)
 		s.start_battle()
 		var slowest := 0
 		while s.outcome == BattleSim.ONGOING and s.turn <= 25:
@@ -61,11 +73,16 @@ func _init() -> void:
 				print("  %s at %s, magazines %s" % [u.name, u.cell, u.weapons.map(func(w): return w["mag"])])
 		chiefs += 1 if s.commander >= 0 and not s.units[s.commander].alive else 0
 		n += 1
+		men_left += left
 		wins += 1 if s.outcome == BattleSim.WON else 0
+		for u in s.units:
+			if u.key == "swordsman" and not u.waiting:
+				tam += 1
+				tam_down += 0 if u.alive else 1
 		print("seed %d %s: %s turn %d, men left %d/%d, enemy %d bodies %d points, slowest enemy turn %d ms" % [sd, label,
 			["STUCK", "WON", "LOST"][s.outcome], s.turn, left, men, bodies, points, slowest])
 	print("RALLIES %d, commander killed in %d" % [rallies, chiefs])
-	print("TOTAL %d of %d won" % [wins, n])
+	print("TOTAL %d of %d won, %d men left, swordsman down in %d of %d" % [wins, n, men_left, tam_down, tam])
 	quit()
 
 

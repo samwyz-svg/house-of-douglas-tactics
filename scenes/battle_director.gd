@@ -359,7 +359,7 @@ func _turn_first_shooter(beats: Array) -> void:
 
 func _take_aim(e: Dictionary, hold_s := UnitFigure.AIM_HOLD_S) -> void:
 	var fig := _figure(e["id"])
-	if int(e.get("man", 0)) == 0:
+	if int(e.get("man", 0)) == 0 and sim.units[e["id"]].melee.is_empty():
 		fig.hold(e["weapon"])           # on overwatch he may have drawn his pistol
 	fig.face_dir(e["to"] - e["from"])
 	fig.aim(e["to"] - e["from"], hold_s)

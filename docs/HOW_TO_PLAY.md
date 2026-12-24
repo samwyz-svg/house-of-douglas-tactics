@@ -156,6 +156,7 @@ cannot act, so you can set your men up first.
 | Spats team | 2 men, 30 points | 10 | 3 men, 40 points |
 | LMG team | 2 men, 40 points | 10 | 3 men, 50 points |
 | Scout pair | 2 men, 25 points | - | 2 men |
+| Big Tam (points battles) | 1 man, 30 points | - | 1 man |
 
   Every man adds 100 HP. Riflemen fire **volleys**: 2 AP, one round from each
   man still standing, and a man whose target falls picks the next one. Riflemen
@@ -241,6 +242,22 @@ The company has one medic. He can be wounded or die like anyone else; if he is d
 you hire another for £40. The field surgeon is separate: he halves the deaths among the men
 the medic did not reach.
 
+## Big Tam, the sword and pistol fighter
+
+A giant with a basket-hilted broadsword in one hand and a .50 pistol in the other. He
+needs no NCO, and you can bring him to any **points battle** (he is not in the campaign yet).
+
+- **The sword** costs 1 AP a blow and always lands. It kills a spearman or a rifleman outright
+  and takes two blows for a horseman. He has to be right beside the man: click an enemy in the
+  next square to strike, or anyone further off to shoot.
+- **He takes a lot of killing**: 260 HP, and his sword turns 40% of the harm done to him hand to
+  hand. It does nothing against bullets, and at 2.05 m he is a bigger target than the others.
+- **Lying down** he can only shoot: the sword can neither strike nor turn a blow.
+- **The risk**: a whole band around him still brings him down in a turn or two, and spears reach
+  further than his sword. Send him at stragglers and broken-up bands, not into a fresh one.
+
+His numbers are in `data/units/house_units.json` (`swordsman`) and `data/weapons/broadsword.json`.
+
 ## Abilities and Nerve
 
 Abilities cost AP, **Nerve**, or both, and each works once per turn. A wound
@@ -260,6 +277,8 @@ turn with 2 or more AP unspent and no enemy in sight gets 1 back.
 | Rifle team | Rapid Volley | 2 AP, 3 Nerve | Two volleys for the price of one |
 | LMG team | Suppress | 3 AP, 2 Nerve | Sweeps a burst across a whole band. Machine gun only |
 | Spats team, Pike | Stopping Blast | 2 AP, 2 Nerve | Pins everyone in front who survives, up to 15 m. Spats-25A only |
+| Big Tam | Headlong | 3 Nerve | The next moves this turn, up to half a full move, are free, so he can reach a man and still swing |
+| Big Tam | Point Blank | 1 Nerve | As Bell and Pike, with his pistol |
 | Scout pair, Ozaawindib | Slip Away | 2 Nerve | The next moves this turn, up to half a full move, are free |
 
 **Taking cover.** A unit next to cover crouches by itself, as before. **Take Cover** puts it
@@ -327,6 +346,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | LMG team | Wall of Fire | Two bursts across a band; every survivor in sight is pinned |
 | Spats team, Pike | Grand Slam | Three blasts at different men; everyone in front who survives is pinned, up to 20 m |
 | Medic | No Man Left Behind | Everyone within 10 m is patched up and every fallen man there will live |
+| Big Tam | Clear a Space | Strikes everyone within his sword's reach once, for no AP. Those left standing are pinned |
 | Scout pair, Ozaawindib | Vanish | Reloads, takes a whole new turn and moves for free |
 
 ## Controls
@@ -336,6 +356,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | Select a House unit | Left-click it, or **Tab** for the next unit with AP left |
 | Move | Left-click the ground. The coloured squares show how far: green 1 AP, yellow 2 AP, orange 3 to 4 AP. A line shows the path |
 | Shoot | Hover an enemy to see the hit chance (or expected hits for the machine gun burst), then left-click it |
+| Strike with the sword (Big Tam) | Left-click an enemy in the next square, corners included. Hover him first to see what the blow will do |
 | Reload | **F** or the Reload button |
 | Use an ability | **1** to **4**, or its button above the turn buttons. Hover a button to read what it does. For abilities with a target, click the target next; **Esc** cancels |
 | Heroic move | **5** or the gold button, when momentum is full |
