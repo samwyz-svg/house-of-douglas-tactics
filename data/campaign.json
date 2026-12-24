@@ -1,5 +1,5 @@
 {
-  "_about": "The campaign: three linked battles near Suakin in 1885. battles: a generated map (site, limit, enemy_pct; see skirmish.json) or a hand-built one (battle, limit, men_mult: how many times the usual men each enemy band has). limit = points the House may field; pay_won and pay_lost in pounds. on_defeat: 'carry_on' (less pay, more dead, the next battle goes ahead), 'end' (the campaign is over) or 'again' (nothing counts, same battle once more). Men and scouts are separate pools: a team draws on the pool named in its unit entry. Anyone wounded misses the next battle. Death chances are for men who went down; the NCOs' own are nco_death_pct_* in rules.json. endings: by number of battles won.",
+  "_about": "The campaign: three linked battles near Suakin in 1885. battles: a generated map (site, limit, enemy_pct; see skirmish.json) or a hand-built one (battle, limit, men_mult: how many times the usual men each enemy band has). limit = points the House may field; pay_won and pay_lost in pounds. on_defeat: 'carry_on' (less pay, more dead, the next battle goes ahead), 'end' (the campaign is over) or 'again' (nothing counts, same battle once more). Men and scouts are separate pools: a team draws on the pool named in its unit entry. Anyone wounded misses the next battle. Death chances are for men who went down; the NCOs' own are nco_death_pct_* in rules.json. XP: every man has his own; xp_per_nerve of it is worth 1 Nerve to the unit he serves in (the unit gets its men's average, up to nerve_max_bonus). raid: the optional night raid (stealth.json) offered before the battle with this index, counted from 0; pay for blowing the store; if nobody raised the alarm, every enemy band due after turn 1 of that battle comes delay_turns later, and everyone in the company gets the raid's XP. endings: by number of battles won.",
   "name": "The road to the wells",
   "on_defeat": "carry_on",
   "start": {"money": 100, "men": 14, "scouts": 2},
@@ -17,8 +17,10 @@
   "stores": {"cost": 30, "points": 10, "max": 3},
   "man_death_pct_won": 30,
   "man_death_pct_lost": 50,
-  "nerve_per_battle": 1,
-  "nerve_max_bonus": 2,
+  "xp_per_battle": 10,
+  "xp_per_nerve": 10,
+  "nerve_max_bonus": 5,
+  "raid": {"before": 2, "pay": 60, "delay_turns": 3},
   "endings": [
     "Three contracts, three defeats. What is left of the House sails home in debt to its reputation.",
     "One battle won. The House was paid for less than it lost, and nobody will be singing about it.",
@@ -30,5 +32,5 @@
     "man": ["Abbot", "Airey", "Barlow", "Beck", "Birch", "Calder", "Carey", "Coates", "Crewe", "Dacre", "Dunn", "Eames", "Farrow", "Finch", "Gale", "Garrick", "Hale", "Hobbs", "Innes", "Jarvis", "Keane", "Kerr", "Lomax", "Lyle", "Mercer", "Moss", "Nairn", "Nash", "Orr", "Paget", "Penn", "Quill", "Rudd", "Ryle", "Selby", "Stroud", "Tait", "Thorne", "Usher", "Vance", "Wadd", "Weir", "Yates", "Yorke"],
     "scout": ["Beaulieu", "Cardinal", "Delorme", "Fournier", "Gagnon", "Laframboise", "Lavallee", "Morin", "Parenteau", "Roy"]
   },
-  "sources": {"battles": "Tofrek is the real battle of 22 March 1885 (docs/reference/research_notes/tofrek_1885.md); the convoy and the wells are invented to lead up to it and on from it", "money": "assumed, to tune in playtests", "deaths": "assumed", "names": "invented; the scouts' are Métis and French Canadian surnames", "model": "wages, wounds and losses that carry over as in Battle Brothers; veterans and the wounded sitting out a mission as in XCOM"}
+  "sources": {"battles": "Tofrek is the real battle of 22 March 1885 (docs/reference/research_notes/tofrek_1885.md); the convoy and the wells are invented to lead up to it and on from it", "money": "assumed, to tune in playtests", "deaths": "assumed", "raid": "Samuel, 24 Dec 2026: a quiet raid delays the enemy's response and the bonus objectives give campaign XP; the numbers are assumed", "names": "invented; the scouts' are Métis and French Canadian surnames", "model": "wages, wounds and losses that carry over as in Battle Brothers; veterans and the wounded sitting out a mission as in XCOM"}
 }

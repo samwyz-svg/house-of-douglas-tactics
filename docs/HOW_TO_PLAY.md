@@ -75,7 +75,9 @@ Officer, 14 men and 2 scouts.
 - About 3 in 10 ordinary men who go down die after a win, 5 in 10 after a defeat (for NCOs see
   above). A **field surgeon** halves that for one battle.
 - You can only field men who are fit. The squad screen shows how many are still in camp.
-- Men who survive battles steady their team: +1 Nerve for each battle they have seen on average, up to +2.
+- **XP**: everyone who comes through a battle earns 10 XP, and a good night raid earns more.
+  Every 10 XP the men of a team have on average gives it +1 Nerve, up to +5.
+- Before the last battle you can go on **the night raid**, see below.
 - Each battle pays, more for a win than for a defeat, and wages come out of it. Spend the
   rest in camp on new men, scouts, a surgeon, or **extra stores** (10 more points to field
   in the next battle, up to three times).
@@ -86,6 +88,43 @@ Officer, 14 men and 2 scouts.
 
 Every number, and what a defeat does, is in `data/campaign.json` (`on_defeat`: `carry_on`,
 `end` or `again`).
+
+## The night raid
+
+A stealth mission: 3 to 5 men slip into an enemy camp at night, set a charge on the
+ammunition store and get out again. It is offered in the campaign camp before **The wells**;
+skipping it costs you nothing but the advantage. **Night raid (practice)** on the setup
+screen plays one on its own, with a new camp each time.
+
+**The main objective is no alarm.** Blow the store without one and the enemy's reserves come
+3 turns late to the next battle, and everyone in the company gets 10 XP. Then there are three
+bonuses, 5 XP each, which only count if there was no alarm:
+
+- **No detections**: no guard ever spots one of your men, not even one you silence in time.
+- **No bodies**: nobody is left lying where he can be found. Bodies hidden in scrub are fine.
+- **No combat**: no takedowns and no shots at all.
+
+How it works:
+
+- It is turn-based. Guards only move on their own turn, and always walk the same rounds. Point
+  at a guard to see a line to where he goes next.
+- **Red ground** is what the guards see now: step on it and you are spotted. On **orange
+  ground** a guard notices something and comes to look. Scrub hides a man unless a guard
+  walks right up to him.
+- Of the squares you can move to, **green** is safe, **yellow** is not watched now but will be
+  on the guards' turn, and **red** gets you noticed or spotted. The text at the pointer says which.
+- A guard who spots you (**!**) shouts on his next turn. You have what is left of yours to
+  silence him. One who only heard or noticed something (**?**) walks over to look.
+- **Takedown** [1], next to a guard: silent and certain. The **crossbow** is quiet too, but has
+  one cassette of 6 bolts. Any rifle shot raises the alarm.
+- **Throw a pebble** [2] to draw guards to a spot. **Pick up / put down body** [3] and carry it
+  to the scrub. **Set the charge** [4] beside the store.
+- Men sneak 12 m a turn. **R** makes one run 20 m, and guards within 8 m hear him.
+- To finish, bring everyone back to the scrub in the south. **L** calls it off from there.
+- If the alarm goes up it is an ordinary fight, with every man in the camp awake. You can
+  still set the charge and get out: the store pays, but the enemy will not be late.
+
+All the numbers are in `data/stealth.json`; each bonus has an `on` switch.
 
 # The first scenario: Tofrek, 1885
 
@@ -212,7 +251,12 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | Sound volume | **M** or the Sound button: 100%, 60%, 30%, off. Remembered between games |
 | Test range | **F1** (Tab there to come back) |
 
-## New in this build: squads
+## New in this build: the night raid
+
+- A stealth mission, in the campaign and as practice. See *The night raid*.
+- Battles and raids earn the company XP, which steadies its Nerve.
+
+## Squads
 
 - Named NCOs with their own faces lead squads you build under them. See *Squads and NCOs*.
 

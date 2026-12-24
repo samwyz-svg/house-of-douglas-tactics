@@ -225,6 +225,25 @@
       "render_wobble": 0.0,
       "texture": "iron",
       "texture_tint": "#5e5a55"
+    },
+    {
+      "id": 13,
+      "key": "matting",
+      "name": "Mat hut (woven palm over poles)",
+      "resistance": 4,
+      "hardness_deg": 0,
+      "durability": 20,
+      "density": 150,
+      "solid": true,
+      "walkable": false,
+      "blocks_sight": true,
+      "color": "#a08a5c",
+      "source": "assumed",
+      "note": "Beja-style mat huts: they hide a man but do not stop a bullet.",
+      "texture": "burlap",
+      "texture_tint": "#c9b07a",
+      "render": "smooth",
+      "render_wobble": 0.1
     }
   ]
 }

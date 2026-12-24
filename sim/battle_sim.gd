@@ -408,6 +408,11 @@ func reachable(u: Unit) -> Dictionary:
 	return walk.search([u.cell], move_budget(u) * leg_cost(u), _occupied_except(u))
 
 
+## The way a unit takes to a cell of its reachable(), its own cell first.
+func route(result: Dictionary, c: Vector2i) -> Array:
+	return walk.path_to(result, c)
+
+
 ## AP the unit can spend on moving: its own plus any free movement.
 func move_budget(u: Unit) -> int:
 	return u.ap + u.free_move_ap
@@ -721,7 +726,7 @@ func move_to(u: Unit, c: Vector2i) -> Array:
 	var cost := move_ap(u, r, c)
 	if cost < 0 or cost > move_budget(u):
 		return []
-	var path := walk.path_to(r, c)
+	var path := route(r, c)
 	var free := mini(cost, u.free_move_ap)
 	u.free_move_ap -= free
 	u.ap -= cost - free
@@ -967,8 +972,12 @@ func _bring_in_waves() -> Array:
 				u.waiting = false
 				_update_crouch(u)
 				ev.append({"t": "enter", "id": u.id})
-		ev.append({"t": "log", "text": "%s comes out of the scrub!" % b.name})
+		ev.append({"t": "log", "text": "%s %s!" % [b.name, _entry_words()]})
 	return ev
+
+
+func _entry_words() -> String:
+	return "comes out of the scrub"
 
 
 func _start_turn(side: int) -> void:
