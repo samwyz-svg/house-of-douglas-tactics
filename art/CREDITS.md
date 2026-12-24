@@ -73,3 +73,8 @@ and repitched by `tools/assets/cut_gun_sounds.py`.
 
 ## Sounds (made in code for this project)
 `audio/sfx/`: everything except the guns below is synthesised by `tools/assets/make_sounds.py`.
+
+## Swappable House heads and hat, Meshy (2026-12-22, paid plan)
+`art/units/house_head_01.glb` to `house_head_10.glb`: Meshy image to 3D from ten faces on
+the project's House face sheets, refitted in Blender (about 3,000 to 3,700 triangles).
+`slouch_hat.glb` and `house_rifleman_headless.glb` are cut from `house_rifleman.glb`.

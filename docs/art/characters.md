@@ -32,6 +32,16 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
 - Crouched units (behind cover) kneel: a small skeleton modifier bends hips and
   knees after the clip, because the clips have no crouch. Riders sit the
   saddle the same way.
+- House men wear one of ten swappable heads (`HOUSE_HEADS` in
+  `scenes/unit_figure.gd`) and the slouch hat, attached to the Head bone of
+  `house_rifleman_headless.glb`. `scenes/battle.gd` (`_faces_for`) gives each man
+  the head fewest others wear, never two alike in a team, and he keeps it when
+  the line-up changes. Heads are only repeated once all ten are out.
+  The headless body is a copy of `house_rifleman.glb` without its head: when the
+  rifleman's uniform changes, cut a new headless copy too, or the change won't show.
+  The Officer wears `house_officer_head.glb` on `house_officer_headless.glb` if
+  those files are present, otherwise the plain `house_officer.glb`.
+  Check: `tools/face_shots.gd`.
 - Hits flash red; the dead fall over, darkened. Enemies keep a band-colour dot
   above the head; House units keep their name labels.
 - Code: `scenes/unit_figure.gd` (model, clips, weapon holds, poses) and the
