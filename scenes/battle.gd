@@ -1174,7 +1174,7 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 	var command := IntentMarkers.commander_sentence(sim, u)
 	if command != "":
 		text += "\n" + command
-	if _selected != null and not _selected.melee.is_empty() and sim.in_reach(_selected, u):
+	if _selected != null and sim.uses_blade(_selected, u):
 		text += "\n" + _blow_text(_selected, u)
 	elif _selected != null and not _selected.weapons.is_empty():
 		text += "\n" + _shot_text(_selected, u)
@@ -1366,7 +1366,7 @@ func _click() -> void:
 			_select(u)
 			sound.flat("ui_select")
 		elif _selected != null:
-			var blade := not _selected.melee.is_empty() and sim.in_reach(_selected, u)
+			var blade := sim.uses_blade(_selected, u)
 			var ev := sim.strike(_selected, u) if blade else sim.shoot(_selected, u)
 			if ev.is_empty() and blade:
 				_refuse("Can't strike: %s." % sim.strike_problem(_selected, u))

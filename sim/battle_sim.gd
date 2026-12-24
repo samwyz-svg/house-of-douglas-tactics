@@ -1710,6 +1710,11 @@ func _wound(victim: Unit, dmg: int, by: Unit) -> Array:
 	return ev
 
 
+## Is this a man for his blade rather than his gun? Lying down he has only the gun.
+func uses_blade(u: Unit, target: Unit) -> bool:
+	return not u.melee.is_empty() and u.stance != PRONE and in_reach(u, target)
+
+
 ## Why a House unit can't strike this enemy hand to hand, or "" if it can.
 func strike_problem(u: Unit, target: Unit) -> String:
 	if u.melee.is_empty():

@@ -252,6 +252,7 @@ needs no NCO, and you can bring him to any **points battle** (he is not in the c
   next square to strike, or anyone further off to shoot.
 - **He takes a lot of killing**: 260 HP, and his sword turns 40% of the harm done to him hand to
   hand. It does nothing against bullets, and at 2.05 m he is a bigger target than the others.
+- **Lying down** he can only shoot: the sword can neither strike nor turn a blow.
 - **The risk**: a whole band around him still brings him down in a turn or two, and spears reach
   further than his sword. Send him at stragglers and broken-up bands, not into a fresh one.
 

@@ -79,6 +79,17 @@ func test_his_sword_parries() -> void:
 	check(armed < p[0].melee_damage(foe, p[1]), "less harm hand to hand")
 
 
+func test_lying_down_he_has_only_the_pistol() -> void:
+	var p := _alone()
+	var s: BattleSim = p[0]
+	var u: BattleSim.Unit = p[1]
+	var foe: BattleSim.Unit = _beside(s, u, 1)[0]
+	check(s.uses_blade(u, foe), "standing, the sword")
+	s.set_stance(u, BattleSim.PRONE)
+	check(not s.uses_blade(u, foe) and s.strike(u, foe).is_empty(), "no blow lying down")
+	check(not s.shoot(u, foe).is_empty(), "but he can shoot the same man")
+
+
 func test_his_blows_break_a_band_and_win_the_battle() -> void:
 	var p := _alone()
 	var s: BattleSim = p[0]
