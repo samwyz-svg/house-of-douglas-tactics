@@ -11,11 +11,24 @@ extends Node3D
 const MODELS := {
 	"house_rifleman": "res://art/units/house_rifleman.glb",
 	"house_officer": "res://art/units/house_officer.glb",
+	"house_rifleman_headless": "res://art/units/house_rifleman_headless.glb",
+	"house_officer_headless": "res://art/units/house_officer_headless.glb",
 	"enemy_spear": "res://art/units/enemy_spear.glb",
 	"enemy_rifle": "res://art/units/enemy_rifle.glb",
 	"enemy_rider": "res://art/units/enemy_rider.glb",
 	"horse": "res://art/units/enemy_horse.glb",
 }
+
+## Swappable House heads: separate pieces in metres, origin at the Head bone,
+## facing +Z. A figure given a head wears it, and the slouch hat, on the
+## headless copy of its body; without one it keeps the head it was made with.
+const HOUSE_HEADS := ["house_head_01", "house_head_02", "house_head_03", "house_head_04", "house_head_05",
+	"house_head_06", "house_head_07", "house_head_08", "house_head_09", "house_head_10"]
+const OFFICER_HEAD := "house_officer_head"        # optional: without it the officer keeps his own
+const HEAD_LIFT := {"house_officer_head": Vector3(0, 0.018, 0.016)}   # clears the scarf
+const HAT := "slouch_hat"
+const HAT_SCALE := Vector3(1.08, 1.05, 1.08)
+const HAT_OFFSET := Vector3(0, 0, -0.005)
 
 ## Weapon model per weapon key. House weapons have no models yet, so the
 ## House carries stand-in rifles (see docs/art/characters.md, asset gaps).
@@ -97,8 +110,14 @@ static func _scene(path: String) -> PackedScene:
 	return _scenes[path]
 
 
+## Is this separate head in the project?
+static func has_head(head: String) -> bool:
+	return head != "" and ResourceLoader.exists("res://art/units/%s.glb" % head)
+
+
 ## kind: a key of MODELS. mounted: put the man on a horse.
-func setup(kind: String, mounted := false) -> void:
+## head: a separate head to wear (see HOUSE_HEADS), or none.
+func setup(kind: String, mounted := false, head := "") -> void:
 	_overlay = StandardMaterial3D.new()
 	_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -110,12 +129,15 @@ func setup(kind: String, mounted := false) -> void:
 		_collect_meshes(horse)
 	if kind == "horse":
 		return
-	model = _scene(MODELS[kind]).instantiate()
+	var own_head := not (has_head(head) and MODELS.has(kind + "_headless"))
+	model = _scene(MODELS[kind if own_head else kind + "_headless"]).instantiate()
 	add_child(model)
 	anim = model.get_node("AnimationPlayer")
 	skel = model.find_child("Skeleton3D", true, false)
 	for a in ["Idle", "Walk", "Run"]:
 		anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	if not own_head:
+		_fit_head(head)             # before _collect_meshes, so hits and deaths tint it too
 	_collect_meshes(model)
 	if mounted:
 		model.position = SEAT - Vector3(0, 0.93, 0)
@@ -125,11 +147,11 @@ func setup(kind: String, mounted := false) -> void:
 	anim.seek(randf() * anim.current_animation_length, true)
 
 
-func add_mate(kind: String, weapon_key: String) -> void:
+func add_mate(kind: String, weapon_key: String, head := "") -> void:
 	var m := UnitFigure.new()
 	m.position = MATE_SPOTS[mates.size() % MATE_SPOTS.size()]
 	add_child(m)
-	m.setup(kind)
+	m.setup(kind, false, head)
 	m.hold(weapon_key)
 	mates.append(m)
 
@@ -145,6 +167,31 @@ func set_men(count: int, dir := Vector3.ZERO) -> void:
 ## The figure of the nth man, or the leader if he is gone.
 func man(n: int) -> UnitFigure:
 	return mates[n - 1] if n > 0 and n <= mates.size() else self
+
+
+## Puts a separate head and the slouch hat on the Head bone, upright in the rest pose.
+func _fit_head(head: String) -> void:
+	var att := BoneAttachment3D.new()
+	skel.add_child(att)
+	att.bone_name = "Head"
+	var to_model := Transform3D()
+	var n: Node = skel
+	while n != model:
+		to_model = (n as Node3D).transform * to_model
+		n = n.get_parent()
+	var rest := to_model * skel.get_bone_global_rest(skel.find_bone("Head"))
+	var at: Vector3 = rest.origin + HEAD_LIFT.get(head, Vector3.ZERO)
+	var face: Node3D = _scene("res://art/units/%s.glb" % head).instantiate()
+	att.add_child(face)
+	face.transform = rest.affine_inverse() * Transform3D(Basis(), at)
+	var hat: Node3D = _scene("res://art/units/%s.glb" % HAT).instantiate()
+	att.add_child(hat)
+	hat.transform = rest.affine_inverse() * Transform3D(Basis.from_scale(HAT_SCALE), at + HAT_OFFSET)
+	# The head's "hat" shape tucks the hair in, or it pokes through the crown.
+	for mi in face.find_children("*", "MeshInstance3D", true, false):
+		var shape := (mi as MeshInstance3D).find_blend_shape_by_name("hat")
+		if shape >= 0:
+			(mi as MeshInstance3D).set_blend_shape_value(shape, 1.0)
 
 
 func _collect_meshes(n: Node) -> void:

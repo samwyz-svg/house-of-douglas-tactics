@@ -33,6 +33,7 @@ var sim: BattleSim
 
 var _figures: Dictionary = {}       # unit id -> Node3D
 var _labels: Dictionary = {}        # unit id -> Label3D
+var _faces: Dictionary = {}         # House unit id -> the head each of its men wears
 var _marks: Dictionary = {}         # enemy unit id -> band-colour marker
 var _selected: BattleSim.Unit = null
 var _reach: Dictionary = {}
@@ -295,10 +296,11 @@ func _make_figure(u: BattleSim.Unit) -> void:
 		fig.visible = false
 	else:
 		fig.position = sim.feet(u)
-	fig.setup(_model_for(u), u.kind == "riders")
+	var faces := _faces_for(u)
+	fig.setup(_model_for(u), u.kind == "riders", faces[0] if not faces.is_empty() else "")
 	for i in range(1, u.members):
 		var gun: Dictionary = u.weapons[mini(1, u.weapons.size() - 1)]
-		fig.add_mate("house_rifleman", gun["key"])
+		fig.add_mate("house_rifleman", gun["key"], faces[i] if i < faces.size() else "")
 	if not u.weapons.is_empty():
 		fig.hold(u.weapon()["key"])
 	elif not u.melee.is_empty():
@@ -345,6 +347,32 @@ func _head_label(y: float) -> Label3D:
 	lbl.outline_size = 8
 	lbl.position = Vector3(0, y, 0)
 	return lbl
+
+
+## The heads a House unit's men wear. Each man keeps his face when the team is
+## rebuilt, and a new man gets the face fewest others in the field wear.
+func _faces_for(u: BattleSim.Unit) -> Array:
+	if u.side != BattleSim.HOUSE:
+		return []
+	var mine: Array = _faces.get(u.id, []).slice(0, u.members)
+	while mine.size() < u.members:
+		if mine.is_empty() and u.key == "hero_marksman":
+			mine.append(UnitFigure.OFFICER_HEAD)
+			continue
+		var worn := {}
+		for id in _faces:
+			if id != u.id and not sim.units[id].waiting:
+				for h in _faces[id]:
+					worn[h] = worn.get(h, 0) + 1
+		for h in mine:
+			worn[h] = worn.get(h, 0) + 100         # never two alike in one team
+		var best: String = UnitFigure.HOUSE_HEADS[0]
+		for h in UnitFigure.HOUSE_HEADS:
+			if worn.get(h, 0) < worn.get(best, 0):
+				best = h
+		mine.append(best)
+	_faces[u.id] = mine
+	return mine
 
 
 ## Which prototype model stands in for a unit.
