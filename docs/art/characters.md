@@ -29,9 +29,19 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
   mounted. The rig has no finger bones, so fingers cannot close round it.
   Check it with tools/carry_check.gd. Spears and the kaskara
   stay in the right hand.
-- Crouched units (behind cover) kneel: a small skeleton modifier bends hips and
-  knees after the clip, because the clips have no crouch. Riders sit the
-  saddle the same way.
+- Crouched units (behind cover) kneel on one knee (`fight/Kneel`). Riders sit the
+  saddle through a small skeleton modifier that bends hips and knees after the clip.
+- **Fighting (2026-12-24).** Men bring the rifle to the shoulder before the first
+  round, jump with each round and lower it after the last; reloading takes the
+  right hand from belt to breech twice. The stance is a clip, the arms and rifle
+  are `ArmCarry`. Spearmen stab and swordsmen cut (`strike`), and the damage
+  lands when the point does. A man who is hit reels (standing) or is jolted
+  (kneeling or mounted). The dead fall backwards or forwards by where the shot
+  came from, the Spats-25A throws them back, kneeling men go down without
+  standing up, and the weapon drops beside them. Horses and riders still topple
+  over whole: the horse has no rig. The House has no close-combat weapon in
+  the rules, so House men never stab.
+  Check: `tools/fight_strip.gd` (every move), `tools/clip_strip.gd` (raw clips).
 - House men wear one of ten swappable heads (`HOUSE_HEADS` in
   `scenes/unit_figure.gd`) and the slouch hat, attached to the Head bone of
   `house_rifleman_headless.glb`. `scenes/battle.gd` (`_faces_for`) gives each man
@@ -43,7 +53,7 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
   `house_officer_headless.glb` (a copy of `house_officer.glb` without its head).
   If either file is missing, the plain `house_officer.glb` shows instead.
   Check: `tools/face_shots.gd`.
-- Hits flash red; the dead fall over, darkened. Enemies keep a band-colour dot
+- Hits flash red; the dead darken. Enemies keep a band-colour dot
   above the head; House units keep their name labels.
 - Code: `scenes/unit_figure.gd` (model, clips, weapon holds, poses) and the
   figure parts of `scenes/battle.gd`. Check sheet: `tools/figure_sheet.gd`;
@@ -70,6 +80,25 @@ Weapons and the horse use the same resize / weld / simplify / prune steps from
 the files in `assets\models` (ratio 0.3 for weapons). Characters end up about
 1 to 1.7 MB and 5 to 8k triangles; weapons 0.25 to 0.75 MB and about 3k.
 
+### Fighting clips
+
+`art/units/clips/<body>.glb` hold only a skeleton and the fighting clips, and
+`UnitFigure` adds them to the body as the animation library `fight`. The body
+files are not touched, so separate heads, headless copies and other uniforms
+keep working as long as they share the body's skeleton.
+
+The clips are Meshy library actions bought once (3 credits each), on the linen
+rifleman's rig, and fitted to each body by measuring how its own Walk, Run and
+Idle differ from that rig's (within 6 degrees on every bone). Names, action ids
+and trims are in `tools/assets/fight_clips.json`; the raw files are in
+`C:\HOD Game\tools\meshy_jobs\chars\fight` (`get.sh` buys more):
+
+    node tools/assets/bake_fight_clips.mjs <fight dir> <rifleman2 dir>
+
+Add `--raw` for whole clips, to choose trims. It prints when each body reaches
+the ground: the times in `unit_figure.gd` (`DIE_BACK` and so on) come from there.
+A new body needs its own Walk, Run and Idle, a line in `BODIES`, and a rerun.
+
 ## Asset gaps for later
 
 - **House weapons have no models** except the DSL-CX. Every other House man
@@ -87,9 +116,7 @@ the files in `assets\models` (ratio 0.3 for weapons). Characters end up about
   linen coat over a cotton shirt; the officer is too dark and grey-green.
 - **Emblems**: the winged hearts are tiny chest marks; none on the sleeve, hat
   badge unreadable. Not visible at battle distance.
-- **No aim, fire, reload, melee, hit or death clip yet**: rifles stay at the
-  ready carry when firing; fingers do not close round the rifle (deaths are a
-  tip-over). Teams show one man, not one figure per member.
+- **Fingers do not close** round the rifle: the rig has no finger bones.
 - **Enemy spearman's shoulder cloth** came out orange, not off-white.
 - **Mob leader** has no model of his own (mail and helmet); he uses the rider
   on foot with a kaskara.
