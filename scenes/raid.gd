@@ -267,29 +267,21 @@ func on_alarm() -> void:
 	for id in raid.guards:
 		_states[id].text = ""
 	_buttons["run"].visible = false
-	_momentum.get_parent().visible = true
 
 
 # --- the screen ------------------------------------------------------------------------------
 
 func _build_ui() -> void:
 	super()
-	_momentum.get_parent().visible = false
+	var orders := _panel()                  # under the card of the selected man
+	orders.position = Vector2(16, 196)
+	_ui.add_child(orders)
+	_ui.move_child(orders, 1)
 	_goals = Label.new()
-	_goals.add_theme_font_size_override("font_size", 16)
-	_status.get_parent().add_child(_goals)
-	_bar.offset_left = -660
-	_bar.offset_right = 660
-	for spec in [["run", "", 1], ["leave", "Leave [L]", 6]]:
-		var b := Button.new()
-		b.text = spec[1]
-		b.custom_minimum_size = Vector2(150, 44)
-		b.add_theme_font_size_override("font_size", 16)
-		b.focus_mode = Control.FOCUS_NONE
-		b.pressed.connect(_on_button.bind(spec[0]))
-		_bar.add_child(b)
-		_bar.move_child(b, spec[2])
-		_buttons[spec[0]] = b
+	_goals.add_theme_font_size_override("font_size", 15)
+	orders.add_child(_goals)
+	_bar_button(_unit_bar, "run", "Run\n[R]", ACTION_SIZE, 15)
+	_turn_bar.move_child(_bar_button(_turn_bar, "leave", "Leave [L]", Vector2(160, 36), 15), 0)
 
 
 func _welcome() -> void:
@@ -602,14 +594,14 @@ func _on_button(which: String) -> void:
 				super(which)
 
 
-func _condition(u: BattleSim.Unit) -> String:
+func _state_words(u: BattleSim.Unit) -> PackedStringArray:
 	if raid.alarm:
 		return super(u)
-	var out := ""
+	var out: PackedStringArray = []
 	if raid.carried_by(u) >= 0:
-		out += "\ncarrying a body"
+		out.append("carrying a body")
 	elif raid.running.get(u.id, false):
-		out += "\nrunning"
+		out.append("running")
 	return out
 
 
@@ -621,12 +613,16 @@ func _show_squad_ring() -> void:
 	_squad_ring.visible = false
 
 
+func _momentum_applies() -> bool:
+	return raid.alarm
+
+
+func _turn_text() -> String:
+	return "%s   |   Turn %d   |   %s" % [data.stealth["name"], sim.turn, "ALARM" if raid.alarm else "The camp is quiet"]
+
+
 func _update_status() -> void:
 	super()
-	var lines := _status.text.split("\n")
-	lines[0] = "%s  |  Turn %d  |  %s" % [data.stealth["name"], sim.turn, "ALARM" if raid.alarm else "The camp is quiet"]
-	lines.remove_at(lines.size() - 1)
-	_status.text = "\n".join(lines)
 	var goals: PackedStringArray = []
 	goals.append("%s  %s" % ["✓" if raid.charge_set else "•", "Set the charge at the ammunition store"])
 	goals.append("•  Get everyone back to the scrub in the south")
@@ -636,7 +632,7 @@ func _update_status() -> void:
 			goals.append("%s  Bonus: %s" % ["✗" if raid.alarm or not raid.bonus_kept(b["key"]) else "•", b["name"]])
 	_goals.text = "\n".join(goals)
 	_buttons["reload"].visible = raid.alarm or _selected != null and not _selected.weapon()["w"].get("silent", false)     # one cassette of bolts each
-	_buttons["run"].text = "Sneak [R]" if _selected != null and raid.running.get(_selected.id, false) else "Run [R]"
+	_buttons["run"].text = "Sneak\n[R]" if _selected != null and raid.running.get(_selected.id, false) else "Run\n[R]"
 
 
 func _show_end() -> void:
