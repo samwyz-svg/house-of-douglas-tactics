@@ -56,8 +56,9 @@ func _check_maps(from: int, to: int) -> void:
 		for u in s.units:
 			if u.side == BattleSim.HOUSE:
 				check(s.deploy_camp.has_point(u.cell), "map %d: %s starts in the camp" % [sd, u.name])
-				check(not cells.has(u.cell), "map %d: %s has a cell of its own" % [sd, u.name])
-				cells[u.cell] = true
+				check(u.waiting or not cells.has(u.cell), "map %d: %s has a cell of its own" % [sd, u.name])
+				if not u.waiting:
+					cells[u.cell] = true
 				check(dist[s.walk.idx(u.cell)] < WalkGrid.INF, "map %d: %s can be reached" % [sd, u.name])
 		for b in s.bands:
 			check(b.enter_turn >= 1, "map %d: %s waits in the scrub" % [sd, b.name])

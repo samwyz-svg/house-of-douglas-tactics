@@ -1,5 +1,6 @@
 ## The battle: Tofrek, 1885, or a points battle on a generated map (see
 ## BattleChoice; the setup screen, muster.gd, fills it in).
+## The line-up is picked on the squad screen, squad_picker.gd.
 ## Presentation only. Every rule lives in sim/BattleSim; this scene turns
 ## clicks into sim actions and plays back the events the sim returns.
 ##
@@ -59,10 +60,8 @@ var _hint: Label                    # what the ability under the cursor does
 var _ui: Control                    # everything but banners; hidden in close-ups
 var _deploy_bar: HBoxContainer
 var _deploy_any: Dictionary = {}    # cell -> true: where any House unit may deploy
-var _roster_panel: Control
-var _roster_boxes: Dictionary = {}  # unit id -> {box, men, count, cost, less, more}
-var _roster_count: Label
-var _roster_ok: Button
+var _roster_panel: SquadPicker
+var _squad_ring: MeshInstance3D     # how far the selected squad's NCO reaches
 var dressing: TofrekDressing
 var fx: BattleFx
 var director: BattleDirector
@@ -128,7 +127,7 @@ func _ready() -> void:
 		_log_line("Click a House soldier (slouch hat, red scarf) to select. Click ground to move, an enemy to shoot.")
 	_select(sim.living(BattleSim.HOUSE)[0])
 	if sim.deploying:
-		_apply_lineup(_saved_lineup())
+		_apply_lineup.callv(_saved_squads())
 		_open_roster()
 
 
@@ -275,6 +274,16 @@ func _build_markers() -> void:
 	_ring.mesh = tm
 	add_child(_ring)
 
+	_squad_ring = MeshInstance3D.new()
+	var sm := TorusMesh.new()
+	sm.outer_radius = float(data.rule("squad_range_m"))
+	sm.inner_radius = sm.outer_radius - 0.14
+	sm.rings = 96
+	sm.ring_segments = 4
+	_squad_ring.mesh = sm
+	_squad_ring.visible = false
+	add_child(_squad_ring)
+
 	_hover_cell = MeshInstance3D.new()
 	var hm := PlaneMesh.new()
 	hm.size = Vector2(1, 1)
@@ -359,6 +368,9 @@ func _faces_for(u: BattleSim.Unit) -> Array:
 		if mine.is_empty() and u.key == "hero_marksman":
 			mine.append(UnitFigure.OFFICER_HEAD)
 			continue
+		if data.units[u.key].has("head"):
+			mine.append(data.units[u.key]["head"])
+			continue
 		var worn := {}
 		for id in _faces:
 			if id != u.id and not sim.units[id].waiting:
@@ -366,9 +378,11 @@ func _faces_for(u: BattleSim.Unit) -> Array:
 					worn[h] = worn.get(h, 0) + 1
 		for h in mine:
 			worn[h] = worn.get(h, 0) + 100         # never two alike in one team
-		var best: String = UnitFigure.HOUSE_HEADS[0]
+		var best := ""
 		for h in UnitFigure.HOUSE_HEADS:
-			if worn.get(h, 0) < worn.get(best, 0):
+			if data.units.values().any(func(d): return d.get("head", "") == h):
+				continue                           # that face is an NCO's
+			if best == "" or worn.get(h, 0) < worn.get(best, 0):
 				best = h
 		mine.append(best)
 	_faces[u.id] = mine
@@ -403,6 +417,9 @@ func _pose(u: BattleSim.Unit) -> void:
 
 func _condition(u: BattleSim.Unit) -> String:
 	var out := ""
+	var nco := sim.led_by(u)
+	if nco != null:
+		out += "\nwith " + nco.name.get_slice(" ", 1)
 	if u.watch_ap > 0:
 		out += "\non watch"
 	if u.guarded:
@@ -544,7 +561,7 @@ func _build_ui() -> void:
 	_deploy_bar.offset_bottom = -16
 	_deploy_bar.add_theme_constant_override("separation", 10)
 	layer.add_child(_deploy_bar)
-	for spec in [["menu", "Other battle"], ["units", "Choose units"], ["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
+	for spec in [["menu", "Other battle"], ["units", "Choose squads"], ["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
 		var b := Button.new()
 		b.text = spec[1]
 		b.custom_minimum_size = Vector2(160, 44)
@@ -562,7 +579,10 @@ func _build_ui() -> void:
 	layer.add_child(_tip)
 
 	if sim.deploying:
-		_build_roster(layer)
+		_roster_panel = SquadPicker.new()
+		layer.add_child(_roster_panel)
+		_roster_panel.setup(sim, sound, Skirmish.battle_cost(data, data.battles[battle_key]))
+		_roster_panel.done.connect(_on_squads_picked)
 
 	_end_panel = _panel()
 	_end_panel.anchor_left = 0.5
@@ -610,164 +630,29 @@ func _panel() -> PanelContainer:
 
 # --- choosing units ------------------------------------------------------------------------
 
-func _build_roster(layer: Control) -> void:
-	# The dimmed backdrop also keeps clicks off the map.
-	var back := ColorRect.new()
-	back.color = Color(0, 0, 0, 0.45)
-	back.set_anchors_preset(Control.PRESET_FULL_RECT)
-	back.visible = false
-	layer.add_child(back)
-	_roster_panel = back
-	var centre := CenterContainer.new()
-	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
-	back.add_child(centre)
-	var panel := _panel()
-	centre.add_child(panel)
-	(panel.get_theme_stylebox("panel") as StyleBoxFlat).bg_color.a = 0.97
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	panel.add_child(box)
-	var title := Label.new()
-	title.text = "Who comes with you?"
-	title.add_theme_font_size_override("font_size", 26)
-	box.add_child(title)
-	_roster_count = Label.new()
-	_roster_count.add_theme_font_size_override("font_size", 16)
-	box.add_child(_roster_count)
-	for id in sim.roster:
-		box.add_child(_roster_row(sim.units[id]))
-	_roster_ok = Button.new()
-	_roster_ok.text = "Go to deployment [Enter]"
-	_roster_ok.custom_minimum_size = Vector2(0, 44)
-	_roster_ok.focus_mode = Control.FOCUS_NONE
-	_roster_ok.pressed.connect(_close_roster)
-	box.add_child(_roster_ok)
-
-
-## Tick box, what the unit is, a - / + for its men, and its cost.
-func _roster_row(u: BattleSim.Unit) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	var cb := CheckBox.new()
-	cb.text = "%s\n%s" % [u.name, _loadout(u)]
-	cb.custom_minimum_size = Vector2(640, 46)
-	cb.add_theme_font_size_override("font_size", 15)
-	cb.add_theme_icon_override("unchecked", _empty_box())   # the stock one vanishes on a dark panel
-	cb.focus_mode = Control.FOCUS_NONE
-	cb.toggled.connect(func(_on: bool): _update_roster())
-	row.add_child(cb)
-	var r := {"box": cb, "men": u.members}
-	for part in ["less", "count", "more"]:
-		if part == "count":
-			var l := Label.new()
-			l.custom_minimum_size = Vector2(56, 0)
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			row.add_child(l)
-			r[part] = l
-			continue
-		var b := Button.new()
-		b.text = "-" if part == "less" else "+"
-		b.custom_minimum_size = Vector2(34, 34)
-		b.focus_mode = Control.FOCUS_NONE
-		b.pressed.connect(_change_men.bind(u.id, -1 if part == "less" else 1))
-		if sim.max_men(u) == sim.min_men(u):
-			b.modulate.a = 0.0          # keeps the columns lined up
-			b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(b)
-		r[part] = b
-	var cost := Label.new()
-	cost.custom_minimum_size = Vector2(130, 0)
-	row.add_child(cost)
-	r["cost"] = cost
-	_roster_boxes[u.id] = r
-	return row
-
-
-func _empty_box() -> ImageTexture:
-	var img := Image.create_empty(16, 16, false, Image.FORMAT_RGBA8)
-	img.fill_rect(Rect2i(1, 1, 14, 14), Color(0.85, 0.82, 0.75))
-	img.fill_rect(Rect2i(3, 3, 10, 10), Color(0.1, 0.08, 0.06))
-	return ImageTexture.create_from_image(img)
-
-
-func _change_men(id: int, by: int) -> void:
-	sound.flat("ui_click")
-	var r: Dictionary = _roster_boxes[id]
-	r["men"] = clampi(r["men"] + by, sim.min_men(sim.units[id]), sim.max_men(sim.units[id]))
-	r["box"].set_pressed_no_signal(true)
-	_update_roster()
-
-
-## Weapons and special abilities, for telling units apart on the roster.
-func _loadout(u: BattleSim.Unit) -> String:
-	var guns: PackedStringArray = []
-	for e in u.weapons:
-		guns.append(e["w"]["name"])
-	var skills: PackedStringArray = []
-	for key in u.abilities:
-		if key != "overwatch":
-			skills.append(data.abilities[key]["name"])
-	return "%s   |   %s" % [", ".join(guns), ", ".join(skills)]
-
-
-func _open_roster() -> void:
-	for id in _roster_boxes:
-		_roster_boxes[id]["box"].set_pressed_no_signal(sim.units[id].active())
-		_roster_boxes[id]["men"] = sim.units[id].members
-	_update_roster()
-	_roster_panel.visible = true
-	_deploy_bar.visible = false
-
-
-## Unit id -> men, for every ticked unit.
-func _picked() -> Dictionary:
-	var out := {}
-	for id in _roster_boxes:
-		if _roster_boxes[id]["box"].button_pressed:
-			out[id] = _roster_boxes[id]["men"]
-	return out
-
-
-func _update_roster() -> void:
-	var picks := _picked()
-	for id in _roster_boxes:
-		var u: BattleSim.Unit = sim.units[id]
-		var r: Dictionary = _roster_boxes[id]
-		r["count"].text = "%d %s" % [r["men"], "man" if r["men"] == 1 else "men"]
-		r["less"].disabled = r["men"] <= sim.min_men(u)
-		r["more"].disabled = r["men"] >= sim.max_men(u)
-		var extra := sim.unit_cost(u, sim.min_men(u) + 1) - sim.unit_cost(u, sim.min_men(u))
-		r["cost"].text = "%d points" % sim.unit_cost(u, r["men"]) + ("\n+%d per man" % extra if extra > 0 else "")
-	var why := sim.lineup_problem(picks)
-	_roster_count.text = "%d of %d points spent%s   |   The enemy: %d points" % [sim.lineup_cost(picks), sim.budget,
-		"   (%s)" % why if why != "" else "", Skirmish.battle_cost(data, data.battles[battle_key])]
-	_roster_count.modulate = Color("ff9a80") if why != "" else Color.WHITE
-	_roster_ok.disabled = why != ""
-
-
-func _close_roster() -> void:
-	sound.flat("ui_click")
-	var picked := _picked()
-	if sim.lineup_problem(picked) != "":
-		return
-	_apply_lineup(picked)
+func _on_squads_picked(picks: Dictionary, squads: Dictionary) -> void:
+	_apply_lineup(picks, squads)
 	var cfg := ConfigFile.new()
 	cfg.load(BattleDirector.SETTINGS)
-	cfg.set_value("lineup", _lineup_key(), picked)
+	cfg.set_value("squads", _lineup_key(), [picks, squads])
 	cfg.save(BattleDirector.SETTINGS)
-	_roster_panel.visible = false
 	_deploy_bar.visible = true
 
 
-## The units picked last time, or the battle's own default.
-func _saved_lineup() -> Dictionary:
+func _open_roster() -> void:
+	_roster_panel.open()
+	_deploy_bar.visible = false
+
+
+## [picks, squads] as chosen last time; empty ones leave the battle's own default.
+func _saved_squads() -> Array:
 	var cfg := ConfigFile.new()
 	cfg.load(BattleDirector.SETTINGS)
-	return cfg.get_value("lineup", _lineup_key(), {})
+	return cfg.get_value("squads", _lineup_key(), [{}, {}])
 
 
-func _apply_lineup(picks: Dictionary) -> void:
-	for e in sim.set_lineup(picks):
+func _apply_lineup(picks: Dictionary, squads := {}) -> void:
+	for e in sim.set_lineup(picks, squads):
 		var fig: UnitFigure = _figures[e["id"]]
 		if e["t"] == "place":
 			fig.queue_free()               # the team may have changed size
@@ -822,6 +707,7 @@ func _refresh() -> void:
 	_ring.visible = _selected != null
 	if _selected != null:
 		_ring.position = sim.feet(_selected) + Vector3(0, 0.06, 0)
+	_show_squad_ring()
 	_update_status()
 
 
@@ -841,7 +727,44 @@ func _show_deploy_zone(mm: MultiMesh) -> void:
 	_ring.visible = _selected != null
 	if _selected != null:
 		_ring.position = sim.feet(_selected) + Vector3(0, 0.06, 0)
+	_show_squad_ring()
 	_update_status()
+
+
+## The NCO of the selected unit's squad (himself if he is selected), or null.
+func _selected_nco() -> BattleSim.Unit:
+	if _selected == null:
+		return null
+	if _selected.nco:
+		return _selected
+	return sim.units[_selected.squad] if _selected.squad >= 0 else null
+
+
+func _show_squad_ring() -> void:
+	var nco := _selected_nco()
+	_squad_ring.visible = nco != null and nco.active()
+	if _squad_ring.visible:
+		_squad_ring.position = sim.feet(nco) + Vector3(0, 0.12, 0)
+		var m := _flat_mat(Color(Color(data.units[nco.key]["color"]), 0.75), true)
+		m.no_depth_test = true          # or rises in the ground hide parts of it
+		_squad_ring.material_override = m
+
+
+## What the selected unit's squad means to it right now.
+func _squad_line() -> String:
+	var nco := _selected_nco()
+	if nco == null:
+		return ""
+	if nco == _selected:
+		var teams := sim.squad_of(nco)
+		var near := teams.filter(func(x): return sim.led_by(x) != null).size()
+		return "Leads %d %s, %d within his %d m" % [teams.size(), "team" if teams.size() == 1 else "teams", near, int(data.rule("squad_range_m"))]
+	if not nco.active():
+		return "%s is down: no squad bonus" % nco.name
+	if sim.led_by(_selected) == null:
+		return "%s is %d m away: too far to help (%d m)" % [nco.name, roundi(sim.distance_m(_selected, nco)), int(data.rule("squad_range_m"))]
+	var leads: Dictionary = data.units[nco.key]["leads"]
+	return "With %s: harder to suppress, +%d Nerve a turn. %s" % [nco.name, int(data.rule("squad_nerve_per_turn")), leads["text"] if leads["units"].has(_selected.key) else ""]
 
 
 func _update_status() -> void:
@@ -858,6 +781,9 @@ func _update_status() -> void:
 			var e: Dictionary = u.weapon()
 			var shot := "burst" if e["w"].has("rounds_per_burst") else ("volley of %d:" % u.shooters(u.wi) if u.shooters(u.wi) > 1 else "shot")
 			lines.append("%s   rounds %d/%d   %s %d AP   reload %d AP" % [e["w"]["name"], e["mag"], e["mag_max"], shot, sim.shot_ap(u), sim.reload_ap(u)])
+		var squad := _squad_line()
+		if squad != "":
+			lines.append(squad)
 	var broken := 0
 	for b in sim.bands:
 		if b.broken:
@@ -1189,7 +1115,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _roster_panel != null and _roster_panel.visible:
 		if event is InputEventKey and event.pressed and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
-			_close_roster()
+			_roster_panel.confirm()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
@@ -1340,6 +1266,7 @@ func _play(events: Array) -> void:
 ## Hides the markers and names during a close-up.
 func show_overlays(on: bool) -> void:
 	_ring.visible = on and _selected != null
+	_squad_ring.visible = _squad_ring.visible and on
 	_ui.visible = on
 	for id in _labels:
 		_labels[id].visible = on and sim.units[id].active()
@@ -1385,4 +1312,8 @@ func _show_end() -> void:
 		_end_label.text = "Victory\n%s" % b.get("win", "The bands are broken and the camp holds.")
 	else:
 		_end_label.text = "Defeat\n%s" % b.get("lose", "The House is overrun in the half-built redoubt.")
+	var fates := sim.nco_fates()
+	for id in fates:
+		var n: String = sim.units[id].name
+		_end_label.text += "\n" + {"fit": "%s is fit for duty.", "wounded": "%s is wounded and would miss the next battle.", "dead": "%s is dead."}[fates[id]] % n
 	_log_line("[b]%s on turn %d.[/b]" % ["Victory" if sim.outcome == BattleSim.WON else "Defeat", sim.turn])

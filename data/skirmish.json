@@ -10,19 +10,23 @@
   "max_enemy_bodies": 168,
   "roster": [
     {"unit": "hero_marksman"},
-    {"unit": "hero_rifleman"},
-    {"unit": "spats_team"},
-    {"unit": "fire_team"},
-    {"unit": "scout_pair"},
-    {"unit": "fire_team", "name": "Second LMG team"},
-    {"unit": "spats_team", "name": "Second Spats team"},
+    {"unit": "nco_bell"},
+    {"unit": "nco_hesketh"},
+    {"unit": "nco_pike"},
+    {"unit": "nco_ozaawindib"},
     {"unit": "rifle_team"},
-    {"unit": "rifle_team", "name": "Second rifle team"}
+    {"unit": "rifle_team", "name": "Second rifle team"},
+    {"unit": "rifle_team", "name": "Third rifle team"},
+    {"unit": "fire_team"},
+    {"unit": "fire_team", "name": "Second LMG team"},
+    {"unit": "spats_team"},
+    {"unit": "spats_team", "name": "Second Spats team"},
+    {"unit": "scout_pair"}
   ],
   "lineups": {
-    "120": {"0": 1, "2": 2, "3": 2, "7": 2},
-    "180": {"0": 1, "1": 1, "2": 2, "3": 3, "4": 2, "7": 2},
-    "240": {"0": 1, "1": 1, "2": 2, "3": 3, "4": 2, "7": 4, "8": 4}
+    "120": {"0": 1, "1": 1, "5": 3, "8": 2},
+    "180": {"0": 1, "1": 1, "3": 1, "5": 4, "6": 2, "8": 2},
+    "240": {"0": 1, "1": 1, "2": 1, "5": 4, "6": 3, "8": 3, "10": 3}
   },
   "regions": {
     "sudan": {
@@ -42,5 +46,5 @@
       ]
     }
   },
-  "sources": {"limits": "sized so the House fields 7, 12 or 17 men against about 50, 75 or 95 at Even (Samuel, 23 Dec 2026: too light on forces at 80 to 160)", "sites": "invented places typical of the region, not real ones"}
+  "sources": {"limits": "sized so the House fields 7, 11 or 16 men against about 50, 75 or 95 at Even (Samuel, 23 Dec 2026: too light on forces at 80 to 160)", "sites": "invented places typical of the region, not real ones"}
 }

@@ -74,6 +74,8 @@ class Unit:
 	var watch_ap := 0           # AP held for overwatch
 	var free_move_ap := 0       # from Slip Away; spent on moves before real AP
 	var guarded := false        # Hold the Line
+	var nco := false            # leads a squad
+	var squad := -1             # a team's NCO (unit id), or -1
 	var held_back := false      # suppressed at the start of this turn: will not charge
 	var radius := 0.3
 	var height := 1.8
@@ -158,10 +160,12 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 		if h.has("men"):
 			_fit_out(u, int(h["men"]))
 		u.name = h.get("name", u.name)
-		u.cell = _free_cell_near(Vector2i(int(h["at"][0]), int(h["at"][1])))
+		u.waiting = h.get("reserve", false)
+		u.cell = Vector2i(int(h["at"][0]), int(h["at"][1]))
+		if not u.waiting or not walk.walkable(u.cell):     # a reserve finds room when it is brought in
+			u.cell = _free_cell_near(u.cell)
 		units.append(u)
 		roster.append(u.id)
-		u.waiting = h.get("reserve", false)
 		deploy_home[u.id] = u.cell
 	budget = int(b.get("budget", 0))
 	for bd in b["bands"]:
@@ -211,6 +215,10 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 			u.height = 1.7
 			u.cell = _free_cell_near(Vector2i(int(hd["at"][0]), int(hd["at"][1])))
 			units.append(u)
+	var fielded := {}
+	for u in living(HOUSE):
+		fielded[u.id] = u.members
+	_set_squads(squads_for(fielded))
 	for u in units:
 		_update_crouch(u)
 	if b.has("deploy"):
@@ -221,6 +229,12 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 		deploy_outside_may_enter = bool(dp.get("outside_may_enter", false))
 		_deploy_open = walk.search(deploy_home.values(), WalkGrid.INF - 1, {})["dist"]
 		deploying = true
+		var teams := living(HOUSE).filter(func(x): return x.squad >= 0 and deploys_in_camp(x))
+		for u in teams:
+			u.waiting = true
+		for u in teams:
+			u.waiting = false
+			_post_near_nco(u)
 	_start_turn(HOUSE)
 	if not deploying:
 		plan_enemy()
@@ -240,6 +254,7 @@ func _make_house_unit(def: Dictionary) -> Unit:
 	u.nerve_max = int(def.get("nerve", 12))
 	u.nerve = u.nerve_max
 	u.support_fire = def.get("support_fire", false)
+	u.nco = def.get("nco", false)
 	_fit_out(u, def["members"].size())
 	return u
 
@@ -412,18 +427,109 @@ func shot_ap(u: Unit) -> int:
 func reload_ap(u: Unit) -> int:
 	var w: Dictionary = u.weapon()["w"]
 	var r: Dictionary = w.get("reload", {})
+	var ap := int(r.get("ap", 2))
 	if r.has("swap_magazine_ap"):
-		return int(r["swap_magazine_ap"])
-	if r.has("swap_box_ap"):
-		return int(r["swap_box_ap"])
-	if r.has("shells_per_ap"):
+		ap = int(r["swap_magazine_ap"])
+	elif r.has("swap_box_ap"):
+		ap = int(r["swap_box_ap"])
+	elif r.has("shells_per_ap"):
 		var rate := int(r["shells_per_ap"])
 		if u.standing() > 1:
 			rate = int(r.get("with_loader_shells_per_ap", rate))
-		return mini(ap_per_turn, ceili(float(u.weapon()["mag_max"] - u.weapon()["mag"]) / rate))
-	if r.has("rounds_per_ap"):
-		return ceili(float(u.weapon()["mag_max"]) / int(r["rounds_per_ap"]))
-	return int(r.get("ap", 2))
+		ap = mini(ap_per_turn, ceili(float(u.weapon()["mag_max"] - u.weapon()["mag"]) / rate))
+	elif r.has("rounds_per_ap"):
+		ap = ceili(float(u.weapon()["mag_max"]) / int(r["rounds_per_ap"]))
+	return maxi(1, ap + int(_specialty(u).get("reload_ap", 0)))
+
+
+# --- squads -----------------------------------------------------------------------
+
+## The NCO whose bonuses the unit has right now: its own, on his feet and close by.
+func led_by(u: Unit) -> Unit:
+	if u.squad < 0:
+		return null
+	var nco: Unit = units[u.squad]
+	return nco if nco.active() and distance_m(u, nco) <= float(data.rule("squad_range_m")) else null
+
+
+## The teams under an NCO that are still in the fight.
+func squad_of(nco: Unit) -> Array:
+	return living(HOUSE).filter(func(x): return x.squad == nco.id)
+
+
+## What the NCO adds to his own kind of team (see house_ncos.json); empty for
+## other teams and for anyone too far from him.
+func _specialty(u: Unit) -> Dictionary:
+	var nco := led_by(u)
+	if nco == null:
+		return {}
+	var leads: Dictionary = data.units[nco.key]["leads"]
+	return leads if leads["units"].has(u.key) else {}
+
+
+## Which NCO leads each team of a line-up (team id -> NCO id, or -1 if nobody has
+## room). wanted: the player's own choices, kept wherever they are possible. The
+## other teams go to an NCO of their kind, then to whoever has fewest teams.
+func squads_for(picks: Dictionary, wanted := {}) -> Dictionary:
+	var room := {}
+	for id in picks:
+		if units[id].nco:
+			room[id] = int(data.rule("squad_max_teams"))
+	var out := {}
+	var left: Array = []
+	for id in picks:
+		if units[id].kind != "team":
+			continue
+		var w: int = wanted.get(id, -1)
+		if room.get(w, 0) > 0:
+			out[id] = w
+			room[w] -= 1
+		else:
+			left.append(id)
+	for own_kind in [true, false]:
+		for id in left:
+			if out.get(id, -1) >= 0:
+				continue
+			out[id] = -1
+			for n in room:
+				if own_kind and not data.units[units[n].key]["leads"]["units"].has(units[id].key):
+					continue
+				if room[n] > 0 and (out[id] < 0 or room[n] > room[out[id]]):
+					out[id] = n
+			if out[id] >= 0:
+				room[out[id]] -= 1
+	return out
+
+
+func _set_squads(squads: Dictionary) -> void:
+	for id in roster:
+		units[id].squad = squads.get(id, -1)
+
+
+## An NCO moved or fell, so men pinned or not by his presence may change posture.
+func _squad_changed(nco: Unit) -> void:
+	for x in squad_of(nco):
+		_update_crouch(x)
+
+
+## How each NCO who fought comes out of a finished battle (unit id -> "fit",
+## "wounded" or "dead"). One who went down is usually only wounded. The same
+## battle always gives the same answer.
+func nco_fates() -> Dictionary:
+	var out := {}
+	if outcome == ONGOING:
+		return out
+	var pct := int(data.rule("nco_death_pct_won" if outcome == WON else "nco_death_pct_lost"))
+	for id in roster:
+		var u: Unit = units[id]
+		if not u.nco or u.waiting:
+			continue
+		if u.alive:
+			out[id] = "fit"
+			continue
+		var rng := SimRng.new(SimRng.mix(seed_value) ^ SimRng.mix(0x4C0 + shot_counter * 31 + id))
+		out[id] = "dead" if rng.range_int(100) < pct else "wounded"
+	return out
 
 
 # --- deployment -------------------------------------------------------------------
@@ -442,8 +548,8 @@ func lineup_cost(picks: Dictionary) -> int:
 	return sum
 
 
-## Why this line-up won't do, or "".
-func lineup_problem(picks: Dictionary) -> String:
+## Why this line-up won't do, or "". squads: team id -> NCO id, where chosen.
+func lineup_problem(picks: Dictionary, squads := {}) -> String:
 	if not deploying:
 		return "the battle has started"
 	if picks.is_empty():
@@ -453,31 +559,68 @@ func lineup_problem(picks: Dictionary) -> String:
 			return "not on the roster"
 	if budget > 0 and lineup_cost(picks) > budget:
 		return "over budget"
+	if squads_for(picks, squads).values().has(-1):
+		return "every team needs an NCO, who can lead %d" % int(data.rule("squad_max_teams"))
 	return ""
 
 
-## Picks which roster units take part and with how many men (id -> men); the
-## others stay behind. Units already picked keep their place. Returns the
-## events, empty if refused or if nothing changed.
-func set_lineup(picks: Dictionary) -> Array:
-	if lineup_problem(picks) != "":
+## Picks which roster units take part and with how many men (id -> men), and who
+## leads each team (team id -> NCO id; see squads_for for the rest). The others
+## stay behind. Units already picked keep their place. Returns the events, empty
+## if refused or if nobody came, went or changed size.
+func set_lineup(picks: Dictionary, squads := {}) -> Array:
+	if lineup_problem(picks, squads) != "":
 		return []
+	_set_squads(squads_for(picks, squads))
 	var ev: Array = []
 	for id in roster:
 		if units[id].active() and not picks.has(id):
 			units[id].waiting = true
 			ev.append({"t": "bench", "id": id})
-	for id in roster:
+	var ncos_first := roster.filter(func(id): return units[id].nco) + roster.filter(func(id): return not units[id].nco)
+	for id in ncos_first:
 		var u: Unit = units[id]
 		if not picks.has(id) or (u.active() and u.members == picks[id]):
 			continue
 		_fit_out(u, picks[id])
 		if u.waiting:
-			u.cell = _free_cell_near(deploy_home[id])
+			u.cell = deploy_home[id]
 			u.waiting = false
+			_post_near_nco(u)
 		_update_crouch(u)
 		ev.append({"t": "place", "id": id, "cell": u.cell})
 	return ev
+
+
+## Puts a unit on a free starting post: a team on the one nearest its NCO if that
+## is within his reach, anyone else on the one nearest his own. Failing that, on
+## a cell near there, clear of the others if possible.
+func _post_near_nco(u: Unit) -> void:
+	var near: Vector2i = deploy_home[u.id]
+	var posts: Array = [near]
+	var reach := 999.0
+	if deploys_in_camp(u):
+		posts = deploy_home.values()
+		if u.squad >= 0 and deploys_in_camp(units[u.squad]):
+			near = units[u.squad].cell
+			reach = float(data.rule("squad_range_m"))
+	var others := living(HOUSE).filter(func(x): return x != u)
+	for spot in [[posts, 1.0, reach], [deploy_cells(u), 3.0, reach], [deploy_cells(u), 1.0, 999.0]]:
+		var best := Vector2i(-1, -1)
+		var best_d: float = spot[2] + 0.01
+		for c in spot[0]:
+			var d := Vector2(c - near).length()
+			if d >= best_d or not deploy_allowed(u, c) or others.any(func(x): return Vector2(c - x.cell).length() < spot[1]):
+				continue
+			var there := unit_at(c)
+			if there != null and there.side != HOUSE:
+				continue                      # a horse
+			best = c
+			best_d = d
+		if best.x >= 0:
+			u.cell = best
+			_update_crouch(u)
+			return
 
 
 ## True if the unit started inside the camp (and so deploys anywhere in it).
@@ -563,6 +706,8 @@ func move_to(u: Unit, c: Vector2i) -> Array:
 	u.ap -= cost - free
 	u.cell = c
 	_update_crouch(u)
+	if u.nco:
+		_squad_changed(u)
 	return [{"t": "move", "id": u.id, "path": path}]
 
 
@@ -822,6 +967,9 @@ func _start_unit_turn(u: Unit) -> void:
 	u.watch_ap = 0
 	u.free_move_ap = 0
 	u.guarded = false
+	if led_by(u) != null:
+		u.nerve = mini(u.nerve_max, u.nerve + int(data.rule("squad_nerve_per_turn")))
+		u.free_move_ap = int(_specialty(u).get("free_move_ap", 0))
 	var level := suppression_level(u)
 	u.held_back = level != STEADY
 	if level != STEADY:
@@ -890,6 +1038,7 @@ func scatter(u: Unit, dir: Vector3, round_index: int, rng: SimRng) -> Vector3:
 		spread *= float(follow[mini(u.shots_this_turn, follow.size() - 1)])
 	if w.has("rounds_per_burst"):
 		spread *= 1.0 + 0.08 * round_index      # recoil climbs during a burst
+	spread *= float(_specialty(u).get("spread_mult", 1.0))
 	if side_to_move != u.side:
 		spread *= float(data.rule("overwatch_spread_mult"))
 	if u.crouched:
@@ -961,6 +1110,8 @@ func add_suppression(u: Unit, points: int) -> Array:
 ## Half his Nerve in suppression slows a man; all of it pins him.
 func suppression_level(u: Unit) -> int:
 	var full := u.nerve_max * u.steadiness
+	if led_by(u) != null:
+		full *= float(data.rule("squad_steadiness"))
 	if u.suppression >= full:
 		return PINNED
 	return SUPPRESSED if u.suppression >= full * 0.5 else STEADY
@@ -1001,6 +1152,10 @@ func ability_target_problem(u: Unit, key: String, target: Unit) -> String:
 		return "pick one of your own" if a["target"] == "ally" else "pick an enemy"
 	if distance_m(u, target) > float(a["range_m"]):
 		return "too far (%d m at most)" % int(a["range_m"])
+	if a.get("squad", false) and target.squad != u.id:
+		return "pick a team of his own squad"
+	if key == "ammunition_up" and target.weapons.all(func(e): return e["mag"] >= e["mag_max"]):
+		return "already loaded"
 	if a["target"] == "enemy" and not can_see(u, target):
 		return "no clear sight"
 	return ""
@@ -1037,6 +1192,14 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 				x.guarded = true
 		"slip_away":
 			u.free_move_ap = int(a["free_move_ap"])
+		"on_me":
+			for x in squad_of(u):
+				if distance_m(u, x) <= float(a["range_m"]):
+					x.free_move_ap += int(a["free_move_ap"])
+		"ammunition_up":
+			for e in target.weapons:
+				e["mag"] = e["mag_max"]
+			ev.append({"t": "reload", "id": target.id})
 		"suppress":
 			ev.append_array(_fire(u, target, _band_near(u, target, float(a["sweep_m"])), int(a["points"])))
 		"rapid_volley":
@@ -1186,6 +1349,11 @@ func _wound(victim: Unit, dmg: int, by: Unit) -> Array:
 		ev.append({"t": "death", "id": victim.id})
 		if victim.side == HOUSE:
 			ev.append({"t": "log", "text": "%s is down!" % victim.name})
+			if victim.nco and not squad_of(victim).is_empty():
+				for x in squad_of(victim):
+					x.nerve = maxi(0, x.nerve - int(data.rule("nco_down_nerve_loss")))
+				_squad_changed(victim)
+				ev.append({"t": "log", "text": "His squad is shaken: each team loses %d Nerve and his bonuses." % int(data.rule("nco_down_nerve_loss"))})
 		elif victim.side == ENEMY and by.side == HOUSE:
 			ev.append_array(_gain_momentum(int(data.rule("momentum_per_big_kill" if victim.kind in ["leader", "riders"] else "momentum_per_kill"))))
 	return ev
@@ -1197,6 +1365,7 @@ func melee_attack(u: Unit, target: Unit) -> Array:
 		return []
 	u.ap -= int(w.get("melee_ap", 1))
 	var dmg := maxi(int(data.rule("min_wound")), int(w["melee_damage"]) - target.armour_res)
+	dmg = ceili(dmg * float(_specialty(target).get("melee_mult", 1.0)))
 	if target.guarded:
 		dmg = ceili(dmg / 2.0)
 	var ev: Array = [{"t": "melee", "id": u.id, "target": target.id, "dmg": dmg}]

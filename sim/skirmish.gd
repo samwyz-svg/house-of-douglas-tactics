@@ -160,7 +160,8 @@ static func _house(data: GameData, limit: int, layout: Dictionary) -> Array:
 	var out: Array = []
 	var lineup: Dictionary = data.skirmish["lineups"].get(str(limit), {"0": 1})
 	var roster: Array = data.skirmish["roster"]
-	# The default line-up gets the best start cells, the reserve the rest.
+	# The default line-up gets the best start cells. The reserve shares what is left:
+	# whoever is brought in steps to the nearest free cell.
 	var order: Array = []
 	for i in roster.size():
 		if lineup.has(str(i)):
@@ -170,7 +171,7 @@ static func _house(data: GameData, limit: int, layout: Dictionary) -> Array:
 			order.append(i)
 	for i in roster.size():
 		var h: Dictionary = roster[i].duplicate()
-		var c: Vector2i = layout["homes"][order.find(i)]
+		var c: Vector2i = layout["homes"][order.find(i) % layout["homes"].size()]
 		h["at"] = [c.x, c.y]
 		if lineup.has(str(i)):
 			h["men"] = int(lineup[str(i)])

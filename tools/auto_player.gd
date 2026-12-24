@@ -20,13 +20,13 @@ static func play(s: BattleSim, u: BattleSim.Unit, smart: bool, verbose := false)
 		elif u.weapon()["mag"] <= 0:
 			if s.reload(u).is_empty():
 				break
-		elif smart and t != null and u.key == "spats_team" and not s.use_ability(u, "stopping_blast", t).is_empty():
+		elif smart and t != null and u.abilities.has("stopping_blast") and not s.use_ability(u, "stopping_blast", t).is_empty():
 			pass
 		elif smart and t != null and u.key == "rifle_team" and not s.use_ability(u, "rapid_volley", t).is_empty():
 			pass
 		elif smart and t != null and u.key == "fire_team" and not s.use_ability(u, "suppress", t).is_empty():
 			pass
-		elif smart and t != null and u.key == "hero_rifleman" and s.distance_m(u, t) < 10.0 and not s.use_ability(u, "hold_line").is_empty():
+		elif smart and t != null and u.abilities.has("hold_line") and s.distance_m(u, t) < 10.0 and not s.use_ability(u, "hold_line").is_empty():
 			pass
 		elif t != null and u.ap >= s.shot_ap(u):
 			for e in s.shoot(u, t):

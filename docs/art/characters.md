@@ -39,6 +39,9 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
   the line-up changes. Heads are only repeated once all ten are out.
   The headless body is a copy of `house_rifleman.glb` without its head: when the
   rifleman's uniform changes, cut a new headless copy too, or the change won't show.
+  Each NCO always wears the head named in `data/units/house_ncos.json`, and nobody
+  else does. `tools/nco_portraits.gd` renders their portraits into `art/portraits/`.
+  Sgt Ozaawindib's head is a stand-in; he needs one made for him.
   The Officer always wears his own head, `house_officer_head.glb`, on
   `house_officer_headless.glb` (a copy of `house_officer.glb` without its head).
   If either file is missing, the plain `house_officer.glb` shows instead.
