@@ -362,6 +362,9 @@ func _night_shot(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	if key != _estimate_key:
 		_estimate_key = key
 		_estimate_text = "Crossbow, %d m: %d%% to kill quietly   (%d AP, %d bolts left)" % [roundi(sim.distance_m(u, target)), roundi(raid.kill_chance(u, target) * 100.0), sim.shot_ap(u), e["mag"]]
+		var friend := sim.friend_in_line(u, target)
+		if friend != null:
+			_estimate_text += _friend_warning(friend)
 	return _estimate_text
 
 
