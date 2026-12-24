@@ -168,7 +168,7 @@ func test_the_silenced_rifle() -> void:
 	for i in 2:
 		more[i].fled = false
 		more[i].waiting = false
-		more[i].cell = Vector2i(66 if i == 0 else 73, 66)
+		more[i].cell = Vector2i(62, 71) if i == 0 else Vector2i(66, 77)      # out of the bullet's way
 		s.guards[more[i].id] = {"state": StealthSim.CALM, "dir": 0, "beat": [more[i].cell], "at": 0, "look": [0], "turn": 0, "spot": more[i].cell}
 	u.cell = Vector2i(43, 66)
 	check_eq(s.hear_shot(u, s.units[g]), [more[0].id])
