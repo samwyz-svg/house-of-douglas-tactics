@@ -64,6 +64,8 @@ class Unit:
 	var fled := false
 	var waiting := false        # not on the map yet (a later wave, or a House unit left behind)
 	var crouched := false
+	var cover: Array = []       # Vector2 (x, z) in metres from him to each piece of cover beside him
+	var in_cover := false       # Take Cover: lasts until he moves or the cover is shot away
 	var abilities: Array = []
 	var heroic := ""             # ability key, paid for with the squad's momentum
 	var used: Dictionary = {}   # ability key -> true, this turn
@@ -732,6 +734,7 @@ func move_to(u: Unit, c: Vector2i) -> Array:
 	u.free_move_ap -= free
 	u.ap -= cost - free
 	u.cell = c
+	u.in_cover = false
 	_update_crouch(u)
 	if u.nco:
 		_squad_changed(u)
@@ -1055,7 +1058,7 @@ func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bo
 	if pellets > 1:
 		energy = int(ammo.get("energy_per_pellet", 6))
 	var max_m := minf(float(ammo.get("effective_range_m", w.get("effective_range_m", 150))) * 2.0, 160.0)
-	var bodies := _bodies(u, caught)
+	var bodies := _bodies(u, caught, rng)
 	var out: Array = []
 	for p in pellets:
 		var d := dir
@@ -1072,10 +1075,13 @@ func scatter(u: Unit, dir: Vector3, round_index: int, rng: SimRng) -> Vector3:
 	var w: Dictionary = u.weapon()["w"]
 	var spread := float(w.get("spread", 1.5)) * float(w.get("combat_spread_mult", _spread_mult))
 	var follow: Array = w.get("follow_up_spread", [])
+	var recoil := 1.0
+	if covered_toward(u, Vector2(dir.x, dir.z)):     # the cover takes part of it
+		recoil = float(data.abilities["take_cover"]["recoil_pct"]) / 100.0
 	if not follow.is_empty():
-		spread *= float(follow[mini(u.shots_this_turn, follow.size() - 1)])
+		spread *= 1.0 + (float(follow[mini(u.shots_this_turn, follow.size() - 1)]) - 1.0) * recoil
 	if w.has("rounds_per_burst"):
-		spread *= 1.0 + 0.08 * round_index      # recoil climbs during a burst
+		spread *= 1.0 + 0.08 * recoil * round_index      # recoil climbs during a burst
 	spread *= float(_specialty(u).get("spread_mult", 1.0))
 	if side_to_move != u.side:
 		spread *= float(data.rule("overwatch_spread_mult"))
@@ -1116,10 +1122,14 @@ func _beside(u: Unit, x: Unit) -> bool:
 	return distance_m(u, x) <= float(data.rule("friendly_safe_m"))
 
 
-func _bodies(shooter: Unit, caught: Dictionary) -> Array:
+## Everyone a round from the shooter could hit. Those who took cover on his side
+## are down behind it for some of the rounds, which then pass over them.
+func _bodies(shooter: Unit, caught: Dictionary, rng: SimRng) -> Array:
 	var out: Array = []
 	for x in units:
 		if x != shooter and x.active() and (x.side != shooter.side or caught.has(x.id)):
+			if covered_from(x, shooter) and rng.range_int(100) < int(data.abilities["take_cover"]["dodge_pct"]):
+				continue
 			out.append([x.id, feet(x), x.radius, x.height])
 	return out
 
@@ -1133,6 +1143,19 @@ func _bullet_wound(e: Dictionary, energy: int, victim: Unit) -> int:
 	else:
 		dmg = int(minf(energy, 150) * float(data.rule("wound_energy_factor"))) + int(w.get("wound_bonus", 0))
 	return maxi(int(data.rule("min_wound")), dmg - victim.armour_res)
+
+
+## Took cover, and the cover is on the side another unit would shoot from.
+func covered_from(u: Unit, by: Unit) -> bool:
+	return u.in_cover and covered_toward(u, Vector2(by.cell - u.cell))
+
+
+## Took cover, and the cover is on this side (x, z) of him.
+func covered_toward(u: Unit, dir: Vector2) -> bool:
+	if not u.in_cover:
+		return false
+	var arc := deg_to_rad(float(data.abilities["take_cover"]["arc_deg"]))
+	return u.cover.any(func(c): return absf(dir.angle_to(c)) <= arc)
 
 
 ## Every enemy of the shooter that a round passes close to takes suppression.
@@ -1189,6 +1212,10 @@ func ability_problem(u: Unit, key: String) -> String:
 		return "not enough AP"
 	if u.nerve < int(a["nerve"]):
 		return "not enough Nerve"
+	if key == "take_cover" and u.in_cover:
+		return "already in cover"
+	if key == "take_cover" and u.cover.is_empty():
+		return "no cover next to them"
 	if a.get("heroic", false) and momentum < momentum_max():
 		return "needs full momentum"
 	return ""
@@ -1243,6 +1270,8 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 		"hold_line":
 			for x in _friends_near(u, float(a["range_m"])):
 				x.guarded = true
+		"take_cover":
+			u.in_cover = true
 		"slip_away":
 			u.free_move_ap = int(a["free_move_ap"])
 		"on_me":
@@ -1477,27 +1506,33 @@ func _check_outcome() -> void:
 
 
 func _update_crouch(u: Unit) -> void:
-	# Crouch behind cover: anything bullet-stopping 0.5 to 1 m high next to the cell.
-	var base := u.height if u.kind == "riders" else 1.8
-	u.height = base
+	u.height = u.height if u.kind == "riders" else 1.8
 	u.crouched = false
+	u.cover = cover_at(u.cell) if u.kind != "riders" else []
+	if u.cover.is_empty():
+		u.in_cover = false                       # it was shot away
 	if u.kind == "riders" or not walk.walkable(u.cell):
 		return
-	if suppression_level(u) == PINNED:
+	if not u.cover.is_empty() or suppression_level(u) == PINNED:
 		u.crouched = true
 		u.height = 1.3
-		return
-	var fy: int = walk.floor_y[walk.idx(u.cell)]
+
+
+## Cover beside a cell: anything bullet-stopping up to 1 m above its floor in the
+## ring of voxels round it. Vector2 (x, z) in metres from the cell's centre to each.
+func cover_at(c: Vector2i) -> Array:
+	var out: Array = []
+	if not walk.walkable(c):
+		return out
+	var fy: int = walk.floor_y[walk.idx(c)]
 	for dz in range(-1, 3):
 		for dx in range(-1, 3):
-			var x := u.cell.x * 2 + dx
-			var z := u.cell.y * 2 + dz
 			for y in [fy, fy + 1]:
-				var m := grid.get_mat(x, y, z)
+				var m := grid.get_mat(c.x * 2 + dx, y, c.y * 2 + dz)
 				if m != VoxelGrid.AIR and bal.resistance[m] >= Ballistics.SIGHT_BLOCK_RESISTANCE:
-					u.crouched = true
-					u.height = 1.3
-					return
+					out.append(Vector2(dx - 0.5, dz - 0.5) * 0.5)
+					break
+	return out
 
 
 func _free_cell_near(c: Vector2i) -> Vector2i:

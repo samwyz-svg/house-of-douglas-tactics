@@ -52,16 +52,19 @@ func _plan_for(b: BattleSim.Band, men: Array, house: Array) -> Dictionary:
 	var guns: Array = men.filter(func(u): return b.kind != "riders" and _can_fire(u))
 	var best := -1
 	var best_score := 0.0
+	var hard := 1.0 - float(sim.data.abilities["take_cover"]["dodge_pct"]) / 100.0
 	for h in house:
 		var n := 0
+		var worth := 0.0          # men behind cover make a poor target
 		var near := INF
 		for u in guns:
 			if _in_sight(u, h):
 				n += 1
+				worth += hard if sim.covered_from(h, u) else 1.0
 				near = minf(near, sim.distance_m(u, h))
-		if n * 3 >= guns.size() and n > 0 and n - near / 1000.0 > best_score:
+		if n * 3 >= guns.size() and n > 0 and worth - near / 1000.0 > best_score:
 			best = h.id
-			best_score = n - near / 1000.0
+			best_score = worth - near / 1000.0
 	if best >= 0:
 		return {"kind": "shoot", "target": best}
 	if not guns.is_empty():
