@@ -204,6 +204,8 @@ func _play_chunk(chunk: Array) -> void:
 				_land_hit(e)
 				if battle._labels.has(e["id"]):
 					battle._set_label(sim.units[e["id"]], e["hp"])
+			"heal", "saved":
+				await _show_aid(e)
 			"death":
 				_land_death(e, Vector3.ZERO)
 			"state":
@@ -281,6 +283,23 @@ func _show_ability(e: Dictionary) -> void:
 	await _wait(0.6)
 
 
+## The medic at work: he kneels to the man, and a number or a word says what it did.
+func _show_aid(e: Dictionary) -> void:
+	var medic := _figure(e["by"])
+	var fig := _figure(e["id"])
+	if fig != medic:
+		medic.face_dir(fig.position - medic.position)
+	medic.set_crouch(true)
+	sound.at("bandage", fig.position)
+	await _wait(0.5)
+	var healed: bool = e["t"] == "heal"
+	fx.floating_text(fig.position + Vector3(0, 2.0, 0), "+%d" % e["gain"] if healed else "Saved", Color("9fe08a"))
+	if healed:
+		battle._set_label(sim.units[e["id"]], e["hp"])
+	await _wait(0.5)
+	battle._pose(sim.units[e["by"]])
+
+
 func _animate_move(e: Dictionary) -> float:
 	var fig := _figure(e["id"])
 	var path: Array = e["path"]
@@ -336,6 +355,8 @@ func _turn_first_shooter(beats: Array) -> void:
 
 func _take_aim(e: Dictionary, hold_s := UnitFigure.AIM_HOLD_S) -> void:
 	var fig := _figure(e["id"])
+	if int(e.get("man", 0)) == 0:
+		fig.hold(e["weapon"])           # on overwatch he may have drawn his pistol
 	fig.face_dir(e["to"] - e["from"])
 	fig.aim(e["to"] - e["from"], hold_s)
 
