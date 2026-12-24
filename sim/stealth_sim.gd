@@ -556,7 +556,7 @@ func reload(u: Unit) -> Array:
 # --- what our men can do besides ---------------------------------------------------------------
 
 func ability_problem(u: Unit, key: String) -> String:
-	if key == "overwatch" or data.abilities[key]["target"] == "enemy" and key != "takedown":
+	if key in ["overwatch", "take_cover"] or data.abilities[key]["target"] == "enemy" and key != "takedown":
 		return super(u, key)
 	if not _can_act(u) or not u.abilities.has(key):
 		return "not now"
@@ -586,7 +586,7 @@ func _body_beside(u: Unit) -> int:
 
 
 func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
-	if key == "overwatch":
+	if key in ["overwatch", "take_cover"]:
 		return super(u, key, target)
 	if ability_problem(u, key) != "" or ability_target_problem(u, key, target) != "" or data.abilities[key]["target"] == "cell":
 		return []
