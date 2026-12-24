@@ -15,6 +15,7 @@
 ##   {t: "react", id}                                    the shots that follow are overwatch fire
 ##   {t: "state", id, level}                             now STEADY, SUPPRESSED or PINNED
 ##   {t: "broken", band}                                 a mob breaks and runs
+##   {t: "rally", id, band, men}                         the commander turns a running band round
 ##   {t: "fled", id}                                     a runner left the map
 ##   {t: "enter", id}                                    a later wave steps onto the map
 ##   {t: "bench", id}                                   deployment: a unit is left behind
@@ -108,6 +109,8 @@ class Band:
 	var members: Array = []
 	var start_count := 0
 	var broken := false
+	var broke_turn := 0
+	var rallied := false        # once a battle: the next time it breaks is for good
 	var leader := -1            # unit id, or -1 if the band never had one
 	var enter_turn := 0
 	var spawn := Vector2i.ZERO
@@ -121,6 +124,8 @@ var walk: WalkGrid
 var bal: Ballistics
 var units: Array = []
 var bands: Array = []
+var commander := -1         # the enemy leader who can rally broken bands (unit id), or -1
+var rallies := 0            # made so far
 var side_to_move := HOUSE
 var turn := 1
 var seed_value := 1
@@ -205,6 +210,7 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 				band.leader = u.id
 		band.start_count = band.members.size()
 		bands.append(band)
+	_pick_commander()
 	if b.has("herd"):
 		var hd: Dictionary = b["herd"]
 		herd_exit = hd.get("exit", "n")
@@ -948,7 +954,10 @@ func plan_enemy() -> void:
 ## flee, or "" if there is nothing left to say. target: a House unit id or -1.
 func intent(b: Band) -> Dictionary:
 	if b.broken:
-		return {"kind": "flee" if band_alive(b) > 0 else "", "target": -1}
+		if b == rally_target():
+			return {"kind": "reform", "target": -1}
+		var running := b.members.any(func(id): return units[id].active() and id != commander)
+		return {"kind": "flee" if running else "", "target": -1}
 	if b.plan.is_empty() or band_alive(b) == 0:
 		return {"kind": "", "target": -1}
 	if b.plan["kind"] == "enter":
@@ -967,6 +976,90 @@ func intent(b: Band) -> Dictionary:
 	return b.plan
 
 
+# --- the enemy commander ------------------------------------------------------------------
+
+## In a big battle one leader commands: of those who come on first, the one with the
+## most men.
+func _pick_commander() -> void:
+	var men := 0
+	var best: Band = null
+	for b in bands:
+		men += b.start_count
+		if b.leader >= 0 and (best == null or b.enter_turn < best.enter_turn
+				or (b.enter_turn == best.enter_turn and b.start_count > best.start_count)):
+			best = b
+	if best != null and men >= int(data.rule("commander_min_enemies")):
+		commander = best.leader
+
+
+## The men of a broken band he can get hold of: runners close enough to hear him, and
+## those who got away off the map, who have stopped in the scrub.
+func rally_men(b: Band) -> Array:
+	return b.members.map(func(id): return units[id]).filter(func(u):
+		return u.alive and not u.waiting and (u.fled or distance_m(units[commander], u) <= float(data.rule("rally_range_m"))))
+
+
+## Is there anyone to bring back, now or once they have run for a turn?
+func rally_wanted() -> bool:
+	return rallies < int(data.rule("rally_max")) and bands.any(func(b):
+		return b.broken and not b.rallied and b.members.filter(func(id): return units[id].alive).size() >= int(data.rule("rally_min_men")))
+
+
+func in_view(u: Unit) -> bool:
+	return living(HOUSE).any(func(h): return can_see(h, u))
+
+
+## The band the commander will turn round on the enemy turn as things stand now, or
+## null. A band always runs for a turn first, so the player sees this coming and can
+## kill or pin him, or shoot down the runners. He has to see the fight to command it,
+## so he can always be shot at.
+func rally_target() -> Band:
+	if commander < 0 or not units[commander].active() or rallies >= int(data.rule("rally_max")) or not in_view(units[commander]):
+		return null
+	# On his own turn a pinned man has lost his AP, and the suppression has faded.
+	var pinned: bool = units[commander].ap <= 0 if side_to_move == ENEMY else suppression_level(units[commander]) == PINNED
+	if pinned:
+		return null
+	var best: Band = null
+	var most := int(data.rule("rally_min_men")) - 1
+	for b in bands:
+		if not b.broken or b.rallied or b.broke_turn >= turn:
+			continue
+		var n := rally_men(b).size()
+		if n > most:
+			most = n
+			best = b
+	return best
+
+
+## The commander spends his turn on it, and the band spends its own forming up. Men
+## who had left the map step back on where they left it. Runners out of earshot see
+## the others turn and come back with them.
+func rally_band() -> Array:
+	var b := rally_target()
+	if b == null:
+		return []
+	var ev: Array = []
+	for id in b.members:
+		var u: Unit = units[id]
+		u.ap = 0
+		if u.alive and u.fled:
+			u.cell = _free_cell_near(u.cell)
+			u.fled = false
+			_update_crouch(u)
+			ev.append({"t": "enter", "id": id})
+	b.broken = false
+	b.rallied = true
+	rallies += 1
+	b.plan = {}
+	b.start_count = band_alive(b)
+	units[commander].ap = 0
+	ev.append({"t": "rally", "id": commander, "band": b.id, "men": b.start_count})
+	ev.append({"t": "log", "text": "The enemy commander rallies %s: %d men turn back to fight." % [b.name, b.start_count]})
+	ev.append({"t": "group"})
+	return ev
+
+
 # --- internals used by the enemy AI ----------------------------------------------------
 
 ## Bands due this turn step onto the map at their spawn point.
@@ -983,6 +1076,8 @@ func _bring_in_waves() -> Array:
 				_update_crouch(u)
 				ev.append({"t": "enter", "id": u.id})
 		ev.append({"t": "log", "text": "%s %s!" % [b.name, _entry_words()]})
+		if commander >= 0 and b.members.has(commander):
+			ev.append({"t": "log", "text": "The enemy commander is with them. While he lives he can rally broken bands."})
 	return ev
 
 
@@ -1172,7 +1267,7 @@ func _suppress_along(by_side: int, from: Vector3, to: Vector3, points: int) -> A
 
 
 func add_suppression(u: Unit, points: int) -> Array:
-	if u.guarded or (u.band >= 0 and bands[u.band].broken):
+	if u.guarded or (u.band >= 0 and bands[u.band].broken and u.id != commander):
 		return []
 	var before := suppression_level(u)
 	u.suppression += points
@@ -1437,7 +1532,9 @@ func _wound(victim: Unit, dmg: int, by: Unit) -> Array:
 					x.nerve = maxi(0, x.nerve - int(data.rule("nco_down_nerve_loss")))
 				_squad_changed(victim)
 				ev.append({"t": "log", "text": "His squad is shaken: each team loses %d Nerve and his bonuses." % int(data.rule("nco_down_nerve_loss"))})
-		elif victim.side == ENEMY and by.side == HOUSE:
+		elif victim.id == commander:
+			ev.append({"t": "log", "text": "The enemy commander is dead. Bands that break now stay broken."})
+		if victim.side == ENEMY and by.side == HOUSE:
 			ev.append_array(_gain_momentum(int(data.rule("momentum_per_big_kill" if victim.kind in ["leader", "riders"] else "momentum_per_kill"))))
 	return ev
 
@@ -1469,11 +1566,15 @@ func _check_morale() -> Array:
 		if b.broken:
 			continue
 		var leaderless: bool = b.leader >= 0 and not units[b.leader].alive
-		frac = float(data.rule("leaderless_loss_fraction" if leaderless else "mob_broken_loss_fraction"))
+		if b.rallied:           # it is the commander who holds these men now
+			frac = float(data.rule("rallied_loss_fraction" if units[commander].active() else "leaderless_loss_fraction"))
+		else:
+			frac = float(data.rule("leaderless_loss_fraction" if leaderless else "mob_broken_loss_fraction"))
 		var alive := band_alive(b)
 		if alive > 0 and alive <= int(floor(b.start_count * (1.0 - frac))):
 			b.broken = true
-			for id in b.members:
+			b.broke_turn = turn
+			for id in b.members.filter(func(x): return x != commander):
 				units[id].suppression = 0
 				_update_crouch(units[id])
 			for h in living(HOUSE):

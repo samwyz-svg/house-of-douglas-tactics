@@ -138,10 +138,11 @@ func test_broken_band_runs_to_its_own_edge() -> void:
 	s._bring_in_waves()
 	var b: BattleSim.Band = s.bands[0]
 	b.broken = true
+	b.broke_turn = s.turn         # too soon for the commander to call them back
 	for t in 3:
 		s._start_turn(BattleSim.ENEMY)
 		EnemyAI.new(s).run()
-	check(b.members.all(func(id): return s.units[id].fled), "%s has left by the %s edge" % [b.name, b.exit])
+	check(b.members.all(func(id): return s.units[id].fled or id == s.commander), "%s has left by the %s edge" % [b.name, b.exit])
 
 
 ## Two running men and a band charging in once held each other up for good in a
@@ -185,3 +186,10 @@ func test_points_battle_plays_to_an_end() -> void:
 			player.play(s, u, true)
 		s.end_turn()
 	check(s.outcome != BattleSim.ONGOING, "someone wins")
+
+
+func test_a_big_force_has_a_commander() -> void:
+	for sd in range(1, SEEDS + 1):
+		var f := Skirmish.buy_force(_data(), "sudan", 360, SimRng.new(sd))
+		if f["bands"].any(func(b): return _data().units[b["unit"]]["kind"] == "mob"):
+			check(f["bands"].any(func(b): return b["leader"]), "dice %d: somebody leads" % sd)

@@ -224,6 +224,19 @@ half each turn. The silent crossbow does not suppress.
 **Leaders.** A band whose leader is dead breaks after losing a quarter of its
 men instead of half.
 
+**The enemy commander.** When the enemy has 70 men or more, counting those still to
+come, one leader commands. *Commander* stands over his head. He sends his men in and stays
+back. When a band breaks he comes forward to where he can see you, but no nearer than 12 m.
+Twice in a battle he can bring a broken band back. The band always runs for one enemy
+turn first, and it must have at least 4 men who are within 25 m of him or got away off
+the map. They form up where they are, or step back on where they left, and fight on from
+the next turn. You see it coming a turn ahead, as **RALLY** over him with an arrow to
+the place. To stop it, kill him or pin him: he can only do it while one of your units has
+him in sight, so there is always someone who can try. Runners shot down before they get
+away can't come back either. A rallied band breaks for good after losing about a third of
+the men who came back, or a quarter once he is dead. If every band is broken at the same
+moment, you have won and nobody is rallied.
+
 ## What the enemy will do next
 
 On your turn a word over each band says what it will do on the next enemy turn,
@@ -235,6 +248,7 @@ and it keeps to that plan unless you interfere.
 | **FIRE** (yellow arrow) | Its riflemen fire at that unit. If the unit gets out of their sight, they walk toward it instead |
 | Advance | It walks closer and does not attack |
 | Movement in the scrub | A band steps out here next enemy turn |
+| **RALLY** (purple arrow) | The commander will bring that broken band back. See *The enemy commander* |
 | Pinned / Running | It does nothing / it leaves the field |
 
 A man already touching one of your units strikes, whatever the marker says.
@@ -273,9 +287,10 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | Sound volume | **M** or the Sound button: 100%, 60%, 30%, off. Remembered between games |
 | Test range | **F1** (Tab there to come back) |
 
-## New in this build: Take Cover
+## New in this build
 
-- An action for every unit. See *Taking cover*, under *Abilities and Nerve*.
+- In big battles the enemy commander can rally broken bands. See *The enemy commander*.
+- **Take Cover**: an action for every unit. See *Taking cover*, under *Abilities and Nerve*.
 
 ## The night raid mission
 

@@ -9,6 +9,7 @@ const LOOKS := {
 	"advance": ["Advance", "f0e6d2"],
 	"pinned": ["Pinned", "9fd0ff"],
 	"flee": ["Running", "b8e6b0"],
+	"reform": ["Will come back", "e0a0ff"],
 	"enter": ["Movement in the scrub", "f0e6d2"],
 }
 const SENTENCES := {
@@ -17,12 +18,14 @@ const SENTENCES := {
 	"advance": "will advance, not attack",
 	"pinned": "is pinned and will do nothing",
 	"flee": "is running away",
+	"reform": "is broken, but the commander is about to rally it",
 }
 const WIDTH_M := 0.34
 const HEAD_M := 1.5
 
 var _labels: Array[Label3D] = []
 var _arrows: MeshInstance3D
+var _commander: Label3D
 
 
 func _ready() -> void:
@@ -59,6 +62,37 @@ func update(sim: BattleSim) -> void:
 		lbl.position = from + Vector3(0, 3.2, 0)
 		if it["target"] >= 0:
 			_arrow(im, from, sim.feet(sim.units[it["target"]]), colour)
+	_show_commander(im, sim)
+
+
+## Over the enemy commander, always; with an arrow to the band he is about to rally.
+func _show_commander(im: ImmediateMesh, sim: BattleSim) -> void:
+	if _commander == null:
+		_commander = _make_label()
+	_commander.visible = sim.commander >= 0 and sim.units[sim.commander].active()
+	if not _commander.visible:
+		return
+	var u: BattleSim.Unit = sim.units[sim.commander]
+	var b := sim.rally_target()
+	var colour := Color(LOOKS["reform"][1])
+	_commander.text = "Commander" if b == null else "Commander: RALLY"
+	_commander.modulate = colour
+	_commander.font_size = 28 if b == null else 40
+	_commander.position = sim.feet(u) + Vector3(0, 4.4, 0)
+	if b != null:
+		_arrow(im, sim.feet(u), _middle(sim, b), colour)
+
+
+## What the pointer adds about the commander, or "" for anyone else.
+static func commander_sentence(sim: BattleSim, u: BattleSim.Unit) -> String:
+	if u.id != sim.commander:
+		return ""
+	var b := sim.rally_target()
+	if sim.rallies >= int(sim.data.rule("rally_max")):
+		return "Enemy commander: he has rallied all the men he can"
+	if b == null:
+		return "Enemy commander: while he lives he can rally broken bands"
+	return "Enemy commander: will bring back %d men of %s. Kill or pin him to stop it" % [b.members.filter(func(id): return sim.units[id].alive).size(), b.name]
 
 
 ## "West band A will charge the Officer", or "" with nothing to say.
@@ -77,8 +111,10 @@ func _middle(sim: BattleSim, b: BattleSim.Band) -> Vector3:
 		return sim.walk.world_pos(b.spawn)
 	var sum := Vector3.ZERO
 	var n := 0
+	# A band he is calling back may be off the map: mark where its men left it.
+	var gone := not b.members.any(func(id): return sim.units[id].active() and id != sim.commander)
 	for id in b.members:
-		if sim.units[id].active():
+		if sim.units[id].active() and not (gone and id == sim.commander) or (gone and sim.units[id].fled and sim.units[id].alive):
 			sum += sim.feet(sim.units[id])
 			n += 1
 	return sum / maxi(n, 1)

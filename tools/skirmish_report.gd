@@ -15,6 +15,8 @@ func _init() -> void:
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	var data := GameData.load_all()
 	var wins := 0
+	var rallies := 0
+	var chiefs := 0
 	var n := 0
 	for sd in range(int(o["from"]), int(o["to"]) + 1):
 		var s: BattleSim
@@ -40,7 +42,7 @@ func _init() -> void:
 					AutoPlayer.run_in(s, u)
 				AutoPlayer.play(s, u, true)
 			var t0 := Time.get_ticks_msec()
-			s.end_turn()
+			rallies += s.end_turn().filter(func(e): return e["t"] == "rally").size()
 			slowest = maxi(slowest, Time.get_ticks_msec() - t0)
 		var men := 0
 		var left := 0
@@ -57,10 +59,12 @@ func _init() -> void:
 					print("  still there: %s, plan %s, at %s" % [x.name, x.plan, x.members.filter(func(i): return s.units[i].active()).map(func(i): return s.units[i].cell)])
 			for u in s.living(BattleSim.HOUSE):
 				print("  %s at %s, magazines %s" % [u.name, u.cell, u.weapons.map(func(w): return w["mag"])])
+		chiefs += 1 if s.commander >= 0 and not s.units[s.commander].alive else 0
 		n += 1
 		wins += 1 if s.outcome == BattleSim.WON else 0
 		print("seed %d %s: %s turn %d, men left %d/%d, enemy %d bodies %d points, slowest enemy turn %d ms" % [sd, label,
 			["STUCK", "WON", "LOST"][s.outcome], s.turn, left, men, bodies, points, slowest])
+	print("RALLIES %d, commander killed in %d" % [rallies, chiefs])
 	print("TOTAL %d of %d won" % [wins, n])
 	quit()
 

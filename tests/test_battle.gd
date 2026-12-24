@@ -730,6 +730,115 @@ func test_escort_supports_first_shot_of_the_turn() -> void:
 	check_eq(u.wi, 0, "still holding his own rifle")
 
 
+# --- the enemy commander ---
+
+## Tofrek with its enemy counted as a big battle: the commander stands west of the
+## officer in plain sight, and the band after his has broken and run for a turn, n men left near him.
+func _rout(n: int) -> BattleSim:
+	var s := _tofrek()
+	s.commander = s.bands[0].leader
+	var officer := _house(s, "hero_marksman")
+	for b in [s.bands[0], s.bands[1]]:
+		for id in b.members:
+			s.units[id].waiting = false
+			s.units[id].cell = s._free_cell_near(Vector2i(maxi(2, officer.cell.x - 35), officer.cell.y))
+		b.enter_turn = 0
+	var chief: BattleSim.Unit = s.units[s.commander]
+	for d in range(35, 11, -1):
+		chief.cell = s._free_cell_near(Vector2i(maxi(2, officer.cell.x - d), officer.cell.y))
+		if s.in_view(chief):
+			break
+	var runners: BattleSim.Band = s.bands[1]
+	for id in runners.members.slice(n):
+		s.units[id].alive = false
+	runners.broken = true
+	runners.broke_turn = s.turn
+	s.turn += 1
+	s.plan_enemy()
+	return s
+
+
+func test_only_a_big_battle_has_a_commander() -> void:
+	check_eq(_tofrek().commander, -1, "63 men at Tofrek: none")
+	var d := GameData.load_all()
+	for bd in d.battles["tofrek"]["bands"]:
+		bd["count"] = roundi(int(bd["count"]) * 1.8)
+	var s := BattleSim.create(d, "tofrek", MapLibrary.for_battle("tofrek", d))
+	check_eq(s.commander, s.bands[0].leader, "the campaign's Tofrek: the leader of West band A")
+	check(s.commander >= 0, "and he exists")
+
+
+func test_commander_rallies_a_running_band() -> void:
+	var s := _rout(5)
+	var b: BattleSim.Band = s.bands[1]
+	check_eq(s.intent(b)["kind"], "reform", "the player is told a turn ahead")
+	var rallied := s.end_turn().filter(func(e): return e["t"] == "rally")
+	check_eq(rallied.size(), 1, "one rally")
+	check(not b.broken and b.rallied, "the band fights on")
+	check_eq(s.band_alive(b), 5, "with the men it had left")
+	check(s.intent(b)["kind"] in ["charge", "advance"], "and has a plan again")
+	for i in 2:
+		s.units[b.members[i]].alive = false
+	s._check_morale()
+	check(b.broken, "two of five lost: it breaks again")
+	s.turn += 1
+	check(s.rally_target() == null, "and this time for good")
+
+
+func test_a_rally_can_be_stopped() -> void:
+	check(_rout(3).rally_target() == null, "three men are past rallying")
+	var s := _rout(5)
+	s.bands[1].broke_turn = s.turn
+	check(s.rally_target() == null, "a band runs for a turn first")
+	s = _rout(5)
+	var chief: BattleSim.Unit = s.units[s.commander]
+	for id in s.bands[1].members:
+		s.units[id].cell = Vector2i(chief.cell.x, chief.cell.y + 30)
+	check(s.rally_target() == null, "out of earshot")
+	for id in s.bands[1].members:
+		s.units[id].fled = s.units[id].alive
+	check_eq(s.rally_target(), s.bands[1], "but he can call back men who got away off the map")
+	s.end_turn()
+	check_eq(s.bands[1].members.filter(func(id): return s.units[id].active()).size(), 5, "and they step back on")
+	s = _rout(5)
+	s.bands[0].broken = true
+	s.bands[0].broke_turn = s.turn
+	s.add_suppression(s.units[s.commander], 1000)
+	check(s.rally_target() == null, "a pinned commander gives no orders")
+	check(s.end_turn().all(func(e): return e["t"] != "rally"), "not on his own turn either")
+	s = _rout(5)
+	s._wound(s.units[s.commander], 9999, _house(s, "hero_marksman"))
+	check(s.end_turn().all(func(e): return e["t"] != "rally"), "nor a dead one")
+	check(s.bands[1].broken, "the band keeps running")
+
+
+func test_commander_stops_where_he_can_be_seen() -> void:
+	var s := _rout(5)
+	var chief: BattleSim.Unit = s.units[s.commander]
+	var nearest := func() -> float:
+		return s.living(BattleSim.HOUSE).map(func(h): return s.distance_m(chief, h)).min()
+	chief.cell = s._free_cell_near(Vector2i(2, 5))
+	check(not s.in_view(chief), "he starts out of sight")
+	s.bands[1].broken = false
+	var home := chief.cell
+	s._start_turn(BattleSim.ENEMY)
+	EnemyAI.new(s)._act(chief, s.bands[0])
+	check_eq(chief.cell, home, "and stays there with nobody to rally")
+	s.bands[1].broken = true
+	check(s.rally_target() == null, "and cannot command from there")
+	s._start_turn(BattleSim.ENEMY)
+	for t in 8:
+		var ai := EnemyAI.new(s)
+		chief.ap = 4
+		ai._act(chief, s.bands[0])
+		check(nearest.call() >= 11.5, "%.0f m from the nearest" % nearest.call())
+	check(s.in_view(chief), "he comes on until he is seen")
+	var at := chief.cell
+	chief.ap = 4
+	EnemyAI.new(s)._act(chief, s.bands[0])
+	check_eq(chief.cell, at, "and stops there")
+
+
 ## A duel with a metre-high row of sandbags between the two, right in front of the unit.
 func _cover_duel(key: String, gap: int) -> Array:
 	var d := _duel(key, gap)
