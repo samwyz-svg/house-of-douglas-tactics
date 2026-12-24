@@ -108,7 +108,9 @@ var _yaw_target := 0.0
 var _moving := false
 var _dead := false
 var _bob_t := 0.0
-var _crouched := false
+var _stance := 0                        # BattleSim.STAND, KNEEL or PRONE
+var _crouched := false                  # kneeling
+var _low: LowPose = null
 var _speed := 0.0
 var _acting := false                    # a blow or a hit is playing
 var _aim_left := 0.0                    # seconds the rifle stays at the shoulder
@@ -117,11 +119,15 @@ var _point: WeaponPoint = null
 var _flash_tw: Tween
 var _nudge_tw: Tween
 var _nudge_home := Vector2.ZERO
+var _spread_tw: Tween
 var _to_model := Transform3D()
 var _carry: ArmCarry = null
 var mates: Array[UnitFigure] = []       # the rest of the team, still standing
 
 # Where the rest of a team stands around its leader (figure space, +Z is forward).
+# Lying down they spread out in a line, or they would lie on each other's legs.
+const PRONE_SPOTS := [Vector3(-0.8, 0, -0.10), Vector3(0.8, 0, -0.15), Vector3(-1.6, 0, -0.25), Vector3(1.6, 0, -0.3)]
+const LIE_DOWN_S := 0.45
 const MATE_SPOTS := [Vector3(-0.55, 0, -0.30), Vector3(0.55, 0, -0.35), Vector3(-0.30, 0, -0.95), Vector3(0.35, 0, -1.0)]
 
 
@@ -162,6 +168,9 @@ func setup(kind: String, mounted := false, head := "") -> void:
 		_fit_head(head)             # before _collect_meshes, so hits and deaths tint it too
 	_collect_meshes(model)
 	anim.animation_finished.connect(_clip_done)
+	if not mounted:
+		_low = LowPose.new()
+		skel.add_child(_low)        # before the arms reach for the rifle
 	_jolt = Jolt.new()
 	skel.add_child(_jolt)
 	if mounted:
@@ -428,6 +437,8 @@ func _settle(blend: float) -> void:
 	if _moving:
 		clip = "Walk" if _speed < WALK_SPEED * 1.4 else "Run"
 		rate = clampf(_speed / WALK_SPEED, 0.6, 1.4) if clip == "Walk" else clampf(_speed / RUN_SPEED, 0.8, 4.0)
+	elif _stance == BattleSim.PRONE:
+		clip = "Idle"               # LowPose lays him down
 	elif horse == null and _crouched:
 		clip = "fight/Kneel"
 	elif horse == null and _aim_left > 0.0:
@@ -497,7 +508,9 @@ func _process(delta: float) -> void:
 		if _aim_left <= 0.0:
 			_settle(0.25)
 	if _carry != null:
-		_carry.advance(delta, _aim_left > 0.0 and not _acting)
+		_carry.advance(delta, (_aim_left > 0.0 or _stance == BattleSim.PRONE) and not _acting)
+	if _low != null:
+		_low.advance(delta, _stance, _speed if _moving else 0.0)
 	if _point != null:
 		_point.advance(delta)
 	if _jolt != null:
@@ -515,13 +528,26 @@ func _process(delta: float) -> void:
 			model.position.y = SEAT.y - 0.93 + horse.position.y
 
 
-## Kneel behind cover (on foot only).
 func set_crouch(on: bool) -> void:
+	set_stance(BattleSim.KNEEL if on else BattleSim.STAND)
+
+
+## Stand, kneel or lie down (on foot only).
+func set_stance(stance: int) -> void:
 	for m in mates:
-		m.set_crouch(on)
-	if skel == null or horse != null or on == _crouched:
+		m.set_stance(stance)
+	if skel == null or horse != null or stance == _stance or _dead:
 		return
-	_crouched = on
+	var spread := stance == BattleSim.PRONE
+	if spread != (_stance == BattleSim.PRONE) and not mates.is_empty():
+		if _spread_tw != null:
+			_spread_tw.kill()
+		_spread_tw = create_tween().set_parallel()
+		for i in mates.size():
+			var spots := PRONE_SPOTS if spread else MATE_SPOTS
+			_spread_tw.tween_property(mates[i], "position", spots[i % spots.size()], LIE_DOWN_S)
+	_stance = stance
+	_crouched = stance == BattleSim.KNEEL
 	_settle(0.25)
 
 
@@ -544,8 +570,8 @@ func flash() -> void:
 	_flash_tw.tween_callback(_set_overlay.bind(false))
 
 
-## Reels from a hit, away from where it came from. A kneeling man, or one on a
-## horse, stays down and is only jolted.
+## Reels from a hit, away from where it came from. A man who is down, or on a
+## horse, stays so and is only jolted.
 func flinch(dir: Vector3) -> void:
 	if _dead:
 		return
@@ -553,7 +579,7 @@ func flinch(dir: Vector3) -> void:
 	if skel == null:
 		return
 	_jolt.hit(global_basis.inverse() * dir)
-	if horse == null and not _crouched and not _moving:
+	if horse == null and _stance == BattleSim.STAND and not _moving:
 		if _point != null and held_key != "sword":
 			_point.aim_at(_point.upright, 1.0)     # or the clip's wrists wave the spear about
 		_act(HITS[randi() % HITS.size()])
@@ -623,6 +649,11 @@ func fall(dir := Vector3.ZERO, heavy := false) -> float:
 			anim.pause()
 		create_tween().tween_property(self, "rotation_degrees:z", 80.0, TOPPLE_S).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		return TOPPLE_S
+	if _stance == BattleSim.PRONE:
+		_drop_weapon()
+		anim.pause()
+		create_tween().tween_property(_low, "limp", 1.0, 0.35).set_ease(Tween.EASE_IN)
+		return 0.3
 	# Hit from the front he goes over backwards, from behind onto his face; some
 	# go the other way.
 	var forwards := global_basis.z.dot(dir) > 0.1 if dir.length() > 0.01 else randf() < 0.5
@@ -707,6 +738,107 @@ class LegPose:
 		var ng := Transform3D(r * g.basis, g.origin)
 		var local := pg.affine_inverse() * ng
 		sk.set_bone_pose_rotation(b, local.basis.get_rotation_quaternion())
+
+
+## Lays a man on his front, propped on his elbows, and makes him crawl; or keeps
+## him low when he walks bent over. There are no clips for these: it works on
+## whatever the clip has just posed.
+class LowPose:
+	extends SkeletonModifier3D
+	var limp := 0.0                 # 1: dead, head and chest on the ground
+	var _prone := 0.0
+	var _stoop := 0.0
+	var _crawl := 0.0
+	var _phase := 0.0
+	const LIE_HIPS := Vector3(0, 0.13, -0.25)     # figure space, metres
+	const STOOP_M := 0.34
+	const TRUNK := ["Spine02", "Spine01", "Spine", "neck", "Head"]
+
+	func advance(delta: float, stance: int, speed: float) -> void:
+		_prone = move_toward(_prone, 1.0 if stance == BattleSim.PRONE else 0.0, delta / LIE_DOWN_S)
+		_stoop = move_toward(_stoop, 1.0 if stance == BattleSim.KNEEL and speed > 0.0 else 0.0, delta / 0.25)
+		_crawl = move_toward(_crawl, 1.0 if speed > 0.0 else 0.0, delta / 0.2)
+		_phase += speed * delta * TAU / 0.9       # a pull of each leg every 0.9 m
+
+	func _process_modification() -> void:
+		var sk := get_skeleton()
+		if sk == null:
+			return
+		if _stoop > 0.0:
+			_walk_low(sk, _stoop)
+		if _prone > 0.0:
+			_lie(sk, smoothstep(0.0, 1.0, _prone))
+
+	## Drops the hips, leaves the feet where the clip put them, and leans forward.
+	func _walk_low(sk: Skeleton3D, w: float) -> void:
+		var feet := {}
+		for side in ["Left", "Right"]:
+			feet[side] = sk.get_bone_global_pose(sk.find_bone(side + "Foot"))
+		var hips := sk.find_bone("Hips")
+		var k := _units(sk)
+		sk.set_bone_pose_position(hips, sk.get_bone_pose_position(hips) - Vector3(0, STOOP_M * w * k, 0))
+		_turn(sk, "Spine02", Basis(Vector3.RIGHT, 0.6 * w))
+		_turn(sk, "neck", Basis(Vector3.RIGHT, -0.45 * w))
+		for side in feet:
+			var foot: Transform3D = feet[side]
+			_bend_leg(sk, side, foot.origin)
+			var i := sk.find_bone(side + "Foot")
+			var up := sk.get_bone_global_pose(sk.get_bone_parent(i))
+			sk.set_bone_pose_rotation(i, (up.basis.orthonormalized().inverse() * foot.basis.orthonormalized()).get_rotation_quaternion())
+
+	func _bend_leg(sk: Skeleton3D, side: String, to: Vector3) -> void:
+		var a := sk.get_bone_global_pose(sk.find_bone(side + "UpLeg")).origin
+		var b := sk.get_bone_global_pose(sk.find_bone(side + "Leg")).origin
+		var c := sk.get_bone_global_pose(sk.find_bone(side + "Foot")).origin
+		var l1 := a.distance_to(b)
+		var l2 := b.distance_to(c)
+		var d := clampf(a.distance_to(to), absf(l1 - l2) + 0.01, l1 + l2 - 0.01)
+		var dir := (to - a).normalized()
+		var along := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+		var ahead := Vector3(0, 0, 1)
+		var knee := a + dir * along + (ahead - dir * ahead.dot(dir)).normalized() * sqrt(maxf(0.0, l1 * l1 - along * along))
+		_turn(sk, side + "UpLeg", Basis(Quaternion((b - a).normalized(), (knee - a).normalized())))
+		var b2 := sk.get_bone_global_pose(sk.find_bone(side + "Leg")).origin
+		var c2 := sk.get_bone_global_pose(sk.find_bone(side + "Foot")).origin
+		_turn(sk, side + "Leg", Basis(Quaternion((c2 - b2).normalized(), (a + dir * d - b2).normalized())))
+
+	func _lie(sk: Skeleton3D, w: float) -> void:
+		var k := _units(sk)
+		var hips := sk.find_bone("Hips")
+		var up := 1.0 - limp                       # how far he props himself up
+		for n in LEG_BONES + TRUNK:                        # not the clip's shifting of weight
+			var i := sk.find_bone(n)
+			sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i).slerp(sk.get_bone_rest(i).basis.get_rotation_quaternion(), w))
+		sk.set_bone_pose_position(hips, sk.get_bone_pose_position(hips).lerp(LIE_HIPS * k, w))
+		_turn(sk, "Hips", Basis(Vector3.RIGHT, deg_to_rad(86.0) * w))
+		_turn(sk, "Spine02", Basis(Vector3.RIGHT, deg_to_rad(-14.0) * up * w))
+		_turn(sk, "Spine01", Basis(Vector3.RIGHT, deg_to_rad(-10.0) * up * w))
+		_turn(sk, "neck", Basis(Vector3.RIGHT, deg_to_rad(-25.0) * up * w))
+		_turn(sk, "Head", Basis(Vector3.RIGHT, deg_to_rad(-25.0) * up * w))
+		for side in [["Left", 1.0, 0.0], ["Right", -1.0, PI]]:
+			# Crawling, each leg in turn draws its knee up to the side and pushes.
+			var pull := maxf(0.0, sin(_phase + side[2])) * _crawl * up
+			_turn(sk, side[0] + "UpLeg", Basis(Vector3.UP, side[1] * -deg_to_rad(10.0 + 45.0 * pull) * w))
+			_turn(sk, side[0] + "Leg", Basis(Vector3.UP, side[1] * deg_to_rad(70.0 * pull) * w))
+			_turn(sk, side[0] + "Foot", Basis(Vector3.RIGHT, deg_to_rad(60.0) * w))
+
+	## Skeleton units per metre: the armature is scaled down to figure size.
+	func _units(sk: Skeleton3D) -> float:
+		return 1.0 / (sk.global_basis.get_scale().x / maxf(0.001, _figure_scale(sk)))
+
+	func _figure_scale(sk: Skeleton3D) -> float:
+		var n: Node = sk
+		while n != null and not n is UnitFigure:
+			n = n.get_parent()
+		return (n as Node3D).global_basis.get_scale().x if n != null else 1.0
+
+	## Turns a bone by r in skeleton space, about its own origin.
+	func _turn(sk: Skeleton3D, bone: String, r: Basis) -> void:
+		var b := sk.find_bone(bone)
+		var g := sk.get_bone_global_pose(b)
+		var p := sk.get_bone_parent(b)
+		var pg := sk.get_bone_global_pose(p) if p >= 0 else Transform3D()
+		sk.set_bone_pose_rotation(b, (pg.basis.orthonormalized().inverse() * r * g.basis.orthonormalized()).get_rotation_quaternion())
 
 
 ## Two-bone IK for both arms onto a carried rifle: right wrist to the stock,

@@ -716,4 +716,9 @@ func _update_crouch(u: Unit) -> void:
 		super(u)
 		return
 	u.crouched = u.side == HOUSE and not running.get(u.id, false) and carried_by(u) < 0
-	u.height = 1.3 if u.crouched else 1.8
+	u.height = u.stand_height * (float(stance_rule(KNEEL)["height_pct"]) / 100.0 if u.crouched else 1.0)
+
+
+## Sneaking has its own rules; stances are for the fight once the alarm is up.
+func stance_problem(u: Unit, to: int) -> String:
+	return super(u, to) if alarm else "they already keep low"

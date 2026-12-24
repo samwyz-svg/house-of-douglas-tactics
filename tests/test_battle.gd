@@ -549,6 +549,7 @@ func test_overwatch_holds_ap_and_fires_once_per_man() -> void:
 			break
 	mate.waiting = false
 	mate.cell = u.cell + Vector2i(6, 0)
+	s._update_crouch(mate)            # on his feet
 	u.watch_ap = 4
 	check(s.react_to(foe).is_empty(), "holds fire when a comrade is in the way")
 	mate.waiting = true
@@ -882,8 +883,8 @@ func test_cover_ends_when_it_is_shot_away() -> void:
 
 
 ## Rounds out of 400 that hit the unit, fired from the foe's cell with an enemy rifle.
-func _hits_on(s: BattleSim, u: BattleSim.Unit, foe: BattleSim.Unit) -> int:
-	foe.weapons = [s._weapon_entry("martini_henry", "")]
+func _hits_on(s: BattleSim, u: BattleSim.Unit, foe: BattleSim.Unit, rifle := "martini_henry") -> int:
+	foe.weapons = [s._weapon_entry(rifle, "")]
 	foe.wi = 0
 	s.side_to_move = BattleSim.ENEMY
 	var hits := 0
@@ -1005,3 +1006,135 @@ func test_warning_skips_men_beside_the_shooter() -> void:
 	check_eq(s.friend_in_line(u, d[2]), mate, "warned about a man in the way")
 	mate.cell = u.cell + Vector2i(1, 0)
 	check_eq(s.friend_in_line(u, d[2]), null, "not about a man alongside")
+
+
+# --- stances ------------------------------------------------------------------------
+
+func _down(s: BattleSim, u: BattleSim.Unit, stance: int) -> void:
+	u.stance = stance
+	s._update_crouch(u)
+
+
+## A duel on ground flat enough that a prone man sees the other.
+func _open_duel(key: String, gap: int) -> Array:
+	var d := _duel(key, gap)
+	var s: BattleSim = d[0]
+	for z in range(4, s.walk.h - 4):
+		for x in range(4, s.walk.w - gap - 4):
+			var flat := true
+			var fy: int = s.walk.floor_y[s.walk.idx(Vector2i(x, z))]
+			for i in range(-1, gap + 2):
+				var c := Vector2i(x + i, z)
+				if not s.walk.walkable(c) or s.walk.floor_y[s.walk.idx(c)] != fy or not s.cover_at(c).is_empty():
+					flat = false
+					break
+			if flat:
+				d[1].cell = Vector2i(x, z)
+				d[2].cell = Vector2i(x + gap, z)
+				_down(s, d[1], BattleSim.STAND)
+				_down(s, d[2], BattleSim.STAND)
+				return d
+	check(false, "found flat ground")
+	return d
+
+
+func test_changing_stance_costs_an_ap_and_lasts() -> void:
+	var d := _open_duel("fire_team", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	check_eq(u.posture(), BattleSim.STAND, "on his feet")
+	var full := s.leg_cost(u)
+	check_eq(s.set_stance(u, BattleSim.PRONE), [{"t": "stance", "id": u.id, "stance": BattleSim.PRONE}], "lies down")
+	check_eq(u.ap, s.ap_per_turn - 1, "for 1 AP")
+	check(s.set_stance(u, BattleSim.PRONE).is_empty(), "once is enough")
+	check(absf(s.leg_cost(u) - full * 0.33) <= 1.0, "crawls at a third of the pace")
+	check(not s.move_to(u, u.cell + Vector2i(1, 0)).is_empty(), "crawls")
+	check_eq(u.posture(), BattleSim.PRONE, "and is still down")
+	s._start_unit_turn(u)
+	check_eq(u.posture(), BattleSim.PRONE, "next turn too")
+	check(not s.set_stance(u, BattleSim.STAND).is_empty(), "gets up")
+	check_eq(s.leg_cost(u), full, "at full pace again")
+	u.ap = 0
+	check_eq(s.stance_problem(u, BattleSim.KNEEL), "not enough AP", "not for nothing")
+	s.deploying = true
+	check(not s.set_stance(u, BattleSim.KNEEL).is_empty() and u.ap == 0, "free while deploying")
+
+
+func test_lower_is_harder_to_hit_and_steadier() -> void:
+	var d := _open_duel("fire_team", 25)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	var taken: Array = []
+	var common: Array = []
+	var given: Array = []
+	for st in 3:
+		_down(s, u, st)
+		check(s.can_see(u, foe), "has a shot")
+		taken.append(_hits_on(s, u, foe))
+		common.append(_hits_on(s, u, foe, "remington_rolling_block"))
+		given.append(s.hit_estimate(u, foe)["expected"])
+	print("    standing, kneeling, prone: hit %s of 400 by a marksman, %s by a rifleman; own burst %s hits" % [taken, common, given])
+	for t in [taken, common]:
+		check(t[1] < t[0] * 0.95 and t[2] < t[1] * 0.9, "harder to hit")
+	check(given[1] > given[0] * 1.05 and given[2] > given[1] * 1.05, "and shoots better")
+
+
+func test_prone_and_take_cover_do_not_add_up() -> void:
+	var d := _cover_duel("fire_team", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	_down(s, u, BattleSim.PRONE)
+	var off := func(r: int) -> float:
+		return s.scatter(u, Vector3.RIGHT, r, SimRng.new(3)).angle_to(Vector3.RIGHT)
+	var alone: float = off.call(14)
+	u.in_cover = true
+	check(is_equal_approx(off.call(14), alone), "the steadier of the two counts")
+	check(alone > off.call(0) * 1.2, "there is still recoil")
+
+
+func test_prone_cannot_fire_over_cover() -> void:
+	var d := _cover_duel("fire_team", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	check_eq(u.posture(), BattleSim.KNEEL, "ducks behind the sandbags for free")
+	check(s.can_see(u, d[2]), "kneeling he fires over them")
+	_down(s, u, BattleSim.PRONE)
+	check(not s.can_see(u, d[2]), "prone he can't")
+	check(s.shoot(u, d[2]).is_empty() and u.ap == s.ap_per_turn, "so he does not fire")
+	check_eq(s.shot_problem(u, d[2]), "too low to see over what is in the way", "and is told why")
+
+
+func test_friends_fire_over_men_who_are_down() -> void:
+	var d := _open_duel("fire_team", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	var mate := _waiting(s, "hero_marksman")
+	mate.cell = u.cell + Vector2i(6, 0)
+	s.data.rules["friendly_fire_pct"]["value"] = 100
+	var caught := func() -> int:
+		return s._comrades_caught(u, SimRng.new(1)).size()
+	check_eq([s.friend_in_line(u, foe), caught.call()], [mate, 1], "standing, he is in the way")
+	_down(s, mate, BattleSim.PRONE)
+	check_eq([s.friend_in_line(u, foe), caught.call()], [null, 0], "prone, he is not, even with certain friendly fire")
+	_down(s, u, BattleSim.PRONE)
+	check_eq([s.friend_in_line(u, foe), caught.call()], [mate, 1], "unless the shooter lies down too")
+	_down(s, u, BattleSim.STAND)
+	_down(s, mate, BattleSim.KNEEL)
+	mate.cell = u.cell + Vector2i(3, 0)
+	check_eq(s.friend_in_line(u, foe), null, "a standing man fires over one kneeling just ahead")
+	mate.cell = u.cell + Vector2i(9, 0)
+	check_eq(s.friend_in_line(u, foe), mate, "but not one kneeling near the target")
+
+
+func test_prone_men_suffer_hand_to_hand() -> void:
+	var d := _open_duel("fire_team", 1)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var harm: Array = []
+	for st in 3:
+		_down(s, u, st)
+		harm.append(s.melee_attack(d[2], u)[0]["dmg"])
+	check_eq(harm[1], harm[0], "kneeling makes no difference")
+	check(absi(harm[2] - harm[0] * 2) <= 1, "prone he takes double")
