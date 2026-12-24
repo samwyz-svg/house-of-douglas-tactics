@@ -78,3 +78,5 @@ and repitched by `tools/assets/cut_gun_sounds.py`.
 `art/units/house_head_01.glb` to `house_head_10.glb`: Meshy image to 3D from ten faces on
 the project's House face sheets, refitted in Blender (about 3,000 to 3,700 triangles).
 `slouch_hat.glb` and `house_rifleman_headless.glb` are cut from `house_rifleman.glb`.
+`house_officer_head.glb`: the House Officer's head, Meshy, refitted in Blender with glasses
+modelled in code. `house_officer_headless.glb` is cut from `house_officer.glb`.
