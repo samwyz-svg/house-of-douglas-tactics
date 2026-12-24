@@ -16,6 +16,7 @@
 ##   {t: "heal", id, by, hp, gain}                       the medic patched him up
 ##   {t: "saved", id, by}                                a man who is down will live
 ##   {t: "react", id}                                    the shots that follow are overwatch fire
+##   {t: "pepper", ids}                                  these men are choking on pepper
 ##   {t: "state", id, level}                             now STEADY, SUPPRESSED or PINNED
 ##   {t: "broken", band}                                 a mob breaks and runs
 ##   {t: "rally", id, band, men}                         the commander turns a running band round
@@ -65,6 +66,9 @@ class Unit:
 	var weapons: Array = []     # {key, w, ammo, mag, mag_max}
 	var wi := 0
 	var melee: Dictionary = {}
+	var stats: Dictionary = {}  # rating by stat, see growth.json; none for the enemy
+	var skills: Array = []      # learned in the campaign (keys)
+	var perks: Dictionary = {}  # what those skills do, all in one
 	var armour_res := 0
 	var shots_this_turn := 0
 	var alive := true
@@ -83,6 +87,7 @@ class Unit:
 	var steadiness := 1.0       # raises the suppression needed to stop him (riders)
 	var suppression := 0
 	var ap_lost := 0            # to suppression this turn; Rally gives it back
+	var peppered := 0           # the turn he last caught pepper
 	var watch_ap := 0           # AP held for overwatch
 	var free_move_ap := 0       # from Slip Away; spent on moves before real AP
 	var guarded := false        # Hold the Line
@@ -196,6 +201,7 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 	seed_value = int(b.get("seed", 1))
 	for h in b["house"]:
 		var u := _make_house_unit(data.units[h["unit"]])
+		_grow(u, h.get("stats", data.base_stats(h["unit"])), h.get("skills", []))
 		if h.has("men"):
 			_fit_out(u, int(h["men"]))
 		u.name = h.get("name", u.name)
@@ -303,6 +309,39 @@ func _make_house_unit(def: Dictionary) -> Unit:
 	return u
 
 
+## Gives a House unit its ratings and what it has learned.
+func _grow(u: Unit, stats: Dictionary, skills: Array) -> void:
+	u.stats = stats
+	u.skills = skills
+	u.abilities = u.abilities.duplicate()
+	for k in skills:
+		var effect: Dictionary = data.skills[k]["effect"]
+		u.perks.merge(effect)
+		if effect.has("grants"):
+			_grant(u, effect["grants"])
+	u.steadiness = float(u.perks.get("steadiness", 1.0))
+	_apply_stats(u)
+
+
+func _grant(u: Unit, ability: String) -> void:
+	if not u.abilities.has(ability):
+		u.abilities.append(ability)
+
+
+## Points of a stat above (or below) the average, times what each is worth.
+func stat_bonus(u: Unit, stat: String) -> float:
+	var average := int(data.growth["average"])
+	return (int(u.stats.get(stat, average)) - average) * data.per_point(stat)
+
+
+## On top of a unit just fitted out.
+func _apply_stats(u: Unit) -> void:
+	u.hp_per_man += int(stat_bonus(u, "toughness"))
+	u.hp_max = u.hp_per_man * u.members
+	u.hp = u.hp_max
+	u.move_m += stat_bonus(u, "fitness")
+
+
 ## Gives a House unit this many men (within its limits), fresh and fully loaded.
 func _fit_out(u: Unit, men: int) -> void:
 	var def: Dictionary = data.units[u.key]
@@ -346,6 +385,7 @@ func _fit_out(u: Unit, men: int) -> void:
 	if team[0].has("sidearm"):                   # last, so weapons[1] is still what the riflemen fire
 		u.weapons.append(_weapon_entry(team[0]["sidearm"], ""))
 	u.move_m = slowest
+	_apply_stats(u)
 
 
 func min_men(u: Unit) -> int:
@@ -501,7 +541,7 @@ func reload_ap(u: Unit) -> int:
 		ap = mini(ap_per_turn, ceili(float(u.weapon()["mag_max"] - u.weapon()["mag"]) / rate))
 	elif r.has("rounds_per_ap"):
 		ap = ceili(float(u.weapon()["mag_max"]) / int(r["rounds_per_ap"]))
-	return maxi(1, ap + int(_specialty(u).get("reload_ap", 0)))
+	return maxi(1, ap + int(_specialty(u).get("reload_ap", 0)) + int(u.perks.get("reload_ap", 0)))
 
 
 # --- squads -----------------------------------------------------------------------
@@ -511,7 +551,17 @@ func led_by(u: Unit) -> Unit:
 	if u.squad < 0:
 		return null
 	var nco: Unit = units[u.squad]
-	return nco if nco.active() and distance_m(u, nco) <= float(data.rule("squad_range_m")) else null
+	return nco if nco.active() and distance_m(u, nco) <= squad_range(nco) else null
+
+
+## How far an NCO's bonuses reach.
+func squad_range(nco: Unit) -> float:
+	return float(data.rule("squad_range_m")) + stat_bonus(nco, "leadership")
+
+
+## Nerve a team near this NCO regains each turn.
+func squad_nerve(nco: Unit) -> int:
+	return int(data.rule("squad_nerve_per_turn")) + int(nco.perks.get("squad_nerve", 0))
 
 
 ## The teams under an NCO that are still in the fight.
@@ -526,7 +576,7 @@ func _specialty(u: Unit) -> Dictionary:
 	if nco == null:
 		return {}
 	var leads: Dictionary = data.units[nco.key]["leads"]
-	return leads if leads["units"].has(u.key) else {}
+	return leads if leads["units"].has(u.key) or nco.perks.get("leads_all", false) else {}
 
 
 ## Which NCO leads each team of a line-up (team id -> NCO id, or -1 if nobody has
@@ -587,7 +637,7 @@ func nco_fates(death_mult := 1.0) -> Dictionary:
 		var u: Unit = units[id]
 		if not u.nco or u.waiting:
 			continue
-		if u.alive or u.saved > 0:
+		if u.alive or u.saved > 0 or u.perks.get("survives", false):
 			out[id] = "fit" if u.alive else "wounded"
 			continue
 		var rng := SimRng.new(SimRng.mix(seed_value) ^ SimRng.mix(0x4C0 + shot_counter * 31 + id))
@@ -682,7 +732,7 @@ func _post_near_nco(u: Unit) -> void:
 		posts = deploy_home.values()
 		if u.squad >= 0 and deploys_in_camp(units[u.squad]):
 			near = units[u.squad].cell
-			reach = float(data.rule("squad_range_m"))
+			reach = squad_range(units[u.squad])
 	var others := living(HOUSE).filter(func(x): return x != u)
 	for spot in [[posts, 1.0, reach], [deploy_cells(u), 3.0, reach], [deploy_cells(u), 1.0, 999.0]]:
 		var best := Vector2i(-1, -1)
@@ -1193,11 +1243,12 @@ func _start_unit_turn(u: Unit) -> void:
 	u.supported = false
 	u.used.clear()
 	u.watch_ap = 0
-	u.free_move_ap = 0
 	u.guarded = false
-	if led_by(u) != null:
-		u.nerve = mini(u.nerve_max, u.nerve + int(data.rule("squad_nerve_per_turn")))
-		u.free_move_ap = int(_specialty(u).get("free_move_ap", 0))
+	u.free_move_ap = int(u.perks.get("free_move_ap", 0))
+	var nco := led_by(u)
+	if nco != null:
+		u.nerve = mini(u.nerve_max, u.nerve + squad_nerve(nco))
+		u.free_move_ap += int(_specialty(u).get("free_move_ap", 0))
 	var level := suppression_level(u)
 	u.held_back = level != STEADY
 	if level != STEADY:
@@ -1267,16 +1318,17 @@ func scatter(u: Unit, dir: Vector3, round_index: int, rng: SimRng) -> Vector3:
 	var recoil := float(low["recoil_pct"]) / 100.0
 	if covered_toward(u, Vector2(dir.x, dir.z)):     # the steadier of the two counts, never both
 		recoil = minf(recoil, float(data.abilities["take_cover"]["recoil_pct"]) / 100.0)
+	recoil *= float(u.perks.get("recoil_mult", 1.0))
 	if not follow.is_empty():
 		spread *= 1.0 + (float(follow[mini(u.shots_this_turn, follow.size() - 1)]) - 1.0) * recoil
 	if w.has("rounds_per_burst"):
 		spread *= 1.0 + 0.08 * recoil * round_index      # recoil climbs during a burst
-	spread *= float(_specialty(u).get("spread_mult", 1.0))
+	spread *= float(_specialty(u).get("spread_mult", 1.0)) * (1.0 - stat_bonus(u, "marksmanship") / 100.0)
 	if side_to_move != u.side:
 		spread *= float(data.rule("overwatch_spread_mult"))
 	var steady := float(low["spread_pct"])
 	if u.aimed:                                      # again the steadier of the two
-		steady = minf(steady, float(data.abilities["aim"]["spread_pct"]))
+		steady = minf(steady, float(u.perks.get("aim_spread_pct", data.abilities["aim"]["spread_pct"])))
 	spread *= steady / 100.0
 	# Now and then a trained man pulls a shot wide under stress (less so when down).
 	var pulled := int(w.get("pulled_shot_pct", 0)) * (2 if u.posture() == STAND else 1)
@@ -1301,14 +1353,19 @@ func _jitter(dir: Vector3, radius: float, rng: SimRng) -> Vector3:
 ## Men hold their fire or duck for each other, so rounds normally pass a comrade
 ## by. Each time a weapon fires, every comrade more than friendly_safe_m away has
 ## friendly_fire_pct chance of being caught out, and only then can it hit him.
-## A pistol round stops in the first man, so nobody behind the target is at risk.
+## A pistol round or birdshot stops in the first man, so nobody behind the target is at risk.
 func _comrades_caught(u: Unit, target: Unit, rng: SimRng) -> Dictionary:
 	var out := {}
-	var reach := distance_m(u, target) if u.has_sidearm(u.wi) else INF
+	var reach := distance_m(u, target) if stops_in_first(u) else INF
 	for x in living(u.side):
 		if x != u and rng.range_int(100) < int(data.rule("friendly_fire_pct")) and not _beside(u, x) and distance_m(u, x) < reach and not _over(u, x):
 			out[x.id] = true
 	return out
+
+
+## Does what he fires now stop in the first man it hits?
+func stops_in_first(u: Unit) -> bool:
+	return u.has_sidearm(u.wi) or u.weapon()["ammo"].get("stops_in_first", false)
 
 
 func _beside(u: Unit, x: Unit) -> bool:
@@ -1337,6 +1394,8 @@ func _bullet_wound(e: Dictionary, energy: int, victim: Unit) -> int:
 	var ammo: Dictionary = e["ammo"]
 	var dmg: int
 	if int(ammo.get("projectiles", 1)) > 1:
+		if ammo.has("wound_per_pellet"):          # too light for the usual least wound
+			return maxi(1, int(ammo["wound_per_pellet"]) - victim.armour_res)
 		dmg = int(data.rule("wound_per_pellet"))
 	else:
 		dmg = int(minf(energy, 150) * float(data.rule("wound_energy_factor"))) + int(w.get("wound_bonus", 0))
@@ -1410,9 +1469,9 @@ func ability_problem(u: Unit, key: String) -> String:
 		return "already aiming"
 	if (a.has("weapon") or key in ["overwatch", "aim"]) and u.weapon()["mag"] <= 0:
 		return "reload first"
-	if u.ap < maxi(int(a["ap"]), shot_ap(u) if key == "overwatch" else 0):
+	if u.ap < maxi(ability_ap(u, key), watch_ap(u) if key == "overwatch" else 0):
 		return "not enough AP"
-	if u.nerve < int(a["nerve"]):
+	if u.nerve < ability_nerve(u, key):
 		return "not enough Nerve"
 	if a.has("dressings") and u.dressings < int(a["dressings"]):
 		return "no dressings left"
@@ -1427,6 +1486,20 @@ func ability_problem(u: Unit, key: String) -> String:
 	if key == "clear_a_space" and foes_in_reach(u).is_empty():
 		return "nobody within reach"
 	return ""
+
+
+## What an ability costs this unit, in AP and in Nerve.
+func ability_ap(u: Unit, key: String) -> int:
+	return maxi(0, int(data.abilities[key]["ap"]) - int(u.perks.get("cheaper", {}).get(key, {}).get("ap", 0)))
+
+
+func ability_nerve(u: Unit, key: String) -> int:
+	return maxi(0, int(data.abilities[key]["nerve"]) - int(u.perks.get("cheaper", {}).get(key, {}).get("nerve", 0)))
+
+
+## AP one shot on overwatch uses with the weapon in hand.
+func watch_ap(u: Unit) -> int:
+	return maxi(1, shot_ap(u) + int(u.perks.get("overwatch_ap", 0)))
 
 
 ## Why this target won't do, or "".
@@ -1458,7 +1531,7 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 		return []
 	var a: Dictionary = data.abilities[key]
 	u.used[key] = true
-	u.nerve -= int(a["nerve"])
+	u.nerve -= ability_nerve(u, key)
 	if a.get("heroic", false):
 		momentum = 0
 	var ev: Array = [{"t": "ability", "id": u.id, "key": key, "target": target.id if target != null else -1}]
@@ -1466,7 +1539,7 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 		u.watch_ap = u.ap
 		u.ap = 0
 		return ev
-	u.ap -= int(a["ap"])
+	u.ap -= ability_ap(u, key)
 	u.dressings -= int(a.get("dressings", 0))
 	match key:
 		"patch_up":
@@ -1502,7 +1575,7 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 		"take_cover":
 			u.in_cover = true
 		"slip_away", "headlong":
-			u.free_move_ap = int(a["free_move_ap"])
+			u.free_move_ap += int(a["free_move_ap"])
 		"on_me":
 			for x in squad_of(u):
 				if distance_m(u, x) <= float(a["range_m"]):
@@ -1521,6 +1594,14 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 			var front := _in_front(u, target, float(a["range_m"]), float(a["half_angle_deg"]))
 			ev.append_array(_fire(u, target, [target], 1))
 			_pin_all(front, ev)
+		"birdshot":
+			var gun: Dictionary = u.weapon()
+			var usual: Dictionary = gun["ammo"]
+			gun["ammo"] = data.ammo[a["ammo"]]
+			ev.append_array(_fire(u, target, [target], 1))
+			gun["ammo"] = usual
+		"pepper_balls":
+			ev.append_array(_pepper(u, target, a))
 		"follow_me":
 			for x in _friends_near(u, float(a["range_m"])):
 				x.suppression = 0
@@ -1591,6 +1672,28 @@ func _save_man(by: Unit, x: Unit) -> Array:
 		{"t": "log", "text": "%s saves %s. He is out of the fight, but he will live." % [by.name, x.name if x.members == 1 else "a man of the " + x.name]}]
 
 
+## Everyone in front of the gun who can be seen chokes: next to no harm, but he will
+## not charge, and until the enemy turn is over he counts toward his band breaking.
+func _pepper(u: Unit, target: Unit, a: Dictionary) -> Array:
+	var caught := _in_front(u, target, float(a["range_m"]), float(a["half_angle_deg"]))
+	u.weapon()["mag"] -= 1
+	u.shots_this_turn += 1
+	u.aimed = false
+	shot_counter += 1
+	var ev: Array = [{"t": "shot", "id": u.id, "target": target.id, "round": shot_counter, "man": u.first_shooter(u.wi), "weapon": u.weapon()["key"], "from": eye(u), "to": aim_point(target)}]
+	for x in caught:
+		x.peppered = turn
+		ev.append_array(_wound(x, int(a["wound"]), u))
+		if x.active():
+			ev.append_array(add_suppression(x, ceili(x.nerve_max * x.steadiness * float(a["suppression_pct"]) / 100.0)))
+	ev.append({"t": "pepper", "ids": caught.map(func(x): return x.id)})
+	ev.append({"t": "log", "text": "%s fires pepper: %d %s choking." % [u.name, caught.size(), "man is" if caught.size() == 1 else "men are"]})
+	ev.append_array(_check_morale())
+	ev.append_array(_panic_from_shot(u, [], false))
+	_check_outcome()
+	return ev
+
+
 func _pin_all(men: Array, ev: Array) -> void:
 	for x in men:
 		if x.active():
@@ -1635,7 +1738,7 @@ func _in_front(u: Unit, target: Unit, range_m: float, half_deg: float) -> Array:
 func friend_in_line(u: Unit, target: Unit) -> Unit:
 	var from := Vector2(feet(u).x, feet(u).z)
 	var dir := Vector2(feet(target).x, feet(target).z) - from
-	var reach := dir.length() + (0.0 if u.has_sidearm(u.wi) else 6.0)
+	var reach := dir.length() + (0.0 if stops_in_first(u) else 6.0)
 	dir = dir.normalized()
 	for x in living(u.side):
 		if x == u or _beside(u, x) or _over(u, x):
@@ -1668,7 +1771,7 @@ func react_to(foe: Unit) -> Array:
 				and (best == null or u.watch_ap > best.watch_ap)
 		if not (close or watching):
 			continue
-		var wi := _reaction_weapon(u, foe, ap_per_turn if close else u.watch_ap)
+		var wi := _reaction_weapon(u, foe, 99 if close else u.watch_ap)
 		if wi < 0:
 			continue
 		best = u
@@ -1684,7 +1787,7 @@ func react_to(foe: Unit) -> Array:
 		best.used["point_blank"] = true
 		best.nerve -= int(data.abilities["point_blank"]["nerve"])
 	else:
-		best.watch_ap -= shot_ap(best)
+		best.watch_ap -= watch_ap(best)
 	var ev: Array = [{"t": "react", "id": best.id}]
 	ev.append_array(_fire(best, foe, [foe], 1))
 	best.wi = in_hand
@@ -1698,7 +1801,7 @@ func _reaction_weapon(u: Unit, foe: Unit, ap: int) -> int:
 	var found := -1
 	for i in [in_hand] + range(u.weapons.size()).filter(func(k): return k != in_hand and (k == 0 or u.has_sidearm(k))):
 		u.wi = i
-		if u.weapon()["mag"] <= 0 or shot_ap(u) > ap:
+		if u.weapon()["mag"] <= 0 or watch_ap(u) > ap:
 			continue
 		if i != in_hand and u.has_sidearm(i) and distance_m(u, foe) > float(u.weapon()["w"]["effective_range_m"]):
 			continue
@@ -1778,7 +1881,7 @@ func _after_blows(u: Unit, struck: Array) -> Array:
 func melee_damage(u: Unit, target: Unit) -> int:
 	var dmg := maxi(int(data.rule("min_wound")), int(u.melee["melee_damage"]) - target.armour_res)
 	dmg = ceili(dmg * float(_specialty(target).get("melee_mult", 1.0)) \
-			* float(target.melee.get("parry_mult", 1.0) if target.posture() != PRONE else 1.0) * float(stance_rule(target.posture())["melee_pct"]) / 100.0)
+			* float(target.perks.get("melee_mult", 1.0)) * float(target.melee.get("parry_mult", 1.0) if target.posture() != PRONE else 1.0) * float(stance_rule(target.posture())["melee_pct"]) / 100.0)
 	return ceili(dmg / 2.0) if target.guarded else dmg
 
 
@@ -1818,7 +1921,8 @@ func _check_morale() -> Array:
 		else:
 			frac = float(data.rule("leaderless_loss_fraction" if leaderless else "mob_broken_loss_fraction"))
 		var alive := band_alive(b)
-		if alive > 0 and alive <= int(floor(b.start_count * (1.0 - frac))):
+		var willing := alive - _choking(b) * float(data.abilities["pepper_balls"]["break_weight"])
+		if alive > 0 and willing <= int(floor(b.start_count * (1.0 - frac))):
 			b.broken = true
 			b.broke_turn = turn
 			for id in b.members.filter(func(x): return x != commander):
@@ -1830,6 +1934,11 @@ func _check_morale() -> Array:
 			ev.append_array(_gain_momentum(int(data.rule("momentum_per_band_break"))))
 			ev.append({"t": "log", "text": "%s breaks and runs!" % b.name})
 	return ev
+
+
+## Men of a band with a face full of pepper this turn.
+func _choking(b: Band) -> int:
+	return b.members.filter(func(id): return units[id].active() and units[id].peppered == turn).size()
 
 
 ## Members still in the fight, including any not yet on the map.

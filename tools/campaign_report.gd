@@ -1,6 +1,7 @@
 ## Plays whole campaigns with the simple computer player, to tune pay, prices and
 ## the size of the battles. Between battles it hires a surgeon, buys stores while
-## it has the men for them, and hires men with the rest.
+## it has the men for them, and hires men with the rest. XP goes on skills as soon as
+## they can be had (train=0 leaves it unspent), then on marksmanship.
 ## Usage: godot --headless --path . --script res://tools/campaign_report.gd -- from=1 to=4
 extends SceneTree
 
@@ -8,16 +9,28 @@ const AutoPlayer := preload("res://tools/auto_player.gd")
 
 
 func _init() -> void:
-	var o := {"from": "1", "to": "4"}
+	var o := {"from": "1", "to": "4", "train": "1"}
 	for a in OS.get_cmdline_user_args():
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	var data := GameData.load_all()
 	for sd in range(int(o["from"]), int(o["to"]) + 1):
 		var c := Campaign.start(data, sd, "")
 		while not c.over():
+			if o["train"] == "1":
+				_train(c)
+			print("  known: ", c.trainees().map(func(t): return t["skills"]))
 			_fight(c, data)
 		print("campaign %d: %d won%s, £%d left" % [sd, c.s["wins"], ", BROKEN" if c.s["broken"] else "", c.s["money"]])
 	quit()
+
+
+func _train(c: Campaign) -> void:
+	for t in c.trainees():
+		for row in c.tree(t):
+			for skill in row:
+				c.learn(t, skill)
+		while c.raise_stat(t, "marksmanship"):
+			pass
 
 
 func _fight(c: Campaign, data: GameData) -> void:

@@ -216,6 +216,10 @@ func _play_chunk(chunk: Array) -> void:
 				_land_state(e)
 			"fled":
 				_figure(e["id"]).visible = false
+			"pepper":
+				for id in e["ids"]:
+					fx.pepper(_figure(id).position)
+				await _wait(0.8)
 			"broken":
 				await _band_breaks(sim.bands[e["band"]])
 			"rally":

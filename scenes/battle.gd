@@ -839,6 +839,10 @@ func _show_squad_ring() -> void:
 	var nco := _selected_nco()
 	_squad_ring.visible = nco != null and nco.active()
 	if _squad_ring.visible:
+		var ring: TorusMesh = _squad_ring.mesh
+		if ring.outer_radius != sim.squad_range(nco):
+			ring.outer_radius = sim.squad_range(nco)
+			ring.inner_radius = ring.outer_radius - 0.14
 		_squad_ring.position = sim.feet(nco) + Vector3(0, 0.12, 0)
 		var m := _flat_mat(Color(Color(data.units[nco.key]["color"]), 0.75), true)
 		m.no_depth_test = true          # or rises in the ground hide parts of it
@@ -853,13 +857,20 @@ func _squad_line() -> String:
 	if nco == _selected:
 		var teams := sim.squad_of(nco)
 		var near := teams.filter(func(x): return sim.led_by(x) != null).size()
-		return "Leads %d %s, %d within his %d m" % [teams.size(), "team" if teams.size() == 1 else "teams", near, int(data.rule("squad_range_m"))]
+		return "Leads %d %s, %d within his %d m" % [teams.size(), "team" if teams.size() == 1 else "teams", near, int(sim.squad_range(nco))]
 	if not nco.active():
 		return "%s is down: no squad bonus" % nco.name
 	if sim.led_by(_selected) == null:
-		return "%s is %d m away: too far to help (%d m)" % [nco.name, roundi(sim.distance_m(_selected, nco)), int(data.rule("squad_range_m"))]
+		return "%s is %d m away: too far to help (%d m)" % [nco.name, roundi(sim.distance_m(_selected, nco)), int(sim.squad_range(nco))]
+	return "With %s: harder to suppress, +%d Nerve a turn. %s" % [nco.name, sim.squad_nerve(nco), _bonus_text(nco, _selected)]
+
+
+## The NCO's own bonus, if this team gets it.
+func _bonus_text(nco: BattleSim.Unit, team: BattleSim.Unit) -> String:
 	var leads: Dictionary = data.units[nco.key]["leads"]
-	return "With %s: harder to suppress, +%d Nerve a turn. %s" % [nco.name, int(data.rule("squad_nerve_per_turn")), leads["text"] if leads["units"].has(_selected.key) else ""]
+	if leads["units"].has(team.key):
+		return leads["text"]
+	return "Drilled as his own kind." if nco.perks.get("leads_all", false) else ""
 
 
 func _update_status() -> void:
@@ -944,11 +955,12 @@ func _update_abilities(can_act: bool) -> void:
 		var a: Dictionary = data.abilities[key]
 		var heroic: bool = a.get("heroic", false)
 		var b := Button.new()
-		b.text = "%s [%s]   %s" % [a["name"], "G" if i < 0 else "5" if heroic else str(i + 1), _ability_cost(a)]
+		b.text = "%s [%s]   %s" % [a["name"], "G" if i < 0 else "5" if heroic else str(i + 1 if i < 4 else i + 2), _ability_cost(a)]
 		if heroic:
 			b.add_theme_color_override("font_color", Color("ffd24a"))
-		b.custom_minimum_size = Vector2(170, 42)
-		b.add_theme_font_size_override("font_size", 16)
+		var many := choices.size() > 6                       # or they run off the screen
+		b.custom_minimum_size = Vector2(110 if many else 170, 42)
+		b.add_theme_font_size_override("font_size", 14 if many else 16)
 		b.focus_mode = Control.FOCUS_NONE
 		var on := key == "aim" and _selected.aimed           # lit, as the stance he is in
 		b.disabled = not on and sim.ability_problem(_selected, key) != ""
@@ -1015,10 +1027,10 @@ func _ability_cost(a: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	if a["key"] == "overwatch":
 		parts.append("all AP")
-	elif int(a["ap"]) > 0:
-		parts.append("%d AP" % a["ap"])
-	if int(a["nerve"]) > 0:
-		parts.append("%d Nerve" % a["nerve"])
+	elif sim.ability_ap(_selected, a["key"]) > 0:
+		parts.append("%d AP" % sim.ability_ap(_selected, a["key"]))
+	if sim.ability_nerve(_selected, a["key"]) > 0:
+		parts.append("%d Nerve" % sim.ability_nerve(_selected, a["key"]))
 	return ", ".join(parts)
 
 
@@ -1358,6 +1370,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_5:
 				if _selected != null and _choices().size() > _selected.abilities.size():
 					_on_ability(_selected.abilities.size())
+			KEY_6, KEY_7:                       # learned in the campaign; 5 is the heroic move
+				if _selected != null and event.keycode - KEY_2 < _selected.abilities.size():
+					_on_ability(event.keycode - KEY_2)
 			KEY_ESCAPE:
 				if _aiming != "":
 					_aiming = ""

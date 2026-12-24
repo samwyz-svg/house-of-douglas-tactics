@@ -15,6 +15,7 @@ var data: GameData
 var campaign: Campaign
 var _page: VBoxContainer
 var _raiders := 0                  # how many men the raid takes
+var _training := ""                 # the NCO or kind of team (unit key) whose sheet is open
 var _sure := false                 # "Start again" has been pressed once
 
 
@@ -71,11 +72,27 @@ func _buy(what: String) -> void:
 	_draw_page()
 
 
+func _open_sheet(unit_key: String) -> void:
+	_training = unit_key
+	_draw_page()
+
+
+func _raise_stat(stat: String) -> void:
+	campaign.raise_stat(campaign.trainee(_training), stat)
+	_draw_page()
+
+
+func _learn(skill: String) -> void:
+	campaign.learn(campaign.trainee(_training), skill)
+	_draw_page()
+
+
 func _start_again() -> void:
 	if not _sure and not campaign.over():
 		_sure = true
 	else:
 		_sure = false
+		_training = ""
 		campaign = Campaign.start(data, _roll())
 		BattleChoice.campaign = campaign
 	_draw_page()
@@ -84,6 +101,8 @@ func _start_again() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		_go()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and _training != "":
+		_open_sheet("")
 
 
 # --- the page --------------------------------------------------------------------------
@@ -107,7 +126,11 @@ func _draw_page() -> void:
 	_button(foot, "Main screen", _leave, 150)
 	_button(foot, "New campaign" if campaign.over() or not _sure else "Really start again?", _start_again, 200)
 	var right := _column(cols, RIGHT_W)
+	if _training != "":
+		_sheet(right, campaign.trainee(_training))
+		return
 	_leaders(right)
+	_teams(right)
 	_men(right)
 	if not campaign.over():
 		_stores(right)
@@ -201,6 +224,8 @@ func _leaders(parent: Control) -> void:
 		card.add_child(face)
 		_text(card, p["name"], 18, INK if st != "dead" else DIM)
 		_text(card, _state_text(p), 14, STATE_COLOURS[st])
+		if st != "dead":
+			_train_button(card, p, "Train", 150)
 	var officer: Dictionary = campaign.people("officer")[0]
 	var o := _column(row, 130)
 	_text(o, "Officer", 18, INK)
@@ -208,6 +233,93 @@ func _leaders(parent: Control) -> void:
 	var medic: Dictionary = campaign.people("medic")[-1]
 	_text(o, medic["name"], 18, INK if not medic["dead"] else DIM)
 	_text(o, _state_text(medic), 14, STATE_COLOURS[campaign.state(medic)])
+
+
+## Each kind of team learns together, whoever serves in it.
+func _teams(parent: Control) -> void:
+	var row := _row(parent)
+	_text(row, "Teams", 18, INK).custom_minimum_size.x = 60
+	for t in campaign.s["teams"]:
+		_train_button(row, t, t["name"], 190)
+
+
+## Opens a sheet. Gold while there is something the XP would buy.
+func _train_button(parent: Control, t: Dictionary, label: String, width: float) -> void:
+	var b := _button(parent, "%s: %d XP" % [label, campaign.free_xp(t)], _open_sheet.bind(t["unit"]), width)
+	b.custom_minimum_size.y = 34
+	b.add_theme_font_size_override("font_size", 15)
+	if campaign.can_improve(t):
+		b.add_theme_color_override("font_color", GOLD)
+
+
+## Ratings and skills of one NCO or kind of team, and what his XP can buy.
+func _sheet(parent: Control, t: Dictionary) -> void:
+	var nco: bool = data.units[t["unit"]].get("nco", false)
+	var top := _row(parent, 16)
+	if nco:
+		var face := TextureRect.new()
+		face.texture = load("res://art/portraits/%s.png" % t["unit"])
+		face.custom_minimum_size = Vector2(110, 110)
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		top.add_child(face)
+	var who := _column(top, 0)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_text(who, t["name"] if nco else "Every %s" % t["name"], 28, INK)
+	_text(who, "%d XP to spend, %d earned so far" % [campaign.free_xp(t), t["xp"]], 18, GOLD if campaign.can_improve(t) else DIM)
+	_text(who, "He earns XP in every battle he fights." if nco else "They earn XP whenever a team of this kind fights. New men learn it from the old hands.", 14, DIM)
+	_button(top, "Back [Esc]", _open_sheet.bind(""), 130).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	parent.add_child(HSeparator.new())
+	for st in data.growth["stats"]:
+		if t["stats"].has(st["key"]):
+			_stat_row(parent, t, st)
+	parent.add_child(HSeparator.new())
+	_text(parent, "Skills", 22, INK)
+	var tree := campaign.tree(t)
+	for i in tree.size():
+		if i > 0:
+			_text(parent, "Then, once one of those is learned:", 14, DIM)
+		var row := _row(parent)
+		for skill in tree[i]:
+			_skill_card(row, t, skill)
+
+
+func _stat_row(parent: Control, t: Dictionary, st: Dictionary) -> void:
+	var now: int = t["stats"][st["key"]]
+	var row := _row(parent)
+	_text(row, st["name"], 19, INK).custom_minimum_size.x = 140
+	var pips := _row(row, 4)
+	for i in int(data.growth["max"]):
+		var pip := ColorRect.new()
+		pip.color = GOLD if i < now else Color(1, 1, 1, 0.12)
+		pip.custom_minimum_size = Vector2(22, 14)
+		pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pips.add_child(pip)
+	_text(row, str(now), 19, INK).custom_minimum_size.x = 24
+	_text(row, st["text"], 15, DIM).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var why := campaign.stat_problem(t, st["key"])
+	var b := _button(row, "Best" if why == "as good as it gets" else "+1 for %d XP" % campaign.stat_xp(), _raise_stat.bind(st["key"]), 130)
+	b.disabled = why != ""
+
+
+func _skill_card(parent: Control, t: Dictionary, skill: String) -> void:
+	var why := campaign.skill_problem(t, skill)
+	var known := why == "learned"
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(1, 0.82, 0.29, 0.14) if known else Color(1, 1, 1, 0.06)
+	box.set_content_margin_all(12)
+	box.set_corner_radius_all(4)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", box)
+	parent.add_child(panel)
+	var card := _column(panel, RIGHT_W / 2 - 30)
+	_text(card, data.skills[skill]["name"], 19, GOLD if known else INK)
+	var text := _text(card, data.skills[skill]["text"], 15, INK if known else DIM)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD
+	text.custom_minimum_size = Vector2(RIGHT_W / 2 - 30, 44)
+	if known:
+		_text(card, "Learned", 16, GOLD).custom_minimum_size.y = 42
+	else:
+		_button(card, "Learn for %d XP" % campaign.skill_xp(), _learn.bind(skill), 170).disabled = why != ""
 
 
 func _men(parent: Control) -> void:

@@ -1,22 +1,26 @@
 {
-  "_about": "The House's NCOs. Each squad is built round one of them (Samuel, 24 Dec 2026): pick him, then the teams under him (squad_max_teams in rules.json). Any of his teams within squad_range_m is harder to suppress and regains Nerve; the kinds in leads.units also get the other values in leads: spread_mult, reload_ap (added), melee_mult (damage taken hand to hand), free_move_ap (each turn). sidearm = his pistol. head = the face he always wears. color marks his squad on the roster and the map.",
+  "_about": "The House's NCOs. Each squad is built round one of them (Samuel, 24 Dec 2026): pick him, then the teams under him (squad_max_teams in rules.json). Any of his teams within squad_range_m is harder to suppress and regains Nerve; the kinds in leads.units also get the other values in leads: spread_mult, reload_ap (added), melee_mult (damage taken hand to hand), free_move_ap (each turn). sidearm = his pistol. head = the face he always wears. color marks his squad on the roster and the map. stats = his ratings before any XP is spent (3 is average, see growth.json).",
   "units": [
     {"key": "nco_bell", "name": "Sgt Bell", "kind": "hero", "nco": true, "cost": 20, "nerve": 16, "head": "house_head_02", "color": "#e3b04b",
       "specialty": "Rifles", "about": "Drills his men until the volleys sound like one shot.",
+      "stats": {"marksmanship": 4, "toughness": 3, "fitness": 2, "leadership": 3},
       "leads": {"units": ["rifle_team"], "spread_mult": 0.8, "text": "Rifle teams shoot a fifth tighter."},
       "members": [{"role": "nco", "weapon": "express_mk1", "armour": "buff_coat", "sidearm": "helical_pistol"}], "abilities": ["overwatch", "hold_line", "point_blank", "take_cover"], "heroic": "not_one_step"},
     {"key": "nco_hesketh", "name": "CSM Hesketh", "kind": "hero", "nco": true, "cost": 30, "nerve": 18, "head": "house_head_10", "color": "#79b0f0",
       "specialty": "Machine guns", "about": "The oldest soldier in the company. Nobody has seen him duck.",
+      "stats": {"marksmanship": 3, "toughness": 3, "fitness": 2, "leadership": 4},
       "leads": {"units": ["fire_team"], "spread_mult": 0.85, "reload_ap": -1, "text": "LMG teams shoot tighter and reload for 1 AP less."},
       "members": [{"role": "nco", "weapon": "express_mk1", "armour": "buff_coat", "sidearm": "pistol_50"}], "abilities": ["overwatch", "hold_line", "ammunition_up", "take_cover"], "heroic": "not_one_step"},
     {"key": "nco_pike", "name": "Sgt Pike", "kind": "hero", "nco": true, "cost": 30, "nerve": 16, "head": "house_head_07", "color": "#ee7f5c",
       "specialty": "Close fighting", "about": "Royal Engineers, once. Carries his own Spats and stands where the hedge is thin.",
+      "stats": {"marksmanship": 2, "toughness": 4, "fitness": 3, "leadership": 3},
       "leads": {"units": ["spats_team"], "reload_ap": -1, "melee_mult": 0.7, "text": "Spats teams reload for 1 AP less and take a third less harm hand to hand."},
       "members": [{"role": "nco", "weapon": "spats_25a", "armour": "buff_coat", "sidearm": "helical_pistol", "ammo": ["spats25_canister", "spats25_slug"]}], "abilities": ["overwatch", "stopping_blast", "point_blank", "take_cover"], "heroic": "grand_slam"},
     {"key": "nco_ozaawindib", "name": "Sgt Ozaawindib", "kind": "hero", "nco": true, "cost": 20, "nerve": 18, "head": "house_head_08", "color": "#7fcf8d",
       "specialty": "Scouts", "about": "Leads the Scout Section. Picks the ground before anyone else has seen it.",
+      "stats": {"marksmanship": 3, "toughness": 2, "fitness": 4, "leadership": 3},
       "leads": {"units": ["scout_pair"], "spread_mult": 0.8, "free_move_ap": 1, "text": "Scouts shoot tighter and get 1 AP of free movement a turn."},
       "members": [{"role": "nco", "weapon": "dsl_cx", "armour": "buff_coat", "sidearm": "helical_pistol"}], "abilities": ["overwatch", "slip_away", "on_me", "take_cover"], "heroic": "vanish"}
   ],
-  "sources": {"names": "Samuel's company files (docs/COMBAT_DESIGN_v0.1.md): CSM Hesketh, Sgt Bell and Sgt Ozaawindib of the Scout Section are named with their ranks; Pike is named in the Demolition section without a rank, so Sgt is assumed", "specialties": "assumed, apart from the Scout Section and the Spats carried by the engineers", "head": "stand-ins from the ten House heads; Ozaawindib needs a head made for him", "cost": "first guess (24 Dec 2026), to tune in playtests"}
+  "sources": {"names": "Samuel's company files (docs/COMBAT_DESIGN_v0.1.md): CSM Hesketh, Sgt Bell and Sgt Ozaawindib of the Scout Section are named with their ranks; Pike is named in the Demolition section without a rank, so Sgt is assumed", "specialties": "assumed, apart from the Scout Section and the Spats carried by the engineers", "stats": "assumed: each has 12 points in all, set by what the company files say of him", "head": "stand-ins from the ten House heads; Ozaawindib needs a head made for him", "cost": "first guess (24 Dec 2026), to tune in playtests"}
 }

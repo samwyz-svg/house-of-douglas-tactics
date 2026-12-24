@@ -1,0 +1,42 @@
+{
+  "_about": "How the NCOs and each kind of team get better in the campaign (Samuel, 24 Dec 2026: XP earned in battle, spent in camp on stats, skills and a tree of unique upgrades). An NCO has his own; a kind of team (all rifle teams, say) shares one, so the drill survives the men. stats: rating 3 is the unit as its own entry describes it; each point above or below changes it by per_point; max is the best there is. An NCO's starting ratings are in house_ncos.json, teams start at 3. leadership is for NCOs only. skills: what each unit can learn, in rows; a row opens once one skill of the row before is known. effect: aim_spread_pct (spread left after Aim), overwatch_ap (added to the AP each overwatch shot uses), reload_ap (added), steadiness (times the suppression needed to stop them), recoil_mult, melee_mult (damage taken hand to hand), free_move_ap (each turn), squad_nerve (added to what his teams regain a turn), leads_all (his specialty bonus goes to every team of his squad), survives (never killed, only wounded), cheaper (ability -> AP and Nerve off its price), grants (an ability from abilities.json).",
+  "stat_xp": 5,
+  "skill_xp": 10,
+  "average": 3,
+  "max": 6,
+  "stats": [
+    {"key": "marksmanship", "name": "Marksmanship", "per_point": 8, "text": "Shots spread 8% less for each point."},
+    {"key": "toughness", "name": "Toughness", "per_point": 10, "text": "10 more HP a man for each point."},
+    {"key": "fitness", "name": "Fitness", "per_point": 1, "text": "1 m more movement a turn for each point."},
+    {"key": "leadership", "name": "Leadership", "per_point": 2, "nco": true, "text": "His bonuses reach 2 m further for each point."}
+  ],
+  "trees": {
+    "nco_bell": [["steady_shot", "fire_control_nco"], ["standing_watch", "drill_sergeant"]],
+    "nco_hesketh": [["cool_head", "inspiring"], ["rallying_voice", "drill_sergeant"]],
+    "nco_pike": [["birdshot", "quick_hands"], ["pepper_balls", "hard_to_kill"]],
+    "nco_ozaawindib": [["light_feet", "steady_shot"], ["inspiring", "fire_control_nco"]],
+    "rifle_team": [["steady_shot", "quick_hands"], ["standing_watch", "stand_fast"]],
+    "fire_team": [["quick_hands", "cool_head"], ["traverse", "braced_gun"]],
+    "spats_team": [["birdshot", "quick_hands"], ["pepper_balls", "stand_fast"]],
+    "scout_pair": [["light_feet", "steady_shot"], ["ghost", "cool_head"]]
+  },
+  "skills": [
+    {"key": "steady_shot", "name": "Steady Shot", "text": "Aim takes 60% off the spread instead of 40%.", "effect": {"aim_spread_pct": 40}},
+    {"key": "standing_watch", "name": "Standing Watch", "text": "Each shot on overwatch uses 1 AP less, but never less than 1.", "effect": {"overwatch_ap": -1}},
+    {"key": "quick_hands", "name": "Quick Hands", "text": "Reloading takes 1 AP less, but never less than 1.", "effect": {"reload_ap": -1}},
+    {"key": "cool_head", "name": "Cool Head", "text": "Half as much fire again is needed to suppress or pin them.", "effect": {"steadiness": 1.5}},
+    {"key": "stand_fast", "name": "Stand Fast", "text": "Takes 40% less harm hand to hand.", "effect": {"melee_mult": 0.6}},
+    {"key": "light_feet", "name": "Light Feet", "text": "1 AP of free movement every turn.", "effect": {"free_move_ap": 1}},
+    {"key": "inspiring", "name": "Inspiring", "text": "Teams near him regain 1 more Nerve every turn.", "effect": {"squad_nerve": 1}},
+    {"key": "drill_sergeant", "name": "Drill Sergeant", "text": "His own bonus goes to every team of his squad, whatever its kind.", "effect": {"leads_all": true}},
+    {"key": "hard_to_kill", "name": "Hard to Kill", "text": "If he goes down he is only ever wounded, never killed.", "effect": {"survives": true}},
+    {"key": "traverse", "name": "Traverse", "text": "Suppress costs 1 AP less.", "effect": {"cheaper": {"suppress": {"ap": 1}}}},
+    {"key": "braced_gun", "name": "Braced Gun", "text": "Recoil throws the aim off half as much, during a burst and from shot to shot.", "effect": {"recoil_mult": 0.5}},
+    {"key": "ghost", "name": "Ghost", "text": "Slip Away costs no Nerve.", "effect": {"cheaper": {"slip_away": {"nerve": 2}}}},
+    {"key": "fire_control_nco", "name": "Fire Control", "text": "New ability: another unit within 10 m gets 2 extra AP.", "effect": {"grants": "fire_control"}},
+    {"key": "rallying_voice", "name": "Rallying Voice", "text": "New ability, Rally: units within 10 m regain 4 Nerve and shake off suppression.", "effect": {"grants": "rally"}},
+    {"key": "birdshot", "name": "Birdshot", "text": "New ability: a wide fan of light shot. Wounds a whole knot of men, and never flies on into your own behind them.", "effect": {"grants": "birdshot"}},
+    {"key": "pepper_balls", "name": "Pepper Balls", "text": "New ability: hardly hurts, but everyone in the cloud wants to run. Bands caught in it break much sooner.", "effect": {"grants": "pepper_balls"}}
+  ],
+  "sources": {"overwatch, birdshot, pepper balls": "Samuel, 24 Dec 2026. Who gets the overwatch upgrade is a suggestion (rifle teams and Sgt Bell); move it by editing trees", "stats": "a few ratings raised with points, as in Battle Brothers and Jagged Alliance; numbers assumed", "trees": "rows of skills opened in order, as in XCOM and Phoenix Point; the rest of the skills and all prices are assumed"}
+}

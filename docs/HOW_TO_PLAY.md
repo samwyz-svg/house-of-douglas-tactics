@@ -77,6 +77,7 @@ Officer, 14 men and 2 scouts.
 - You can only field men who are fit. The squad screen shows how many are still in camp.
 - **XP**: everyone who comes through a battle earns 10 XP, and a good night raid earns more.
   Every 10 XP the men of a team have on average gives it +1 Nerve, up to +5.
+- NCOs and teams also **spend** XP in camp, see *Training* below.
 - Before the last battle you can go on **the night raid**, see below.
 - Each battle pays, more for a win than for a defeat, and wages come out of it. Spend the
   rest in camp on new men, scouts, a surgeon, or **extra stores** (10 more points to field
@@ -88,6 +89,47 @@ Officer, 14 men and 2 scouts.
 
 Every number, and what a defeat does, is in `data/campaign.json` (`on_defeat`: `carry_on`,
 `end` or `again`).
+
+### Training: stats, skills and upgrades
+
+In camp, press **Train** under an NCO, or one of the **Teams** buttons. A button is gold when there
+is something its XP would buy. Each NCO has his own XP. Teams share theirs by kind: whatever the
+rifle teams learn, every rifle team knows, whoever serves in it. An NCO or a kind of team earns 10 XP
+for each battle it fights in, and the whole company earns what the night raid brings. Spending XP does
+not take away the Nerve it gave.
+
+**A stat point costs 5 XP.** 3 is average, 6 is the best. Teams start at 3; each NCO has his own
+strengths.
+
+| Stat | Each point |
+|---|---|
+| Marksmanship | Shots spread 8% less |
+| Toughness | 10 more HP a man |
+| Fitness | 1 m more movement a turn |
+| Leadership (NCOs) | His bonuses reach 2 m further |
+
+**A skill costs 10 XP.** The second pair opens once one of the first is learned. In time you can have all four.
+
+| | First pair | Second pair |
+|---|---|---|
+| Sgt Bell | Steady Shot, Fire Control | Standing Watch, Drill Sergeant |
+| CSM Hesketh | Cool Head, Inspiring | Rallying Voice, Drill Sergeant |
+| Sgt Pike | Birdshot, Quick Hands | Pepper Balls, Hard to Kill |
+| Sgt Ozaawindib | Light Feet, Steady Shot | Inspiring, Fire Control |
+| Rifle teams | Steady Shot, Quick Hands | Standing Watch, Stand Fast |
+| LMG teams | Quick Hands, Cool Head | Traverse, Braced Gun |
+| Spats teams | Birdshot, Quick Hands | Pepper Balls, Stand Fast |
+| Scout pairs | Light Feet, Steady Shot | Ghost, Cool Head |
+
+- **Standing Watch**: each shot on overwatch uses 1 AP less, so a rifle team fires four volleys, not two.
+- **Birdshot** (2 AP, up to 12 m): spreads four times as wide as canister. It wounds a whole knot of
+  men where canister kills one, and it never hits your own men behind the target.
+- **Pepper Balls** (2 AP, 2 Nerve, up to 15 m): almost no harm, but nobody caught in front of the gun
+  charges, and for this turn every three of them count as one man lost when their band decides whether
+  to run. One shell will not rout a fresh band; it finishes one that has already lost a few men.
+- The camp says what each of the others does. Skills that are new abilities get keys **6** and **7** in battle.
+
+All of it is in `data/growth.json`: prices, what a point is worth, and who can learn what (`trees`).
 
 ## The night raid
 

@@ -6,6 +6,7 @@
 ##   impact()      a spurt of dust (and grit) where a round lands
 ##   dust_trail()  dust kicked up behind a moving figure
 ##   floating_text()  damage numbers and "Miss"
+##   pepper()      an orange cloud round a man's head
 ##   puff()        a low dust cloud (a man falling, a melee scuffle)
 class_name BattleFx
 extends Node3D
@@ -199,6 +200,11 @@ func impact(at: Vector3, dusty: bool) -> void:
 func puff(at: Vector3, big := false) -> void:
 	_burst(at + Vector3(0, 0.2, 0), 18 if big else 12, 2.2, Color(SAND.r, SAND.g, SAND.b, 0.6), 1.2, 3.2 if big else 2.2,
 		Vector3.UP, 80.0, 0.6, 1.8, Vector3(0.2, 0.05, 0), 1.5)
+
+
+## A cloud of pepper round a man's head, that hangs for a while.
+func pepper(at: Vector3) -> void:
+	_burst(at + Vector3(0, 1.5, 0), 9, 3.0, Color(0.8, 0.52, 0.3, 0.28), 0.8, 2.2, Vector3.UP, 180.0, 0.3, 0.9, Vector3(0.2, 0.05, 0), 1.0)
 
 
 ## Dust behind a figure for `seconds`; heavy for horses and mobs.

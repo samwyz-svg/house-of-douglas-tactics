@@ -18,6 +18,8 @@ var battles: Dictionary = {}     # key -> battle setup
 var skirmish: Dictionary = {}    # points battles on generated maps
 var campaign: Dictionary = {}    # the linked battles, see campaign.gd
 var stealth: Dictionary = {}     # the night raid, see stealth_sim.gd
+var growth: Dictionary = {}      # stats and skills of NCOs and teams
+var skills: Dictionary = {}      # key -> one entry of growth.skills
 var errors: PackedStringArray = []
 
 
@@ -33,6 +35,24 @@ func ok() -> bool:
 
 func rule(key: String):
 	return rules.get(key, {}).get("value")
+
+
+## The ratings a unit starts out with (stat -> int): its own, else the average.
+func base_stats(unit_key: String) -> Dictionary:
+	var u: Dictionary = units[unit_key]
+	var out := {}
+	for st in growth["stats"]:
+		if u.get("nco", false) or not st.get("nco", false):
+			out[st["key"]] = int(u.get("stats", {}).get(st["key"], growth["average"]))
+	return out
+
+
+## What each point of a stat is worth.
+func per_point(stat: String) -> float:
+	for st in growth["stats"]:
+		if st["key"] == stat:
+			return float(st["per_point"])
+	return 0.0
 
 
 func _load() -> void:
@@ -54,6 +74,9 @@ func _load() -> void:
 	skirmish = _read_json(DATA_DIR + "/skirmish.json")
 	campaign = _read_json(DATA_DIR + "/campaign.json")
 	stealth = _read_json(DATA_DIR + "/stealth.json")
+	growth = _read_json(DATA_DIR + "/growth.json")
+	for k in growth.get("skills", []):
+		skills[k["key"]] = k
 	for f in _list_json(DATA_DIR + "/units"):
 		var u: Dictionary = _read_json(f)
 		for entry in u.get("units", []):

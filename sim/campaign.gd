@@ -3,7 +3,7 @@
 ## No scene tree. The whole state is one plain dictionary, saved as JSON after
 ## every change made in camp and after every battle.
 ##
-## Order of calls: start or load_saved; buy_* in camp; then in the battle scene
+## Order of calls: start or load_saved; buy, raise_stat and learn in camp; then in the battle scene
 ## options, set_up (before BattleSim.create), send (as the battle starts) and
 ## finish (once it is decided). The night raid, where it is on offer: raid_open,
 ## raid_options, then finish_raid.
@@ -16,10 +16,12 @@ const MEDIC := "medic"
 
 var data: GameData
 var def: Dictionary
-## {seed, battle, wins, money, surgeon, stores, broken, last, raid, people}. battle = index of
+## {seed, battle, wins, money, surgeon, stores, broken, last, raid, people, teams}. battle = index of
 ## the next one. people: [{id, name, trade: man, scout, nco, medic or officer, unit, battles, xp,
 ## dead, back}]; unit is set for NCOs, the medic and the Officer; back = index of the first
 ## battle he is fit for. last = the report of the battle just fought, see finish.
+## An NCO also has {spent, stats, skills}, as does each entry of teams: [{unit, name, xp, spent,
+## stats, skills}], one for each kind of team. spent = XP already used in camp.
 ## raid = how the night raid went, see finish_raid; empty until then.
 var s: Dictionary
 var path := SAVE                  # "" = never written (tests and tools)
@@ -32,7 +34,7 @@ static func start(d: GameData, seed_value: int, save_path := SAVE) -> Campaign:
 	c.def = d.campaign
 	c.path = save_path
 	c.s = {"seed": seed_value, "battle": 0, "wins": 0, "money": int(c.def["start"]["money"]),
-		"surgeon": false, "stores": 0, "broken": false, "last": {}, "raid": {}, "people": []}
+		"surgeon": false, "stores": 0, "broken": false, "last": {}, "raid": {}, "people": [], "teams": []}
 	c._add(d.units[LEADER]["name"], "officer", LEADER)
 	for u in d.units.values():
 		if u.get("nco", false):
@@ -42,6 +44,7 @@ static func start(d: GameData, seed_value: int, save_path := SAVE) -> Campaign:
 	for i in int(c.def["start"]["scouts"]):
 		c._add(c._new_name("scout"), "scout")
 	c._add_medic()
+	c._add_growth()
 	c.save()
 	return c
 
@@ -76,6 +79,12 @@ static func load_saved(d: GameData, save_path := SAVE) -> Campaign:
 			p[key] = int(p[key])
 	if c.people("medic").is_empty():                               # or a medic
 		c._add_medic()
+	c._add_growth()
+	for t in c.trainees():
+		for key in ["xp", "spent"]:
+			t[key] = int(t[key])
+		for key in t["stats"]:
+			t["stats"][key] = int(t["stats"][key])
 	return c
 
 
@@ -134,6 +143,104 @@ func _new_name(trade: String) -> String:
 	if free.is_empty():                                  # a very unlucky company
 		return "%s %d" % [def["names"][trade][0], used.size()]
 	return free[SimRng.new(SimRng.mix(s["seed"]) ^ SimRng.mix(used.size() + 0x4A3E)).range_int(free.size())]
+
+
+# --- getting better --------------------------------------------------------------------
+
+## Everyone who can be trained: the NCOs, dead ones too, then each kind of team.
+func trainees() -> Array:
+	return people("nco") + s["teams"]
+
+
+## Whoever has no ratings yet gets them: a new company, or a save from before there were any.
+func _add_growth() -> void:
+	if not s.has("teams"):
+		s["teams"] = []
+	for u in data.units.values():
+		if u["kind"] == "team" and data.growth["trees"].has(u["key"]) and trainee(u["key"]).is_empty():
+			s["teams"].append({"unit": u["key"], "name": u["name"], "xp": 0})
+	for t in trainees():
+		if not t.has("stats"):
+			t.merge({"spent": 0, "stats": data.base_stats(t["unit"]), "skills": []})
+
+
+## The trainee who is this unit, or {}.
+func trainee(unit_key: String) -> Dictionary:
+	for t in trainees():
+		if t["unit"] == unit_key:
+			return t
+	return {}
+
+
+## XP not yet spent.
+func free_xp(t: Dictionary) -> int:
+	return t["xp"] - t["spent"]
+
+
+func stat_xp() -> int:
+	return int(data.growth["stat_xp"])
+
+
+func skill_xp() -> int:
+	return int(data.growth["skill_xp"])
+
+
+func can_train(t: Dictionary) -> bool:
+	return not over() and not t.get("dead", false)
+
+
+## Why this stat can't be raised now, or "".
+func stat_problem(t: Dictionary, stat: String) -> String:
+	if not can_train(t) or not t["stats"].has(stat):
+		return "not now"
+	if t["stats"][stat] >= int(data.growth["max"]):
+		return "as good as it gets"
+	return "" if free_xp(t) >= stat_xp() else "not enough XP"
+
+
+func raise_stat(t: Dictionary, stat: String) -> bool:
+	if stat_problem(t, stat) != "":
+		return false
+	t["stats"][stat] += 1
+	t["spent"] += stat_xp()
+	save()
+	return true
+
+
+## The rows of skills a trainee can learn from, see growth.json.
+func tree(t: Dictionary) -> Array:
+	return data.growth["trees"][t["unit"]]
+
+
+## Why this skill can't be learned now, or "".
+func skill_problem(t: Dictionary, skill: String) -> String:
+	var row := tree(t).find_custom(func(r): return r.has(skill))
+	if row < 0 or not can_train(t):
+		return "not now"
+	if t["skills"].has(skill):
+		return "learned"
+	if row > 0 and not tree(t)[row - 1].any(func(k): return t["skills"].has(k)):
+		return "needs one from the row above"
+	return "" if free_xp(t) >= skill_xp() else "not enough XP"
+
+
+func learn(t: Dictionary, skill: String) -> bool:
+	if skill_problem(t, skill) != "":
+		return false
+	t["skills"].append(skill)
+	t["spent"] += skill_xp()
+	save()
+	return true
+
+
+## Is there anything this trainee's XP would buy?
+func can_improve(t: Dictionary) -> bool:
+	return t["stats"].keys().any(func(k): return stat_problem(t, k) == "") \
+			or tree(t).any(func(r): return r.any(func(k): return skill_problem(t, k) == ""))
+
+
+func _survives(p: Dictionary) -> bool:
+	return p.get("skills", []).any(func(k): return data.skills[k]["effect"].get("survives", false))
 
 
 # --- spending ------------------------------------------------------------------------
@@ -234,6 +341,10 @@ func set_up(key: String) -> void:
 		h["reserve"] = true
 		h.erase("men")
 		h.erase("out")
+		var t := trainee(h["unit"])
+		if not t.is_empty():
+			h["stats"] = t["stats"].duplicate()
+			h["skills"] = t["skills"].duplicate()
 		for p in s["people"]:
 			if p["unit"] == h["unit"] and state(p) != "fit":
 				h["out"] = state(p)
@@ -341,8 +452,10 @@ func finish(sim: BattleSim) -> Dictionary:
 	var rng := SimRng.new(SimRng.mix(sim.seed_value) ^ SimRng.mix(0xDEAD + sim.shot_counter))
 	var pct := int(def["man_death_pct_won" if won else "man_death_pct_lost"] * mult)
 	var fates := sim.nco_fates(mult)
+	var fought := {}                                     # the kinds of team that were there
 	for id in _sent:
 		var who: Array = _sent[id].duplicate()
+		fought[sim.units[id].key] = true
 		var down: Array = []
 		if fates.has(id):
 			if fates[id] != "fit":
@@ -367,6 +480,9 @@ func finish(sim: BattleSim) -> Dictionary:
 			else:
 				p["back"] = s["battle"] + 2
 				report["wounded"].append(p["name"])
+	for t in s["teams"]:
+		if fought.has(t["unit"]):
+			t["xp"] += int(def["xp_per_battle"])
 	report["pay"] = int(spec["pay_won" if won else "pay_lost"])
 	report["wages"] = wages()
 	s["money"] += report["pay"] - report["wages"]
@@ -407,7 +523,11 @@ func raid_party(size: int) -> Array:
 ## For StealthSim.prepare.
 func raid_options(size: int) -> Dictionary:
 	var maps: Array = data.stealth["maps"]
-	var party := raid_party(size).map(func(p): return {"name": p["name"], "unit": p["unit"] if p["unit"] != "" else "raider", "id": p["id"]})
+	var party := raid_party(size).map(func(p):
+		var out := {"name": p["name"], "unit": p["unit"] if p["unit"] != "" else "raider", "id": p["id"]}
+		if p.has("stats"):
+			out.merge({"stats": p["stats"].duplicate(), "skills": p["skills"].duplicate()})
+		return out)
 	return {"map": int(maps[SimRng.new(SimRng.mix(s["seed"]) ^ SimRng.mix(0x2A1D)).range_int(maps.size())]), "party": party}
 
 
@@ -434,7 +554,7 @@ func finish_raid(sim: StealthSim, party: Array) -> Dictionary:
 			continue
 		var p: Dictionary = s["people"][party[i]["id"]]
 		var pct := int(data.rule("nco_death_pct_" + how)) if p["trade"] == "nco" else int(def["man_death_pct_" + how])
-		if rng.range_int(100) < pct:
+		if rng.range_int(100) < pct and not _survives(p):
 			p["dead"] = true
 			report["dead"].append(p["name"])
 		else:
@@ -443,6 +563,8 @@ func finish_raid(sim: StealthSim, party: Array) -> Dictionary:
 	for p in s["people"]:
 		if not p["dead"]:
 			p["xp"] += report["xp"]
+	for t in s["teams"]:
+		t["xp"] += report["xp"]
 	s["money"] += report["pay"]
 	s["raid"] = report
 	s["broken"] = people("nco", "fit").is_empty()

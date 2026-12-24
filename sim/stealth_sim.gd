@@ -56,6 +56,9 @@ static func prepare(d: GameData, options: Dictionary) -> Dictionary:
 	for p in options["party"]:
 		var c: Vector2i = lay["starts"][house.size()]
 		house.append({"unit": p["unit"], "name": p["name"], "at": [c.x, c.y]})
+		for k in ["stats", "skills"]:
+			if p.has(k):
+				house[-1][k] = p[k]
 	var bands: Array = []
 	for kind in [["mahdist_spear_mob", "Spear guard", "#c9452e"], ["mahdist_rifle_mob", "Rifle guard", "#d9a22b"]]:
 		var n: int = lay["guards"].filter(func(gd): return gd["unit"] == kind[0]).size()
@@ -93,6 +96,11 @@ func _make_house_unit(def: Dictionary) -> Unit:
 	u.weapons.append(_weapon_entry(kit["loud_weapon"], data.weapons[kit["loud_weapon"]]["ammo"][0]))
 	u.key = def["key"]
 	return u
+
+
+## A raider has the raid's own abilities, whatever he has learned to do in a battle.
+func _grant(_u: Unit, _ability: String) -> void:
+	pass
 
 
 func kits() -> Array:
@@ -310,7 +318,7 @@ func carried_by(u: Unit) -> int:
 func set_running(u: Unit, on: bool) -> void:
 	on = on and carried_by(u) < 0
 	running[u.id] = on or alarm
-	u.move_m = float(data.stealth["house_move"]["carry_m" if carried_by(u) >= 0 else ("run_m" if running[u.id] else "sneak_m")])
+	u.move_m = float(data.stealth["house_move"]["carry_m" if carried_by(u) >= 0 else ("run_m" if running[u.id] else "sneak_m")]) + stat_bonus(u, "fitness")
 
 
 func in_scrub(c: Vector2i) -> bool:
