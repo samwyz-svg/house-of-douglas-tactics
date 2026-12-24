@@ -198,6 +198,10 @@ func _play_chunk(chunk: Array) -> void:
 			"reload":
 				_figure(e["id"]).reload()
 				sound.at("reload", _figure(e["id"]).position)
+			"stance":
+				battle._pose(sim.units[e["id"]])
+				sound.at("step", _figure(e["id"]).position, 4.0)
+				await _wait(UnitFigure.LIE_DOWN_S)
 			"walls":
 				battle.dressing.refresh_supports()
 			"hit":
@@ -289,7 +293,7 @@ func _show_aid(e: Dictionary) -> void:
 	var fig := _figure(e["id"])
 	if fig != medic:
 		medic.face_dir(fig.position - medic.position)
-	medic.set_crouch(true)
+	medic.set_stance(maxi(BattleSim.KNEEL, sim.units[e["by"]].stance))
 	sound.at("bandage", fig.position)
 	await _wait(0.5)
 	var healed: bool = e["t"] == "heal"
@@ -310,8 +314,8 @@ func _animate_move(e: Dictionary) -> float:
 	var length := 0.0
 	for i in range(1, path.size()):
 		length += sim.walk.world_pos(path[i - 1]).distance_to(sim.walk.world_pos(path[i]))
-	var speed := maxf(_speed_of(u), length / MAX_MOVE_S)
-	fig.set_crouch(false)
+	var speed := maxf(_speed_of(u) * float(sim.stance_rule(u.stance)["move_pct"]) / 100.0, length / MAX_MOVE_S)
+	fig.set_stance(u.stance)
 	fig.set_moving(speed)
 	var tw := create_tween()
 	for i in range(1, path.size()):

@@ -12,6 +12,7 @@
 ##   {t: "melee", id, target, dmg}
 ##   {t: "reload", id}
 ##   {t: "ability", id, key, target}                     target is -1 when there is none
+##   {t: "stance", id, stance}                           now STAND, KNEEL or PRONE
 ##   {t: "heal", id, by, hp, gain}                       the medic patched him up
 ##   {t: "saved", id, by}                                a man who is down will live
 ##   {t: "react", id}                                    the shots that follow are overwatch fire
@@ -38,6 +39,8 @@ const WON := 1
 const LOST := 2
 const HIT_SAMPLES := 100
 enum { STEADY, SUPPRESSED, PINNED }
+enum { STAND, KNEEL, PRONE }
+const STANCES := ["stand", "kneel", "prone"]    # their keys in rules.json
 const PULLED_SPREAD := 12.0
 const COMRADE_SALT := 0x2F3D    # keeps the friendly fire roll apart from the shot rolls
 
@@ -66,7 +69,8 @@ class Unit:
 	var alive := true
 	var fled := false
 	var waiting := false        # not on the map yet (a later wave, or a House unit left behind)
-	var crouched := false
+	var stance := STAND         # what the player chose; see also crouched
+	var crouched := false       # down on a knee, by choice, behind cover or pinned
 	var cover: Array = []       # Vector2 (x, z) in metres from him to each piece of cover beside him
 	var in_cover := false       # Take Cover: lasts until he moves or the cover is shot away
 	var abilities: Array = []
@@ -86,7 +90,7 @@ class Unit:
 	var saved := 0              # men of his who went down and were bandaged: they will not die
 	var held_back := false      # suppressed at the start of this turn: will not charge
 	var radius := 0.3
-	var height := 1.8
+	var height := 1.8           # right now, see _update_crouch
 	var stand_height := 1.8     # on his feet; a big man is easier to hit and sees further
 
 	func weapon() -> Dictionary:
@@ -102,6 +106,10 @@ class Unit:
 			return 1
 		var up := standing() - (int(weapons[0]["men"]) if i > 0 else 0)
 		return clampi(up, 1, int(weapons[i]["men"]))
+
+	## How low he really is. A standing man ducks behind cover, or when pinned.
+	func posture() -> int:
+		return maxi(stance, KNEEL if crouched else STAND)
 
 	## Is weapon i a pistol? Only the first man of a unit carries one.
 	func has_sidearm(i: int) -> bool:
@@ -419,8 +427,8 @@ func feet(u: Unit) -> Vector3:
 
 ## Where shooters aim: the chest, or head and shoulders above cover.
 func aim_point(u: Unit) -> Vector3:
-	if u.crouched:
-		return feet(u) + Vector3(0, u.height - 0.2, 0)
+	if u.posture() != STAND:
+		return feet(u) + Vector3(0, u.height - (0.1 if u.posture() == PRONE else 0.2), 0)
 	return feet(u) + Vector3(0, u.height * 0.65, 0)
 
 
@@ -433,7 +441,12 @@ func distance_m(a: Unit, b: Unit) -> float:
 
 
 func leg_cost(u: Unit) -> int:
-	return maxi(1, int(u.move_m * 10.0 / 4.0))
+	return maxi(1, int(u.move_m * 10.0 / 4.0 * float(stance_rule(u.stance)["move_pct"]) / 100.0))
+
+
+## What a stance does: see "stances" in rules.json.
+func stance_rule(stance: int) -> Dictionary:
+	return data.rule("stances")[STANCES[stance]]
 
 
 func can_see(a: Unit, b: Unit) -> bool:
@@ -776,6 +789,32 @@ func move_to(u: Unit, c: Vector2i) -> Array:
 	return [{"t": "move", "id": u.id, "path": path}]
 
 
+## Why a unit can't change to this stance now, or "".
+func stance_problem(u: Unit, stance: int) -> String:
+	if u.side != HOUSE or not u.active() or not (deploying or _can_act(u)):
+		return "not now"
+	if u.stance == stance:
+		return "already %s" % stance_rule(stance)["name"].to_lower()
+	if u.ap < stance_ap():
+		return "not enough AP"
+	return ""
+
+
+## AP to change stance. Free while deploying.
+func stance_ap() -> int:
+	return 0 if deploying else int(data.rule("stance_ap"))
+
+
+## Stand up, kneel or lie down. He keeps the stance until he changes it, and moves in it.
+func set_stance(u: Unit, stance: int) -> Array:
+	if stance_problem(u, stance) != "":
+		return []
+	u.ap -= stance_ap()
+	u.stance = stance
+	_update_crouch(u)
+	return [{"t": "stance", "id": u.id, "stance": stance}]
+
+
 func reload(u: Unit) -> Array:
 	if not _can_act(u) or u.weapons.is_empty():
 		return []
@@ -793,15 +832,24 @@ func switch_weapon(u: Unit) -> void:
 		u.wi = (u.wi + 1) % u.weapons.size()
 
 
+## Why the weapon in hand can't be fired at this target now, or "".
+func shot_problem(u: Unit, target: Unit) -> String:
+	if u.weapon()["mag"] <= 0:
+		return "reload first"
+	if shot_ap(u) > u.ap:
+		return "not enough AP"
+	if u.posture() == PRONE and not can_see(u, target):
+		return "too low to see over what is in the way"
+	return ""
+
+
 ## Fires the unit's current weapon at a target figure.
 func shoot(u: Unit, target: Unit) -> Array:
 	if not _can_act(u) or u.weapons.is_empty() or not target.active():
 		return []
-	var e: Dictionary = u.weapon()
-	var cost := shot_ap(u)
-	if cost > u.ap or e["mag"] <= 0:
+	if shot_problem(u, target) != "":
 		return []
-	u.ap -= cost
+	u.ap -= shot_ap(u)
 	return _fire(u, target, [target], 1)
 
 
@@ -1199,9 +1247,10 @@ func scatter(u: Unit, dir: Vector3, round_index: int, rng: SimRng) -> Vector3:
 	var w: Dictionary = u.weapon()["w"]
 	var spread := float(w.get("spread", 1.5)) * float(w.get("combat_spread_mult", _spread_mult))
 	var follow: Array = w.get("follow_up_spread", [])
-	var recoil := 1.0
-	if covered_toward(u, Vector2(dir.x, dir.z)):     # the cover takes part of it
-		recoil = float(data.abilities["take_cover"]["recoil_pct"]) / 100.0
+	var low := stance_rule(u.posture())
+	var recoil := float(low["recoil_pct"]) / 100.0
+	if covered_toward(u, Vector2(dir.x, dir.z)):     # the steadier of the two counts, never both
+		recoil = minf(recoil, float(data.abilities["take_cover"]["recoil_pct"]) / 100.0)
 	if not follow.is_empty():
 		spread *= 1.0 + (float(follow[mini(u.shots_this_turn, follow.size() - 1)]) - 1.0) * recoil
 	if w.has("rounds_per_burst"):
@@ -1209,10 +1258,9 @@ func scatter(u: Unit, dir: Vector3, round_index: int, rng: SimRng) -> Vector3:
 	spread *= float(_specialty(u).get("spread_mult", 1.0))
 	if side_to_move != u.side:
 		spread *= float(data.rule("overwatch_spread_mult"))
-	if u.crouched:
-		spread *= 0.85                           # braced on cover
-	# Now and then a trained man pulls a shot wide under stress (less so when braced).
-	var pulled := int(w.get("pulled_shot_pct", 0)) * (1 if u.crouched else 2)
+	spread *= float(low["spread_pct"]) / 100.0
+	# Now and then a trained man pulls a shot wide under stress (less so when down).
+	var pulled := int(w.get("pulled_shot_pct", 0)) * (2 if u.posture() == STAND else 1)
 	if pulled > 0 and rng.range_int(200) < pulled:
 		spread *= PULLED_SPREAD
 	# Half of all shots land inside the inner ring: 0.15 m per point of spread at 100 m.
@@ -1239,13 +1287,18 @@ func _comrades_caught(u: Unit, target: Unit, rng: SimRng) -> Dictionary:
 	var out := {}
 	var reach := distance_m(u, target) if u.has_sidearm(u.wi) else INF
 	for x in living(u.side):
-		if x != u and rng.range_int(100) < int(data.rule("friendly_fire_pct")) and not _beside(u, x) and distance_m(u, x) < reach:
+		if x != u and rng.range_int(100) < int(data.rule("friendly_fire_pct")) and not _beside(u, x) and distance_m(u, x) < reach and not _over(u, x):
 			out[x.id] = true
 	return out
 
 
 func _beside(u: Unit, x: Unit) -> bool:
 	return distance_m(u, x) <= float(data.rule("friendly_safe_m"))
+
+
+## Anyone who isn't lying down himself fires safely over a man who is.
+func _over(u: Unit, x: Unit) -> bool:
+	return x.posture() == PRONE and u.posture() != PRONE
 
 
 ## Everyone a round from the shooter could hit. Those who took cover on his side
@@ -1346,6 +1399,8 @@ func ability_problem(u: Unit, key: String) -> String:
 		return "no cover next to them"
 	if a.get("heroic", false) and momentum < momentum_max():
 		return "needs full momentum"
+	if key == "clear_a_space" and u.stance == PRONE:
+		return "stand up or kneel first"
 	if key == "clear_a_space" and foes_in_reach(u).is_empty():
 		return "nobody within reach"
 	return ""
@@ -1550,18 +1605,22 @@ func _in_front(u: Unit, target: Unit, range_m: float, half_deg: float) -> Array:
 
 ## A friend of the shooter who stands in or just beside the line of fire, up to
 ## a few metres past the target; null if the line is clear. Men right beside the
-## shooter are never in the way, nor is anyone behind the target of a pistol.
+## shooter are never in the way, nor are men lying down or kneeling below the line,
+## nor is anyone behind the target of a pistol.
 func friend_in_line(u: Unit, target: Unit) -> Unit:
 	var from := Vector2(feet(u).x, feet(u).z)
 	var dir := Vector2(feet(target).x, feet(target).z) - from
 	var reach := dir.length() + (0.0 if u.has_sidearm(u.wi) else 6.0)
 	dir = dir.normalized()
 	for x in living(u.side):
-		if x == u or _beside(u, x):
+		if x == u or _beside(u, x) or _over(u, x):
 			continue
 		var d := Vector2(feet(x).x, feet(x).z) - from
 		var along := d.dot(dir)
 		if along > 0.0 and along < reach and absf(d.cross(dir)) < x.radius + 0.3 + along * 0.06:
+			var line_y := lerpf(eye(u).y, aim_point(target).y, along / distance_m(u, target))
+			if x.posture() == KNEEL and line_y - along * 0.02 > feet(x).y + x.height + 0.15:   # his hat, and stray rounds
+				continue
 			return x
 	return null
 
@@ -1659,6 +1718,8 @@ func strike_problem(u: Unit, target: Unit) -> String:
 		return "not now"
 	if not in_reach(u, target):
 		return "out of reach"
+	if u.stance == PRONE:
+		return "stand up or kneel first"
 	if u.ap < int(u.melee.get("melee_ap", 1)):
 		return "not enough AP"
 	return ""
@@ -1685,7 +1746,8 @@ func _after_blows(u: Unit, struck: Array) -> Array:
 ## What one blow takes off this man.
 func melee_damage(u: Unit, target: Unit) -> int:
 	var dmg := maxi(int(data.rule("min_wound")), int(u.melee["melee_damage"]) - target.armour_res)
-	dmg = ceili(dmg * float(_specialty(target).get("melee_mult", 1.0)) * float(target.melee.get("parry_mult", 1.0)))
+	dmg = ceili(dmg * float(_specialty(target).get("melee_mult", 1.0)) \
+			* float(target.melee.get("parry_mult", 1.0) if target.posture() != PRONE else 1.0) * float(stance_rule(target.posture())["melee_pct"]) / 100.0)
 	return ceili(dmg / 2.0) if target.guarded else dmg
 
 
@@ -1768,9 +1830,9 @@ func _update_crouch(u: Unit) -> void:
 		u.in_cover = false                       # it was shot away
 	if u.kind == "riders" or not walk.walkable(u.cell):
 		return
-	if not u.cover.is_empty() or suppression_level(u) == PINNED:
-		u.crouched = true
-		u.height = u.stand_height - 0.5
+	u.crouched = u.stance == KNEEL or not u.cover.is_empty() or suppression_level(u) == PINNED
+	if u.posture() != STAND:
+		u.height = u.stand_height * float(stance_rule(u.posture())["height_pct"]) / 100.0
 
 
 ## Cover beside a cell: anything bullet-stopping up to 1 m above its floor in the

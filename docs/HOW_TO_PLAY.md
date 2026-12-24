@@ -176,12 +176,36 @@ cannot act, so you can set your men up first.
 - **Start battle** (or **Enter**) begins turn 1 with full AP. After that the
   normal rules apply.
 
+## Stances: standing, kneeling, prone
+
+Any House unit can stand (**V**), kneel (**B**) or lie down (**N**), with the keys or the
+buttons on the left. Each change costs **1 AP** (nothing while deploying). The whole team does
+it together, and keeps the stance until you change it.
+
+| | Standing | Kneeling | Prone |
+|---|---|---|---|
+| To hit | 1.8 m tall | 1.3 m | 0.5 m |
+| Recoil | full | 70% | 40% |
+| Spread of every shot | full | 85% | 70% |
+| Friends behind | he is in the way | a standing man just behind can fire over him | anyone who isn't prone too fires over him, with no risk at all |
+| Firing over cover | yes | yes, over cover a metre high | no: he can't fire at what he can't see |
+| Hand to hand | | the same | takes **double** damage |
+| Moving | full speed | half speed | crawls at a third |
+
+- A standing unit still ducks behind cover for free. It then counts as kneeling, but moves at
+  full speed. It does the same when pinned.
+- Stances and **Take Cover** don't add up for recoil: the steadier of the two counts.
+- Enemies duck behind cover but don't lie down.
+- To move off fast, stand up first (1 AP).
+
+The numbers are under `stances` and `stance_ap` in `data/rules.json`.
+
 ## Comrades in the line of fire
 
 Your men look out for each other, so a round normally passes a comrade by. Each time
 a weapon fires, a comrade in the way has at most a **10%** chance of being hit, and then by one
 round, never a whole burst. A man within 2 m of the shooter is never hit. You get a
-**Careful** warning before you click if someone is in the way. The enemy follows the same rule.
+**Careful** warning before you click if someone is in the way. Lying down takes a man out of it. The enemy follows the same rule.
 (`friendly_fire_pct` in `data/rules.json`: 0 turns it off.)
 
 ## Pistols
@@ -335,6 +359,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | Reload | **F** or the Reload button |
 | Use an ability | **1** to **4**, or its button above the turn buttons. Hover a button to read what it does. For abilities with a target, click the target next; **Esc** cancels |
 | Heroic move | **5** or the gold button, when momentum is full |
+| Change stance | **V** stand, **B** kneel, **N** lie down, or the buttons on the left (1 AP) |
 | Switch weapon | **X** (anyone with a pistol, and teams with two kinds of long gun) |
 | End turn | **Space** or the End turn button. The enemy then moves and attacks |
 | Camera | **WASD** pan, **Q/E** rotate, mouse wheel zoom, right-drag orbit, **Home** reset |
@@ -345,6 +370,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 
 ## New in this build
 
+- **Stances**: stand, kneel or lie down for 1 AP. See *Stances*.
 - **The medic** patches men up and saves the fallen. See *The medic*.
 - **Pistols** that do not shoot through people. See *Pistols*.
 - In big battles the enemy commander can rally broken bands. See *The enemy commander*.

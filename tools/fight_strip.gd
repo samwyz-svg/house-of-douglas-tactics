@@ -5,7 +5,7 @@
 extends SceneTree
 
 const CELL := Vector2i(190, 200)
-# name: [body, weapon, mounted, crouched, what happens]
+# name: [body, weapon, mounted, kneeling, what happens]; prone and moving rows say so in what happens
 const ROWS := {
 	"officer_shot": ["house_officer", "express_mk3", false, false, "shot"],
 	"big_sword": ["house_big_man", "broadsword", false, false, "strike"],
@@ -14,10 +14,20 @@ const ROWS := {
 	"big_walk": ["house_big_man", "broadsword", false, false, "run"],
 	"big_hit": ["house_big_man", "broadsword", false, false, "hit"],
 	"big_kneel": ["house_big_man", "broadsword", false, true, "none"],
+	"big_prone": ["house_big_man", "broadsword", false, false, "prone burst"],
+	"big_crawl": ["house_big_man", "broadsword", false, false, "prone walk"],
+	"big_prone_death": ["house_big_man", "broadsword", false, false, "prone death"],
 	"big_death": ["house_big_man", "broadsword", false, false, "death"],
 	"rifle_burst": ["house_rifleman", "express_mk1", false, false, "burst"],
 	"kneel_burst": ["house_rifleman", "express_mk1", false, true, "burst"],
 	"kneel_hit": ["house_rifleman", "express_mk1", false, true, "hit"],
+	"kneel_walk": ["house_rifleman", "express_mk1", false, true, "walk"],
+	"lie_down": ["house_rifleman", "express_mk1", false, false, "lie"],
+	"prone_burst": ["house_rifleman", "express_mk1", false, false, "prone burst"],
+	"prone_pistol": ["house_rifleman", "helical_pistol", false, false, "prone burst"],
+	"prone_reload": ["house_rifleman", "express_mk1", false, false, "prone reload"],
+	"prone_crawl": ["house_rifleman", "express_mk1", false, false, "prone walk"],
+	"prone_death": ["house_rifleman", "express_mk1", false, false, "prone death"],
 	"crossbow": ["house_rifleman", "dsl_cx", false, false, "shot"],
 	"reload": ["house_rifleman", "express_mk1", false, false, "reload"],
 	"enemy_shot": ["enemy_rifle", "remington_rolling_block", false, false, "shot"],
@@ -88,6 +98,8 @@ func _init() -> void:
 		if d[1] == "broadsword":
 			f.hold_pistol("pistol_50")
 		f.set_crouch(d[3])
+		if d[4].begins_with("prone"):
+			f.set_stance(BattleSim.PRONE)
 		f.face_now(Vector3(0, 0, 1))
 		figs.append(f)
 	for i in 20:
@@ -109,11 +121,17 @@ func _init() -> void:
 
 func _do(f: UnitFigure, what: String, frame: int) -> void:
 	var ahead := Vector3(0, 0, 1)
-	match what:
+	match what.trim_prefix("prone "):
+		"walk":
+			if frame == 1:
+				f.set_moving(1.0)
+		"lie":
+			if frame == 1:
+				f.set_stance(BattleSim.PRONE)
 		"shot", "burst":
 			if frame == 1:
 				f.aim(ahead * 20.0 + Vector3(0, 0.5, 0))
-			if frame == 10 or (what == "burst" and frame in [12, 14, 16]):
+			if frame == 10 or (what.ends_with("burst") and frame in [12, 14, 16]):
 				f.aim(ahead * 20.0 + Vector3(0, 0.5, 0))
 				f.kick()
 		"reload":

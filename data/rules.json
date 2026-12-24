@@ -20,6 +20,16 @@
       {"name": "Overloaded", "max_kg": 9999, "move_m": 4}
     ]
   },
+  "stance_ap": {"value": 1, "source": "Samuel, 24 Dec 2026", "note": "AP to stand up, kneel or lie down."},
+  "stances": {
+    "source": "assumed",
+    "note": "Samuel, 24 Dec 2026: friends can fire over a prone man, most cover is too tall for him to fire over, he is vulnerable hand to hand, and recoil is lowest prone, then kneeling. height_pct: of his standing height; how much of him there is to hit, and where he sees from. recoil_pct: recoil left. With Take Cover the lower of the two counts, not both. spread_pct: spread left. melee_pct: harm taken hand to hand. move_pct: of his full move. A standing man beside cover, or pinned, counts as kneeling (but moves at full speed).",
+    "value": {
+      "stand": {"name": "Standing", "height_pct": 100, "recoil_pct": 100, "spread_pct": 100, "melee_pct": 100, "move_pct": 100},
+      "kneel": {"name": "Kneeling", "height_pct": 72, "recoil_pct": 70, "spread_pct": 85, "melee_pct": 100, "move_pct": 50},
+      "prone": {"name": "Prone", "height_pct": 28, "recoil_pct": 40, "spread_pct": 70, "melee_pct": 200, "move_pct": 33}
+    }
+  },
   "suppression_radius_m": {"value": 1.5, "source": "doc"},
   "overwatch_spread_mult": {"value": 2.0, "source": "assumed", "note": "Snap shots at moving men are wilder than aimed ones."},
   "leaderless_loss_fraction": {"value": 0.25, "source": "assumed", "note": "A band whose leader is dead breaks after losing this share instead of half."},

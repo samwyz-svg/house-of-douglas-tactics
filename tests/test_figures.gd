@@ -59,3 +59,24 @@ func test_a_kneeling_man_dies_without_standing_up() -> void:
 		f.fall(Vector3(0, 0, -1 if i % 2 == 0 else 1), i % 3 == 0)
 		check(UnitFigure.LOW_START.has(f.anim.current_animation), "starts the fall low")
 		f.free()
+
+
+func test_a_team_lies_down_spread_out_and_gets_up_again() -> void:
+	await runner.process_frame
+	var f := _figure("house_rifleman", "express_mk1")
+	f.add_mate("house_rifleman", "express_mk1")
+	f.set_stance(BattleSim.PRONE)
+	await runner.create_timer(UnitFigure.LIE_DOWN_S + 0.4).timeout
+	check(f.mates[0].position.is_equal_approx(UnitFigure.PRONE_SPOTS[0]), "side by side")
+	var head := func() -> float:
+		var sk: Skeleton3D = f.skel
+		return (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Head"))).origin.y
+	check(f._low._prone == 1.0 and f.mates[0]._low._prone == 1.0, "both are down")
+	f.set_stance(BattleSim.STAND)
+	await runner.create_timer(UnitFigure.LIE_DOWN_S + 0.4).timeout
+	check(f._low._prone == 0.0 and head.call() > 1.3, "and up again")
+	check(f.mates[0].position.is_equal_approx(UnitFigure.MATE_SPOTS[0]), "closed up")
+	f.set_stance(BattleSim.PRONE)
+	f.fall(Vector3(0, 0, -1))
+	check(f.anim.current_animation == "" or not f.anim.is_playing(), "a prone man dies where he lies")
+	f.free()

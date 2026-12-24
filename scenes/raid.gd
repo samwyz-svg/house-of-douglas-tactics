@@ -558,3 +558,7 @@ func _blow_up() -> void:
 	sound.at("black_powder", at, 6.0)
 	cam.shake(1.5)
 	await get_tree().create_timer(1.8).timeout
+
+
+func _stances_apply() -> bool:
+	return raid.alarm
