@@ -42,7 +42,8 @@ static func play(s: BattleSim, u: BattleSim.Unit, smart: bool, verbose := false)
 	if smart and u.weapon()["mag"] * 2 < u.weapon()["mag_max"]:
 		s.reload(u)
 	if smart and u.ap % 2 == 1:
-		s.use_ability(u, "take_cover")             # an AP overwatch could not use
+		if s.use_ability(u, "take_cover").is_empty() and u.posture() == BattleSim.STAND:
+			s.set_stance(u, BattleSim.KNEEL)      # an AP overwatch could not use
 	if smart and s.ability_problem(u, "overwatch") == "":
 		s.use_ability(u, "overwatch")
 	return out

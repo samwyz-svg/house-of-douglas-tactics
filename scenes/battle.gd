@@ -33,6 +33,7 @@ var cam: OrbitCamera
 var sim: BattleSim
 
 var _figures: Dictionary = {}       # unit id -> Node3D
+var _stance_bar: VBoxContainer
 var _labels: Dictionary = {}        # unit id -> Label3D
 var _faces: Dictionary = {}         # House unit id -> the head each of its men wears
 var _marks: Dictionary = {}         # enemy unit id -> band-colour marker
@@ -444,7 +445,7 @@ func _model_for(u: BattleSim.Unit) -> String:
 func _pose(u: BattleSim.Unit) -> void:
 	var fig: UnitFigure = _figures[u.id]
 	if u.alive:
-		fig.set_crouch(u.crouched)
+		fig.set_stance(u.posture())
 		if not u.weapons.is_empty():
 			fig.hold(u.weapon()["key"])
 	if _labels.has(u.id):
@@ -464,6 +465,8 @@ func _condition(u: BattleSim.Unit) -> String:
 		out += "\nholding"
 	if u.in_cover:
 		out += "\nin cover"
+	if u.stance != BattleSim.STAND:
+		out += "\n" + data.rule("stances")[BattleSim.STANCES[u.stance]]["name"].to_lower()
 	match sim.suppression_level(u):
 		BattleSim.SUPPRESSED:
 			out += "\nsuppressed"
@@ -588,6 +591,25 @@ func _build_ui() -> void:
 	_hint.add_theme_color_override("font_outline_color", Color.BLACK)
 	_hint.add_theme_constant_override("outline_size", 6)
 	layer.add_child(_hint)
+
+	# Stances of the selected unit, up the left side.
+	_stance_bar = VBoxContainer.new()
+	_stance_bar.anchor_top = 1.0
+	_stance_bar.anchor_bottom = 1.0
+	_stance_bar.offset_left = 16
+	_stance_bar.offset_top = -300
+	_stance_bar.offset_bottom = -160
+	_stance_bar.add_theme_constant_override("separation", 6)
+	layer.add_child(_stance_bar)
+	for i in 3:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(170, 40)
+		b.add_theme_font_size_override("font_size", 16)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_on_stance.bind(i))
+		b.mouse_entered.connect(_stance_hint.bind(i))
+		b.mouse_exited.connect(_show_hint.bind(""))
+		_stance_bar.add_child(b)
 
 	# Deployment bar: shown instead of the turn buttons until the battle starts.
 	_deploy_bar = HBoxContainer.new()
@@ -839,8 +861,10 @@ func _update_status() -> void:
 	lines.append("House of Douglas  |  %s  |  Turn %d  |  %s" % [data.battles[battle_key]["name"], sim.turn, whose])
 	if _selected != null:
 		var u := _selected
-		lines.append("%s   HP %d/%d   AP %d/%d   Nerve %d/%d   Move %d m%s%s" % [u.name, u.hp, u.hp_max, u.ap, sim.ap_per_turn, u.nerve, u.nerve_max, int(u.move_m),
+		lines.append("%s   HP %d/%d   AP %d/%d   Nerve %d/%d   Move %d m%s%s" % [u.name, u.hp, u.hp_max, u.ap, sim.ap_per_turn, u.nerve, u.nerve_max, int(u.move_m * float(sim.stance_rule(u.stance)["move_pct"]) / 100.0),
 			"   %d AP of free movement" % u.free_move_ap if u.free_move_ap > 0 else "", "   (in cover)" if u.in_cover else ("   (cover beside them)" if not u.cover.is_empty() else "")])
+		if u.posture() != BattleSim.STAND:
+			lines[-1] += "   " + (sim.stance_rule(u.stance)["name"] if u.stance != BattleSim.STAND else "Ducking")
 		if u.dressings > 0 or data.units[u.key].has("dressings"):
 			lines.append("Dressings %d/%d" % [u.dressings, int(data.units[u.key]["dressings"])])
 		if not u.weapons.is_empty():
@@ -869,6 +893,7 @@ func _update_status() -> void:
 	if intents.visible:
 		intents.update(sim)
 	_update_abilities(can_act and not sim.deploying)
+	_update_stances(can_act)
 	for u in sim.units:
 		if u.side == BattleSim.HOUSE and u.active():
 			_pose(u)
@@ -922,6 +947,52 @@ func _update_abilities(can_act: bool) -> void:
 		b.mouse_exited.connect(_show_hint.bind(""))
 		_ability_bar.add_child(b)
 	_show_hint("")
+
+
+const STANCE_KEYS := ["V", "B", "N"]
+const STANCE_VERBS := ["Stand", "Kneel", "Lie down"]
+
+
+func _update_stances(can_act: bool) -> void:
+	_stance_bar.visible = can_act and _selected != null and _stances_apply() and not (_roster_panel != null and _roster_panel.visible)
+	if not _stance_bar.visible:
+		return
+	for i in 3:
+		var b: Button = _stance_bar.get_child(i)
+		var on := _selected.stance == i
+		b.text = "%s [%s]%s" % [STANCE_VERBS[i], STANCE_KEYS[i], "" if on or sim.deploying else "   %d AP" % sim.stance_ap()]
+		b.disabled = not on and sim.stance_problem(_selected, i) != ""
+		b.modulate = Color("ffe08a") if on else Color.WHITE
+
+
+## The night raid has its own way of keeping low.
+func _stances_apply() -> bool:
+	return true
+
+
+func _stance_hint(i: int) -> void:
+	var st: Dictionary = sim.stance_rule(i)
+	var parts: PackedStringArray = []
+	if i == BattleSim.STAND:
+		parts.append("Full speed. Ducks behind cover for free")
+	else:
+		parts.append("Harder to hit, recoil down to %d%%" % int(st["recoil_pct"]))
+		if i == BattleSim.PRONE:
+			parts.append("friends fire over them, but they can't fire over cover")
+		if int(st["melee_pct"]) != 100:
+			parts.append("%s times the harm hand to hand" % String.num(float(st["melee_pct"]) / 100.0, 1).trim_suffix(".0"))
+		parts.append("moves at %d%% speed" % int(st["move_pct"]))
+	_hint.text = ", ".join(parts) + "."
+
+
+func _on_stance(i: int) -> void:
+	if _busy or _selected == null or not _stances_apply() or sim.side_to_move != BattleSim.HOUSE or _selected.stance == i:
+		return
+	var why := sim.stance_problem(_selected, i)
+	if why != "":
+		_refuse("%s: %s." % [STANCE_VERBS[i], why])
+		return
+	_play(sim.set_stance(_selected, i))
 
 
 func _ability_cost(a: Dictionary) -> String:
@@ -1184,6 +1255,8 @@ func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	t += "   %d m" % roundi(dist)
 	if sim.covered_from(u, target):
 		t += "   braced on cover"
+	elif u.stance != BattleSim.STAND:
+		t += "   " + sim.stance_rule(u.stance)["name"].to_lower()
 	if not sim.can_see(u, target):
 		t += "   no clear sight"
 	var friend := sim.friend_in_line(u, target)
@@ -1193,6 +1266,8 @@ func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 		t += "\nEmpty: reload first [F]"
 	elif cost > u.ap:
 		t += "\nNot enough AP"
+	elif sim.shot_problem(u, target) != "":
+		t += "\n" + sim.shot_problem(u, target).capitalize()
 	else:
 		t += "\nClick to fire"
 	_estimate_key = key
@@ -1247,6 +1322,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _aiming != "":
 					_aiming = ""
 					_update_status()
+			KEY_V, KEY_B, KEY_N:
+				_on_stance([KEY_V, KEY_B, KEY_N].find(event.keycode))
 			KEY_F1:
 				get_tree().change_scene_to_file("res://scenes/test_range.tscn")
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -1272,7 +1349,7 @@ func _click() -> void:
 		elif _selected != null:
 			var ev := sim.shoot(_selected, u)
 			if ev.is_empty():
-				_refuse("Can't fire: %s" % ("reload first" if _selected.weapon()["mag"] <= 0 else "not enough AP"))
+				_refuse("Can't fire: %s." % sim.shot_problem(_selected, u))
 			else:
 				_play(ev)
 	elif pick.has("cell") and _selected != null:
@@ -1358,6 +1435,7 @@ func _play(events: Array) -> void:
 	for k in _buttons:
 		_buttons[k].disabled = k not in ["camera", "sound"]
 	_update_abilities(false)
+	_update_stances(false)
 	await director.play(events)
 	_reach_mm.visible = true
 	_path_line.visible = true
