@@ -1138,3 +1138,91 @@ func test_prone_men_suffer_hand_to_hand() -> void:
 		harm.append(s.melee_attack(d[2], u)[0]["dmg"])
 	check_eq(harm[1], harm[0], "kneeling makes no difference")
 	check(absi(harm[2] - harm[0] * 2) <= 1, "prone he takes double")
+
+
+## An open duel for any unit on the roster, those in reserve too. Riflemen come three strong.
+func _aim_duel(key: String, gap: int) -> Array:
+	var d := _open_duel("fire_team", gap)
+	var u := _waiting(d[0], key) if key != "fire_team" else d[1] as BattleSim.Unit
+	if u != d[1]:
+		u.cell = d[1].cell
+		d[1].waiting = true
+	if key == "rifle_team":
+		d[0]._fit_out(u, 3)
+	u.ap = d[0].ap_per_turn
+	var foe: BattleSim.Unit = d[2]            # no scrub between them, so they see each other from afar
+	d[0].grid.fill_box(u.cell.x * 2, d[0].walk.floor_y[d[0].walk.idx(u.cell)], u.cell.y * 2 - 1, foe.cell.x * 2 + 1, 15, u.cell.y * 2 + 2, VoxelGrid.AIR)
+	d[0]._update_crouch(u)
+	return [d[0], u, foe]
+
+
+func test_aim_lasts_for_one_shot() -> void:
+	var d := _aim_duel("rifle_team", 40)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	check(not s.use_ability(u, "aim").is_empty() and u.aimed, "takes aim")
+	check_eq(u.ap, s.ap_per_turn - 1, "for 1 AP")
+	check_eq(s.ability_problem(u, "aim"), "already aiming", "nothing to pay twice")
+	s._start_unit_turn(u)
+	check(u.aimed, "still aiming next turn")
+	s.shoot(u, d[2])
+	check(not u.aimed, "until he fires")
+	check(not s.use_ability(u, "aim").is_empty(), "and can aim again in the same turn")
+	u.weapon()["mag"] = 0
+	u.aimed = false
+	check_eq(s.ability_problem(u, "aim"), "reload first", "not with an empty rifle")
+	check_eq(s.ability_problem(d[2], "aim"), "not now", "the enemy has no such order")
+
+
+func test_what_spoils_the_aim() -> void:
+	var d := _open_duel("fire_team", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	u.weapon()["mag"] -= 15
+	for spoil in {
+		"moving": func(): s.move_to(u, u.cell + Vector2i(1, 0)),
+		"changing stance": func(): s.set_stance(u, BattleSim.KNEEL),
+		"reloading": func(): s.reload(u),
+		"changing weapon": func(): s.switch_weapon(u),
+		"a wound": func(): s._wound(u, 5, d[2]),
+		"being pinned": func(): s.add_suppression(u, 99)}.values():
+		u.ap = 4
+		u.aimed = true
+		spoil.call()
+		check(not u.aimed, "the aim is lost")
+
+
+## Aim and the lower stances steady a shot, but not twice over, and a rifleman
+## can still pull one wide.
+func test_aim_helps_but_makes_nothing_certain() -> void:
+	for far in [["rifle_team", 85], ["fire_team", 40], ["medic", 15]]:
+		var d := _aim_duel(far[0], far[1])
+		var s: BattleSim = d[0]
+		var u: BattleSim.Unit = d[1]
+		var line := ""
+		var per_round: Array = []
+		for st in 3:
+			_down(s, u, st)
+			check(s.can_see(u, d[2]), "has a shot")
+			var plain := s.hit_estimate(u, d[2])
+			var aimed := s.hit_estimate(u, d[2], true)
+			line += "  %.2f > %.2f of %d" % [plain["expected"], aimed["expected"], plain["rounds"]]
+			check(aimed["expected"] >= plain["expected"] * (1.2 if st == BattleSim.STAND else 1.0), "%s: aiming helps, most of all on his feet" % far[0])
+			per_round.append(aimed["expected"] / aimed["rounds"])
+		print("    %s at %d m, standing, kneeling, prone:%s" % [far[0], far[1], line])
+		check(per_round.max() < 0.97, "%s: still not certain" % far[0])
+		check(not u.aimed, "asking changes nothing")
+
+
+func test_aim_and_stance_do_not_add_up() -> void:
+	var d := _aim_duel("rifle_team", 40)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var off := func(seed_n: int) -> float:
+		return s.scatter(u, Vector3.RIGHT, 0, SimRng.new(seed_n)).angle_to(Vector3.RIGHT)
+	var plain: float = off.call(3)
+	u.aimed = true
+	var standing: float = off.call(3)
+	_down(s, u, BattleSim.PRONE)
+	check(absf(standing - plain * 0.6) < plain * 0.02, "four tenths less spread")
+	check(is_equal_approx(off.call(3), standing), "the steadier of the two counts")

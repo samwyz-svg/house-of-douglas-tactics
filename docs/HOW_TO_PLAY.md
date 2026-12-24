@@ -101,7 +101,9 @@ screen plays one on its own, with a new camp each time.
 bonuses, 5 XP each, which only count if there was no alarm:
 
 - **No detections**: no guard ever spots one of your men, not even one you silence in time.
-- **No bodies**: nobody is left lying where he can be found. Bodies hidden in scrub are fine.
+- **No bodies found**: no guard finds a body. One left in the open costs nothing unless a guard
+  sees it; one hidden in scrub or in a box is never found. A guard who finds a body shouts on his next turn,
+  so silence him in time and only this bonus is lost, not the main objective.
 - **No combat**: no takedowns and no shots at all.
 
 How it works:
@@ -116,9 +118,14 @@ How it works:
 - A guard who spots you (**!**) shouts on his next turn. You have what is left of yours to
   silence him. One who only heard or noticed something (**?**) walks over to look.
 - **Takedown** [1], next to a guard: silent and certain. The **crossbow** is quiet too, but has
-  one cassette of 6 bolts. Any rifle shot raises the alarm.
+  one cassette of 6 bolts. An ordinary rifle shot raises the alarm.
+- Before you start, up to two men can swap the crossbow for a **silenced rifle**. It hits
+  harder and can be reloaded, but it is quieter, not silent: guards within 15 m of the man who
+  fires, or 8 m of where the bullet strikes, come to look, and may find the body. Point at a
+  guard to see how many others would hear. A shot costs 2 AP until the alarm is up.
 - **Throw a pebble** [2] to draw guards to a spot. **Pick up / put down body** [3] and carry it
-  to the scrub. **Set the charge** [4] beside the store.
+  to the scrub, or to one of the five **long boxes** in the camp. A box holds one body, and
+  "Empty box" shows over each that has room while a man carries one. **Set the charge** [4] beside the store.
 - Men sneak 12 m a turn. **R** makes one run 20 m, and guards within 8 m hear him.
 - To finish, bring everyone back to the scrub in the south. **L** calls it off from there.
 - If the alarm goes up it is an ordinary fight, with every man in the camp awake. You can
@@ -260,13 +267,14 @@ His numbers are in `data/units/house_units.json` (`swordsman`) and `data/weapons
 
 ## Abilities and Nerve
 
-Abilities cost AP, **Nerve**, or both, and each works once per turn. A wound
+Abilities cost AP, **Nerve**, or both, and each works once per turn (Aim as often as you like). A wound
 costs 1 Nerve, a band breaking gives everyone 2 back, and a unit that ends its
 turn with 2 or more AP unspent and no enemy in sight gets 1 back.
 
 | Who | Ability | Cost | What it does |
 |---|---|---|---|
 | Everyone | Overwatch | all AP (2 or more) | Fires on the enemy's turn at men who come into view within 20 m. Holds fire if a comrade is in the way |
+| Everyone | Aim (**G**) | 1 AP | The next shot is steadier: see *Taking aim* |
 | Everyone | Take Cover | 1 AP | Next to a wall, sandbags or a wagon: see *Taking cover* |
 | Officer | Fire Control | 1 AP, 3 Nerve | A unit within 10 m gets 2 extra AP |
 | Officer | Rally | 1 AP, 3 Nerve | Other units within 10 m regain 4 Nerve and shake off suppression |
@@ -280,6 +288,21 @@ turn with 2 or more AP unspent and no enemy in sight gets 1 back.
 | Big Tam | Headlong | 3 Nerve | The next moves this turn, up to half a full move, are free, so he can reach a man and still swing |
 | Big Tam | Point Blank | 1 Nerve | As Bell and Pike, with his pistol |
 | Scout pair, Ozaawindib | Slip Away | 2 Nerve | The next moves this turn, up to half a full move, are free |
+
+**Taking aim.** **Aim** (**G**, 1 AP) makes a unit's next shot, burst or volley spread 40% less.
+
+- Point at an enemy and the text says what the shot would be with and without aiming first.
+  If it says nothing about aiming, aiming would not help, or there is no AP for both.
+- The unit keeps its aim until it fires, even into your next turn, so it is a use for a last
+  spare AP. It loses it by moving, changing stance or weapon, reloading, being hit or
+  being pinned. It says "aiming" under its name. The first shot on overwatch uses it too.
+- You can aim again after firing, in the same turn.
+- Aim and stances don't add up for spread: the steadier of the two counts. Aim does
+  nothing for recoil; kneeling, lying down and Take Cover do that.
+- No sure things: a rifleman under stress still pulls a shot wide now and then, so an Express
+  shot stays at about 95% at best.
+- It is worth most for the machine gun, for pistols beyond 10 m and for long shots standing up.
+  A rifle inside 60 m hits so often already that a second shot is the better buy.
 
 **Taking cover.** A unit next to cover crouches by itself, as before. **Take Cover** puts it
 properly behind it, for 1 AP, until it moves or the cover is shot away. It works toward the
@@ -360,6 +383,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | Reload | **F** or the Reload button |
 | Use an ability | **1** to **4**, or its button above the turn buttons. Hover a button to read what it does. For abilities with a target, click the target next; **Esc** cancels |
 | Heroic move | **5** or the gold button, when momentum is full |
+| Take aim | **G**, or its button above the turn buttons (1 AP) |
 | Change stance | **V** stand, **B** kneel, **N** lie down, or the buttons on the left (1 AP) |
 | Switch weapon | **X** (anyone with a pistol, and teams with two kinds of long gun) |
 | End turn | **Space** or the End turn button. The enemy then moves and attacks |
@@ -371,6 +395,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 
 ## New in this build
 
+- **Aim**: spend 1 AP to steady the next shot. See *Taking aim*, under *Abilities and Nerve*.
 - **Stances**: stand, kneel or lie down for 1 AP. See *Stances*.
 - **The medic** patches men up and saves the fallen. See *The medic*.
 - **Pistols** that do not shoot through people. See *Pistols*.

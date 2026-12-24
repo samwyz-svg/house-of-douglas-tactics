@@ -16,7 +16,35 @@ func _init() -> void:
 	await _wait(10)
 	var b := current_scene
 	var s: StealthSim = b.raid
+	b._next_kit(s.living(BattleSim.HOUSE)[0])
+	b._next_kit(s.living(BattleSim.HOUSE)[1])
+	await _shot(args[0] + "/0_kits.png")
+	b._begin()
 	await _shot(args[0] + "/1_start.png")
+	# A man with a body beside a box, before and after.
+	var m: BattleSim.Unit = s.living(BattleSim.HOUSE)[3]
+	var was := m.cell
+	for c in s._cells_round(s.layout["boxes"][3][0], 1.5):
+		if s.walk.walkable(c):
+			m.cell = c
+	var dead: BattleSim.Unit = s.units[s.guards.keys()[2]]
+	dead.hp = 0
+	dead.alive = false
+	s.bodies[dead.id] = {"cell": m.cell, "hidden": false, "by": m.id}
+	b._figures[m.id].position = s.feet(m)
+	b._figures[dead.id].fall()
+	b.carry(m.id, dead.id)
+	b._select(m)
+	b._refresh()
+	b.cam.target = s.feet(m)
+	b.cam.distance = 16.0
+	await create_timer(2.0).timeout
+	await _shot(args[0] + "/1b_box.png")
+	b._use_ability("body", null)
+	await _idle(b)
+	await _shot(args[0] + "/1c_boxed.png")
+	m.cell = was
+	b._figures[m.id].position = s.feet(m)
 	b.cam.target = Vector3(48, 2, 48)
 	b.cam.distance = 80.0
 	b.cam.pitch_deg = 62.0
@@ -62,6 +90,7 @@ func _init() -> void:
 	await _wait(10)
 	b = current_scene
 	s = b.raid
+	b._begin()
 	s.charge_set = true
 	for id in s.roster:
 		s.units[id].ap = 4

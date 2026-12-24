@@ -472,6 +472,8 @@ func _condition(u: BattleSim.Unit) -> String:
 		out += "\nholding"
 	if u.in_cover:
 		out += "\nin cover"
+	if u.aimed:
+		out += "\naiming"
 	if u.stance != BattleSim.STAND:
 		out += "\n" + data.rule("stances")[BattleSim.STANCES[u.stance]]["name"].to_lower()
 	match sim.suppression_level(u):
@@ -937,21 +939,22 @@ func _update_abilities(can_act: bool) -> void:
 		_aiming = ""
 		return
 	var choices := _choices()
-	for i in choices.size():
-		var key: String = choices[i]
+	for i in range(-1, choices.size()):
+		var key: String = choices[i] if i >= 0 else "aim"      # everyone can aim, so it comes first
 		var a: Dictionary = data.abilities[key]
 		var heroic: bool = a.get("heroic", false)
 		var b := Button.new()
-		b.text = "%s [%d]   %s" % [a["name"], 5 if heroic else i + 1, _ability_cost(a)]
+		b.text = "%s [%s]   %s" % [a["name"], "G" if i < 0 else "5" if heroic else str(i + 1), _ability_cost(a)]
 		if heroic:
 			b.add_theme_color_override("font_color", Color("ffd24a"))
 		b.custom_minimum_size = Vector2(170, 42)
 		b.add_theme_font_size_override("font_size", 16)
 		b.focus_mode = Control.FOCUS_NONE
-		b.disabled = sim.ability_problem(_selected, key) != ""
-		if key == _aiming:
+		var on := key == "aim" and _selected.aimed           # lit, as the stance he is in
+		b.disabled = not on and sim.ability_problem(_selected, key) != ""
+		if key == _aiming or on:
 			b.modulate = Color("ffe08a")
-		b.pressed.connect(_on_ability.bind(i))
+		b.pressed.connect(_choose_ability.bind(key))
 		b.mouse_entered.connect(_show_hint.bind(key))
 		b.mouse_exited.connect(_show_hint.bind(""))
 		_ability_bar.add_child(b)
@@ -1033,9 +1036,13 @@ func _show_hint(key: String) -> void:
 
 
 func _on_ability(i: int) -> void:
-	if _busy or sim.deploying or _selected == null or i >= _choices().size():
+	if _selected != null and i < _choices().size():
+		_choose_ability(_choices()[i])
+
+
+func _choose_ability(key: String) -> void:
+	if _busy or sim.deploying or _selected == null:
 		return
-	var key: String = _choices()[i]
 	var why := sim.ability_problem(_selected, key)
 	if why != "":
 		_refuse("%s: %s." % [data.abilities[key]["name"], why])
@@ -1260,7 +1267,7 @@ func _friend_warning(friend: BattleSim.Unit) -> String:
 
 func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	var e: Dictionary = u.weapon()
-	var key := "%d/%d/%d/%d/%d/%d" % [u.id, target.id, u.ap, e["mag"], u.shots_this_turn, u.wi]
+	var key := "%d/%d/%d/%d/%d/%d/%s" % [u.id, target.id, u.ap, e["mag"], u.shots_this_turn, u.wi, u.aimed]
 	if key == _estimate_key:
 		return _estimate_text
 	var cost := sim.shot_ap(u)
@@ -1272,6 +1279,8 @@ func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	else:
 		t = "Hit chance %d%%   (%d AP)" % [roundi(est["chance"] * 100.0), cost]
 	t += "   %d m" % roundi(dist)
+	if u.aimed:
+		t += "   aimed"
 	if sim.covered_from(u, target):
 		t += "   braced on cover"
 	elif u.stance != BattleSim.STAND:
@@ -1288,10 +1297,20 @@ func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	elif sim.shot_problem(u, target) != "":
 		t += "\n" + sim.shot_problem(u, target).capitalize()
 	else:
-		t += "\nClick to fire"
+		t += "\nClick to fire" + _aim_offer(u, target, est, cost)
 	_estimate_key = key
 	_estimate_text = t
 	return t
+
+
+## What the shot would be if he took aim first, when he has the AP for both and it helps.
+func _aim_offer(u: BattleSim.Unit, target: BattleSim.Unit, now: Dictionary, cost: int) -> String:
+	if sim.ability_problem(u, "aim") != "" or u.ap < cost + int(data.abilities["aim"]["ap"]):
+		return ""
+	var then := sim.hit_estimate(u, target, true)
+	if now["rounds"] > 1:
+		return "\nAim first [G]: about %.1f hits" % then["expected"] if then["expected"] >= now["expected"] + 0.1 else ""
+	return "\nAim first [G]: %d%%" % roundi(then["chance"] * 100.0) if then["chance"] >= now["chance"] + 0.03 else ""
 
 
 func _draw_path(path: Array) -> void:
@@ -1327,6 +1346,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_button("next")
 			KEY_F:
 				_on_button("reload")
+			KEY_G:
+				_choose_ability("aim")
 			KEY_X:
 				_on_button("switch")
 			KEY_C:

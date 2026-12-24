@@ -283,6 +283,9 @@ func _show_ability(e: Dictionary) -> void:
 	var u: BattleSim.Unit = sim.units[e["id"]]
 	_follow(_figure(u.id).position, 0.3)
 	sound.at("order", _figure(u.id).position)
+	if e["key"] == "aim":
+		var fig := _figure(u.id)
+		fig.aim(Vector3(sin(fig.rotation.y), 0, cos(fig.rotation.y)), 1.2)
 	banner("%s: %s" % [battle._short(u), sim.data.abilities[e["key"]]["name"]], Color("ffe08a"), 0.8)
 	await _wait(0.6)
 

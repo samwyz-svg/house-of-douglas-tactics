@@ -1,18 +1,23 @@
 {
-  "_about": "The night raid: a stealth mission before a campaign battle (see 'raid' in campaign.json), also playable from the main screen. Rules in sim/stealth_sim.gd, map in sim/maps/night_camp.gd. Distances in metres, a turn is one move of each side. vision: a guard sees a cone this wide; nearer than near_m, or lit by a fire, he knows what he saw; out to far_m he only notices something and goes to look. noise: how far each thing is heard. bonuses: extra objectives, each worth xp if no alarm is raised; set on to false to drop one. maps = map numbers checked with tools/raid_solver.gd to have a way in and out that nobody sees.",
+  "_about": "The night raid: a stealth mission before a campaign battle (see 'raid' in campaign.json), also playable from the main screen. Rules in sim/stealth_sim.gd, map in sim/maps/night_camp.gd. Distances in metres, a turn is one move of each side. vision: a guard sees a cone this wide; nearer than near_m, or lit by a fire, he knows what he saw; out to far_m he only notices something and goes to look. noise: how far each thing is heard; a silenced rifle is heard round the man who fires (rifle_shot) and round where the bullet strikes (rifle_strike). quiet_rifle_ap: what a silenced shot costs before the alarm. kits: what a man may carry, picked before the raid starts; the first is what he has unless told otherwise, max = how many men may take it. bonuses: extra objectives, each worth xp if no alarm is raised; set on to false to drop one. maps = map numbers checked with tools/raid_solver.gd to have a way in and out that nobody sees.",
   "name": "The night raid",
   "text": "The enemy's ammunition is stored in a camp behind the wells. A few men could slip in after dark, lay a charge with a long fuse and be gone before it goes up. If nobody raises the alarm, their reserves will be slow to reach the next battle.",
   "party": {"min": 3, "default": 4, "max": 5},
   "vision": {"near_m": 7, "far_m": 13, "half_angle_deg": 50, "touch_m": 1.5, "target_height_m": 0.9},
-  "noise": {"run": 8, "takedown": 2, "crossbow": 3, "pebble": 8},
+  "noise": {"run": 8, "takedown": 2, "crossbow": 3, "rifle_shot": 15, "rifle_strike": 8, "pebble": 8},
+  "quiet_rifle_ap": 2,
+  "kits": [
+    {"key": "crossbow", "name": "Crossbow", "weapons": ["dsl_cx", "express_mk1"], "max": 5},
+    {"key": "silenced_rifle", "name": "Silenced rifle", "weapons": ["express_mk3"], "max": 2}
+  ],
   "house_move": {"sneak_m": 12, "run_m": 20, "carry_m": 8},
   "guard_move": {"patrol_m": 5, "search_m": 9},
   "main_xp": 10,
   "bonuses": [
     {"key": "unseen", "name": "No detections", "text": "no guard ever spots one of your men", "xp": 5, "on": true},
-    {"key": "no_bodies", "name": "No bodies", "text": "nobody finds a body, and none is left in the open", "xp": 5, "on": true},
+    {"key": "no_bodies", "name": "No bodies found", "text": "no guard finds a body, wherever it lies", "xp": 5, "on": true},
     {"key": "no_combat", "name": "No combat", "text": "your men never shoot or strike anyone", "xp": 5, "on": true}
   ],
   "maps": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-  "sources": {"objectives": "Samuel, 24 Dec 2026: no alarms is the main objective; no detections, no bodies and no combat are bonuses; all give extra campaign XP", "rules": "assumed. Sight cones and quiet takedowns as in Commandos, hiding bodies as in Hitman, turns with visible patrols as in Invisible, Inc.", "numbers": "assumed, to tune in playtests"}
+  "sources": {"silenced_rifle": "Samuel, 24 Dec 2026: the silenced rifle as an option for night raids; it is the Express Mk3 of the combat doc. Two at most and its noise are assumed", "boxes": "Samuel, 24 Dec 2026: a body can be stashed in a box or in shrubbery; one body to a box is assumed", "objectives": "Samuel, 24 Dec 2026: no alarms is the main objective; no detections, no bodies and no combat are bonuses; all give extra campaign XP; no bodies means that none is found", "rules": "assumed. Sight cones and quiet takedowns as in Commandos, hiding bodies as in Hitman, turns with visible patrols as in Invisible, Inc.", "numbers": "assumed, to tune in playtests"}
 }
