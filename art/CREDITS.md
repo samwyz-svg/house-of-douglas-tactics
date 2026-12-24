@@ -41,6 +41,8 @@ known gaps, in `docs/art/characters.md`.
 house_rifleman, house_officer, enemy_spear, enemy_rifle, enemy_rider, enemy_horse,
 remington_rolling_block, martini_henry (inaccurate lever), spear_thrusting,
 spear_throwing, kaskara.
+house_big_man, broadsword and service_revolver (24 Dec 2026): the man from a picture made with
+Meshy's image tool, the weapons from text. house_big_man keeps 1024 px textures.
 
 `art/units/lee_enfield.glb`: made by Claude in code (tools/make_lee_enfield.gd),
 no third-party source; low-poly Magazine Lee-Enfield Mk I (1895 pattern, long

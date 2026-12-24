@@ -45,7 +45,7 @@ func _init() -> void:
 	_put(mates, at + Vector2i(1, 3))
 	var foes: Array = s.units.filter(func(u): return u.side == BattleSim.ENEMY and u.kind == "mob").slice(0, 3)
 	for i in 3:
-		_put(foes[i], at + [Vector2i(2, 1), Vector2i(5, 1), Vector2i(6, 2)][i])
+		_put(foes[i], at + [Vector2i(2, 0), Vector2i(5, 1), Vector2i(6, 2)][i])
 		inst._figures[foes[i].id].face_now(Vector3(-1, 0, 0))
 	for u in [tam, mates]:
 		inst._figures[u.id].face_now(Vector3(1, 0, 0))

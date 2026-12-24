@@ -71,6 +71,14 @@ func test_a_blow_costs_ap_and_needs_reach() -> void:
 	check(u.weapon()["mag"] == u.weapon()["mag_max"], "no round spent")
 
 
+func test_his_sword_parries() -> void:
+	var p := _alone()
+	var foe: BattleSim.Unit = _beside(p[0], p[1], 1)[0]
+	var armed: int = p[0].melee_damage(foe, p[1])
+	p[1].melee = {}
+	check(armed < p[0].melee_damage(foe, p[1]), "less harm hand to hand")
+
+
 func test_his_blows_break_a_band_and_win_the_battle() -> void:
 	var p := _alone()
 	var s: BattleSim = p[0]
