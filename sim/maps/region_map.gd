@@ -40,7 +40,8 @@ var _village: VillageEdgeMap     # lends its houses, wells and sandbags
 ##   herd       cell for the horses, or absent
 ##   tracks, stacks, wagons, trucks, parapets, clusters: for the dressing
 ##              (stacks, wagons, trucks and parapets in voxels)
-static func build(data: GameData, seed_value: int, region := "sudan") -> Dictionary:
+## site: the kind of place wanted; "" = whichever the seed gives.
+static func build(data: GameData, seed_value: int, region := "sudan", site := "") -> Dictionary:
 	var sites: Array = data.skirmish["regions"][region]["sites"]
 	for attempt in TRIES:
 		var b := RegionMap.new()
@@ -49,7 +50,7 @@ static func build(data: GameData, seed_value: int, region := "sudan") -> Diction
 			b.m[k] = int(data.material_by_key[k]["id"])
 		b.rng = SimRng.new(SimRng.mix(seed_value) ^ SimRng.mix(attempt + 0x5EED))
 		b.salt = b.rng.range_int(1 << 20)
-		b._build(sites)
+		b._build(sites, site)
 		if b._settle(WalkGrid.build(b.g, data)):
 			b.g.dirty_chunks.clear()
 			return {"grid": b.g, "layout": b.layout}
@@ -57,7 +58,7 @@ static func build(data: GameData, seed_value: int, region := "sudan") -> Diction
 	return {}
 
 
-func _build(sites: Array) -> void:
+func _build(sites: Array, site: String) -> void:
 	_tofrek = TofrekMap.new()
 	_tofrek.g = g
 	_tofrek.m = m
@@ -66,6 +67,8 @@ func _build(sites: Array) -> void:
 	_village.m = m
 	layout = {"edges": {}, "tracks": [], "stacks": [], "wagons": [], "trucks": [], "parapets": [], "clusters": []}
 	layout["site"] = sites[rng.range_int(sites.size())]["key"]
+	if site != "":
+		layout["site"] = site
 	_pick_edges()
 	_place_camp()
 	g.fill_box(0, 0, 0, g.sx - 1, GROUND - 1, g.sz - 1, m["earth"])

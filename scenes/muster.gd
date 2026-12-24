@@ -1,4 +1,5 @@
-## The first screen: set up a points battle on a generated map, or play Tofrek.
+## The first screen: set up a points battle on a generated map, play Tofrek, or
+## go to the campaign (camp.gd).
 ## Presentation only; the battle itself is made by Skirmish.make, and the battle
 ## scene makes the same one again from the same options.
 extends Control
@@ -32,6 +33,7 @@ func _ready() -> void:
 		print("data ok: %d weapons" % data.weapons.size())
 	else:
 		printerr("DATA ERRORS: ", data.errors)
+	BattleChoice.campaign = null
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var cfg := ConfigFile.new()
 	cfg.load(BattleDirector.SETTINGS)
@@ -92,6 +94,7 @@ func _build() -> void:
 	go.add_theme_font_size_override("font_size", 24)
 	go.add_theme_color_override("font_color", GOLD)
 	_button(left, "Play Tofrek, 1885 instead", _tofrek, 360)
+	_button(left, "Campaign: three linked battles", _campaign, 360).add_theme_color_override("font_color", GOLD)
 
 	var mid := _column(cols, MAP_PX)
 	_site = _text("", 24, INK)
@@ -190,6 +193,10 @@ func _go() -> void:
 func _tofrek() -> void:
 	BattleChoice.skirmish = {}
 	get_tree().change_scene_to_file("res://scenes/battle.tscn")
+
+
+func _campaign() -> void:
+	get_tree().change_scene_to_file("res://scenes/camp.tscn")
 
 
 func _unhandled_input(event: InputEvent) -> void:

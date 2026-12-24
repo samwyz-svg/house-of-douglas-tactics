@@ -5,3 +5,5 @@ extends RefCounted
 
 ## Skirmish options: {seed, limit, enemy_pct}. See Skirmish.make.
 static var skirmish: Dictionary = {}
+## The campaign this battle belongs to, or null.
+static var campaign: Campaign = null

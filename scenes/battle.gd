@@ -78,6 +78,10 @@ func _ready() -> void:
 	else:
 		printerr("DATA ERRORS: ", data.errors)
 	var t0 := Time.get_ticks_msec()
+	var campaign := BattleChoice.campaign
+	if campaign != null:
+		campaign.data = data
+		BattleChoice.skirmish = campaign.options()
 	if BattleChoice.skirmish.is_empty():
 		grid = MapLibrary.for_battle(battle_key, data)
 	else:
@@ -101,6 +105,8 @@ func _ready() -> void:
 	sound.name = "Sound"
 	add_child(sound)
 	sound.setup(data)
+	if campaign != null:
+		campaign.set_up(battle_key)
 	sim = BattleSim.create(data, battle_key, grid)
 	print("map built, battle ready in %d ms: %d units" % [Time.get_ticks_msec() - t0, sim.units.size()])
 	cam = OrbitCamera.new()
@@ -141,6 +147,8 @@ func _camp_middle() -> Vector3:
 
 ## Where this battle's line-up is remembered: one per points limit on generated maps.
 func _lineup_key() -> String:
+	if BattleChoice.campaign != null:
+		return "campaign_%d" % BattleChoice.campaign.s["battle"]
 	return battle_key if layout.is_empty() else "%s_%d" % [battle_key, sim.budget]
 
 
@@ -561,7 +569,7 @@ func _build_ui() -> void:
 	_deploy_bar.offset_bottom = -16
 	_deploy_bar.add_theme_constant_override("separation", 10)
 	layer.add_child(_deploy_bar)
-	for spec in [["menu", "Other battle"], ["units", "Choose squads"], ["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
+	for spec in [["menu", "Other battle" if BattleChoice.campaign == null else "Back to camp"], ["units", "Choose squads"], ["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
 		var b := Button.new()
 		b.text = spec[1]
 		b.custom_minimum_size = Vector2(160, 44)
@@ -606,16 +614,17 @@ func _build_ui() -> void:
 	again.text = "Fight again"
 	again.custom_minimum_size = Vector2(0, 44)
 	again.pressed.connect(func(): get_tree().reload_current_scene())
+	again.visible = BattleChoice.campaign == null
 	eb.add_child(again)
 	var other := Button.new()
-	other.text = "Set up another battle"
+	other.text = "Set up another battle" if BattleChoice.campaign == null else "Back to camp"
 	other.custom_minimum_size = Vector2(0, 44)
 	other.pressed.connect(_to_muster)
 	eb.add_child(other)
 
 
 func _to_muster() -> void:
-	get_tree().change_scene_to_file("res://scenes/muster.tscn")
+	get_tree().change_scene_to_file("res://scenes/muster.tscn" if BattleChoice.campaign == null else "res://scenes/camp.tscn")
 
 
 func _panel() -> PanelContainer:
@@ -649,6 +658,26 @@ func _saved_squads() -> Array:
 	var cfg := ConfigFile.new()
 	cfg.load(BattleDirector.SETTINGS)
 	return cfg.get_value("squads", _lineup_key(), [{}, {}])
+
+
+## The men of the company who go out with each unit.
+func _send_company() -> void:
+	var names := BattleChoice.campaign.send(sim)
+	for id in names:
+		var u: BattleSim.Unit = sim.units[id]
+		if u.members > 1:
+			_log_line("%s: %s." % [u.name, ", ".join(names[id])])
+
+
+## What a campaign battle cost, for the result panel.
+func _losses(report: Dictionary) -> String:
+	if report["again"]:
+		return "The day does not count. Back to camp, and try again."
+	var lines: PackedStringArray = []
+	for what in ["dead", "wounded"]:
+		if not report[what].is_empty():
+			lines.append("%s: %s" % [what.capitalize(), ", ".join(report[what])])
+	return "\n".join(lines) if not lines.is_empty() else "Everyone came back unhurt."
 
 
 func _apply_lineup(picks: Dictionary, squads := {}) -> void:
@@ -1211,6 +1240,8 @@ func _on_button(which: String) -> void:
 				_bar.visible = true
 				_deploy_bar.visible = false
 				sound.flat("your_turn")
+				if BattleChoice.campaign != null:
+					_send_company()
 				_play(sim.start_battle())
 		"end":
 			_busy = true
@@ -1314,6 +1345,9 @@ func _show_end() -> void:
 	else:
 		_end_label.text = "Defeat\n%s" % b.get("lose", "The House is overrun in the half-built redoubt.")
 	var fates := sim.nco_fates()
+	if BattleChoice.campaign != null:
+		fates = {}
+		_end_label.text += "\n" + _losses(BattleChoice.campaign.finish(sim))
 	for id in fates:
 		var n: String = sim.units[id].name
 		_end_label.text += "\n" + {"fit": "%s is fit for duty.", "wounded": "%s is wounded and would miss the next battle.", "dead": "%s is dead."}[fates[id]] % n

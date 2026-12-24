@@ -138,6 +138,8 @@ var deploy_home: Dictionary = {}        # unit id -> start cell
 var _deploy_open := PackedInt32Array()  # walking distance from the start cells: keeps men off roofs
 var roster: Array[int] = []             # ids of the House units the player may bring
 var budget := 0                         # points to spend on them; 0 = no limit
+var pools: Dictionary = {}              # campaign: pool -> men fit to fight; empty = no limit
+var cannot_come: Dictionary = {}        # campaign: unit id -> "wounded" or "dead"
 
 
 static func create(d: GameData, battle_key: String, map: VoxelGrid) -> BattleSim:
@@ -166,8 +168,11 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 			u.cell = _free_cell_near(u.cell)
 		units.append(u)
 		roster.append(u.id)
+		if h.has("out"):
+			cannot_come[u.id] = h["out"]
 		deploy_home[u.id] = u.cell
 	budget = int(b.get("budget", 0))
+	pools = b.get("pools", {})
 	for bd in b["bands"]:
 		var band := Band.new()
 		band.id = bands.size()
@@ -514,12 +519,12 @@ func _squad_changed(nco: Unit) -> void:
 
 ## How each NCO who fought comes out of a finished battle (unit id -> "fit",
 ## "wounded" or "dead"). One who went down is usually only wounded. The same
-## battle always gives the same answer.
-func nco_fates() -> Dictionary:
+## battle always gives the same answer. death_mult: a surgeon lowers it.
+func nco_fates(death_mult := 1.0) -> Dictionary:
 	var out := {}
 	if outcome == ONGOING:
 		return out
-	var pct := int(data.rule("nco_death_pct_won" if outcome == WON else "nco_death_pct_lost"))
+	var pct := int(data.rule("nco_death_pct_won" if outcome == WON else "nco_death_pct_lost") * death_mult)
 	for id in roster:
 		var u: Unit = units[id]
 		if not u.nco or u.waiting:
@@ -548,6 +553,16 @@ func lineup_cost(picks: Dictionary) -> int:
 	return sum
 
 
+## Fit men each pool still has once a line-up is manned; empty with no limit.
+func men_left(picks: Dictionary) -> Dictionary:
+	var out := pools.duplicate()
+	if not out.is_empty():
+		for id in picks:
+			var def: Dictionary = data.units[units[id].key]
+			out[Campaign.pool_of(def)] -= Campaign.pool_need(def, picks[id])
+	return out
+
+
 ## Why this line-up won't do, or "". squads: team id -> NCO id, where chosen.
 func lineup_problem(picks: Dictionary, squads := {}) -> String:
 	if not deploying:
@@ -557,6 +572,12 @@ func lineup_problem(picks: Dictionary, squads := {}) -> String:
 	for id in picks:
 		if not roster.has(id) or picks[id] < min_men(units[id]) or picks[id] > max_men(units[id]):
 			return "not on the roster"
+		if cannot_come.has(id):
+			return "%s is %s" % [units[id].name, cannot_come[id]]
+	var spare := men_left(picks)
+	for pool in spare:
+		if spare[pool] < 0:
+			return "only %d %s fit to fight" % [pools[pool], {"man": "men are", "scout": "scouts are"}[pool]]
 	if budget > 0 and lineup_cost(picks) > budget:
 		return "over budget"
 	if squads_for(picks, squads).values().has(-1):

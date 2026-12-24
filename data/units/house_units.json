@@ -1,5 +1,5 @@
 {
-  "_about": "Units the House can field. Teams act as one unit with several bodies. members = the smallest size; extra_man = who can be added, up to max_men in all (caps: Samuel, 22 Dec 2026). cost is in roster points, spent against the battle's budget. The named NCOs who lead squads of these teams are in house_ncos.json.",
+  "_about": "Units the House can field. Teams act as one unit with several bodies. members = the smallest size; extra_man = who can be added, up to max_men in all (caps: Samuel, 22 Dec 2026). pool = which of a campaign company's men it takes (man unless given). cost is in roster points, spent against the battle's budget. The named NCOs who lead squads of these teams are in house_ncos.json.",
   "units": [
     {"key": "hero_marksman", "name": "Officer", "kind": "hero", "cost": 30, "extra_man": {"cost": 10, "max_men": 3, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "support_fire": true, "nerve": 18, "members": [{"role": "officer", "weapon": "express_mk3", "armour": "buff_coat"}], "abilities": ["overwatch", "fire_control", "rally"], "heroic": "follow_me"},
     {"key": "rifle_team", "name": "Rifle team", "kind": "team", "cost": 20, "extra_man": {"cost": 10, "max_men": 5, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "nerve": 14, "abilities": ["overwatch", "rapid_volley"], "heroic": "mad_minute", "members": [
@@ -11,7 +11,7 @@
     {"key": "spats_team", "name": "Spats team", "kind": "team", "cost": 30, "extra_man": {"cost": 10, "max_men": 3, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "support_fire": true, "nerve": 14, "abilities": ["overwatch", "stopping_blast"], "heroic": "grand_slam", "members": [
       {"role": "gunner", "weapon": "spats_25a", "armour": "buff_coat", "ammo": ["spats25_canister", "spats25_slug"]},
       {"role": "loader", "weapon": "express_mk1", "armour": "buff_coat"}]},
-    {"key": "scout_pair", "name": "Scout pair", "kind": "team", "cost": 25, "nerve": 16, "abilities": ["overwatch", "slip_away"], "heroic": "vanish", "members": [
+    {"key": "scout_pair", "pool": "scout", "name": "Scout pair", "kind": "team", "cost": 25, "nerve": 16, "abilities": ["overwatch", "slip_away"], "heroic": "vanish", "members": [
       {"role": "scout", "weapon": "dsl_cx", "armour": "buff_coat"},
       {"role": "scout", "weapon": "express_mk1", "armour": "buff_coat"}]}
   ],
