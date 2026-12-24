@@ -165,8 +165,16 @@ func limit() -> int:
 func enemy_points() -> int:
 	var b := next_battle()
 	if b.has("battle"):
-		return Skirmish.battle_cost(data, data.battles[b["battle"]])
+		return Skirmish.battle_cost(data, {"bands": _bands(data.battles[b["battle"]]["bands"], b)})
 	return roundi(int(b["limit"]) * int(b["enemy_pct"]) / 100.0)
+
+
+## A hand-built battle's bands, at the size this campaign wants them.
+func _bands(bands: Array, spec: Dictionary) -> Array:
+	var out := bands.duplicate(true)
+	for bd in out:
+		bd["count"] = roundi(int(bd["count"]) * float(spec.get("men_mult", 1.0)))
+	return out
 
 
 ## For BattleChoice.skirmish: which map to make. Empty for a hand-built battle.
@@ -189,6 +197,7 @@ func set_up(key: String) -> void:
 	b["name"] = spec["name"]
 	b["briefing"] = spec["text"]
 	b["seed"] = _battle_seed()
+	b["bands"] = _bands(b["bands"], spec)
 	b["budget"] = limit()
 	b["pools"] = {"man": people("man", "fit").size(), "scout": people("scout", "fit").size()}
 	for h in b["house"]:

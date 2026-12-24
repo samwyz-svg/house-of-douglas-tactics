@@ -61,8 +61,31 @@ on the deployment bar reopens the screen.
   says "with Bell" under its name, and the status panel spells out the bonus.
 - When an NCO goes down, each of his teams loses 3 Nerve and the bonuses.
 - After the battle you see how each NCO came out. One who went down is usually **wounded**,
-  but may be **dead**: about 1 in 7 after a win, 1 in 3 after a defeat. Battles are not
-  linked yet, so for now everyone is back for the next one.
+  but may be **dead**: about 1 in 7 after a win, 1 in 3 after a defeat. In a single
+  battle this changes nothing: everyone is back for the next one. In the campaign it counts.
+
+## The campaign: three linked battles
+
+**Campaign: three linked battles** on the setup screen opens your camp. You fight **The halted
+convoy**, then **Tofrek**, then **The wells**, with the same company of four NCOs, the
+Officer, 14 men and 2 scouts.
+
+- **Wounded** men, NCOs and the Officer miss the next battle and then return. **Dead** men and
+  NCOs are gone for good. The Officer is only ever wounded.
+- About 3 in 10 ordinary men who go down die after a win, 5 in 10 after a defeat (for NCOs see
+  above). A **field surgeon** halves that for one battle.
+- You can only field men who are fit. The squad screen shows how many are still in camp.
+- Men who survive battles steady their team: +1 Nerve for each battle they have seen on average, up to +2.
+- Each battle pays, more for a win than for a defeat, and wages come out of it. Spend the
+  rest in camp on new men, scouts, a surgeon, or **extra stores** (10 more points to field
+  in the next battle, up to three times).
+- A lost battle doesn't end the campaign: you go on with what is left. It ends after the third
+  battle, or when no NCO is fit to lead.
+- The campaign is saved whenever you are in camp and after every battle. If you quit during a
+  battle, you start that battle again.
+
+Every number, and what a defeat does, is in `data/campaign.json` (`on_defeat`: `carry_on`,
+`end` or `again`).
 
 # The first scenario: Tofrek, 1885
 
