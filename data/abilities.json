@@ -1,5 +1,5 @@
 {
-  "_about": "What units can do besides move, shoot and reload. Nerve pays for abilities (combat doc, Heroes). target: none, ally, enemy or cell (a spot on the ground). squad: only the NCO's own teams. weapon: must be the one in hand. heroic: costs a full momentum bar (rules.json) instead, any unit, one each. Each ability can be used once per turn. Every number is assumed until playtested unless noted.",
+  "_about": "What units can do besides move, shoot and reload. Nerve pays for abilities (combat doc, Heroes). target: none, ally, enemy or cell (a spot on the ground). dressings: used up from the medic's bag. self: may be used on himself. downed: may be used on a unit with nobody left standing. squad: only the NCO's own teams. weapon: must be the one in hand. heroic: costs a full momentum bar (rules.json) instead, any unit, one each. Each ability can be used once per turn. Every number is assumed until playtested unless noted.",
   "abilities": [
     {"key": "overwatch", "name": "Overwatch", "ap": 2, "nerve": 0, "target": "none", "range_m": 20,
       "text": "Uses all AP left (2 or more). Fires at enemies who come into view within 20 m on their turn, one after another until the AP runs out. Holds fire if a comrade is in the way."},
@@ -37,6 +37,12 @@
       "text": "Three blasts, each at a different man in front of the gun, up to 20 m. Everyone in front who survives is pinned."},
     {"key": "vanish", "name": "Vanish", "heroic": true, "ap": 0, "nerve": 0, "target": "none", "free_move_ap": 4,
       "text": "Reloads and gets a whole new turn, with a full move for free on top."},
+    {"key": "patch_up", "name": "Patch Up", "ap": 2, "nerve": 0, "target": "ally", "range_m": 1.5, "self": true, "dressings": 1, "heals": 60,
+      "text": "Uses a dressing. A unit beside him, or he himself, gets back up to 60 HP. It does not put a fallen man back on his feet."},
+    {"key": "save_life", "name": "Save a Life", "ap": 2, "nerve": 0, "target": "ally", "range_m": 1.5, "downed": true, "dressings": 1, "cheers_m": 10, "gives_nerve": 2,
+      "text": "Uses a dressing. Bandages a fallen man beside him: out of the fight, but he will not die. Everyone within 10 m who sees it gets 2 Nerve."},
+    {"key": "no_man_left", "name": "No Man Left Behind", "heroic": true, "ap": 0, "nerve": 0, "target": "none", "range_m": 10,
+      "text": "Everyone within 10 m is patched up, and every fallen man there will live. Uses no dressings."},
     {"key": "takedown", "name": "Takedown", "ap": 2, "nerve": 0, "target": "enemy", "range_m": 1.5,
       "text": "Night raid. Silences a guard within arm's reach. Heard only a couple of metres away, but he leaves a body."},
     {"key": "pebble", "name": "Throw a pebble", "ap": 1, "nerve": 0, "target": "cell", "range_m": 14,
@@ -46,5 +52,5 @@
     {"key": "set_charge", "name": "Set the charge", "ap": 2, "nerve": 0, "target": "none", "range_m": 1.5,
       "text": "Night raid. Lays the charge against the ammunition crates. Then get everyone back to the scrub you came from."}
   ],
-  "sources": {"take_cover": "Samuel, 24 Dec 2026: brace against structures against recoil, and be harder to hit by ranged attacks. dodge_pct = share of rounds from the covered side that find nobody there; recoil_pct = share of the recoil left when firing over the cover; arc_deg = how far to each side of a piece of cover it protects. All assumed. Lasting until they move, and flanking, as in the rest of the genre", "fire_control": "doc gives +1 AP; +2 here so it is worth the officer's own AP", "rally": "doc", "point_blank": "doc: free shot at a charging enemy within 3 m", "hold_line": "doc idea (cannot be pinned), melee part added because this enemy fights hand to hand", "overwatch": "doc: all remaining AP, min 2; no cone yet. 20 m assumed: at 30 m a simple bot won almost unhurt", "slip_away": "doc: scouts hit and withdraw", "suppress": "doc: machine gun suppression", "stopping_blast": "doc: Spats knockback and shock"}
+  "sources": {"patch_up": "Samuel, 24 Dec 2026: add a medic; heals, dressings and AP assumed (a medical kit with a few uses, as in XCOM)", "save_life": "assumed; stabilising a fallen man as in XCOM, which decides the campaign's wounded-or-dead roll", "take_cover": "Samuel, 24 Dec 2026: brace against structures against recoil, and be harder to hit by ranged attacks. dodge_pct = share of rounds from the covered side that find nobody there; recoil_pct = share of the recoil left when firing over the cover; arc_deg = how far to each side of a piece of cover it protects. All assumed. Lasting until they move, and flanking, as in the rest of the genre", "fire_control": "doc gives +1 AP; +2 here so it is worth the officer's own AP", "rally": "doc", "point_blank": "doc: free shot at a charging enemy within 3 m", "hold_line": "doc idea (cannot be pinned), melee part added because this enemy fights hand to hand", "overwatch": "doc: all remaining AP, min 2; no cone yet. 20 m assumed: at 30 m a simple bot won almost unhurt", "slip_away": "doc: scouts hit and withdraw", "suppress": "doc: machine gun suppression", "stopping_blast": "doc: Spats knockback and shock"}
 }

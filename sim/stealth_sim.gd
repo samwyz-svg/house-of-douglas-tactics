@@ -539,7 +539,7 @@ func kill_chance(u: Unit, target: Unit) -> float:
 	var kills := 0
 	for s in HIT_SAMPLES:
 		var hp := target.hp
-		var caught := _comrades_caught(u, SimRng.new(COMRADE_SALT + s * 131 + u.id * 1009 + target.id * 17))
+		var caught := _comrades_caught(u, target, SimRng.new(COMRADE_SALT + s * 131 + u.id * 1009 + target.id * 17))
 		for shot in _shots_for(u):
 			var rng := SimRng.new(0x51A7 + s * 131 + shot["r"] * 7 + u.id * 1009 + target.id * 17)
 			for res in _fire_round(u, target, shot["r"], rng, false, caught):

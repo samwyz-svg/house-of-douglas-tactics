@@ -205,6 +205,9 @@ func _leaders(parent: Control) -> void:
 	var o := _column(row, 130)
 	_text(o, "Officer", 18, INK)
 	_text(o, _state_text(officer), 14, STATE_COLOURS[campaign.state(officer)])
+	var medic: Dictionary = campaign.people("medic")[-1]
+	_text(o, medic["name"], 18, INK if not medic["dead"] else DIM)
+	_text(o, _state_text(medic), 14, STATE_COLOURS[campaign.state(medic)])
 
 
 func _men(parent: Control) -> void:
@@ -232,8 +235,11 @@ func _stores(parent: Control) -> void:
 	for item in [
 			["man", "Hire a man", "New men are steady enough, but veterans hold their Nerve better."],
 			["scout", "Hire a scout", "For the Scout Section."],
+			["medic", "Hire a medic", "Bring him to battle: whoever he saves there does not die."],
 			["surgeon", "Field surgeon", "Next battle: half as many of those who go down will die."],
 			["stores", "Extra stores", "Next battle: %d more points to field. Bought %d of %d." % [int(def["stores"]["points"]), campaign.s["stores"], int(def["stores"]["max"])]]]:
+		if item[0] == "medic" and not campaign.people("medic")[-1]["dead"]:
+			continue
 		var bought: bool = item[0] == "surgeon" and campaign.s["surgeon"]
 		var b := _button(grid, "%s, %s" % [item[1], "hired" if bought else _pounds(campaign.price(item[0]))], _buy.bind(item[0]), 240)
 		b.disabled = not campaign.can_buy(item[0])
