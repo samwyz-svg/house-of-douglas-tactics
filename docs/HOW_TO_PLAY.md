@@ -58,7 +58,7 @@ on the deployment bar reopens the screen.
   suppress or pin (half as much again) and regains 1 Nerve a turn. Teams of his own kind
   also get the bonus in the table.
 - Select an NCO or one of his teams to see his 12 m circle on the ground. A team in reach
-  says "with Bell" under its name, and the status panel spells out the bonus.
+  says "with Bell" under its name, and the unit's card spells out the bonus.
 - When an NCO goes down, each of his teams loses 3 Nerve and the bonuses.
 - After the battle you see how each NCO came out. One who went down is usually **wounded**,
   but may be **dead**: about 1 in 7 after a win, 1 in 3 after a defeat. In a single
@@ -228,7 +228,7 @@ cannot act, so you can set your men up first.
 ## Stances: standing, kneeling, prone
 
 Any House unit can stand (**V**), kneel (**B**) or lie down (**N**), with the keys or the
-buttons on the left. Each change costs **1 AP** (nothing while deploying). The whole team does
+buttons at the bottom left. Each change costs **1 AP** (nothing while deploying). The whole team does
 it together, and keeps the stance until you change it.
 
 | | Standing | Kneeling | Prone |
@@ -423,10 +423,10 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | Shoot | Hover an enemy to see the hit chance (or expected hits for the machine gun burst), then left-click it |
 | Strike with the sword (Big Tam) | Left-click an enemy in the next square, corners included. Hover him first to see what the blow will do |
 | Reload | **F** or the Reload button |
-| Use an ability | **1** to **4**, or its button above the turn buttons. Hover a button to read what it does. For abilities with a target, click the target next; **Esc** cancels |
+| Use an ability | **1** to **4**, or its button at the bottom of the screen. Hover a button to read what it does. For abilities with a target, click the target next; **Esc** cancels |
 | Heroic move | **5** or the gold button, when momentum is full |
-| Take aim | **G**, or its button above the turn buttons (1 AP) |
-| Change stance | **V** stand, **B** kneel, **N** lie down, or the buttons on the left (1 AP) |
+| Take aim | **G**, or its button at the bottom of the screen (1 AP) |
+| Change stance | **V** stand, **B** kneel, **N** lie down, or the buttons at the bottom left (1 AP) |
 | Switch weapon | **X** (anyone with a pistol, and teams with two kinds of long gun) |
 | End turn | **Space** or the End turn button. The enemy then moves and attacks |
 | Camera | **WASD** pan, **Q/E** rotate, mouse wheel zoom, right-drag orbit, **Home** reset |
@@ -470,6 +470,15 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 - Men run at a believable speed. A headline names what each enemy band is doing.
 - House Express rifles hit a standing man about 9 times in 10 at 40 m and 7 in 10 at 90 m. Enemy rifles are unchanged.
 
+## The battle screen
+
+- **Top left**: the selected unit's card. Its portrait, health, action points (gold bars),
+  Nerve, weapon and rounds, and what it is doing. A team shows its first man's face.
+- **On the ground**: a soft pale ring under the selected unit.
+- **Top centre**: whose turn it is, how many enemies stand, and Momentum.
+- **Bottom centre**: everything the selected unit can do. **Bottom left**: its stance.
+  **Bottom right**: *Next unit* and *End turn*. **Top right**: the log, camera and sound.
+
 ## Rules in this build
 
 - Each unit has **4 AP** a turn. Moving costs 1 AP per quarter of the unit's
@@ -478,7 +487,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
   up energy; the thorn hedge stops charges but not bullets. Scrub hides men
   and halves their speed but barely slows a bullet.
 - Units next to cover (sandbags, walls) crouch: they show less of themselves
-  and shoot a little steadier. The status panel says "(cover beside them)", or "(in cover)"
+  and shoot a little steadier. The unit's card says "beside cover", or "in cover"
   once they have used Take Cover.
 - A band that has just come out of the scrub forms up; from the next turn,
   once close, it **charges** at double speed and strikes. Riflemen stand and
