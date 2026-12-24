@@ -36,6 +36,7 @@ const LOST := 2
 const HIT_SAMPLES := 100
 enum { STEADY, SUPPRESSED, PINNED }
 const PULLED_SPREAD := 12.0
+const COMRADE_SALT := 0x2F3D    # keeps the friendly fire roll apart from the shot rolls
 
 
 class Unit:
@@ -788,6 +789,7 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int) -> Array:
 	var hits_on_target := 0
 	var ends: Array = []
 	var horse_hit := false
+	var caught := _comrades_caught(u, SimRng.for_shot(seed_value ^ COMRADE_SALT, shot_counter))
 	for i in shots.size():
 		u.wi = shots[i]["wi"]
 		var r: int = shots[i]["r"]
@@ -804,7 +806,7 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int) -> Array:
 					break
 		elif aims[r % aims.size()].active():
 			aimed = aims[r % aims.size()]
-		for res in _fire_round(u, aimed, r, rng, true):
+		for res in _fire_round(u, aimed, r, rng, true, caught):
 			events.append({"t": "shot", "id": u.id, "target": target.id, "round": shot_counter, "man": shots[i]["man"], "weapon": e["key"], "from": res["from"], "to": res["end"]})
 			ends.append(res["end"])
 			destroyed.append_array(res["voxels"])
@@ -812,6 +814,10 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int) -> Array:
 				var victim: Unit = units[h[0]]
 				if victim.side == NEUTRAL:
 					horse_hit = true
+				elif victim.side == u.side:
+					if not caught.erase(victim.id):
+						continue        # one wound at most, however many rounds or pellets
+					events.append({"t": "log", "text": "%s is hit by %s's fire!" % [victim.name, u.name]})
 				if victim == target:
 					hits_on_target += 1
 				events.append_array(_wound(victim, _bullet_wound(e, h[1], victim), u))
@@ -894,9 +900,10 @@ func hit_estimate(u: Unit, target: Unit) -> Dictionary:
 	var total := 0
 	for s in HIT_SAMPLES:
 		var hit_this := false
+		var caught := _comrades_caught(u, SimRng.new(COMRADE_SALT + s * 131 + u.id * 1009 + target.id * 17))
 		for r in rounds:
 			var rng := SimRng.new(0x51A7 + s * 131 + r * 7 + u.id * 1009 + target.id * 17)
-			for res in _fire_round(u, target, r if burst else 0, rng, false):
+			for res in _fire_round(u, target, r if burst else 0, rng, false, caught):
 				for h in res["hits"]:
 					if h[0] == target.id:
 						total += 1
@@ -1032,7 +1039,8 @@ func _occupied_except(u: Unit) -> Dictionary:
 
 
 ## One bullet (or one load of pellets). Returns trace results.
-func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bool) -> Array:
+## caught: the comrades this fire can hit (see _comrades_caught); the rest are missed.
+func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bool, caught := {}) -> Array:
 	var e: Dictionary = u.weapon()
 	var w: Dictionary = e["w"]
 	var origin := eye(u)
@@ -1047,7 +1055,7 @@ func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bo
 	if pellets > 1:
 		energy = int(ammo.get("energy_per_pellet", 6))
 	var max_m := minf(float(ammo.get("effective_range_m", w.get("effective_range_m", 150))) * 2.0, 160.0)
-	var bodies := _bodies(u)
+	var bodies := _bodies(u, caught)
 	var out: Array = []
 	for p in pellets:
 		var d := dir
@@ -1093,10 +1101,25 @@ func _jitter(dir: Vector3, radius: float, rng: SimRng) -> Vector3:
 	return (dir + side * cos(a) * r + up * sin(a) * r).normalized()
 
 
-func _bodies(shooter: Unit) -> Array:
+## Men hold their fire or duck for each other, so rounds normally pass a comrade
+## by. Each time a weapon fires, every comrade more than friendly_safe_m away has
+## friendly_fire_pct chance of being caught out, and only then can it hit him.
+func _comrades_caught(u: Unit, rng: SimRng) -> Dictionary:
+	var out := {}
+	for x in living(u.side):
+		if x != u and rng.range_int(100) < int(data.rule("friendly_fire_pct")) and not _beside(u, x):
+			out[x.id] = true
+	return out
+
+
+func _beside(u: Unit, x: Unit) -> bool:
+	return distance_m(u, x) <= float(data.rule("friendly_safe_m"))
+
+
+func _bodies(shooter: Unit, caught: Dictionary) -> Array:
 	var out: Array = []
 	for x in units:
-		if x != shooter and x.active():
+		if x != shooter and x.active() and (x.side != shooter.side or caught.has(x.id)):
 			out.append([x.id, feet(x), x.radius, x.height])
 	return out
 
@@ -1316,14 +1339,15 @@ func _in_front(u: Unit, target: Unit, range_m: float, half_deg: float) -> Array:
 
 
 ## A friend of the shooter who stands in or just beside the line of fire, up to
-## a few metres past the target; null if the line is clear.
+## a few metres past the target; null if the line is clear. Men right beside the
+## shooter are never in the way.
 func friend_in_line(u: Unit, target: Unit) -> Unit:
 	var from := Vector2(feet(u).x, feet(u).z)
 	var dir := Vector2(feet(target).x, feet(target).z) - from
 	var reach := dir.length() + 6.0
 	dir = dir.normalized()
 	for x in living(u.side):
-		if x == u:
+		if x == u or _beside(u, x):
 			continue
 		var d := Vector2(feet(x).x, feet(x).z) - from
 		var along := d.dot(dir)

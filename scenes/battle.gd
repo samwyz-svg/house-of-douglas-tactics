@@ -1032,7 +1032,7 @@ func _update_hover() -> void:
 			if why == "" and data.abilities[_aiming]["target"] == "enemy":
 				var friend := sim.friend_in_line(_selected, pick["unit"])
 				if friend != null:
-					text += "\nCareful: %s is in the line of fire" % friend.name
+					text += _friend_warning(friend)
 	elif pick.has("unit"):
 		var u: BattleSim.Unit = pick["unit"]
 		if u.side == BattleSim.HOUSE:
@@ -1128,6 +1128,10 @@ func _deploy_click(pick: Dictionary) -> void:
 		_refresh()
 
 
+func _friend_warning(friend: BattleSim.Unit) -> String:
+	return "\nCareful: %s is in the line of fire (up to %d%% risk per shot)" % [friend.name, int(data.rule("friendly_fire_pct"))]
+
+
 func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	var e: Dictionary = u.weapon()
 	var key := "%d/%d/%d/%d/%d/%d" % [u.id, target.id, u.ap, e["mag"], u.shots_this_turn, u.wi]
@@ -1146,7 +1150,7 @@ func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 		t += "   no clear sight"
 	var friend := sim.friend_in_line(u, target)
 	if friend != null:
-		t += "\nCareful: %s is in the line of fire" % friend.name
+		t += _friend_warning(friend)
 	if e["mag"] <= 0:
 		t += "\nEmpty: reload first [F]"
 	elif cost > u.ap:
