@@ -54,7 +54,7 @@
     {"key": "pebble", "name": "Throw a pebble", "ap": 1, "nerve": 0, "target": "cell", "range_m": 14,
       "text": "Night raid. Guards within 8 m of where it lands go and look there on their turn."},
     {"key": "body", "name": "Pick up / put down body", "ap": 1, "nerve": 0, "target": "none", "range_m": 1.5,
-      "text": "Night raid. Picks up a body beside him, or lays down the one he carries. In scrub it is hidden for good. A man with a body is slow and cannot fight."},
+      "text": "Night raid. Picks up a body beside him, or lays down the one he carries. In scrub, or put into one of the long boxes in the camp, it is hidden for good. A man with a body is slow and cannot fight."},
     {"key": "set_charge", "name": "Set the charge", "ap": 2, "nerve": 0, "target": "none", "range_m": 1.5,
       "text": "Night raid. Lays the charge against the ammunition crates. Then get everyone back to the scrub you came from."}
   ],

@@ -21,6 +21,9 @@ var _round_line: MeshInstance3D     # where the guard under the pointer walks ne
 var _fires: Array[OmniLight3D] = []
 var _carried: Dictionary = {}       # body's unit id -> carrier's
 var _goals: Label
+var _box_labels: Array[Label3D] = []
+var _kit_panel: PanelContainer      # who carries what, before the raid starts
+var _kit_buttons: Dictionary = {}   # unit id -> Button
 
 
 func _load_map() -> void:
@@ -113,8 +116,43 @@ func _build_markers() -> void:
 	_round_line.mesh = ImmediateMesh.new()
 	_round_line.material_override = _flat_mat(Color("ffb060"), true)
 	add_child(_round_line)
+	for b in layout["boxes"]:
+		_box((sim.walk.world_pos(b[0]) + sim.walk.world_pos(b[1])) * 0.5)
 	for f in layout["fires"]:
 		_fire(sim.walk.world_pos(f[0]), float(f[1]))
+
+
+## A long chest with a lid, over the block that stands for it on the map.
+func _box(at: Vector3) -> void:
+	at.y = 2.0
+	var wood := _flat_mat(Color("8a6238"))
+	var iron := _flat_mat(Color("2b2a2a"))
+	var parts := [[Vector3(2.04, 0.86, 1.04), Vector3(0, 0.43, 0), wood], [Vector3(2.14, 0.17, 1.14), Vector3(0, 0.945, 0), _flat_mat(Color("a57a48"))]]
+	for x in [-0.7, 0.7]:
+		parts.append([Vector3(0.09, 1.05, 1.18), Vector3(x, 0.53, 0), iron])
+	for y in [0.3, 0.58]:                                    # gaps between the planks
+		parts.append([Vector3(2.05, 0.02, 1.05), Vector3(0, y, 0), iron])
+	for p in parts:
+		var part := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = p[0]
+		bm.material = p[2]
+		part.mesh = bm
+		part.position = at + p[1]
+		add_child(part)
+	var l := Label3D.new()
+	l.text = "Empty box"
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.fixed_size = true
+	l.pixel_size = 0.0011
+	l.font_size = 26
+	l.outline_size = 8
+	l.modulate = Color("a9e08a")
+	l.position = at + Vector3(0, 1.6, 0)
+	l.visible = false
+	add_child(l)
+	_box_labels.append(l)
 
 
 func _fire(at: Vector3, reach: float) -> void:
@@ -186,9 +224,10 @@ func carry(who: int, body: int) -> void:
 	_carried[body] = who
 
 
-func lay(body: int, at: Vector3) -> void:
+func lay(body: int, at: Vector3, box: int) -> void:
 	_carried.erase(body)
 	_figures[body].position = at
+	_figures[body].visible = box < 0
 
 
 func show_charge() -> void:
@@ -257,6 +296,74 @@ func _welcome() -> void:
 	_log_line("[b]%s.[/b] %s" % [data.stealth["name"], data.stealth["text"]])
 	_log_line("[color=#ff7a66]Red ground:[/color] a guard sees you there. [color=#ffb060]Orange:[/color] he notices something and comes to look. Of the squares you can move to, green ones are safe and yellow ones will be looked at on the guards' turn. Point at a guard to see where he goes next.")
 	_select(sim.living(BattleSim.HOUSE)[0])
+	_offer_kits()
+
+
+## Before the first move: a crossbow or a silenced rifle for each man.
+func _offer_kits() -> void:
+	_kit_panel = _panel()
+	_kit_panel.set_anchors_preset(Control.PRESET_CENTER)
+	_kit_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_kit_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_end_panel.get_parent().add_child(_kit_panel)
+	var rows := VBoxContainer.new()
+	rows.add_theme_constant_override("separation", 10)
+	_kit_panel.add_child(rows)
+	_kit_text(rows, "Who carries what?", 26)
+	var n: Dictionary = data.stealth["noise"]
+	_kit_text(rows, "Crossbow: all but silent, 6 bolts and no more. An ordinary rifle on his back for a fight.", 17)
+	_kit_text(rows, "Silenced rifle: hits harder and can be reloaded, but guards within %d m of him, or %d m of where\nthe bullet strikes, come to look. %d men at most." % [n["rifle_shot"], n["rifle_strike"], raid.kits()[1]["max"]], 17)
+	for u in sim.living(BattleSim.HOUSE):
+		var row := HBoxContainer.new()
+		rows.add_child(row)
+		_kit_text(row, u.name, 20).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_kit_buttons[u.id] = _kit_button(row, "", _next_kit.bind(u))
+	_kit_button(rows, "Begin [Enter]", _begin)
+	_show_kits()
+
+
+func _kit_text(parent: Control, text: String, size: int) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	parent.add_child(l)
+	return l
+
+
+func _kit_button(parent: Control, text: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(220, 44)
+	b.add_theme_font_size_override("font_size", 18)
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(action)
+	parent.add_child(b)
+	return b
+
+
+func _next_kit(u: BattleSim.Unit) -> void:
+	if raid.set_kit(u, (raid.kit_of(u) + 1) % raid.kits().size()):
+		sound.flat("ui_click")
+		_figures[u.id].hold(u.weapon()["key"])
+	_show_kits()
+	_refresh()
+
+
+func _show_kits() -> void:
+	var full: bool = sim.living(BattleSim.HOUSE).filter(func(x): return raid.kit_of(x) == 1).size() >= int(raid.kits()[1]["max"])
+	for id in _kit_buttons:
+		var which := raid.kit_of(sim.units[id])
+		_kit_buttons[id].text = raid.kits()[which]["name"]
+		_kit_buttons[id].disabled = which == 0 and full
+
+
+func _begin() -> void:
+	sound.flat("ui_click")
+	_kit_panel.visible = false
+
+
+func _choosing() -> bool:
+	return _kit_panel != null and _kit_panel.visible
 
 
 func _refresh() -> void:
@@ -272,6 +379,9 @@ func _refresh() -> void:
 				_figures[id].face_dir(Vector3(d.x, 0, d.y))
 	_path_risk.clear()
 	super()
+	var loaded := not raid.alarm and _selected != null and raid.carried_by(_selected) >= 0
+	for i in _box_labels.size():
+		_box_labels[i].visible = loaded and raid.boxes[i] < 0
 	var mm := _watch_mm.multimesh
 	var cells := _now.keys()
 	mm.instance_count = cells.size()
@@ -347,15 +457,25 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 		text += "\nWithin reach: Takedown [1], 2 AP"
 	if raid.carried_by(_selected) >= 0:
 		return text + "\n%s has his hands full" % _short(_selected)
-	return text + "\n" + _night_shot(_selected, u)
+	text += "\n" + _in_his_words(_selected, _night_shot(_selected, u))
+	if raid.is_quiet(_selected) and _selected.weapon()["mag"] > 0 and sim.can_see(_selected, u):
+		var others := raid.hear_shot(_selected, u).size()
+		text += "\nNo other guard would hear it" if others == 0 else "\n%d other guard%s would hear it and come to look" % [others, "" if others == 1 else "s"]
+	return text
+
+
+## The crossbow's text, for whichever quiet weapon he has.
+func _in_his_words(u: BattleSim.Unit, text: String) -> String:
+	return text if u.weapon()["w"].get("silent", false) else text.replace("Crossbow", "Silenced rifle").replace("quietly", "").replace("bolts", "rounds")
 
 
 func _night_shot(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	var e: Dictionary = u.weapon()
-	if not e["w"].get("silent", false):
+	if not raid.is_quiet(u):
 		return "Rifle in hand: firing it raises the alarm at once"
+	var bolts: bool = e["w"].get("silent", false)
 	if e["mag"] <= 0:
-		return "Crossbow empty: one cassette each"
+		return "Crossbow empty: one cassette each" if bolts else "Rifle empty: reload [F]"
 	if not sim.can_see(u, target):
 		return "No clear shot"
 	var key := "night/%d/%d/%d/%s" % [u.id, target.id, e["mag"], u.aimed]
@@ -389,6 +509,15 @@ func _update_hover() -> void:
 	if not _busy:
 		(_round_line.mesh as ImmediateMesh).clear_surfaces()
 	super()
+	if _choosing():
+		_tip.text = ""
+		_hover_cell.visible = false
+		return
+	if not _busy and _aiming == "" and not raid.alarm:
+		var box := raid.box_at(_cell_under_pointer())
+		if box >= 0:
+			_tip.text = "A long box, empty. A body fits in it: carry one here and press [3]" if raid.boxes[box] < 0 else "There is a body in this box. Nobody will look"
+			_tip.position = get_viewport().get_mouse_position() + Vector2(18, 14)
 	if _busy or _aiming == "" or data.abilities[_aiming]["target"] != "cell":
 		return
 	var c := _cell_under_pointer()
@@ -408,7 +537,7 @@ func _cell_under_pointer() -> Vector2i:
 
 
 func _click() -> void:
-	if _busy or sim.outcome != BattleSim.ONGOING:
+	if _choosing() or _busy or sim.outcome != BattleSim.ONGOING:
 		return
 	if _aiming != "" and data.abilities[_aiming]["target"] == "cell":
 		var c := _cell_under_pointer()
@@ -428,6 +557,10 @@ func _click() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _choosing():
+		if event is InputEventKey and event.pressed and event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+			_begin()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_R, KEY_L]:
 		_on_button("run" if event.keycode == KEY_R else "leave")
 		return
@@ -435,6 +568,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_button(which: String) -> void:
+	if _choosing() and which not in ["camera", "sound"]:
+		return
 	if which not in ["run", "leave", "end", "reload"] or _busy or sim.outcome != BattleSim.ONGOING:
 		super(which)
 		return
@@ -500,7 +635,7 @@ func _update_status() -> void:
 		if b["on"]:
 			goals.append("%s  Bonus: %s" % ["✗" if raid.alarm or not raid.bonus_kept(b["key"]) else "•", b["name"]])
 	_goals.text = "\n".join(goals)
-	_buttons["reload"].visible = raid.alarm               # one cassette of bolts each, no more
+	_buttons["reload"].visible = raid.alarm or _selected != null and not _selected.weapon()["w"].get("silent", false)     # one cassette of bolts each
 	_buttons["run"].text = "Sneak [R]" if _selected != null and raid.running.get(_selected.id, false) else "Run [R]"
 
 
