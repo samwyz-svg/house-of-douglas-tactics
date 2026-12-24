@@ -12,12 +12,13 @@ extends RefCounted
 
 const SAVE := "user://campaign.json"
 const LEADER := "hero_marksman"
+const MEDIC := "medic"
 
 var data: GameData
 var def: Dictionary
 ## {seed, battle, wins, money, surgeon, stores, broken, last, raid, people}. battle = index of
-## the next one. people: [{id, name, trade: man, scout, nco or officer, unit, battles, xp,
-## dead, back}]; unit is set for NCOs and the Officer; back = index of the first
+## the next one. people: [{id, name, trade: man, scout, nco, medic or officer, unit, battles, xp,
+## dead, back}]; unit is set for NCOs, the medic and the Officer; back = index of the first
 ## battle he is fit for. last = the report of the battle just fought, see finish.
 ## raid = how the night raid went, see finish_raid; empty until then.
 var s: Dictionary
@@ -40,6 +41,7 @@ static func start(d: GameData, seed_value: int, save_path := SAVE) -> Campaign:
 		c._add(c._new_name("man"), "man")
 	for i in int(c.def["start"]["scouts"]):
 		c._add(c._new_name("scout"), "scout")
+	c._add_medic()
 	c.save()
 	return c
 
@@ -72,6 +74,8 @@ static func load_saved(d: GameData, save_path := SAVE) -> Campaign:
 		p["xp"] = p.get("xp", p["battles"] * int(c.def["xp_per_battle"]))
 		for key in ["id", "battles", "xp", "back"]:
 			p[key] = int(p[key])
+	if c.people("medic").is_empty():                               # or a medic
+		c._add_medic()
 	return c
 
 
@@ -117,6 +121,13 @@ func _add(name: String, trade: String, unit := "") -> void:
 	s["people"].append({"id": s["people"].size(), "name": name, "trade": trade, "unit": unit, "battles": 0, "xp": 0, "dead": false, "back": 0})
 
 
+## The one who serves now; a dead one before him no longer stands for the unit.
+func _add_medic() -> void:
+	for p in people("medic"):
+		p["unit"] = ""
+	_add(data.units[MEDIC]["name"], "medic", MEDIC)
+
+
 func _new_name(trade: String) -> String:
 	var used: Array = s["people"].map(func(p): return p["name"])
 	var free: Array = def["names"][trade].filter(func(n): return not used.has(n))
@@ -133,6 +144,8 @@ func can_buy(what: String) -> bool:
 	match what:
 		"surgeon":
 			return not s["surgeon"]
+		"medic":
+			return people("medic").all(func(p): return p["dead"])
 		"stores":
 			return s["stores"] < int(def["stores"]["max"])
 	return true
@@ -142,7 +155,7 @@ func price(what: String) -> int:
 	return int(def[what]["cost"] if def.has(what) else def["recruit"][what])
 
 
-## what: man, scout, surgeon or stores. The last two are for the next battle only.
+## what: man, scout, medic, surgeon or stores. The last two are for the next battle only.
 func buy(what: String) -> bool:
 	if not can_buy(what):
 		return false
@@ -152,6 +165,8 @@ func buy(what: String) -> bool:
 			s["surgeon"] = true
 		"stores":
 			s["stores"] += 1
+		"medic":
+			_add_medic()
 		_:
 			_add(_new_name(what), what)
 	save()
@@ -339,8 +354,11 @@ func finish(sim: BattleSim) -> Dictionary:
 		for p in _sent[id]:
 			p["battles"] += 1
 			p["xp"] += int(def["xp_per_battle"])
-		for p in down:
+		for i in down.size():
+			var p: Dictionary = down[i]
 			var dies: bool = fates.get(id, "") == "dead" if p["trade"] == "nco" else rng.range_int(100) < pct
+			if i < sim.units[id].saved:
+				dies = false                             # the medic got to him
 			if p["trade"] == "officer":
 				dies = false                             # the player's own man
 			if dies:

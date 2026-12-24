@@ -276,10 +276,8 @@ func _men(row: Control, u: BattleSim.Unit) -> void:
 
 ## His weapon and what he can do besides overwatch.
 func _skills(u: BattleSim.Unit) -> String:
-	var arms: String = u.weapons[0]["w"]["name"]
-	if not u.melee.is_empty():
-		arms = "%s, %s" % [u.melee["name"], arms]
-	return "%s. %s" % [arms, _ability_names(u.key)]
+	var blade: String = u.melee["name"] + ", " if not u.melee.is_empty() else ""
+	return blade + "%s. %s" % [", ".join(u.weapons.map(func(e): return e["w"]["name"])) if u.members == 1 else u.weapons[0]["w"]["name"], _ability_names(u.key)]
 
 
 func _ability_names(key: String) -> String:
@@ -293,9 +291,10 @@ func _ability_names(key: String) -> String:
 func _kit(key: String) -> String:
 	var guns: PackedStringArray = []
 	for m in _data.units[key]["members"]:
-		var gun: String = _data.weapons[m["weapon"]]["name"]
-		if not guns.has(gun):
-			guns.append(gun)
+		for key_held in ["weapon", "sidearm"]:
+			var gun: String = _data.weapons[m[key_held]]["name"] if m.has(key_held) else ""
+			if gun != "" and not guns.has(gun):
+				guns.append(gun)
 	var extra: Dictionary = _data.units[key].get("extra_man", {})
 	return "%d men: %s\n%s%s" % [_data.units[key]["members"].size(), ", ".join(guns), _ability_names(key),
 		"\nUp to %d men, %d points for each extra" % [extra["max_men"], extra["cost"]] if not extra.is_empty() else ""]

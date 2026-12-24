@@ -1,5 +1,5 @@
 {
-  "_about": "The campaign: three linked battles near Suakin in 1885. battles: a generated map (site, limit, enemy_pct; see skirmish.json) or a hand-built one (battle, limit, men_mult: how many times the usual men each enemy band has). limit = points the House may field; pay_won and pay_lost in pounds. on_defeat: 'carry_on' (less pay, more dead, the next battle goes ahead), 'end' (the campaign is over) or 'again' (nothing counts, same battle once more). Men and scouts are separate pools: a team draws on the pool named in its unit entry. Anyone wounded misses the next battle. Death chances are for men who went down; the NCOs' own are nco_death_pct_* in rules.json. XP: every man has his own; xp_per_nerve of it is worth 1 Nerve to the unit he serves in (the unit gets its men's average, up to nerve_max_bonus). raid: the optional night raid (stealth.json) offered before the battle with this index, counted from 0; pay for blowing the store; if nobody raised the alarm, every enemy band due after turn 1 of that battle comes delay_turns later, and everyone in the company gets the raid's XP. endings: by number of battles won.",
+  "_about": "The campaign: three linked battles near Suakin in 1885. battles: a generated map (site, limit, enemy_pct; see skirmish.json) or a hand-built one (battle, limit, men_mult: how many times the usual men each enemy band has). limit = points the House may field; pay_won and pay_lost in pounds. on_defeat: 'carry_on' (less pay, more dead, the next battle goes ahead), 'end' (the campaign is over) or 'again' (nothing counts, same battle once more). Men and scouts are separate pools: a team draws on the pool named in its unit entry. Anyone wounded misses the next battle. Death chances are for men who went down; the NCOs' own are nco_death_pct_* in rules.json. A man the medic saved in the battle is only wounded. The company has one medic; another can be hired once he is dead. XP: every man has his own; xp_per_nerve of it is worth 1 Nerve to the unit he serves in (the unit gets its men's average, up to nerve_max_bonus). raid: the optional night raid (stealth.json) offered before the battle with this index, counted from 0; pay for blowing the store; if nobody raised the alarm, every enemy band due after turn 1 of that battle comes delay_turns later, and everyone in the company gets the raid's XP. endings: by number of battles won.",
   "name": "The road to the wells",
   "on_defeat": "carry_on",
   "start": {"money": 100, "men": 14, "scouts": 2},
@@ -11,8 +11,8 @@
     {"name": "The wells", "site": "wells", "limit": 240, "enemy_pct": 250, "pay_won": 400, "pay_lost": 200,
       "text": "Everything so far was for this: the only water for a day's march. The House holds the wells until the column comes up. The enemy needs them just as badly."}
   ],
-  "wages": {"man": 5, "scout": 6, "nco": 8},
-  "recruit": {"man": 25, "scout": 30},
+  "wages": {"man": 5, "scout": 6, "nco": 8, "medic": 8},
+  "recruit": {"man": 25, "scout": 30, "medic": 40},
   "surgeon": {"cost": 40, "death_mult": 0.5},
   "stores": {"cost": 30, "points": 10, "max": 3},
   "man_death_pct_won": 30,

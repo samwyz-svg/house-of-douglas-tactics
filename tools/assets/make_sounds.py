@@ -166,6 +166,15 @@ def reload(rng):
     return clicks(rng, [(0.0, 1500, 0.7), (0.05, 2300, 0.4), (0.32, 1100, 0.9), (0.55, 1900, 0.6), (0.62, 2700, 0.9)], 0.8)
 
 
+def bandage(rng):
+    """Linen torn off the roll, then wound on."""
+    out = np.zeros(int(SR * 0.9))
+    add(out, unit(band(noise(rng, 0.28), 1500, 7000) * (0.5 + 0.5 * np.abs(noise(rng, 0.28)))) * np.linspace(0.3, 1, int(SR * 0.28)), 0.0, 0.7)
+    for at in (0.40, 0.62):
+        add(out, unit(band(noise(rng, 0.2), 500, 3000)) * np.sin(np.linspace(0, np.pi, int(SR * 0.2))), at, 0.35)
+    return out
+
+
 def ui_click(rng):
     return clicks(rng, [(0.0, 1300, 0.8)], 0.09)
 
@@ -245,6 +254,7 @@ SOUNDS = {
     "ui_click": (ui_click, 1, 0.5), "ui_select": (ui_select, 1, 0.5), "ui_refuse": (ui_refuse, 1, 0.6),
     "order": (order, 1, 0.7), "enemy_turn": (enemy_turn, 1, 0.85), "your_turn": (your_turn, 1, 0.8),
     "victory": (victory, 1, 0.6), "defeat": (defeat, 1, 0.6), "wind": (wind, 1, 0.5),
+    "bandage": (bandage, 1, 0.6),
 }
 
 

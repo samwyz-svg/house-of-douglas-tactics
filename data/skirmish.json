@@ -22,6 +22,7 @@
     {"unit": "spats_team"},
     {"unit": "spats_team", "name": "Second Spats team"},
     {"unit": "scout_pair"},
+    {"unit": "medic"},
     {"unit": "swordsman"}
   ],
   "lineups": {

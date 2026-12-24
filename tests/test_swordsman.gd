@@ -35,6 +35,12 @@ func test_he_is_big() -> void:
 	var p := _alone()
 	var u: BattleSim.Unit = p[1]
 	check(u.hp_max > int(data.rule("house_hp_per_body")), "tougher than one man")
+	for x in range(4, 90):               # stand him in the open, or he kneels behind cover
+		var c := Vector2i(x, 48)
+		if p[0].walk.walkable(c) and p[0].cover_at(c).is_empty():
+			u.cell = c
+			break
+	p[0]._update_crouch(u)
 	check(u.height > 1.8, "taller")
 	check_eq(u.members, 1, "one man")
 	u.suppression = 999

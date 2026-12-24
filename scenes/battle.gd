@@ -343,8 +343,10 @@ func _make_figure(u: BattleSim.Unit) -> void:
 		fig.position = sim.feet(u)
 	var faces := _faces_for(u)
 	fig.setup(_model_for(u), u.kind == "riders", faces[0] if not faces.is_empty() else "")
+	if data.units[u.key].has("dressings"):
+		fig.add_medic_kit()
 	for i in range(1, u.members):
-		var gun: Dictionary = u.weapons[mini(1, u.weapons.size() - 1)]
+		var gun: Dictionary = u.weapons[1 if u.weapons.size() > 1 and not u.has_sidearm(1) else 0]
 		fig.add_mate("house_rifleman", gun["key"], faces[i] if i < faces.size() else "")
 	_arm(fig, u)
 	# Start facing the fight: the House looks west and south, enemies east and north.
@@ -846,6 +848,8 @@ func _update_status() -> void:
 		var u := _selected
 		lines.append("%s   HP %d/%d   AP %d/%d   Nerve %d/%d   Move %d m%s%s" % [u.name, u.hp, u.hp_max, u.ap, sim.ap_per_turn, u.nerve, u.nerve_max, int(u.move_m),
 			"   %d AP of free movement" % u.free_move_ap if u.free_move_ap > 0 else "", "   (in cover)" if u.in_cover else ("   (cover beside them)" if not u.cover.is_empty() else "")])
+		if u.dressings > 0 or data.units[u.key].has("dressings"):
+			lines.append("Dressings %d/%d" % [u.dressings, int(data.units[u.key]["dressings"])])
 		if not u.weapons.is_empty():
 			var e: Dictionary = u.weapon()
 			var shot := "burst" if e["w"].has("rounds_per_burst") else ("volley of %d:" % u.shooters(u.wi) if u.shooters(u.wi) > 1 else "shot")
@@ -1007,8 +1011,9 @@ func _pick() -> Dictionary:
 	var d := cam.project_ray_normal(mp)
 	var best_t := INF
 	var best: BattleSim.Unit = null
+	var wants_fallen: bool = _aiming != "" and data.abilities[_aiming].get("downed", false)
 	for u in sim.units:
-		if not u.active():
+		if not (u.active() or (wants_fallen and sim.is_down(u))):
 			continue
 		var t := Ballistics.cylinder_hit(o, d, sim.feet(u), maxf(u.radius, 0.45), u.height + 0.2)
 		if t >= 0.0 and t < best_t:
@@ -1052,7 +1057,8 @@ func _update_hover() -> void:
 	if _aiming != "":
 		if pick.has("unit"):
 			var why := sim.ability_target_problem(_selected, _aiming, pick["unit"])
-			text = "%s\n%s" % [pick["unit"].name, "Click to use %s" % data.abilities[_aiming]["name"] if why == "" else why.capitalize()]
+			var down: int = pick["unit"].men_down() if data.abilities[_aiming].get("downed", false) else 0
+			text = "%s\n%s" % [pick["unit"].name + ("  (%d down)" % down if down > 0 else ""), "Click to use %s" % data.abilities[_aiming]["name"] if why == "" else why.capitalize()]
 			if why == "" and data.abilities[_aiming]["target"] == "enemy":
 				var friend := sim.friend_in_line(_selected, pick["unit"])
 				if friend != null:

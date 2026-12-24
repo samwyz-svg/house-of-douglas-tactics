@@ -86,7 +86,7 @@ func _init() -> void:
 		f.setup(d[0], d[2])
 		f.hold(d[1])
 		if d[1] == "broadsword":
-			f.hold_pistol("enfield_revolver")
+			f.hold_pistol("pistol_50")
 		f.set_crouch(d[3])
 		f.face_now(Vector3(0, 0, 1))
 		figs.append(f)
