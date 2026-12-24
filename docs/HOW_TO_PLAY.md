@@ -151,6 +151,7 @@ cannot act, so you can set your men up first.
 |---|---|---|---|
 | Officer | 1 man, 30 points | 10 | 3 men, 50 points |
 | NCO | 1 man, 20 or 30 points | - | 1 man |
+| Medic | 1 man, 15 points | - | 1 man |
 | Rifle team | 2 men, 20 points | 10 | 5 men, 50 points |
 | Spats team | 2 men, 30 points | 10 | 3 men, 40 points |
 | LMG team | 2 men, 40 points | 10 | 3 men, 50 points |
@@ -181,6 +182,40 @@ a weapon fires, a comrade in the way has at most a **10%** chance of being hit, 
 round, never a whole burst. A man within 2 m of the shooter is never hit. You get a
 **Careful** warning before you click if someone is in the way. The enemy follows the same rule.
 (`friendly_fire_pct` in `data/rules.json`: 0 turns it off.)
+
+## Pistols
+
+The first man of these units also carries a pistol. **X** (Switch weapon) draws it.
+
+| Pistol | Who has it | Cost | Good for |
+|---|---|---|---|
+| Helical-magazine pistol, 40 rounds | Medic, Bell, Pike, Ozaawindib, the gunner of an LMG or Spats team | 1 AP for two quick shots | Finishing a spearman up close |
+| .50 pistol, 12 rounds | Officer, Hesketh | 1 AP a shot | One hit stops anyone, even a rider, up close |
+
+- **A pistol round stops in the first man it hits.** An Express round goes on through him. So a
+  pistol never endangers comrades standing behind the target, and there is no **Careful**
+  warning for them. One of your men between you and the target is still in the way.
+- Pistols are for close work, inside about 10 m. At 15 m even the .50 misses a third of the time.
+- For an LMG or Spats gunner it is a use for the last AP of a turn. It also saves you when
+  the gun is empty.
+- On **overwatch**, and for *Point Blank*, a man draws his pistol by himself if his gun is empty
+  or a comrade behind the enemy is in its way. Then he goes back to his gun.
+
+## The medic
+
+The **Medic** (15 points) is picked on the squad screen, under the Officer. He needs no NCO and
+carries a pistol and **4 dressings** for the battle.
+
+- **Patch Up** (2 AP, one dressing): a unit next to him, or he himself, gets back up to 60 HP.
+  Men who are down stay down.
+- **Save a Life** (2 AP, one dressing): bandages one fallen man of a unit next to him, or of
+  a unit that is all down (click where it lies). He is out of the fight but **will not die**: in the
+  campaign he is only wounded. Everyone within 10 m gets 2 Nerve.
+- **No Man Left Behind** (heroic move): does both for everyone within 10 m and uses no dressings.
+
+The company has one medic. He can be wounded or die like anyone else; if he is dead, camp lets
+you hire another for £40. The field surgeon is separate: he halves the deaths among the men
+the medic did not reach.
 
 ## Abilities and Nerve
 
@@ -267,6 +302,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | Rifle team | Mad Minute | Reloads and takes a whole new turn |
 | LMG team | Wall of Fire | Two bursts across a band; every survivor in sight is pinned |
 | Spats team, Pike | Grand Slam | Three blasts at different men; everyone in front who survives is pinned, up to 20 m |
+| Medic | No Man Left Behind | Everyone within 10 m is patched up and every fallen man there will live |
 | Scout pair, Ozaawindib | Vanish | Reloads, takes a whole new turn and moves for free |
 
 ## Controls
@@ -279,7 +315,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | Reload | **F** or the Reload button |
 | Use an ability | **1** to **4**, or its button above the turn buttons. Hover a button to read what it does. For abilities with a target, click the target next; **Esc** cancels |
 | Heroic move | **5** or the gold button, when momentum is full |
-| Switch weapon | **X** (teams with two kinds of weapon: Spats team and Scout pair) |
+| Switch weapon | **X** (anyone with a pistol, and teams with two kinds of long gun) |
 | End turn | **Space** or the End turn button. The enemy then moves and attacks |
 | Camera | **WASD** pan, **Q/E** rotate, mouse wheel zoom, right-drag orbit, **Home** reset |
 | Camera behaviour | **C** or the Camera button: *close-ups* (follows the action, cuts in close for big moments), *follow* (never cuts in), *manual* (never moves by itself) |
@@ -289,6 +325,8 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 
 ## New in this build
 
+- **The medic** patches men up and saves the fallen. See *The medic*.
+- **Pistols** that do not shoot through people. See *Pistols*.
 - In big battles the enemy commander can rally broken bands. See *The enemy commander*.
 - **Take Cover**: an action for every unit. See *Taking cover*, under *Abilities and Nerve*.
 

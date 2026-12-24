@@ -81,3 +81,8 @@ the project's House face sheets, refitted in Blender (about 3,000 to 3,700 trian
 `slouch_hat.glb` and `house_rifleman_headless.glb` are cut from `house_rifleman.glb`.
 `house_officer_head.glb`: the House Officer's head, Meshy, refitted in Blender with glasses
 modelled in code. `house_officer_headless.glb` is cut from `house_officer.glb`.
+
+## Pistols and medic's kit (made in code for this project, 2026-12-24)
+`art/units/helical_pistol.glb`, `pistol_50.glb`, `medic_satchel.glb`, `medic_armband.glb`: built by
+`tools/make_sidearms.gd`. `audio/sfx/pistol_*.ogg` and `pistol_50_*.ogg` are cut from the SKS shots
+above (CC0) by `tools/assets/make_pistol_sounds.py`.
