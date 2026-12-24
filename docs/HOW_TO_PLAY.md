@@ -260,13 +260,14 @@ His numbers are in `data/units/house_units.json` (`swordsman`) and `data/weapons
 
 ## Abilities and Nerve
 
-Abilities cost AP, **Nerve**, or both, and each works once per turn. A wound
+Abilities cost AP, **Nerve**, or both, and each works once per turn (Aim as often as you like). A wound
 costs 1 Nerve, a band breaking gives everyone 2 back, and a unit that ends its
 turn with 2 or more AP unspent and no enemy in sight gets 1 back.
 
 | Who | Ability | Cost | What it does |
 |---|---|---|---|
 | Everyone | Overwatch | all AP (2 or more) | Fires on the enemy's turn at men who come into view within 20 m. Holds fire if a comrade is in the way |
+| Everyone | Aim (**G**) | 1 AP | The next shot is steadier: see *Taking aim* |
 | Everyone | Take Cover | 1 AP | Next to a wall, sandbags or a wagon: see *Taking cover* |
 | Officer | Fire Control | 1 AP, 3 Nerve | A unit within 10 m gets 2 extra AP |
 | Officer | Rally | 1 AP, 3 Nerve | Other units within 10 m regain 4 Nerve and shake off suppression |
@@ -280,6 +281,21 @@ turn with 2 or more AP unspent and no enemy in sight gets 1 back.
 | Big Tam | Headlong | 3 Nerve | The next moves this turn, up to half a full move, are free, so he can reach a man and still swing |
 | Big Tam | Point Blank | 1 Nerve | As Bell and Pike, with his pistol |
 | Scout pair, Ozaawindib | Slip Away | 2 Nerve | The next moves this turn, up to half a full move, are free |
+
+**Taking aim.** **Aim** (**G**, 1 AP) makes a unit's next shot, burst or volley spread 40% less.
+
+- Point at an enemy and the text says what the shot would be with and without aiming first.
+  If it says nothing about aiming, aiming would not help, or there is no AP for both.
+- The unit keeps its aim until it fires, even into your next turn, so it is a use for a last
+  spare AP. It loses it by moving, changing stance or weapon, reloading, being hit or
+  being pinned. It says "aiming" under its name. The first shot on overwatch uses it too.
+- You can aim again after firing, in the same turn.
+- Aim and stances don't add up for spread: the steadier of the two counts. Aim does
+  nothing for recoil; kneeling, lying down and Take Cover do that.
+- No sure things: a rifleman under stress still pulls a shot wide now and then, so an Express
+  shot stays at about 95% at best.
+- It is worth most for the machine gun, for pistols beyond 10 m and for long shots standing up.
+  A rifle inside 60 m hits so often already that a second shot is the better buy.
 
 **Taking cover.** A unit next to cover crouches by itself, as before. **Take Cover** puts it
 properly behind it, for 1 AP, until it moves or the cover is shot away. It works toward the
@@ -360,6 +376,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | Reload | **F** or the Reload button |
 | Use an ability | **1** to **4**, or its button above the turn buttons. Hover a button to read what it does. For abilities with a target, click the target next; **Esc** cancels |
 | Heroic move | **5** or the gold button, when momentum is full |
+| Take aim | **G**, or its button above the turn buttons (1 AP) |
 | Change stance | **V** stand, **B** kneel, **N** lie down, or the buttons on the left (1 AP) |
 | Switch weapon | **X** (anyone with a pistol, and teams with two kinds of long gun) |
 | End turn | **Space** or the End turn button. The enemy then moves and attacks |
@@ -371,6 +388,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 
 ## New in this build
 
+- **Aim**: spend 1 AP to steady the next shot. See *Taking aim*, under *Abilities and Nerve*.
 - **Stances**: stand, kneel or lie down for 1 AP. See *Stances*.
 - **The medic** patches men up and saves the fallen. See *The medic*.
 - **Pistols** that do not shoot through people. See *Pistols*.

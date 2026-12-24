@@ -38,6 +38,7 @@ const ONGOING := 0
 const WON := 1
 const LOST := 2
 const HIT_SAMPLES := 100
+const BURST_SAMPLES := 50      # a long burst is slow to trace, and its many rounds even out sooner
 enum { STEADY, SUPPRESSED, PINNED }
 enum { STAND, KNEEL, PRONE }
 const STANCES := ["stand", "kneel", "prone"]    # their keys in rules.json
@@ -73,6 +74,7 @@ class Unit:
 	var crouched := false       # down on a knee, by choice, behind cover or pinned
 	var cover: Array = []       # Vector2 (x, z) in metres from him to each piece of cover beside him
 	var in_cover := false       # Take Cover: lasts until he moves or the cover is shot away
+	var aimed := false          # Aim: the next shot is steadier
 	var abilities: Array = []
 	var heroic := ""             # ability key, paid for with the squad's momentum
 	var used: Dictionary = {}   # ability key -> true, this turn
@@ -783,6 +785,7 @@ func move_to(u: Unit, c: Vector2i) -> Array:
 	u.ap -= cost - free
 	u.cell = c
 	u.in_cover = false
+	u.aimed = false
 	_update_crouch(u)
 	if u.nco:
 		_squad_changed(u)
@@ -811,6 +814,7 @@ func set_stance(u: Unit, stance: int) -> Array:
 		return []
 	u.ap -= stance_ap()
 	u.stance = stance
+	u.aimed = false
 	_update_crouch(u)
 	return [{"t": "stance", "id": u.id, "stance": stance}]
 
@@ -823,6 +827,7 @@ func reload(u: Unit) -> Array:
 	if e["mag"] >= e["mag_max"] or cost > u.ap:
 		return []
 	u.ap -= cost
+	u.aimed = false
 	e["mag"] = e["mag_max"]
 	return [{"t": "reload", "id": u.id}, {"t": "log", "text": "%s reloads (%d AP)." % [u.name, cost]}]
 
@@ -830,6 +835,7 @@ func reload(u: Unit) -> Array:
 func switch_weapon(u: Unit) -> void:
 	if u.weapons.size() > 1:
 		u.wi = (u.wi + 1) % u.weapons.size()
+		u.aimed = false
 
 
 ## Why the weapon in hand can't be fired at this target now, or "".
@@ -911,6 +917,7 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int) -> Array:
 				events.append_array(_suppress_along(u.side, res["from"], res["end"], points))
 	u.wi = lead
 	u.shots_this_turn += 1
+	u.aimed = false
 	if not destroyed.is_empty():
 		walk.update_voxels(destroyed)
 		for x in units:
@@ -977,14 +984,23 @@ func _panic_from_enemies() -> Array:
 
 ## Chance (0..1) that the next action hits the target at least once, and the
 ## expected number of hits. Uses the same trace as a real shot, damaging nothing.
-func hit_estimate(u: Unit, target: Unit) -> Dictionary:
+func hit_estimate(u: Unit, target: Unit, aimed := u.aimed) -> Dictionary:
+	var was := u.aimed
+	u.aimed = aimed                 # to show what Aim would do before it is paid for
+	var out := _estimate(u, target)
+	u.aimed = was
+	return out
+
+
+func _estimate(u: Unit, target: Unit) -> Dictionary:
 	if u.weapons.is_empty():
 		return {"chance": 0.0, "expected": 0.0, "rounds": 0}
 	var burst: bool = u.weapon()["w"].has("rounds_per_burst")
 	var rounds := _shots_for(u).size()
+	var samples := HIT_SAMPLES if rounds < 10 else BURST_SAMPLES
 	var any := 0
 	var total := 0
-	for s in HIT_SAMPLES:
+	for s in samples:
 		var hit_this := false
 		var caught := _comrades_caught(u, target, SimRng.new(COMRADE_SALT + s * 131 + u.id * 1009 + target.id * 17))
 		for r in rounds:
@@ -996,7 +1012,7 @@ func hit_estimate(u: Unit, target: Unit) -> Dictionary:
 						hit_this = true
 		if hit_this:
 			any += 1
-	return {"chance": float(any) / HIT_SAMPLES, "expected": float(total) / HIT_SAMPLES, "rounds": rounds}
+	return {"chance": float(any) / samples, "expected": float(total) / samples, "rounds": rounds}
 
 
 func end_turn() -> Array:
@@ -1258,7 +1274,10 @@ func scatter(u: Unit, dir: Vector3, round_index: int, rng: SimRng) -> Vector3:
 	spread *= float(_specialty(u).get("spread_mult", 1.0))
 	if side_to_move != u.side:
 		spread *= float(data.rule("overwatch_spread_mult"))
-	spread *= float(low["spread_pct"]) / 100.0
+	var steady := float(low["spread_pct"])
+	if u.aimed:                                      # again the steadier of the two
+		steady = minf(steady, float(data.abilities["aim"]["spread_pct"]))
+	spread *= steady / 100.0
 	# Now and then a trained man pulls a shot wide under stress (less so when down).
 	var pulled := int(w.get("pulled_shot_pct", 0)) * (2 if u.posture() == STAND else 1)
 	if pulled > 0 and rng.range_int(200) < pulled:
@@ -1358,6 +1377,8 @@ func add_suppression(u: Unit, points: int) -> Array:
 	var now := suppression_level(u)
 	if now == before:
 		return []
+	if now == PINNED:
+		u.aimed = false
 	_update_crouch(u)
 	return [{"t": "state", "id": u.id, "level": now}]
 
@@ -1379,13 +1400,15 @@ func ability_problem(u: Unit, key: String) -> String:
 	var a: Dictionary = data.abilities[key]
 	if a.get("passive", false):
 		return "always on"
-	if not _can_act(u) or not (u.abilities.has(key) or u.heroic == key):
+	if not _can_act(u) or not (u.abilities.has(key) or u.heroic == key or (a.get("everyone", false) and u.side == HOUSE)):
 		return "not now"
-	if u.used.has(key):
+	if u.used.has(key) and not a.get("repeat", false):
 		return "already used this turn"
 	if a.has("weapon") and u.weapon().get("key", "") != a["weapon"]:
 		return "needs the %s in hand" % data.weapons[a["weapon"]]["name"]
-	if (a.has("weapon") or key == "overwatch") and u.weapon()["mag"] <= 0:
+	if key == "aim" and u.aimed:
+		return "already aiming"
+	if (a.has("weapon") or key in ["overwatch", "aim"]) and u.weapon()["mag"] <= 0:
 		return "reload first"
 	if u.ap < maxi(int(a["ap"]), shot_ap(u) if key == "overwatch" else 0):
 		return "not enough AP"
@@ -1474,6 +1497,8 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 		"hold_line":
 			for x in _friends_near(u, float(a["range_m"])):
 				x.guarded = true
+		"aim":
+			u.aimed = true
 		"take_cover":
 			u.in_cover = true
 		"slip_away", "headlong":
@@ -1689,6 +1714,7 @@ func _wound(victim: Unit, dmg: int, by: Unit) -> Array:
 	if not victim.active():
 		return []
 	victim.hp = maxi(0, victim.hp - dmg)
+	victim.aimed = false
 	if victim.side == HOUSE:
 		_update_radius(victim)
 		victim.nerve = maxi(0, victim.nerve - int(data.rule("nerve_loss_per_wound")))

@@ -26,6 +26,8 @@ static func play(s: BattleSim, u: BattleSim.Unit, smart: bool, verbose := false)
 		elif u.weapon()["mag"] <= 0:
 			if s.reload(u).is_empty():
 				break
+		elif smart and t != null and (u.ap - 1) / s.shot_ap(u) == u.ap / s.shot_ap(u) and not s.use_ability(u, "aim").is_empty():
+			pass                      # an AP that would not buy another shot
 		elif smart and t != null and u.abilities.has("stopping_blast") and not s.use_ability(u, "stopping_blast", t).is_empty():
 			pass
 		elif smart and t != null and u.key == "rifle_team" and not s.use_ability(u, "rapid_volley", t).is_empty():
@@ -44,8 +46,11 @@ static func play(s: BattleSim, u: BattleSim.Unit, smart: bool, verbose := false)
 	if smart and u.weapon()["mag"] * 2 < u.weapon()["mag_max"]:
 		s.reload(u)
 	if smart and u.ap % 2 == 1:
-		if s.use_ability(u, "take_cover").is_empty() and u.posture() == BattleSim.STAND:
-			s.set_stance(u, BattleSim.KNEEL)      # an AP overwatch could not use
+		if s.use_ability(u, "take_cover").is_empty():      # an AP overwatch could not use
+			if u.posture() == BattleSim.STAND:
+				s.set_stance(u, BattleSim.KNEEL)
+			else:
+				s.use_ability(u, "aim")
 	if smart and s.ability_problem(u, "overwatch") == "":
 		s.use_ability(u, "overwatch")
 	return out
