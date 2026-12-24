@@ -466,7 +466,7 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 
 ## The crossbow's text, for whichever quiet weapon he has.
 func _in_his_words(u: BattleSim.Unit, text: String) -> String:
-	return text if u.weapon()["w"].get("silent", false) else text.replace("Crossbow", "Silenced rifle").replace("quietly", "").replace("bolts", "rounds")
+	return text if u.weapon()["w"].get("silent", false) else text.replace("Crossbow", "Silenced rifle").replace(" quietly", "").replace("bolts", "rounds")
 
 
 func _night_shot(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
