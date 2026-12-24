@@ -1,5 +1,5 @@
 {
-  "_about": "What units can do besides move, shoot and reload. Nerve pays for abilities (combat doc, Heroes). target: none, ally or enemy. weapon: must be the one in hand. heroic: costs a full momentum bar (rules.json) instead, any unit, one each. Each ability can be used once per turn. Every number is assumed until playtested unless noted.",
+  "_about": "What units can do besides move, shoot and reload. Nerve pays for abilities (combat doc, Heroes). target: none, ally or enemy. squad: only the NCO's own teams. weapon: must be the one in hand. heroic: costs a full momentum bar (rules.json) instead, any unit, one each. Each ability can be used once per turn. Every number is assumed until playtested unless noted.",
   "abilities": [
     {"key": "overwatch", "name": "Overwatch", "ap": 2, "nerve": 0, "target": "none", "range_m": 20,
       "text": "Uses all AP left (2 or more). Fires at enemies who come into view within 20 m on their turn, one after another until the AP runs out. Holds fire if a comrade is in the way."},
@@ -19,6 +19,10 @@
       "text": "Canister at up to 15 m. Everyone in front of the gun who survives is pinned on their next turn."},
     {"key": "slip_away", "name": "Slip Away", "ap": 0, "nerve": 2, "target": "none", "free_move_ap": 2,
       "text": "The next moves this turn, up to half a full move, cost no AP. Shoot, then pull back."},
+    {"key": "ammunition_up", "name": "Ammunition Up", "ap": 1, "nerve": 2, "target": "ally", "range_m": 10, "squad": true,
+      "text": "One team of his own squad within 10 m reloads every weapon for free."},
+    {"key": "on_me", "name": "On Me", "ap": 1, "nerve": 3, "target": "none", "range_m": 12, "squad": true, "free_move_ap": 2,
+      "text": "Every team of his squad within 12 m can move up to half a full move for free this turn."},
     {"key": "follow_me", "name": "Follow Me", "heroic": true, "ap": 0, "nerve": 0, "target": "none", "range_m": 15, "gives_ap": 2,
       "text": "Everyone within 15 m, the officer too, gets 2 extra AP and shakes off suppression."},
     {"key": "not_one_step", "name": "Not One Step Back", "heroic": true, "ap": 0, "nerve": 0, "target": "none", "range_m": 12,
@@ -30,7 +34,7 @@
     {"key": "grand_slam", "name": "Grand Slam", "heroic": true, "ap": 0, "nerve": 0, "target": "enemy", "range_m": 20, "weapon": "spats_25a", "half_angle_deg": 45, "bursts": 3,
       "text": "Three blasts, each at a different man in front of the gun, up to 20 m. Everyone in front who survives is pinned."},
     {"key": "vanish", "name": "Vanish", "heroic": true, "ap": 0, "nerve": 0, "target": "none", "free_move_ap": 4,
-      "text": "The pair reloads and gets a whole new turn, with a full move for free on top."}
+      "text": "Reloads and gets a whole new turn, with a full move for free on top."}
   ],
   "sources": {"fire_control": "doc gives +1 AP; +2 here so it is worth the officer's own AP", "rally": "doc", "point_blank": "doc: free shot at a charging enemy within 3 m", "hold_line": "doc idea (cannot be pinned), melee part added because this enemy fights hand to hand", "overwatch": "doc: all remaining AP, min 2; no cone yet. 20 m assumed: at 30 m a simple bot won almost unhurt", "slip_away": "doc: scouts hit and withdraw", "suppress": "doc: machine gun suppression", "stopping_blast": "doc: Spats knockback and shock"}
 }

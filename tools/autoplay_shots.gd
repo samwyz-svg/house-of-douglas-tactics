@@ -1,6 +1,6 @@
 ## Plays a few turns in the real battle scene and saves screenshots, to check
 ## the scene end to end. Needs a display (xvfb-run).
-##   godot --path . --script res://tools/autoplay_shots.gd -- out_prefix
+##   godot --path . --script res://tools/autoplay_shots.gd -- out_prefix [turns] [camera distance]
 extends SceneTree
 
 
@@ -11,6 +11,9 @@ func _init() -> void:
 	for i in 10:
 		await process_frame
 	var sim: BattleSim = inst.sim
+	if OS.get_cmdline_user_args().size() > 2:       # near the ground, to see the men move
+		inst.cam.distance = float(OS.get_cmdline_user_args()[2])
+		inst.cam.pitch_deg = 24.0
 	if sim.deploying:
 		inst._on_button("start")      # keep the scripted start positions
 		while inst._busy:

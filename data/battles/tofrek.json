@@ -14,7 +14,7 @@
       ]
     },
     {
-      "unit": "hero_rifleman",
+      "unit": "nco_bell",
       "at": [
         36,
         64
@@ -75,6 +75,30 @@
       "at": [
         36,
         50
+      ]
+    },
+    {
+      "unit": "nco_hesketh",
+      "reserve": true,
+      "at": [
+        34,
+        58
+      ]
+    },
+    {
+      "unit": "nco_pike",
+      "reserve": true,
+      "at": [
+        27,
+        54
+      ]
+    },
+    {
+      "unit": "nco_ozaawindib",
+      "reserve": true,
+      "at": [
+        28,
+        63
       ]
     }
   ],

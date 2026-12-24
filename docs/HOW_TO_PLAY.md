@@ -8,7 +8,7 @@ The game opens on a **setup screen**. Choose a points battle on a random map, or
 Both sides are bought from points lists, and the map is new every time.
 
 - **Points for each side**: 120, 180 or 240. This is what you may spend on your units:
-  about 7, 12 or 17 men.
+  about 7, 11 or 16 men.
 - **The enemy gets** the same points (*Even*), three quarters (*Easy*), half as many again
   (*Hard*) or twice as many (*Desperate*).
 - **Map number**: the same number and choices always give the same battle, so you can
@@ -17,7 +17,7 @@ Both sides are bought from points lists, and the map is new every time.
   units deploy. Each arrow is an enemy band, in the colour of the dots over its men.
 - The list on the right is the enemy's whole force, with the side each band comes from,
   the enemy turn it steps out on, and its points.
-- **To battle** (**Enter**), then choose your units as usual. *Other battle* on the
+- **To battle** (**Enter**), then choose your squads (see *Squads and NCOs*). *Other battle* on the
   deployment bar, or *Set up another battle* at the end, comes back here.
 
 Your camp can be a thorn enclosure, a farmstead, wells, a stony rise or a halted
@@ -39,6 +39,31 @@ Rifles are cheap because they rarely hit men in cover. Old guns fire one volley 
 charge with spears. By this list Tofrek's enemy is worth 186 points against your 160, but
 it is still a gentle battle. A force never has more than 168 men.
 
+## Squads and NCOs
+
+Each squad is built round a named NCO. On **Who comes with you?** bring an NCO, then add
+up to **3 teams** under him with the **+** buttons. A team can't come without an NCO; the
+Officer commands everyone and is optional. **-** and **+** change how many men a team has,
+**x** takes it out. Your choice is remembered for each battle size, and **Choose squads**
+on the deployment bar reopens the screen.
+
+| NCO | Points | Carries | His own kind of team | His abilities |
+|---|---|---|---|---|
+| Sgt Bell | 20 | Express Mk1 | Rifle teams shoot a fifth tighter | Hold the Line, Point Blank |
+| CSM Hesketh | 30 | Express Mk1 | LMG teams shoot tighter and reload for 1 AP less | Hold the Line, Ammunition Up |
+| Sgt Pike | 30 | Spats-25A | Spats teams reload for 1 AP less and take a third less harm hand to hand | Stopping Blast, Point Blank |
+| Sgt Ozaawindib | 20 | DSL-CX crossbow | Scouts shoot tighter and get 1 AP of free movement a turn | Slip Away, On Me |
+
+- Teams move and act on their own. Within **12 m** of its own NCO, any team is harder to
+  suppress or pin (half as much again) and regains 1 Nerve a turn. Teams of his own kind
+  also get the bonus in the table.
+- Select an NCO or one of his teams to see his 12 m circle on the ground. A team in reach
+  says "with Bell" under its name, and the status panel spells out the bonus.
+- When an NCO goes down, each of his teams loses 3 Nerve and the bonuses.
+- After the battle you see how each NCO came out. One who went down is usually **wounded**,
+  but may be **dead**: about 1 in 7 after a win, 1 in 3 after a defeat. Battles are not
+  linked yet, so for now everyone is back for the next one.
+
 # The first scenario: Tofrek, 1885
 
 One fight, based on the real battle of Tofrek near Suakin (22 March 1885). The
@@ -57,14 +82,13 @@ Prototype characters (one generation pass) and bare-bones controls only. Graphic
 The battle opens in a **deployment phase**. The enemy is still in the scrub and
 cannot act, so you can set your men up first.
 
-- First pick **who comes with you**. You have **160 points**. Tick the units you
-  want and use **-** and **+** to change how many men a team has. Your choice is
-  remembered, and **Choose units** reopens the list. All costs are first guesses.
+- First pick **who comes with you**: your NCOs and the teams under them (see *Squads and
+  NCOs*). You have **160 points**. All costs are first guesses.
 
 | Unit | Smallest team | Each extra man | Largest team |
 |---|---|---|---|
 | Officer | 1 man, 30 points | 10 | 3 men, 50 points |
-| NCO | 1 man, 25 points | - | 1 man |
+| NCO | 1 man, 20 or 30 points | - | 1 man |
 | Rifle team | 2 men, 20 points | 10 | 5 men, 50 points |
 | Spats team | 2 men, 30 points | 10 | 3 men, 40 points |
 | LMG team | 2 men, 40 points | 10 | 3 men, 50 points |
@@ -99,12 +123,14 @@ turn with 2 or more AP unspent and no enemy in sight gets 1 back.
 | Everyone | Overwatch | all AP (2 or more) | Fires on the enemy's turn at men who come into view within 20 m. Holds fire if a comrade is in the way |
 | Officer | Fire Control | 1 AP, 3 Nerve | A unit within 10 m gets 2 extra AP |
 | Officer | Rally | 1 AP, 3 Nerve | Other units within 10 m regain 4 Nerve and shake off suppression |
-| NCO | Hold the Line | 1 AP, 3 Nerve | Units within 8 m take half damage hand to hand and can't be suppressed until your next turn |
-| NCO | Point Blank | 1 Nerve | Automatic: one free shot per enemy turn at a man who comes within 3 m |
+| Bell, Hesketh | Hold the Line | 1 AP, 3 Nerve | Units within 8 m take half damage hand to hand and can't be suppressed until your next turn |
+| Bell, Pike | Point Blank | 1 Nerve | Automatic: one free shot per enemy turn at a man who comes within 3 m |
+| Hesketh | Ammunition Up | 1 AP, 2 Nerve | One team of his squad within 10 m reloads for free |
+| Ozaawindib | On Me | 1 AP, 3 Nerve | Teams of his squad within 12 m can move up to half a full move for free |
 | Rifle team | Rapid Volley | 2 AP, 3 Nerve | Two volleys for the price of one |
 | LMG team | Suppress | 3 AP, 2 Nerve | Sweeps a burst across a whole band. Machine gun only |
-| Spats team | Stopping Blast | 2 AP, 2 Nerve | Pins everyone in front who survives, up to 15 m. Spats-25A only |
-| Scout pair | Slip Away | 2 Nerve | The next moves this turn, up to half a full move, are free |
+| Spats team, Pike | Stopping Blast | 2 AP, 2 Nerve | Pins everyone in front who survives, up to 15 m. Spats-25A only |
+| Scout pair, Ozaawindib | Slip Away | 2 Nerve | The next moves this turn, up to half a full move, are free |
 
 **Suppression.** Bullets passing within 1.5 m of a man wear him down. **!** over
 his head means suppressed: he has 1 AP less and will not charge. **!!** means
@@ -139,11 +165,11 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | Who | Heroic move | What it does |
 |---|---|---|
 | Officer | Follow Me | Everyone within 15 m, the officer too, gets 2 extra AP and shakes off suppression |
-| NCO | Not One Step Back | Everyone within 12 m regains all Nerve, takes half damage hand to hand and can't be suppressed. The NCO gets all AP back |
+| Bell, Hesketh | Not One Step Back | Everyone within 12 m regains all Nerve, takes half damage hand to hand and can't be suppressed. The NCO gets all AP back |
 | Rifle team | Mad Minute | Reloads and takes a whole new turn |
 | LMG team | Wall of Fire | Two bursts across a band; every survivor in sight is pinned |
-| Spats team | Grand Slam | Three blasts at different men; everyone in front who survives is pinned, up to 20 m |
-| Scout pair | Vanish | Reloads, takes a whole new turn and moves for free |
+| Spats team, Pike | Grand Slam | Three blasts at different men; everyone in front who survives is pinned, up to 20 m |
+| Scout pair, Ozaawindib | Vanish | Reloads, takes a whole new turn and moves for free |
 
 ## Controls
 
@@ -163,7 +189,11 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | Sound volume | **M** or the Sound button: 100%, 60%, 30%, off. Remembered between games |
 | Test range | **F1** (Tab there to come back) |
 
-## New in this build: enemy plans and momentum
+## New in this build: squads
+
+- Named NCOs with their own faces lead squads you build under them. See *Squads and NCOs*.
+
+## Enemy plans and momentum
 
 - Markers show what every enemy band will do next, and a momentum bar pays for heroic moves. Both are explained above.
 

@@ -162,7 +162,7 @@ func test_deploy_phase_opens_tofrek() -> void:
 	var s := _tofrek_deploying()
 	check(s.deploying, "Tofrek opens in deployment")
 	check_eq(s.living(BattleSim.ENEMY).size(), 0, "no enemy on the map while deploying")
-	var u := _house(s, "hero_rifleman")
+	var u := _house(s, "nco_bell")
 	var ap := u.ap
 	check(s.move_to(u, u.cell + Vector2i(1, 0)).is_empty(), "no normal moves while deploying")
 	check(s.reload(u).is_empty(), "no reloading while deploying")
@@ -178,7 +178,7 @@ func _village_deploys() -> bool:
 
 func test_deploy_camp_units_stay_in_camp() -> void:
 	var s := _tofrek_deploying()
-	var u := _house(s, "hero_rifleman")
+	var u := _house(s, "nco_bell")
 	check(s.deploys_in_camp(u), "the rifleman starts inside the redoubt")
 	var cells := s.deploy_cells(u)
 	check(cells.size() > 300, "plenty of room in the redoubt (%d cells)" % cells.size())
@@ -210,7 +210,7 @@ func test_deploy_outside_teams_keep_to_their_ring() -> void:
 	check(s.deploy_place(ft, Vector2i(30, 55)).is_empty(), "cannot come inside the hedge by default")
 	s.deploy_outside_may_enter = true
 	var inside := Vector2i(-1, -1)
-	for c in s.deploy_cells(_house(s, "hero_rifleman")):
+	for c in s.deploy_cells(_house(s, "nco_bell")):
 		if s.unit_at(c) == null:
 			inside = c
 			break
@@ -220,7 +220,7 @@ func test_deploy_outside_teams_keep_to_their_ring() -> void:
 
 func test_deploy_no_stacking_and_swaps() -> void:
 	var s := _tofrek_deploying()
-	var a := _house(s, "hero_rifleman")
+	var a := _house(s, "nco_bell")
 	var b := _house(s, "hero_marksman")
 	var ca := a.cell
 	var cb := b.cell
@@ -244,7 +244,7 @@ func test_deploy_no_stacking_and_swaps() -> void:
 
 func test_deploy_then_battle_runs_normally() -> void:
 	var s := _tofrek_deploying()
-	var u := _house(s, "hero_rifleman")
+	var u := _house(s, "nco_bell")
 	var cells := s.deploy_cells(u)
 	var dest: Vector2i = cells[cells.size() / 2]
 	if s.unit_at(dest) == null:
@@ -335,7 +335,7 @@ func test_tofrek_transport_and_stampede() -> void:
 ## 10 right across the map (Samuel, 22 Dec 2026). Nothing in the way.
 func test_house_rifle_accuracy() -> void:
 	var s := _tofrek()
-	var nco := _house(s, "hero_rifleman")
+	var nco := _house(s, "nco_bell")
 	nco.crouched = false
 	var pct := {}
 	for d in [40, 90]:
@@ -440,7 +440,7 @@ func test_every_house_unit_has_a_heroic_move_that_works() -> void:
 	for id in probe.roster:
 		var s := _tofrek_deploying()
 		s.budget = 0
-		s.set_lineup({id: s.min_men(s.units[id])})
+		s.set_lineup(_with_nco(s, id, s.min_men(s.units[id])))
 		s.start_battle()
 		var u: BattleSim.Unit = s.units[id]
 		var foe: BattleSim.Unit = s.units[_first_band(s, false).members[-1]]
@@ -576,7 +576,7 @@ func test_suppression_slows_then_pins_then_fades() -> void:
 func test_abilities_cost_nerve_and_work_once_a_turn() -> void:
 	var s := _tofrek()
 	var officer := _house(s, "hero_marksman")
-	var nco := _house(s, "hero_rifleman")
+	var nco := _house(s, "nco_bell")
 	for c in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]:
 		if s.walk.walkable(officer.cell + c):
 			nco.cell = officer.cell + c
@@ -642,6 +642,14 @@ func _default_picks(s: BattleSim) -> Dictionary:
 	return out
 
 
+## A line-up of one unit, and Sgt Bell to lead it if it is a team.
+func _with_nco(s: BattleSim, id: int, men: int) -> Dictionary:
+	var out := {id: men}
+	if s.units[id].kind == "team":
+		out[_roster_id(s, "Sgt Bell")] = 1
+	return out
+
+
 func test_lineup_budget_and_swaps() -> void:
 	var s := _tofrek_deploying()
 	var picks := _default_picks(s)
@@ -669,16 +677,17 @@ func test_lineup_budget_and_swaps() -> void:
 
 func test_team_caps() -> void:
 	var s := _tofrek_deploying()
-	var caps := {"Officer": 3, "NCO": 1, "Spats team": 3, "LMG team": 3, "Scout pair": 2, "Rifle team": 5}
+	var caps := {"Officer": 3, "Sgt Bell": 1, "Spats team": 3, "LMG team": 3, "Scout pair": 2, "Rifle team": 5}
 	for name in caps:
 		check_eq(s.max_men(s.units[_roster_id(s, name)]), caps[name], "%s cap" % name)
 
 
 func _team_duel(name: String, men: int) -> Array:
 	var s := _tofrek_deploying()
-	s.set_lineup({_roster_id(s, name): men})
+	var id := _roster_id(s, name)
+	s.set_lineup(_with_nco(s, id, men))
 	s.start_battle()
-	var u: BattleSim.Unit = s.living(BattleSim.HOUSE)[0]
+	var u: BattleSim.Unit = s.units[id]
 	var foe: BattleSim.Unit = null
 	for x in s.units:
 		if x.side == BattleSim.ENEMY and x.kind == "mob" and foe == null:

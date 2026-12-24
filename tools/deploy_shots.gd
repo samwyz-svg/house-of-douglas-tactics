@@ -18,7 +18,7 @@ func _init() -> void:
 	cam.yaw_deg = -20.0
 	cam.pitch_deg = 62.0
 	cam.distance = 52.0
-	var rifleman := _unit(sim, "hero_rifleman")
+	var rifleman := _unit(sim, "nco_bell")
 	inst._select(rifleman)
 	await _shot(out + "/deploy_1_start.png")
 	# Redeploy: rifleman and Spats team to the west hedge, marksman to the parapet corner.

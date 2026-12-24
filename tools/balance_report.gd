@@ -1,5 +1,5 @@
 ## Prints a turn-by-turn report of auto-played battles, for tuning.
-## Usage: godot --headless --path . --script res://tools/balance_report.gd [-- tofrek smart "Officer=3,Rifle team=5" seed7]
+## Usage: godot --headless --path . --script res://tools/balance_report.gd [-- tofrek smart "Officer=3,Sgt Bell=1,Rifle team=5" seed7]
 extends SceneTree
 
 const AutoPlayer := preload("res://tools/auto_player.gd")
@@ -10,7 +10,7 @@ func _init() -> void:
 	var data := GameData.load_all()
 	var key: String = OS.get_cmdline_user_args()[0] if OS.get_cmdline_user_args().size() > 0 else "tofrek"
 	var s := BattleSim.create(data, key, MapLibrary.for_battle(key, data))
-	# "Officer=3,Rifle team=5" brings that line-up instead of the default, budget or not.
+	# "Officer=3,Sgt Bell=1,Rifle team=5" brings that line-up instead of the default, budget or not.
 	for a in OS.get_cmdline_user_args():
 		if a.contains("="):
 			var picks := {}
