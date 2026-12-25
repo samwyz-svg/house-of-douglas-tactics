@@ -533,6 +533,8 @@ func show_state(u: BattleSim.Unit, level: int) -> void:
 	if _states.has(u.id):
 		_states[u.id].text = ["", "!", "!!"][level]
 		_states[u.id].modulate = Color("ffb040") if level == BattleSim.PINNED else Color("ffe9a0")
+		if level == BattleSim.PINNED and u.active():
+			_figures[u.id].set_stance(u.posture())          # he goes to ground
 	elif _labels.has(u.id):
 		_pose(u)
 

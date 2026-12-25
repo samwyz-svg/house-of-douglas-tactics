@@ -180,7 +180,7 @@ var units: Array = []
 var bands: Array = []
 var commander := -1         # the enemy leader who can rally broken bands (unit id), or -1
 var rallies := 0            # made so far
-var shams := true           # may the fallen be shamming? (not in the night raid)
+var open_battle := true     # not the night raid: the fallen may be shamming, and a last handful gives up
 var side_to_move := HOUSE
 var turn := 1
 var seed_value := 1
@@ -1235,7 +1235,12 @@ func _leader_falls(b: Band) -> Array:
 func will_regroup(b: Band) -> bool:
 	return b.broken and not b.regrouped and not b.rallied and b.broke_turn == turn - 1 \
 			and b.members.filter(func(id): return units[id].alive and id != commander).size() >= int(data.rule("regroup_min_men")) \
-			and SimRng.for_shot(seed_value ^ REGROUP_SALT, b.id).range_int(100) < int(data.rule("regroup_pct"))
+			and SimRng.for_shot(seed_value ^ REGROUP_SALT, b.id).range_int(100) < _regroup_pct()
+
+
+## Killing the commander takes the heart out of the rest.
+func _regroup_pct() -> int:
+	return int(data.rule("regroup_pct" if commander < 0 or units[commander].alive else "regroup_pct_no_commander"))
 
 
 ## Every band due to turns round, and spends the turn forming up.
@@ -1358,7 +1363,7 @@ func _bring_in_waves() -> Array:
 				ev.append({"t": "enter", "id": u.id})
 		ev.append({"t": "log", "text": "%s %s!" % [b.name, _entry_words()]})
 		if commander >= 0 and b.members.has(commander):
-			ev.append({"t": "log", "text": "The enemy commander is with them. While he lives he can rally broken bands."})
+			ev.append({"t": "log", "text": "The enemy commander is with them. While he lives most broken bands come back."})
 	return ev
 
 
@@ -1989,7 +1994,7 @@ func _wound(victim: Unit, dmg: int, by: Unit) -> Array:
 				_squad_changed(victim)
 				ev.append({"t": "log", "text": "His squad is shaken: each team loses %d Nerve and his bonuses." % int(data.rule("nco_down_nerve_loss"))})
 		elif victim.id == commander:
-			ev.append({"t": "log", "text": "The enemy commander is dead. There is nobody left to rally the bands that scatter."})
+			ev.append({"t": "log", "text": "The enemy commander is dead. Fewer of the bands that scatter will come back."})
 		if victim.side == ENEMY and by.side == HOUSE:
 			ev.append_array(_gain_momentum(int(data.rule("momentum_per_big_kill" if victim.kind in ["leader", "riders"] else "momentum_per_kill"))))
 	return ev
@@ -1997,7 +2002,7 @@ func _wound(victim: Unit, dmg: int, by: Unit) -> Array:
 
 ## Did he only pretend? Each man on foot can do it once.
 func _shams(u: Unit, by: Unit) -> bool:
-	return shams and u.side == ENEMY and by.side == HOUSE and u.kind not in ["riders", "leader"] and u.id != commander and not u.shamming \
+	return open_battle and u.side == ENEMY and by.side == HOUSE and u.kind not in ["riders", "leader"] and u.id != commander and not u.shamming \
 			and SimRng.for_shot(seed_value ^ SHAM_SALT, u.id).range_int(100) < int(data.rule("sham_pct"))
 
 
@@ -2116,13 +2121,15 @@ func foes_in_reach(u: Unit) -> Array:
 
 func _check_morale() -> Array:
 	var ev: Array = []
+	var last := _last_handful()
 	for b in bands:
 		if b.broken:
 			continue
 		var frac := float(data.rule("reformed_loss_fraction" if b.rallied or b.regrouped else "mob_broken_loss_fraction"))
 		var alive := band_alive(b)
 		var willing := alive - _choking(b) * float(data.abilities["pepper_balls"]["break_weight"])
-		if alive > 0 and willing <= int(floor(b.start_count * (1.0 - frac))):
+		# However few they were, the last man left does not stand alone.
+		if alive > 0 and (last or willing <= maxi(mini(1, b.start_count - 1), int(floor(b.start_count * (1.0 - frac))))):
 			b.broken = true
 			b.broke_turn = turn
 			for id in b.members.filter(func(x): return x != commander):
@@ -2136,6 +2143,19 @@ func _check_morale() -> Array:
 		elif alive > 0 and b.leader >= 0 and not b.leader_lost and not units[b.leader].alive:
 			ev.append_array(_leader_falls(b))
 	return ev
+
+
+## Is there only a handful still fighting, with no more to come? They see that it is
+## lost, which saves the player hunting for the last two riflemen in the scrub.
+func _last_handful() -> bool:
+	if not open_battle or units.any(func(u): return u.side == ENEMY and u.waiting):
+		return false
+	var all := 0
+	var up := 0
+	for b in bands:
+		all += b.members.size()
+		up += 0 if b.broken else band_alive(b)
+	return up <= floori(all * float(data.rule("last_handful_pct")) / 100.0)
 
 
 ## Men of a band with a face full of pepper this turn.

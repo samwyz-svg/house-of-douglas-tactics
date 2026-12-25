@@ -95,13 +95,172 @@ func test_shoot_is_deterministic() -> void:
 	check_eq(a.units[0].ap, 3, "a Mk3 shot costs 1 AP")
 
 
-func test_morale_breaks_at_half() -> void:
+func test_a_band_breaks_at_three_quarters() -> void:
 	var s := _sim()
 	var band: BattleSim.Band = s.bands[3]   # rifle mob of 10
-	for i in 5:
+	for i in 7:
 		s.units[band.members[i]].alive = false
 	s._check_morale()
-	check(band.broken, "half lost: the mob breaks")
+	check(not band.broken, "seven of ten lost: still coming")
+	s.units[band.members[7]].alive = false
+	s._check_morale()
+	check(band.broken, "eight lost: the mob breaks")
+
+
+func test_the_last_man_of_a_pair_runs() -> void:
+	var s := _sim()
+	var band: BattleSim.Band = s.bands[3]
+	band.members = band.members.slice(0, 2)
+	band.start_count = 2
+	s._check_morale()
+	check(not band.broken, "both alive")
+	s.units[band.members[0]].alive = false
+	s._check_morale()
+	check(band.broken, "one left")
+
+
+## Tofrek with band 1 broken a turn ago, n men left, and the seed set so that it does or doesn't regroup.
+func _runners(n: int, regroups: bool) -> BattleSim:
+	var s := _rout(n)
+	s.commander = -1
+	while s.will_regroup(s.bands[1]) != regroups and s.seed_value < 2100:
+		s.seed_value += 1
+	return s
+
+
+func test_a_broken_band_turns_round_once() -> void:
+	var s := _runners(4, true)
+	var b: BattleSim.Band = s.bands[1]
+	check_eq(s.intent(b)["kind"], "regroup", "the player is told a turn ahead")
+	b.broke_turn = s.turn
+	check(not s.will_regroup(b), "it runs for a turn first")
+	b.broke_turn = s.turn - 1
+	var back := s.end_turn().filter(func(e): return e["t"] == "regroup")
+	check_eq(back.size(), 1, "it turns round")
+	check(not b.broken and s.band_alive(b) == 4, "with the men it had left")
+	for i in 2:
+		s.units[b.members[i]].alive = false
+	s._check_morale()
+	check(b.broken, "half of those lost: it breaks again")
+	s.turn += 1
+	check(not s.will_regroup(b), "and this time for good")
+	check(not _runners(1, true).will_regroup(_runners(1, true).bands[1]), "one man alone keeps running")
+	s = _runners(4, false)
+	s.end_turn()
+	check(s.bands[1].broken, "some bands never turn round")
+
+
+func test_killing_the_commander_keeps_more_bands_away() -> void:
+	var s := _rout(4)
+	var alive := 0
+	var dead := 0
+	for sd in 200:
+		s.seed_value = sd
+		s.units[s.commander].alive = true
+		alive += 1 if s.will_regroup(s.bands[1]) else 0
+		s.units[s.commander].alive = false
+		dead += 1 if s.will_regroup(s.bands[1]) else 0
+	check(alive > 110 and dead < 100 and dead > 40, "%d of 200 come back with him, %d without" % [alive, dead])
+
+
+func test_the_last_handful_gives_up() -> void:
+	var s := _tofrek()                       # 63 men: three are a handful
+	var b: BattleSim.Band = s.bands[2]       # five rifles
+	for x in s.bands:
+		x.broken = x != b
+	s.units[b.members[0]].alive = false
+	s.units[b.members[1]].alive = false
+	s._check_morale()
+	check(not b.broken, "not while there are more to come")
+	for u in s.units:
+		u.waiting = false
+	s.units[b.members[1]].alive = true
+	s._check_morale()
+	check(not b.broken, "four fight on")
+	s.units[b.members[1]].alive = false
+	s._check_morale()
+	check(b.broken, "three give up")
+
+
+func test_the_leaders_death_wavers_or_enrages() -> void:
+	var seen := {}
+	for sd in 12:
+		var s := _rout(12)
+		s.commander = -1
+		s.seed_value = sd
+		var b: BattleSim.Band = s.bands[0]
+		s._wound(s.units[b.leader], 9999, _house(s, "hero_marksman"))
+		var ev := s._check_morale()
+		check(not b.broken, "it does not break")
+		check_eq(ev.filter(func(e): return e["t"] == "mood").size(), 1, "but it shows")
+		check(s._check_morale().is_empty(), "once")
+		var foe: BattleSim.Unit = s.units[b.members[1]]
+		seen[b.mood] = true
+		if b.mood == "waver":
+			check_eq(s.intent(b)["kind"], "waver", "the player sees it")
+			var at := foe.cell
+			s._start_turn(BattleSim.ENEMY)
+			EnemyAI.new(s)._act(foe, b)
+			check_eq(foe.cell, at, "it stands still")
+			s.turn += 1
+			check_eq(s.mood(b), "", "for one turn")
+		else:
+			check(s.will_charge(foe, true), "suppression won't stop a charge")
+			foe.peppered = s.turn
+			check(not s.will_charge(foe, false), "pepper will")
+			s.turn += 2
+			check_eq(s.mood(b), "", "for two turns")
+			check(not s.will_charge(foe, true), "then it is as before")
+	check_eq(seen.size(), 2, "both happen")
+
+
+func test_a_pinned_enemy_goes_flat_then_comes_on() -> void:
+	var d := _duel("hero_marksman", 12)
+	var s: BattleSim = d[0]
+	var foe: BattleSim.Unit = d[2]
+	var tall := foe.height
+	s.add_suppression(foe, 12)
+	check_eq(foe.posture(), BattleSim.PRONE, "flat on the ground")
+	check(foe.height < tall * 0.5, "and harder to hit")
+	s._start_unit_turn(foe)
+	check_eq(foe.ap, 0, "he loses his turn")
+	check_eq(foe.posture(), BattleSim.STAND, "then he is up")
+	s._start_unit_turn(foe)
+	check(foe.ap == s.ap_per_turn and not foe.held_back, "and comes on again")
+
+
+func test_a_shamming_man_gets_up_when_passed() -> void:
+	var d := _duel("nco_bell", 12)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	var r := s.reachable(u)
+	var goal := Vector2i(-1, -1)
+	for c in [Vector2i(3, 0), Vector2i(-3, 0), Vector2i(0, 3), Vector2i(0, -3)]:
+		if s.walk.walkable(u.cell + c) and s.move_ap(u, r, u.cell + c) > 0:
+			goal = u.cell + c
+			break
+	check(goal.x >= 0, "room to walk")
+	var path := s.route(r, goal)
+	s._wound(foe, 9999, u)
+	foe.shamming = false
+	foe.cell = s._free_cell_near(path[1])
+	if foe.cell in path:
+		foe.cell = path[1]
+	var start := u.cell
+	check(s.move_to(u, goal).all(func(e): return e["t"] != "sham"), "the dead stay dead")
+	u.cell = start
+	u.ap = s.ap_per_turn
+	foe.shamming = true
+	var ev := s.move_to(u, goal)
+	var order := ev.map(func(e): return e["t"]).filter(func(t): return t in ["move", "sham", "melee"])
+	check_eq(order.slice(0, 3), ["move", "sham", "melee"], "he gets up in mid-move and strikes")
+	check_eq(ev.filter(func(e): return e["t"] == "sham").size(), 1, "once")
+	check(foe.hp <= ceili(foe.hp_max * 0.5), "hurt already")
+	check_eq(u.cell, goal, "the unit still gets where it was going")
+	foe.alive = true
+	s._wound(foe, 9999, u)
+	check(not foe.shamming, "he can't do it twice")
 
 
 ## Plays whole battles with a simple House player. Each must end in a win or
@@ -568,8 +727,10 @@ func test_suppression_slows_then_pins_then_fades() -> void:
 	check_eq(s.suppression_level(foe), BattleSim.PINNED, "all his nerve: pinned")
 	s._start_unit_turn(foe)
 	check_eq(foe.ap, 0, "a pinned enemy loses his turn")
-	check_eq(foe.suppression, 6, "suppression halves")
+	check_eq(foe.suppression, 0, "and has had enough of the ground")
+	s.add_suppression(foe, 6)
 	s._start_unit_turn(foe)
+	check_eq(foe.suppression, 3, "suppression halves")
 	check_eq(foe.ap, s.ap_per_turn - 1, "a suppressed enemy loses 1 AP")
 	check(foe.held_back, "and does not charge")
 	s._start_unit_turn(foe)
@@ -755,6 +916,8 @@ func _rout(n: int) -> BattleSim:
 		s.units[id].alive = false
 	runners.broken = true
 	runners.broke_turn = s.turn
+	while SimRng.for_shot(s.seed_value ^ BattleSim.REGROUP_SALT, 1).range_int(100) < int(s.data.rule("regroup_pct")):
+		s.seed_value += 1               # it won't turn round by itself
 	s.turn += 1
 	s.plan_enemy()
 	return s
@@ -773,22 +936,23 @@ func test_only_a_big_battle_has_a_commander() -> void:
 func test_commander_rallies_a_running_band() -> void:
 	var s := _rout(5)
 	var b: BattleSim.Band = s.bands[1]
+	b.regrouped = true                     # it has turned round by itself once already
 	check_eq(s.intent(b)["kind"], "reform", "the player is told a turn ahead")
 	var rallied := s.end_turn().filter(func(e): return e["t"] == "rally")
 	check_eq(rallied.size(), 1, "one rally")
 	check(not b.broken and b.rallied, "the band fights on")
 	check_eq(s.band_alive(b), 5, "with the men it had left")
 	check(s.intent(b)["kind"] in ["charge", "advance"], "and has a plan again")
-	for i in 2:
+	for i in 3:
 		s.units[b.members[i]].alive = false
 	s._check_morale()
-	check(b.broken, "two of five lost: it breaks again")
+	check(b.broken, "three of five lost: it breaks again")
 	s.turn += 1
 	check(s.rally_target() == null, "and this time for good")
 
 
 func test_a_rally_can_be_stopped() -> void:
-	check(_rout(3).rally_target() == null, "three men are past rallying")
+	check(_rout(1).rally_target() == null, "one man is past rallying")
 	var s := _rout(5)
 	s.bands[1].broke_turn = s.turn
 	check(s.rally_target() == null, "a band runs for a turn first")

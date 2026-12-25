@@ -267,6 +267,9 @@ func _announce(moves: Array, beats: Array, enters: Array) -> void:
 	if u.side == BattleSim.NEUTRAL:
 		banner("The horses bolt!")
 		return
+	if u.side == BattleSim.ENEMY and sim.side_to_move == BattleSim.HOUSE and beats.size() == 1 and moves.is_empty() and enters.is_empty() \
+			and beats[0][0][0]["t"] == "melee":
+		return                         # one man who was shamming, already announced
 	if u.side != BattleSim.ENEMY:
 		return
 	var b: BattleSim.Band = sim.bands[u.band]

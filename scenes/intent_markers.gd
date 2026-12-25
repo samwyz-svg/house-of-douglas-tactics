@@ -95,7 +95,7 @@ static func commander_sentence(sim: BattleSim, u: BattleSim.Unit) -> String:
 	if sim.rallies >= int(sim.data.rule("rally_max")):
 		return "Enemy commander: he has rallied all the men he can"
 	if b == null:
-		return "Enemy commander: while he lives he can rally bands that scatter"
+		return "Enemy commander: while he lives most broken bands come back"
 	return "Enemy commander: will bring back %d men of %s. Kill or pin him to stop it" % [b.members.filter(func(id): return sim.units[id].alive).size(), b.name]
 
 

@@ -226,11 +226,11 @@ func test_pepper_makes_them_run() -> void:
 	var s: BattleSim = p[0]
 	var foes := _foes(s, p[2], 10)
 	var b: BattleSim.Band = s.bands[0]
-	for f in foes.slice(1, 1 + foes.size() / 4):        # not the leader
+	for f in foes.slice(1, 1 + foes.size() / 2):        # not the leader
 		f.alive = false
 		f.hp = 0
 	s._check_morale()
-	check(not b.broken, "a quarter down, still coming")
+	check(not b.broken, "half down, still coming")
 	var target: BattleSim.Unit = foes[-1]
 	var hp := target.hp
 	check(not s.use_ability(p[2], "pepper_balls", target).is_empty(), "fires")

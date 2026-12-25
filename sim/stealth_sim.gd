@@ -75,7 +75,7 @@ static func open(d: GameData, map: VoxelGrid, lay: Dictionary) -> StealthSim:
 	var s := StealthSim.new()
 	s.layout = lay
 	s._setup(d, KEY, map)
-	s.shams = false
+	s.open_battle = false
 	s.boxes = lay["boxes"].map(func(_b): return -1)
 	s._light()
 	s._post_guards()

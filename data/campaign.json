@@ -4,11 +4,11 @@
   "on_defeat": "carry_on",
   "start": {"money": 100, "men": 14, "scouts": 2},
   "battles": [
-    {"name": "The halted convoy", "site": "convoy", "limit": 120, "enemy_pct": 100, "pay_won": 220, "pay_lost": 110,
+    {"name": "The halted convoy", "site": "convoy", "limit": 120, "enemy_pct": 80, "pay_won": 220, "pay_lost": 110,
       "text": "The army is pushing inland from Suakin and its stores go by wagon. The House is hired to see one convoy through. It has stopped for the night, and there are men in the scrub."},
-    {"name": "Tofrek, 1885", "battle": "tofrek", "limit": 160, "men_mult": 1.8, "pay_won": 280, "pay_lost": 140,
+    {"name": "Tofrek, 1885", "battle": "tofrek", "limit": 160, "men_mult": 1.6, "pay_won": 280, "pay_lost": 140,
       "text": "Six miles inland the column stops to build a fortified camp, and the House gets the half-finished corner. Some of the men are still out cutting thorn when the riders come in."},
-    {"name": "The wells", "site": "wells", "limit": 240, "enemy_pct": 250, "pay_won": 400, "pay_lost": 200,
+    {"name": "The wells", "site": "wells", "limit": 240, "enemy_pct": 200, "pay_won": 400, "pay_lost": 200,
       "text": "Everything so far was for this: the only water for a day's march. The House holds the wells until the column comes up. The enemy needs them just as badly."}
   ],
   "wages": {"man": 5, "scout": 6, "nco": 8, "medic": 8, "fighter": 10},
