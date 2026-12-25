@@ -464,7 +464,8 @@ func set_up(key: String) -> void:
 
 
 ## An officer, then NCOs each with a team of his own kind and a machine gun, then
-## more men for as long as there are points and men.
+## more men for as long as there are points and men: teams up to their standard size
+## first.
 func _default_lineup(b: Dictionary) -> void:
 	var left: int = b["budget"]
 	var pools: Dictionary = b["pools"].duplicate()
@@ -492,18 +493,20 @@ func _default_lineup(b: Dictionary) -> void:
 		left -= int(u["cost"])
 		pools[pool_of(u)] -= need
 		in_line.append(b["house"][i])
-	var grew := true
-	while grew:
-		grew = false
-		for h in in_line:
-			var u: Dictionary = data.units[h["unit"]]
-			if u["kind"] != "team" or not u.has("extra_man") or h["men"] >= int(u["extra_man"]["max_men"]):
-				continue
-			if int(u["extra_man"]["cost"]) <= left and pools[pool_of(u)] > 0:
-				h["men"] += 1
-				left -= int(u["extra_man"]["cost"])
-				pools[pool_of(u)] -= 1
-				grew = true
+	for full in [false, true]:
+		var grew := true
+		while grew:
+			grew = false
+			for h in in_line:
+				var u: Dictionary = data.units[h["unit"]]
+				if u["kind"] != "team" or not u.has("extra_man"):
+					continue
+				var most := int(u["extra_man"]["max_men"]) if full else int(u.get("standard_men", 0))
+				if h["men"] < most and int(u["extra_man"]["cost"]) <= left and pools[pool_of(u)] > 0:
+					h["men"] += 1
+					left -= int(u["extra_man"]["cost"])
+					pools[pool_of(u)] -= 1
+					grew = true
 
 
 ## Which pool a unit's men come from.

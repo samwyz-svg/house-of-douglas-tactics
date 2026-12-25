@@ -16,8 +16,10 @@ func _init() -> void:
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	var data := GameData.load_all()
 	var wins := 0
-	var rallies := 0
+	var tally := {"broken": 0, "regroup": 0, "rally": 0, "mood": 0, "sham": 0}
 	var chiefs := 0
+	var firm := 0          # bands that fought to the last man
+	var hosts := 0
 	var n := 0
 	var tam := 0
 	var tam_down := 0
@@ -54,7 +56,9 @@ func _init() -> void:
 					AutoPlayer.run_in(s, u)
 				AutoPlayer.play(s, u, true)
 			var t0 := Time.get_ticks_msec()
-			rallies += s.end_turn().filter(func(e): return e["t"] == "rally").size()
+			for e in s.end_turn():
+				if tally.has(e["t"]):
+					tally[e["t"]] += 1
 			slowest = maxi(slowest, Time.get_ticks_msec() - t0)
 		var men := 0
 		var left := 0
@@ -81,7 +85,11 @@ func _init() -> void:
 				tam_down += 0 if u.alive else 1
 		print("seed %d %s: %s turn %d, men left %d/%d, enemy %d bodies %d points, slowest enemy turn %d ms" % [sd, label,
 			["STUCK", "WON", "LOST"][s.outcome], s.turn, left, men, bodies, points, slowest])
-	print("RALLIES %d, commander killed in %d" % [rallies, chiefs])
+		for b in s.bands:
+			firm += 0 if b.broken else 1
+			hosts += 1
+	print("ON ENEMY TURNS %s, commander killed in %d" % [tally, chiefs])
+	print("BANDS %d of %d never broken at the end" % [firm, hosts])
 	print("TOTAL %d of %d won, %d men left, swordsman down in %d of %d" % [wins, n, men_left, tam_down, tam])
 	quit()
 

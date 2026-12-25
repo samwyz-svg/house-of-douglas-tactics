@@ -1656,6 +1656,20 @@ func _fall(id: int, dir := Vector3.ZERO, heavy := false) -> float:
 	return secs
 
 
+## A man who was shamming gets up where he fell.
+func raise_fallen(id: int) -> void:
+	var u: BattleSim.Unit = sim.units[id]
+	var old: UnitFigure = _figures[id]
+	var turned := old.rotation.y
+	old.queue_free()
+	_make_figure(u)
+	var fig: UnitFigure = _figures[id]
+	fig.rotation.y = turned
+	fig.set_stance(BattleSim.PRONE)
+	fig.lie_now()
+	fig.set_stance(u.posture())
+
+
 func _show_end() -> void:
 	sound.flat("victory" if sim.outcome == BattleSim.WON else "defeat")
 	_end_panel.visible = true

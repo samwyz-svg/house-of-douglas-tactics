@@ -6,13 +6,16 @@
 ##            needed. If he has got out of sight they walk toward him instead.
 ##            Old guns fire once, then fight as spearmen.
 ## - advance: everyone walks toward the nearest of the House and does not attack.
+## - waver:   a band whose leader has just been killed stands where it is.
 ## - enter:   a band about to step out of the scrub, which then walks forward.
 ## Whatever the plan, a man already in contact strikes. If the unit a band was
 ## after is gone, the band turns on the nearest one left.
 ## - A man stepping into view of a House unit on overwatch is shot at there. If
 ##   he is killed or pinned he goes no further.
-## - Suppressed men advance but do not charge; pinned men do nothing.
-## - A broken band runs for its own map edge (north at Tofrek) and leaves the map.
+## - Suppressed men advance but do not charge; pinned men lie flat for a turn, then
+##   come on again. A band gone wild at its leader's death charges, suppressed or not.
+## - A broken band runs for its own map edge (north at Tofrek) and leaves the map, but
+##   most turn round after a turn and come back once (BattleSim.regroup_bands).
 ## - In a big battle the commander stays out of it until a band has broken. Then he
 ##   comes to where he can see the House and, before anyone moves on the turn after,
 ##   brings that band back (BattleSim.rally_band). He does not run with his own band.
@@ -37,22 +40,26 @@ func _init(s: BattleSim) -> void:
 
 ## Decides what every band will do on the coming enemy turn.
 func make_plans() -> void:
-	var house: Array = sim.living(BattleSim.HOUSE)
 	for b in sim.bands:
-		b.plan = {}
-		if house.is_empty() or b.broken:
-			continue
-		if b.enter_turn == sim.turn and b.members.any(func(id): return sim.units[id].waiting):
-			b.plan = {"kind": "enter", "target": -1}
-			continue
-		var men: Array = b.members.map(func(id): return sim.units[id]).filter(func(u): return u.active())
-		if not men.is_empty():
-			b.plan = _plan_for(b, men, house)
+		plan_band(b)
+
+
+func plan_band(b: BattleSim.Band) -> void:
+	b.plan = {}
+	var house: Array = sim.living(BattleSim.HOUSE)
+	if house.is_empty() or b.broken:
+		return
+	if b.enter_turn == sim.turn and b.members.any(func(id): return sim.units[id].waiting):
+		b.plan = {"kind": "enter", "target": -1}
+		return
+	var men: Array = b.members.map(func(id): return sim.units[id]).filter(func(u): return u.active())
+	if not men.is_empty():
+		b.plan = {"kind": "waver", "target": -1} if sim.mood(b) == "waver" else _plan_for(b, men, house)
 
 
 func _plan_for(b: BattleSim.Band, men: Array, house: Array) -> Dictionary:
-	# Riflemen first: whoever most of them can see.
-	var guns: Array = men.filter(func(u): return b.kind != "riders" and _can_fire(u))
+	# Riflemen first: whoever most of them can see. Men gone wild don't stop to shoot.
+	var guns: Array = men.filter(func(u): return b.kind != "riders" and sim.mood(b) != "fury" and _can_fire(u))
 	var best := -1
 	var best_score := 0.0
 	# A stealthy man draws less attention: they would rather go for somebody else.
@@ -140,6 +147,7 @@ func run() -> Array:
 	if house.is_empty():
 		return events
 	events.append_array(sim.rally_band())
+	events.append_array(sim.regroup_bands())
 	for b in sim.bands:
 		if sim.band_alive(b) == 0:
 			continue
@@ -185,6 +193,9 @@ func _act(u: BattleSim.Unit, b: BattleSim.Band) -> Array:
 	if u.id == sim.commander:
 		return _command(u)
 	var kind: String = b.plan.get("kind", "advance")
+	if kind == "waver":
+		u.ap = 0
+		return ev
 	var quarry := _quarry(b, u)
 	if kind == "shoot":
 		if u.weapons.is_empty():      # the leader stays with his riflemen
@@ -203,7 +214,7 @@ func _act(u: BattleSim.Unit, b: BattleSim.Band) -> Array:
 	if dist[sim.walk.idx(u.cell)] >= WalkGrid.INF:
 		dist = _field(-1)["dist"]
 	var budget := u.ap * sim.leg_cost(u)
-	var charging := kind == "charge" and not u.held_back
+	var charging := kind == "charge" and sim.will_charge(u, u.held_back)
 	if charging and b.kind != "riders":
 		budget *= 2
 	var path := _step_down(u, dist, budget)

@@ -641,6 +641,12 @@ func set_stance(stance: int) -> void:
 	_settle(0.25)
 
 
+## Already flat on the ground, without going down first.
+func lie_now() -> void:
+	if _low != null:
+		_low.advance(LIE_DOWN_S, BattleSim.PRONE, 0.0)
+
+
 ## The overlay costs a draw per mesh, so it is only on while it shows.
 func _set_overlay(on: bool) -> void:
 	_meshes = _meshes.filter(func(m): return is_instance_valid(m))     # a changed weapon is gone

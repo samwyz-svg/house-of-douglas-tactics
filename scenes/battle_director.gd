@@ -224,6 +224,15 @@ func _play_chunk(chunk: Array) -> void:
 				await _band_breaks(sim.bands[e["band"]])
 			"rally":
 				await _band_rallies(e)
+			"regroup":
+				await _band_news(e["band"], "%s turns round!", Color("e0a0ff"), "charge")
+			"mood":
+				if e["mood"] == "fury":
+					await _band_news(e["band"], "%s goes wild!", Color("ff6a50"), "charge")
+				else:
+					await _band_news(e["band"], "%s wavers", Color("9fd0ff"), "")
+			"sham":
+				await _gets_up(e)
 			"log":
 				var txt: String = e["text"]
 				battle._log_line("[color=#a0e0a0]%s[/color]" % txt if txt.ends_with("runs!") else txt)
@@ -516,17 +525,34 @@ func _land_state(e: Dictionary) -> void:
 
 
 func _band_breaks(b: BattleSim.Band) -> void:
+	await _band_news(b.id, "%s breaks!", Color("b8e6b0"), "rout")
+
+
+## Looks at a band and says what has come over it.
+func _band_news(id: int, text: String, colour: Color, noise: String) -> void:
+	var b: BattleSim.Band = sim.bands[id]
 	var c := Vector3.ZERO
 	var n := 0
-	for id in b.members:
-		if sim.units[id].active():
-			c += _figure(id).position
+	for m in b.members:
+		if sim.units[m].active():
+			c += _figure(m).position
 			n += 1
 	if n > 0:
 		_follow(c / n, 0.4)
-		sound.at("rout", c / n)
-	banner("%s breaks!" % b.name, Color("b8e6b0"), 1.2)
+		if noise != "":
+			sound.at(noise, c / n)
+	banner(text % b.name, colour, 1.2)
 	await _wait(1.1)
+
+
+## A man left for dead gets to his feet.
+func _gets_up(e: Dictionary) -> void:
+	battle.raise_fallen(e["id"])
+	var fig := _figure(e["id"])
+	_follow(fig.position, 0.3)
+	sound.at("charge", fig.position)
+	banner("He was shamming!", Color("ff6a50"), 1.0)
+	await _wait(UnitFigure.LIE_DOWN_S + 0.3)
 
 
 func _band_rallies(e: Dictionary) -> void:

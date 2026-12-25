@@ -108,9 +108,24 @@ func _add_team(nco: int, key: String) -> void:
 		return
 	if not _picks.has(nco):
 		_picks[nco] = 1
-	_picks[id] = _sim.min_men(_sim.units[id])
+	_picks[id] = _starting_men(id)
 	_squads[id] = nco
 	_refresh()
+
+
+## A team joins with its standard number of men, or as many of them as there are
+## points and fit men for.
+func _starting_men(id: int) -> int:
+	var u: BattleSim.Unit = _sim.units[id]
+	var n := _sim.standard_men(u)
+	while n > _sim.min_men(u) and not _affordable(id, n):
+		n -= 1
+	return n
+
+
+func _affordable(id: int, men: int) -> bool:
+	var picks := _picks.merged({id: men}, true)
+	return (_sim.budget <= 0 or _sim.lineup_cost(picks) <= _sim.budget) and _sim.men_left(picks).values().all(func(left): return left >= 0)
 
 
 func _remove_team(id: int) -> void:
@@ -245,7 +260,7 @@ func _card(u: BattleSim.Unit, kinds: Array) -> void:
 	for key in kinds:
 		var spare := _spare(key)
 		var own: bool = def["leads"]["units"].has(key)
-		var b := _button(grid, "+ %s  %d" % [_data.units[key]["name"], int(_data.units[key]["cost"])], _add_team.bind(u.id, key), 172)
+		var b := _button(grid, "+ %s  %d" % [_data.units[key]["name"], _price(key)], _add_team.bind(u.id, key), 172)
 		b.tooltip_text = _kit(key)
 		b.disabled = spare < 0 or teams.size() >= _max_teams() or _sim.cannot_come.has(u.id)
 		if own:
@@ -296,6 +311,12 @@ func _ability_names(abilities: Array) -> String:
 	return ", ".join(out)
 
 
+## What a team costs with its standard number of men.
+func _price(key: String) -> int:
+	var id: int = _sim.roster.filter(func(i): return _sim.units[i].key == key)[0]
+	return _sim.unit_cost(_sim.units[id], _sim.standard_men(_sim.units[id]))
+
+
 func _kit(key: String) -> String:
 	var guns: PackedStringArray = []
 	for m in _data.units[key]["members"]:
@@ -304,8 +325,8 @@ func _kit(key: String) -> String:
 			if gun != "" and not guns.has(gun):
 				guns.append(gun)
 	var extra: Dictionary = _data.units[key].get("extra_man", {})
-	return "%d men: %s\n%s%s" % [_data.units[key]["members"].size(), ", ".join(guns), _ability_names(_data.units[key]["abilities"]),
-		"\nUp to %d men, %d points for each extra" % [extra["max_men"], extra["cost"]] if not extra.is_empty() else ""]
+	return "%d men: %s\n%s%s" % [int(_data.units[key].get("standard_men", _data.units[key]["members"].size())), ", ".join(guns), _ability_names(_data.units[key]["abilities"]),
+		"\n%d to %d men, %d points for each beyond %d" % [_data.units[key]["members"].size(), extra["max_men"], extra["cost"], _data.units[key]["members"].size()] if not extra.is_empty() else ""]
 
 
 func _box(colour: Color, margin: int) -> StyleBoxFlat:
