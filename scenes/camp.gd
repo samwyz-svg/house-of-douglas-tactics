@@ -16,6 +16,7 @@ var campaign: Campaign
 var _page: VBoxContainer
 var _raiders := 0                  # how many men the raid takes
 var _training := -1                # id of the man whose sheet is open
+var _armoury := false              # the weapons page is open
 var _sure := false                 # "Start again" has been pressed once
 
 
@@ -77,6 +78,16 @@ func _open_sheet(id: int) -> void:
 	_draw_page()
 
 
+func _open_armoury(on: bool) -> void:
+	_armoury = on
+	_draw_page()
+
+
+func _fit(upgrade: String) -> void:
+	campaign.fit(upgrade)
+	_draw_page()
+
+
 func _raise_stat(stat: String) -> void:
 	campaign.raise_stat(campaign.s["people"][_training], stat)
 	_draw_page()
@@ -103,6 +114,7 @@ func _start_again() -> void:
 	else:
 		_sure = false
 		_training = -1
+		_armoury = false
 		campaign = Campaign.start(data, _roll())
 		BattleChoice.campaign = campaign
 	_draw_page()
@@ -113,6 +125,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_go()
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and _training >= 0:
 		_open_sheet(-1)
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and _armoury:
+		_open_armoury(false)
 
 
 # --- the page --------------------------------------------------------------------------
@@ -138,6 +152,9 @@ func _draw_page() -> void:
 	var right := _column(cols, RIGHT_W)
 	if _training >= 0:
 		_sheet(right, campaign.s["people"][_training])
+		return
+	if _armoury:
+		Armoury.fill(self, right)
 		return
 	_leaders(right)
 	_men(right)
@@ -396,7 +413,11 @@ func _men(parent: Control) -> void:
 
 func _stores(parent: Control) -> void:
 	parent.add_child(HSeparator.new())
-	_text(parent, "Spend", 24, INK)
+	var head := _row(parent)
+	_text(head, "Spend", 24, INK).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var guns := _button(head, "Weapon upgrades: %d of %d" % [campaign.s["upgrades"].size(), data.upgrades.size()], _open_armoury.bind(true), 280)
+	if data.upgrades.keys().any(func(k): return campaign.upgrade_problem(k) == ""):
+		guns.add_theme_color_override("font_color", GOLD)
 	var def := campaign.def
 	var grid := GridContainer.new()
 	grid.columns = 2
