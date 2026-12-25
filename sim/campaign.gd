@@ -21,7 +21,8 @@ var def: Dictionary
 ## the next one. people: [{id, name, trade: man, scout, nco, medic, fighter or officer, unit,
 ## battles, xp, dead, back, job, stats, skills, spent, alone, step}]; unit is set for all but
 ## men and scouts; back = index of the first battle he is fit for; job = the unit he is trained
-## to lead or be (a key of growth.trees); spent = XP already used; alone = he spends the rest
+## to lead or be (a key of growth.trees); start = XP he had to spend from
+## the first day; spent = XP already used; alone = he spends the rest
 ## himself, step = how far along his path he is. last = the report of the battle just fought.
 ## upgrades = weapon upgrades bought, keys of upgrades.json.
 ## raid = how the night raid went, see finish_raid; empty until then.
@@ -83,7 +84,7 @@ static func load_saved(d: GameData, save_path := SAVE) -> Campaign:
 		c._add_medic()
 	c._add_growth()
 	for p in c.s["people"]:
-		for key in ["spent", "step"]:
+		for key in ["spent", "step", "start"]:
 			p[key] = int(p[key])
 		for key in p["stats"]:
 			p["stats"][key] = int(p["stats"][key])
@@ -165,6 +166,8 @@ func _add_growth() -> void:
 	for p in s["people"]:
 		if not p.has("stats"):
 			p["stats"] = _new_stats(p)
+		if not p.has("start"):                    # also in a save from before there was any
+			p["start"] = int(data.growth["start_xp"].get(p["trade"], 0))
 
 
 ## New men take the specialties in turn.
@@ -221,9 +224,9 @@ func set_job(p: Dictionary, job: String) -> bool:
 	return true
 
 
-## XP not yet spent.
+## XP not yet spent, with what he started out with.
 func free_xp(p: Dictionary) -> int:
-	return p["xp"] - p["spent"]
+	return p["start"] + p["xp"] - p["spent"]
 
 
 func stat_xp() -> int:

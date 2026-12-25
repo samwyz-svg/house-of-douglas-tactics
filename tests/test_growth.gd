@@ -300,7 +300,13 @@ func test_everyone_rolls() -> void:
 func test_xp_is_earned_and_spent() -> void:
 	var c := _campaign()
 	var bell := c.holder("nco_bell")
-	check(not c.raise_stat(bell, "stamina") and not c.learn(bell, "steady_shot"), "nothing to spend yet")
+	for p in c.s["people"]:
+		check_eq(c.free_xp(p), 0 if p["trade"] in ["man", "scout"] else 20, "%s: leaders can be shaped from the first day" % p["name"])
+		if c.free_xp(p) > 0:
+			check(c.needs_orders(p) and c.raise_stat(p, "grit"), "%s's stats can be raised" % p["name"])
+		p["start"] = 0
+		p["spent"] = 0
+	check(not c.raise_stat(bell, "stamina") and not c.learn(bell, "steady_shot"), "nothing to spend")
 	var s := _fight(c)
 	var out: Array = s.living(BattleSim.HOUSE).map(func(u): return u.men.map(func(m): return m["name"])).reduce(func(a, b): return a + b)
 	for p in c.s["people"]:
@@ -371,7 +377,7 @@ func test_saved_and_loaded() -> void:
 	var old: Dictionary = c.s.duplicate(true)
 	old["teams"] = [{"unit": "rifle_team", "xp": 10}]
 	for p in old["people"]:
-		for key in ["job", "alone", "step", "stats", "skills", "spent"]:
+		for key in ["job", "alone", "step", "stats", "skills", "spent", "start"]:
 			p.erase(key)
 		if p["trade"] == "nco":
 			p.merge({"stats": {"marksmanship": 4}, "skills": ["steady_shot"], "spent": 10})
@@ -379,7 +385,7 @@ func test_saved_and_loaded() -> void:
 	f.store_string(JSON.stringify(old))
 	f.close()
 	l = Campaign.load_saved(data, PATH)
-	check_eq(l.free_xp(l.holder("nco_bell")), 10, "an older save has its XP to spend")
+	check_eq(l.free_xp(l.holder("nco_bell")), 30, "an older save has its XP to spend")
 	check(l.holder("nco_bell")["stats"]["awareness"] == 17 and l.people("man").all(func(p): return p["stats"].size() == 9), "and everyone his stats")
 	check(not l.s.has("teams"), "teams no longer learn")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))

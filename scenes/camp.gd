@@ -296,7 +296,7 @@ func _sheet(parent: Control, p: Dictionary) -> void:
 				b.add_theme_color_override("font_color", GOLD)
 	else:
 		_text(who, campaign.job_name(p), 16, DIM)
-	_text(who, "%d XP to spend, %d earned so far" % [campaign.free_xp(p), p["xp"]], 17, GOLD if campaign.needs_orders(p) else DIM)
+	_text(who, "%d XP to spend, %d earned in battle" % [campaign.free_xp(p), p["xp"]], 17, GOLD if campaign.needs_orders(p) else DIM)
 	_button(top, "Back [Esc]", _open_sheet.bind(-1), 120).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var auto := _row(parent)
 	var tick := _button(auto, "Trains himself: %s" % ("yes" if p["alone"] else "no"), _set_alone.bind(not p["alone"]), 190)
@@ -323,8 +323,14 @@ func _sheet(parent: Control, p: Dictionary) -> void:
 
 
 func _plan_text(p: Dictionary) -> String:
+	if campaign.over():
+		return "This campaign is over, so nobody can train. Start a new one to shape your leaders."
+	if p["dead"]:
+		return "He is dead."
+	if campaign.free_xp(p) < campaign.stat_xp():
+		return "Not enough XP to buy anything now. He earns %d in every battle he fights." % int(campaign.def["xp_per_battle"])
 	if not p["alone"]:
-		return "His XP waits here until you spend it."
+		return "His XP waits for you. Press the buttons on the right to raise a stat, or learn a skill below."
 	var plan := campaign.plan(p)
 	if plan.is_empty():
 		return "He follows the usual path for his specialty. No XP to spend now."
