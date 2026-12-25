@@ -243,8 +243,11 @@ func _remake() -> void:
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(dot)
 		var what := _text("%d %s%s" % [bd["count"], data.units[bd["unit"]]["points"]["band_name"], ", one a leader" if bd["leader"] else ""], 17, INK)
-		what.custom_minimum_size.x = 220
+		what.custom_minimum_size.x = 250
 		row.add_child(what)
+		var holds := _text(data.units[bd["unit"]]["resolve"]["name"], 15, DIM)
+		holds.custom_minimum_size.x = 76
+		row.add_child(holds)
 		var where := _text("%s, turn %d" % [String(Skirmish.COMPASS[bd["exit"]]), bd["enter_turn"]], 15, DIM)
 		where.custom_minimum_size.x = 100
 		row.add_child(where)

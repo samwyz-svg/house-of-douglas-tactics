@@ -11,7 +11,7 @@ var dir: String
 func _init() -> void:
 	dir = OS.get_cmdline_user_args()[0]
 	DirAccess.make_dir_recursive_absolute(dir)
-	BattleChoice.skirmish = {"seed": 12, "limit": 180, "enemy_pct": 100}
+	BattleChoice.skirmish = {"seed": 3, "limit": 180, "enemy_pct": 100}
 	inst = load("res://scenes/battle.tscn").instantiate()
 	root.add_child(inst)
 	for i in 5:
@@ -25,7 +25,7 @@ func _init() -> void:
 		await process_frame
 	inst.set_process(false)
 	var rifles: BattleSim.Unit = s.units.filter(func(u): return u.key == "rifle_team" and u.active())[0]
-	var bands: Array = s.bands.filter(func(b): return b.kind == "mob").slice(0, 2)
+	var bands: Array = s.bands.filter(func(b): return b.key == "mahdist_veteran_mob").slice(0, 1) + s.bands.filter(func(b): return b.key == "mahdist_spear_mob").slice(0, 1)
 	var at := _open_ground(s)
 	_put(rifles, at + Vector2i(1, 2))
 	for i in 2:
@@ -48,6 +48,9 @@ func _init() -> void:
 	inst._figures[rifles.id].face_now(Vector3(1, 0, 0))
 	inst._select(rifles)
 	inst._refresh()
+	inst._tip.text = inst._enemy_text(s.units[bands[0].members[0]])
+	inst._tip.position = Vector2(1050, 330)
+	inst._tip.visible = true
 	_look(at + Vector2i(6, 2), 14.0)
 	await create_timer(1.0).timeout
 	await _shot("2_ground_and_regroup")

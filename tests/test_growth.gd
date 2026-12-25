@@ -226,6 +226,7 @@ func test_pepper_makes_them_run() -> void:
 	var s: BattleSim = p[0]
 	var foes := _foes(s, p[2], 10)
 	var b: BattleSim.Band = s.bands[0]
+	b.key = "mahdist_spear_mob"                        # veterans would stand it
 	for f in foes.slice(1, 1 + foes.size() / 2):        # not the leader
 		f.alive = false
 		f.hp = 0

@@ -1235,12 +1235,25 @@ func _leader_falls(b: Band) -> Array:
 func will_regroup(b: Band) -> bool:
 	return b.broken and not b.regrouped and not b.rallied and b.broke_turn == turn - 1 \
 			and b.members.filter(func(id): return units[id].alive and id != commander).size() >= int(data.rule("regroup_min_men")) \
-			and SimRng.for_shot(seed_value ^ REGROUP_SALT, b.id).range_int(100) < _regroup_pct()
+			and SimRng.for_shot(seed_value ^ REGROUP_SALT, b.id).range_int(100) < regroup_pct(b)
 
 
-## Killing the commander takes the heart out of the rest.
-func _regroup_pct() -> int:
-	return int(data.rule("regroup_pct" if commander < 0 or units[commander].alive else "regroup_pct_no_commander"))
+## How a kind of band holds: {name, break_pct, regroup_pct}.
+func resolve(b: Band) -> Dictionary:
+	return data.units[b.key]["resolve"]
+
+
+## Its chance to turn round once broken. Killing the commander takes the heart out of the rest.
+func regroup_pct(b: Band) -> int:
+	var pct := int(resolve(b)["regroup_pct"])
+	return pct if commander < 0 or units[commander].alive else pct * int(data.rule("regroup_no_commander_pct")) / 100
+
+
+## The band breaks when no more than this many of its men are left. However few they
+## were, the last man does not stand alone.
+func breaks_at(b: Band) -> int:
+	var lost := float(data.rule("reformed_loss_fraction")) if b.rallied or b.regrouped else int(resolve(b)["break_pct"]) / 100.0
+	return maxi(mini(1, b.start_count - 1), floori(b.start_count * (1.0 - lost) + 0.0001))
 
 
 ## Every band due to turns round, and spends the turn forming up.
@@ -1363,7 +1376,7 @@ func _bring_in_waves() -> Array:
 				ev.append({"t": "enter", "id": u.id})
 		ev.append({"t": "log", "text": "%s %s!" % [b.name, _entry_words()]})
 		if commander >= 0 and b.members.has(commander):
-			ev.append({"t": "log", "text": "The enemy commander is with them. While he lives most broken bands come back."})
+			ev.append({"t": "log", "text": "The enemy commander is with them. While he lives, more broken bands come back."})
 	return ev
 
 
@@ -2125,11 +2138,9 @@ func _check_morale() -> Array:
 	for b in bands:
 		if b.broken:
 			continue
-		var frac := float(data.rule("reformed_loss_fraction" if b.rallied or b.regrouped else "mob_broken_loss_fraction"))
 		var alive := band_alive(b)
 		var willing := alive - _choking(b) * float(data.abilities["pepper_balls"]["break_weight"])
-		# However few they were, the last man left does not stand alone.
-		if alive > 0 and (last or willing <= maxi(mini(1, b.start_count - 1), int(floor(b.start_count * (1.0 - frac))))):
+		if alive > 0 and (last or willing <= breaks_at(b)):
 			b.broken = true
 			b.broke_turn = turn
 			for id in b.members.filter(func(x): return x != commander):

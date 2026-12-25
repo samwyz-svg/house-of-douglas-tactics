@@ -95,16 +95,36 @@ func test_shoot_is_deterministic() -> void:
 	check_eq(a.units[0].ap, 3, "a Mk3 shot costs 1 AP")
 
 
-func test_a_band_breaks_at_three_quarters() -> void:
+func test_a_shaky_band_breaks_early() -> void:
 	var s := _sim()
 	var band: BattleSim.Band = s.bands[3]   # rifle mob of 10
-	for i in 7:
+	for i in 4:
 		s.units[band.members[i]].alive = false
 	s._check_morale()
-	check(not band.broken, "seven of ten lost: still coming")
-	s.units[band.members[7]].alive = false
+	check(not band.broken, "four of ten lost: still coming")
+	s.units[band.members[4]].alive = false
 	s._check_morale()
-	check(band.broken, "eight lost: the mob breaks")
+	check(band.broken, "five lost: the riflemen break")
+
+
+func test_each_kind_of_band_holds_in_its_own_way() -> void:
+	var s := _sim()
+	var band: BattleSim.Band = s.bands[0]
+	var stands := {}
+	for key in ["mahdist_old_gun_mob", "mahdist_spear_mob", "mahdist_veteran_mob"]:
+		band.key = key
+		stands[key] = [s.breaks_at(band), s.regroup_pct(band)]
+	check_eq(band.start_count, 12, "twelve men")
+	check_eq(stands["mahdist_old_gun_mob"], [6, 40], "old guns run first")
+	check_eq(stands["mahdist_spear_mob"], [4, 60], "spearmen later")
+	check_eq(stands["mahdist_veteran_mob"], [1, 90], "veterans hardly ever")
+	band.regrouped = true
+	check_eq(s.breaks_at(band), 6, "all alike once they have come back")
+	for u in s.data.units.values():
+		if u.has("points") and u["kind"] != "leader":
+			check(u.has("resolve"), "%s has its resolve" % u["key"])
+	var price := func(key): return Skirmish.band_cost(s.data, key, 8)
+	check(price.call("mahdist_veteran_mob") > price.call("mahdist_spear_mob") and price.call("mahdist_spear_mob") > price.call("mahdist_old_gun_mob"), "and the steadier cost more")
 
 
 func test_the_last_man_of_a_pair_runs() -> void:
@@ -160,7 +180,7 @@ func test_killing_the_commander_keeps_more_bands_away() -> void:
 		alive += 1 if s.will_regroup(s.bands[1]) else 0
 		s.units[s.commander].alive = false
 		dead += 1 if s.will_regroup(s.bands[1]) else 0
-	check(alive > 110 and dead < 100 and dead > 40, "%d of 200 come back with him, %d without" % [alive, dead])
+	check(alive > 95 and dead < 90 and dead > 30, "%d of 200 come back with him, %d without" % [alive, dead])
 
 
 func test_the_last_handful_gives_up() -> void:
@@ -219,7 +239,7 @@ func test_a_pinned_enemy_goes_flat_then_comes_on() -> void:
 	var s: BattleSim = d[0]
 	var foe: BattleSim.Unit = d[2]
 	var tall := foe.height
-	s.add_suppression(foe, 12)
+	s.add_suppression(foe, foe.nerve_max)
 	check_eq(foe.posture(), BattleSim.PRONE, "flat on the ground")
 	check(foe.height < tall * 0.5, "and harder to hit")
 	s._start_unit_turn(foe)
@@ -721,16 +741,17 @@ func test_suppression_slows_then_pins_then_fades() -> void:
 	var d := _duel("hero_marksman", 12)
 	var s: BattleSim = d[0]
 	var foe: BattleSim.Unit = d[2]
-	s.add_suppression(foe, 6)
+	var half := foe.nerve_max / 2
+	s.add_suppression(foe, half)
 	check_eq(s.suppression_level(foe), BattleSim.SUPPRESSED, "half his nerve: suppressed")
-	s.add_suppression(foe, 6)
+	s.add_suppression(foe, half)
 	check_eq(s.suppression_level(foe), BattleSim.PINNED, "all his nerve: pinned")
 	s._start_unit_turn(foe)
 	check_eq(foe.ap, 0, "a pinned enemy loses his turn")
 	check_eq(foe.suppression, 0, "and has had enough of the ground")
-	s.add_suppression(foe, 6)
+	s.add_suppression(foe, half)
 	s._start_unit_turn(foe)
-	check_eq(foe.suppression, 3, "suppression halves")
+	check_eq(foe.suppression, half / 2, "suppression halves")
 	check_eq(foe.ap, s.ap_per_turn - 1, "a suppressed enemy loses 1 AP")
 	check(foe.held_back, "and does not charge")
 	s._start_unit_turn(foe)
@@ -916,7 +937,7 @@ func _rout(n: int) -> BattleSim:
 		s.units[id].alive = false
 	runners.broken = true
 	runners.broke_turn = s.turn
-	while SimRng.for_shot(s.seed_value ^ BattleSim.REGROUP_SALT, 1).range_int(100) < int(s.data.rule("regroup_pct")):
+	while SimRng.for_shot(s.seed_value ^ BattleSim.REGROUP_SALT, 1).range_int(100) < s.regroup_pct(s.bands[1]):
 		s.seed_value += 1               # it won't turn round by itself
 	s.turn += 1
 	s.plan_enemy()

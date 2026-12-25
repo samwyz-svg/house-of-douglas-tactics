@@ -26,18 +26,21 @@ that may have a dry stream bed, rises, thickets, boulders, old walls and houses.
 bands run back the way they came, and most come back once (see *How bands lose heart*). You
 win when every band is broken at the same time.
 
-| Enemy | Smallest band | Each 2 more men | Largest band |
-|---|---|---|---|
-| Spears | 8 men, 24 points | 6 | 12 men, 36 points |
-| Horsemen | 4 men, 15 points | 8 | 8 men, 31 points |
-| Rifles | 6 men, 9 points | 3 | 10 men, 15 points |
-| Old guns | 8 men, 16 points | 4 | 12 men, 24 points |
-| Marksmen | 2 men, 4 points | 4 | 4 men, 8 points |
-| A leader in a band | 3 points | | |
+| Enemy | Resolve | Smallest band | Each 2 more men | Largest band |
+|---|---|---|---|---|
+| Rifles | Shaky | 6 men, 6 points | 2 | 10 men, 10 points |
+| Old guns | Shaky | 8 men, 12 points | 3 | 12 men, 18 points |
+| Marksmen | Steady | 2 men, 4 points | 4 | 4 men, 8 points |
+| Spears | Steady | 8 men, 20 points | 5 | 12 men, 30 points |
+| Veteran spears | Resolute | 8 men, 28 points | 7 | 12 men, 42 points |
+| Horsemen | Resolute | 4 men, 12 points | 6 | 8 men, 24 points |
+| A leader in a band | | 3 points | | |
+
+Cheap bands break easily and resolute ones cost more. See *How bands lose heart*.
 
 The prices come from test battles: what each kind costs the House in men.
 Rifles are cheap because they rarely hit men in cover. Old guns fire one volley and then
-charge with spears. By this list Tofrek's enemy is worth 186 points against your 160, but
+charge with spears. By this list Tofrek's enemy is worth 178 points against your 160, but
 it is still a gentle battle. A force never has more than 168 men.
 
 ## Squads and NCOs
@@ -153,7 +156,7 @@ unless you say otherwise. Gold means someone is waiting. Big Tam can be hired in
   men where canister kills one, and it never hits your own men behind the target.
 - **Pepper Balls** (2 AP, 2 Nerve, up to 15 m): almost no harm, but nobody caught in front of the gun
   charges, and for this turn every two of them count as one man lost when their band decides whether
-  to run. It stops a charge for a turn; it only breaks a band that has already lost about half its men.
+  to run. It stops a charge for a turn; it only breaks a band that was already close to breaking.
 - The camp says what each of the others does. Skills that are new abilities get keys **6** to **8** in battle.
 
 All of it is in `data/growth.json`: dice, prices, what a point is worth, who can learn what (`trees`)
@@ -417,8 +420,19 @@ him home. Your own men can be suppressed too. It fades by half each turn. The si
 
 **How bands lose heart.** These men do not run easily.
 
-- A band breaks once **three quarters** of its men are down, or when one man is left.
-- A broken band runs for one enemy turn. Then **7 in 10 turn round** and come on again, if at
+- How long a band holds depends on **who it is**. Point at a man to see how his band stands and
+  when it will break. Resolute bands have a **diamond** over each man instead of a dot, and veterans
+  take more fire to suppress or pin; shaky ones take less.
+
+| Resolve | Who | Breaks once this many are down | Turns round afterwards |
+|---|---|---|---|
+| Shaky | Rifles, old guns | 45% | 4 in 10 |
+| Steady | Spears, marksmen | 60% | 6 in 10 |
+| Resolute | Horsemen | 80% | 8 in 10 |
+| Resolute | Veteran spears | 85% | 9 in 10 |
+
+- The last man of any band runs.
+- A broken band runs for one enemy turn. Then it may turn round and come on again, if at
   least two men are left. *Will come back* stands over them a turn ahead, so you can shoot them down
   first. This happens once for each band; it breaks for good after losing half the men who came back.
 - **Killing a leader** does not break his band. Half the time it **wavers** and stands still for a
@@ -428,12 +442,12 @@ him home. Your own men can be suppressed too. It fades by half each turn. The si
   He is hurt already, and can only do it once.
 - When every band has come on and only a handful are left (1 man in 20), they give up.
 
-All of these are settings in `data/rules.json`.
+Resolve is set for each unit in `data/units/mahdist_units.json`, the rest in `data/rules.json`.
 
 **The enemy commander.** When the enemy has 70 men or more, counting those still to
 come, one leader commands. *Commander* stands over his head. He sends his men in and stays
 back. When a band breaks he comes forward to where he can see you, but no nearer than 12 m.
-While he lives, broken bands come back as described above; once he is dead only 1 in 3 do. Twice in a
+While he lives, broken bands come back as described above; once he is dead only half as many do. Twice in a
 battle he can also bring back a band that would not turn round, or has broken a second time. The band always runs for one enemy
 turn first, and it must have at least 2 men who are within 25 m of him or got away off
 the map. They form up where they are, or step back on where they left, and fight on from
@@ -562,7 +576,8 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
   one rare two-ton truck) is cover. Wagons stop pistol rounds only; the
   truck's engine block and loads stop rifle rounds. Shooting near the horses,
   or enemies getting close, makes the herd **bolt** north off the map.
-- A band that loses **three quarters of its men breaks** and runs for the north edge, but may come back once.
+- A band that loses **enough of its men breaks** and runs for the north edge, but may come back once. The
+  leader's West band A and South band A are veterans.
 - **Win**: every band broken or dead at the same time, including the late one. **Lose**: every House unit down.
   "Fight again" restarts.
 

@@ -395,6 +395,11 @@ func _make_figure(u: BattleSim.Unit) -> void:
 		mc.radius = 0.09
 		mc.height = 0.18
 		mark.mesh = mc
+		if sim.resolve(sim.bands[u.band])["name"] == "Resolute":     # a diamond: these don't run easily
+			var gem := BoxMesh.new()
+			gem.size = Vector3.ONE * 0.17
+			mark.mesh = gem
+			mark.rotation_degrees = Vector3(45, 0, 35)
 		mark.material_override = _flat_mat(Color.html(sim.bands[u.band].color), true)
 		mark.position = Vector3(0, top + 0.25, 0)
 		fig.add_child(mark)
@@ -1300,6 +1305,9 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 	var plan := IntentMarkers.sentence(sim, sim.bands[u.band])
 	if plan != "":
 		text += "\n" + plan
+	var holds := IntentMarkers.resolve_sentence(sim, u)
+	if holds != "":
+		text += "\n" + holds
 	var command := IntentMarkers.commander_sentence(sim, u)
 	if command != "":
 		text += "\n" + command

@@ -95,8 +95,21 @@ static func commander_sentence(sim: BattleSim, u: BattleSim.Unit) -> String:
 	if sim.rallies >= int(sim.data.rule("rally_max")):
 		return "Enemy commander: he has rallied all the men he can"
 	if b == null:
-		return "Enemy commander: while he lives most broken bands come back"
+		return "Enemy commander: while he lives, more broken bands come back"
 	return "Enemy commander: will bring back %d men of %s. Kill or pin him to stop it" % [b.members.filter(func(id): return sim.units[id].alive).size(), b.name]
+
+
+## How the band this man belongs to holds, and how much more it will take.
+static func resolve_sentence(sim: BattleSim, u: BattleSim.Unit) -> String:
+	if u.band < 0:
+		return ""
+	var b: BattleSim.Band = sim.bands[u.band]
+	if b.broken:
+		return ""
+	var kind: String = sim.resolve(b)["name"]
+	if b.rallied or b.regrouped:
+		kind = "Came back once"
+	return "%s: %d of %d still fighting, breaks at %d" % [kind, sim.band_alive(b), b.start_count, sim.breaks_at(b)]
 
 
 ## "West band A will charge the Officer", or "" with nothing to say.
