@@ -1,0 +1,6 @@
+{
+  "key": "corner_mg", "name": "Five-barrel machine gun", "users": ["fixed"], "fixed": true,
+  "energy": 95, "energy_ftlb": 1820, "ap_per_burst": 2, "rounds_per_burst": 15, "magazine": 120, "reload": {"swap_box_ap": 3},
+  "spread": 1.5, "recoil": 0.4, "weight_kg": 100, "effective_range_m": 500, "projectiles": 1, "jam_chance_per_10000": 0,
+  "sources": {"idea": "Samuel, 25 Dec 2026: walls with machine guns on every corner", "model": "hand-cranked multi-barrel guns stood in the forts round Suakin; no maker is named in the game", "energy": "the rifle cartridge of the day, as martini_henry.json", "numbers": "assumed, to tune in playtests"}
+}

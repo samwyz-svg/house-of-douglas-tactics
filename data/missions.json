@@ -1,0 +1,244 @@
+{
+  "_about": "The missions besides holding a camp. site: a map built only when asked for (mission_map.gd, or fort and depot in region_map.gd). bands: the enemy in a battle of 180 points at Even; the number of men grows and shrinks with the points. post = where on the map they stand, or edge (main or side) and enter_turn for those who come later. orders: see enemy_ai.gd. goal: see goal.gd. list: a bought force comes on in waves as in an ordinary battle, with extra on top. house_pct: the share of the points the House gets. wants: who goes unless the player says otherwise, [roster number, men]. sneak: parties of raiders. engineer comes along by default where roster_first says so.",
+  "base_limit": 180,
+  "missions": [
+    {
+      "key": "fort",
+      "name": "The walled fort",
+      "site": "fort",
+      "list": true,
+      "extra": [
+        {
+          "unit": "mahdist_gun_crew",
+          "count": 4,
+          "name": "Gun crew",
+          "edge": "main",
+          "enter_turn": 2,
+          "gun": true,
+          "orders": {"hold": true, "fire_m": 200, "sally_m": 0}
+        }
+      ],
+      "text": "A small walled fort round a well, with a ditch and a machine gun on every corner. They can only cross at the gate and where the wall has crumbled, and they are bringing up an old field gun to make another way in.",
+      "win": "The fort stands and the wells are yours.",
+      "lose": "They are over the wall. The fort is lost."
+    },
+    {
+      "key": "stronghold",
+      "name": "The stronghold",
+      "site": "stronghold",
+      "roster_first": "engineer",
+      "text": "Their camp in the hills: a thorn fence, trenches that hold their fire until you are close, and a mud-brick fort with captured guns. Take the redoubt in the middle. The gate is the short way and the best covered. The wall can be blown in. The long way round is held by fewer men.",
+      "win": "The redoubt is taken and the stronghold with it.",
+      "lose": "The assault has failed.",
+      "goal": {"kind": "take", "text": "Take the redoubt and hold it for a turn"},
+      "bands": [
+        {"unit": "mahdist_rifle_mob", "count": 10, "name": "Left trench", "post": "left trench", "orders": {"hold": true, "fire_m": 26}},
+        {"unit": "mahdist_rifle_mob", "count": 10, "name": "Right trench", "post": "right trench", "orders": {"hold": true, "fire_m": 26}},
+        {"unit": "mahdist_spear_mob", "count": 8, "name": "Flank spears", "post": "flank trench", "orders": {"hold": true, "sally_m": 12}},
+        {"unit": "mahdist_gun_crew", "count": 4, "name": "First gun crew", "post": "gun 1", "orders": {"hold": true, "fire_m": 70, "crew": 0}},
+        {"unit": "mahdist_gun_crew", "count": 4, "name": "Second gun crew", "post": "gun 2", "orders": {"hold": true, "fire_m": 70, "crew": 1}},
+        {"unit": "mahdist_veteran_mob", "count": 12, "name": "Yard veterans", "post": "yard", "orders": {"hold": true, "sally_m": 16}, "leader": true},
+        {
+          "unit": "mahdist_veteran_mob",
+          "count": 8,
+          "name": "Bodyguard",
+          "post": "redoubt",
+          "orders": {"hold": true, "sally_m": 6, "stand": true},
+          "leader": true
+        },
+        {"unit": "mahdist_spear_mob", "count": 10, "name": "Reserve", "edge": "main", "enter_turn": 5}
+      ]
+    },
+    {
+      "key": "hill",
+      "name": "The hill",
+      "site": "hill",
+      "text": "They hold a hill with stone breastworks along the crest that faces you. Straight up is steep and in the open. A dry gully on one side leads round behind them out of sight. Take the top.",
+      "win": "The hill is yours.",
+      "lose": "The hill is still theirs.",
+      "goal": {"kind": "take", "text": "Take the top of the hill and hold it for a turn"},
+      "bands": [
+        {"unit": "mahdist_rifle_mob", "count": 10, "name": "Left breastwork", "post": "left breastwork", "orders": {"hold": true, "fire_m": 38}},
+        {"unit": "mahdist_rifle_mob", "count": 10, "name": "Right breastwork", "post": "right breastwork", "orders": {"hold": true, "fire_m": 38}},
+        {"unit": "mahdist_marksman", "count": 4, "name": "Marksmen", "post": "crest", "orders": {"hold": true, "fire_m": 60}},
+        {"unit": "mahdist_spear_mob", "count": 12, "name": "Crest spears", "post": "top", "orders": {"hold": true, "sally_m": 14}, "leader": true},
+        {"unit": "mahdist_veteran_mob", "count": 8, "name": "Veterans", "post": "top", "orders": {"hold": true, "sally_m": 14}},
+        {"unit": "mahdist_spear_mob", "count": 10, "name": "Late spears", "edge": "main", "enter_turn": 6}
+      ]
+    },
+    {
+      "key": "village",
+      "name": "The village",
+      "site": "village",
+      "text": "A burnt village, held house by house. Men with spears wait behind the walls and rifles fire from the windows. Clear every house. Grenades and shotguns are made for this.",
+      "win": "Every house is clear.",
+      "lose": "The village is still theirs.",
+      "goal": {"kind": "clear", "text": "Houses cleared"},
+      "bands": [
+        {"unit": "mahdist_spear_mob", "count": 6, "name": "First house", "post": "house 1", "orders": {"hold": true, "sally_m": 7}},
+        {"unit": "mahdist_rifle_mob", "count": 6, "name": "Second house", "post": "house 2", "orders": {"hold": true, "fire_m": 34}},
+        {"unit": "mahdist_veteran_mob", "count": 6, "name": "Third house", "post": "house 3", "orders": {"hold": true, "sally_m": 7}},
+        {"unit": "mahdist_rifle_mob", "count": 6, "name": "Fourth house", "post": "house 4", "orders": {"hold": true, "fire_m": 34}},
+        {"unit": "mahdist_spear_mob", "count": 6, "name": "Fifth house", "post": "house 5", "orders": {"hold": true, "sally_m": 7}},
+        {
+          "unit": "mahdist_veteran_mob",
+          "count": 8,
+          "name": "Last house",
+          "post": "house 6",
+          "orders": {"hold": true, "sally_m": 7, "stand": true},
+          "leader": true
+        },
+        {"unit": "mahdist_spear_mob", "count": 10, "name": "Men in the lanes", "post": "lanes", "orders": {"hold": true, "sally_m": 18}}
+      ]
+    },
+    {
+      "key": "dawn",
+      "name": "Surprise at dawn",
+      "site": "dawn_camp",
+      "light": "dawn",
+      "text": "You have marched all night and stand on two sides of a sleeping camp. The first shot wakes them, but not all at once. Take their leader's square before they have sorted themselves out. A crossbow makes no noise.",
+      "win": "The camp is yours before they knew what had hit them.",
+      "lose": "They woke in time.",
+      "goal": {"kind": "take", "text": "Take the leader's square and hold it for a turn"},
+      "bands": [
+        {"unit": "mahdist_spear_mob", "count": 2, "name": "Near sentries", "post": "near sentries", "orders": {"hold": true, "sally_m": 13}},
+        {"unit": "mahdist_spear_mob", "count": 2, "name": "Side sentries", "post": "side sentries", "orders": {"hold": true, "sally_m": 13}},
+        {"unit": "mahdist_spear_mob", "count": 12, "name": "Near sleepers", "post": "near sleepers", "orders": {"asleep": true, "wake_after": 1}},
+        {"unit": "mahdist_spear_mob", "count": 12, "name": "Side sleepers", "post": "side sleepers", "orders": {"asleep": true, "wake_after": 1}},
+        {
+          "unit": "mahdist_veteran_mob",
+          "count": 10,
+          "name": "The leader's men",
+          "post": "square",
+          "orders": {"asleep": true, "wake_after": 2, "hold": true, "sally_m": 14},
+          "leader": true
+        },
+        {"unit": "mahdist_rifle_mob", "count": 10, "name": "Right sleepers", "post": "right sleepers", "orders": {"asleep": true, "wake_after": 2}},
+        {"unit": "mahdist_veteran_mob", "count": 12, "name": "Far sleepers", "post": "far sleepers", "orders": {"asleep": true, "wake_after": 3}},
+        {"unit": "mahdist_rider", "count": 6, "name": "Horsemen", "edge": "main", "enter_turn": 6}
+      ]
+    },
+    {
+      "key": "raiders",
+      "name": "Raiders in the camp",
+      "site": "depot",
+      "light": "night",
+      "text": "Your own camp, at night. Small parties are creeping in through the hedge to burn the stores. You see them only close by or in firelight, so spread out and watch. Keep at least two of the four stacks until dawn.",
+      "win": "Dawn, and the stores still stand.",
+      "lose": "The stores are burning. There is nothing left to march on.",
+      "goal": {"kind": "guard", "text": "Stores", "lose": 3, "dawn": 10},
+      "sneak": {"parties": 7, "men": 3, "last_turn": 6}
+    },
+    {
+      "key": "rescue",
+      "name": "The survey party",
+      "site": "ruin",
+      "text": "Five men of a survey party are shut up in an old ruin with the enemy closing in. Reach them, then bring at least three back to the edge you came from. They carry no weapons and do as you tell them.",
+      "win": "The survey party is safe.",
+      "lose": "Too few of them will come home.",
+      "goal": {"kind": "fetch", "text": "Survey party", "save": 3},
+      "people": "survey_man",
+      "bands": [
+        {"unit": "mahdist_spear_mob", "count": 8, "name": "Near watchers", "post": "near watchers", "orders": {"hold": true, "sally_m": 18}},
+        {"unit": "mahdist_rifle_mob", "count": 6, "name": "Side watchers", "post": "side watchers", "orders": {"hold": true, "fire_m": 45}},
+        {"unit": "mahdist_spear_mob", "count": 12, "name": "First spears", "edge": "main", "enter_turn": 2, "leader": true},
+        {"unit": "mahdist_rider", "count": 6, "name": "Horsemen", "edge": "side", "enter_turn": 3},
+        {"unit": "mahdist_spear_mob", "count": 10, "name": "Second spears", "edge": "side", "enter_turn": 4},
+        {"unit": "mahdist_veteran_mob", "count": 10, "name": "Veterans", "edge": "main", "enter_turn": 5}
+      ]
+    },
+    {
+      "key": "relief",
+      "name": "The relief",
+      "site": "besieged",
+      "text": "Three teams of the House have held a farm for days and can't last. The enemy is all round them, with a trench across your road. Break through and get a unit into the farm. The garrison is yours to command.",
+      "win": "The siege is broken.",
+      "lose": "The relief came too late.",
+      "goal": {"kind": "relieve", "text": "Get into the farm"},
+      "people": "garrison_team",
+      "bands": [
+        {"unit": "mahdist_rifle_mob", "count": 10, "name": "Siege line", "post": "siege line", "orders": {"hold": true, "fire_m": 34}},
+        {"unit": "mahdist_spear_mob", "count": 8, "name": "Trench spears", "post": "siege line", "orders": {"hold": true, "sally_m": 14}},
+        {"unit": "mahdist_spear_mob", "count": 12, "name": "Left ring", "post": "left ring", "orders": {}},
+        {"unit": "mahdist_veteran_mob", "count": 10, "name": "Far ring", "post": "far ring", "orders": {}, "leader": true},
+        {"unit": "mahdist_rifle_mob", "count": 10, "name": "Rifles", "edge": "side", "enter_turn": 2},
+        {"unit": "mahdist_spear_mob", "count": 12, "name": "More spears", "edge": "main", "enter_turn": 3}
+      ]
+    },
+    {
+      "key": "scout",
+      "name": "Eyes on the camp",
+      "site": "outpost",
+      "house_pct": 45,
+      "text": "A few men, a big camp. Get within sight of the guns, the tents and the stores, then bring somebody back to tell of it. The bushes hide you. Once the alarm is up they all come after you.",
+      "win": "You know what they have, and where.",
+      "lose": "Nobody came back to tell of it.",
+      "goal": {"kind": "scout", "text": "Seen", "see_m": 20},
+      "wants": [[4, 1], [12, 2], [0, 1]],
+      "bands": [
+        {
+          "unit": "mahdist_spear_mob",
+          "count": 3,
+          "name": "Front sentries",
+          "post": "front sentries",
+          "orders": {"hold": true, "sally_m": 14, "alarm": "hunt"}
+        },
+        {"unit": "mahdist_spear_mob", "count": 3, "name": "Left sentries", "post": "left sentries", "orders": {"hold": true, "sally_m": 14, "alarm": "hunt"}},
+        {
+          "unit": "mahdist_spear_mob",
+          "count": 3,
+          "name": "Right sentries",
+          "post": "right sentries",
+          "orders": {"hold": true, "sally_m": 14, "alarm": "hunt"}
+        },
+        {"unit": "mahdist_spear_mob", "count": 12, "name": "Sleepers", "post": "sleepers", "orders": {"asleep": true, "wake_after": 1}},
+        {"unit": "mahdist_rifle_mob", "count": 8, "name": "Tent sleepers", "post": "tent sleepers", "orders": {"asleep": true, "wake_after": 1}},
+        {"unit": "mahdist_rider", "count": 4, "name": "Horsemen", "edge": "main", "enter_turn": 9}
+      ]
+    },
+    {
+      "key": "hunt",
+      "name": "The hunt",
+      "site": "hideout",
+      "text": "Their leader is in this house. At the first shot he makes for the far side of the map, about three turns away, and his men cover him. You start on two sides. Kill him before he is gone. Pinning him stops him.",
+      "win": "The leader is dead.",
+      "lose": "He got away.",
+      "goal": {"kind": "kill", "text": "Kill the leader before he gets away", "band": 0},
+      "bands": [
+        {
+          "unit": "mahdist_veteran_mob",
+          "count": 1,
+          "name": "The leader",
+          "post": "chief",
+          "orders": {"hold": true, "sally_m": 2, "alarm": "bolt", "wake_after": 1},
+          "leader": true
+        },
+        {
+          "unit": "mahdist_veteran_mob",
+          "count": 10,
+          "name": "Bodyguard",
+          "post": "bodyguard",
+          "orders": {"hold": true, "sally_m": 16, "alarm": "hunt", "wake_after": 1}
+        },
+        {"unit": "mahdist_rifle_mob", "count": 8, "name": "Front guard", "post": "front guard", "orders": {"hold": true, "fire_m": 30}},
+        {"unit": "mahdist_spear_mob", "count": 8, "name": "Side guard", "post": "side guard", "orders": {"hold": true, "sally_m": 14}},
+        {
+          "unit": "mahdist_spear_mob",
+          "count": 10,
+          "name": "Far guard",
+          "post": "far guard",
+          "orders": {"hold": true, "sally_m": 20, "alarm": "hunt", "wake_after": 2}
+        },
+        {"unit": "mahdist_spear_mob", "count": 8, "name": "Late spears", "edge": "main", "enter_turn": 5}
+      ]
+    }
+  ],
+  "sources": {
+    "missions": "Samuel, 25 Dec 2026: build all the kinds of mission found in the survey of the real campaigns",
+    "places": "invented, not real ones",
+    "fort": "modelled on the redoubts round Suakin: ditch, wall and machine guns",
+    "stronghold": "modelled on the enemy camps stormed in 1884 and 1898; the dynamite is ours",
+    "raiders": "night attacks on camps and outposts round Suakin",
+    "numbers": "assumed, checked with tools/mission_report.gd"
+  }
+}

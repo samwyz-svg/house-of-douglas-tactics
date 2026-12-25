@@ -1,0 +1,7 @@
+{
+  "key": "field_gun", "name": "Old field gun", "users": ["fixed"], "fixed": true,
+  "energy": 40, "ap_per_shot": 2, "magazine": 1, "reload": {"ap": 4}, "carried": 12,
+  "spread": 1.1, "weight_kg": 400, "effective_range_m": 900, "projectiles": 1, "jam_chance_per_10000": 0, "wound_bonus": 60,
+  "blast": {"radius_m": 2.0, "wound": 55, "breach": 130, "breach_m": 1.2},
+  "sources": {"idea": "captured field guns were used by the Mahdists throughout the war", "energy": "low on purpose: the shell bursts on the first thing it strikes", "numbers": "assumed, to tune in playtests"}
+}
