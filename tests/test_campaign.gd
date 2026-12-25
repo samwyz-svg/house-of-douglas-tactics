@@ -74,12 +74,12 @@ func test_the_wounded_miss_one_battle_and_the_dead_all() -> void:
 	bell["back"] = 2
 	check_eq(c.state(bell), "wounded")
 	var hurt: Array = c.people("man").filter(func(p): return c.state(p) != "fit")
-	check_eq(hurt.size(), 3, "the whole rifle team is out")
+	check_eq(hurt.size(), 5, "the whole rifle team is out")
 	var s := _sim(c)
 	var id := _unit(s, "nco_bell").id
 	check(s.units[id].waiting, "Bell is not in the line-up")
 	check_eq(s.lineup_problem({id: 1}), "Sgt Bell is wounded")
-	check_eq(s.pools["man"], c.people("man").size() - 3, "nor are they")
+	check_eq(s.pools["man"], c.people("man").size() - 5, "nor are they")
 	c.s["battle"] = 2
 	check_eq(c.state(bell), "fit", "back for the third")
 	bell["dead"] = true
@@ -106,7 +106,7 @@ func test_cannot_field_more_men_than_are_fit() -> void:
 func test_everyone_who_went_is_a_casualty_of_a_defeat() -> void:
 	var c := _new()
 	var r := _fight(c, BattleSim.LOST, ["hero_marksman", "nco_bell", "rifle_team", "fire_team"])
-	check_eq(r["dead"].size() + r["wounded"].size(), 7, "Officer, Bell, three rifles, two at the gun")
+	check_eq(r["dead"].size() + r["wounded"].size(), 9, "Officer, Bell, five rifles, two at the gun")
 	check(r["wounded"].has("Officer"), "the Officer never dies")
 	check_eq(r["pay"], int(c.def["battles"][0]["pay_lost"]), "less pay")
 	check(not c.over() and c.s["battle"] == 1, "and on to the next")

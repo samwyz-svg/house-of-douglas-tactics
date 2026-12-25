@@ -106,8 +106,8 @@ func test_every_enemy_unit_has_points() -> void:
 	for u in _data().units.values():
 		if String(u["key"]).begins_with("mahdist_"):
 			check(int(u.get("points", {}).get("cost", 0)) > 0, "%s has a price" % u["key"])
-	check_eq(Skirmish.band_cost(_data(), "mahdist_spear_mob", 12), 36, "12 spearmen")
-	check_eq(Skirmish.battle_cost(_data(), _data().battles["tofrek"]), 186, "Tofrek's enemy")
+	check_eq(Skirmish.band_cost(_data(), "mahdist_spear_mob", 12), 30, "12 spearmen")
+	check_eq(Skirmish.battle_cost(_data(), _data().battles["tofrek"]), 178, "Tofrek's enemy")
 
 
 func test_default_lineups_fit_their_limit() -> void:

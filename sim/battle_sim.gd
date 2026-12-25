@@ -20,6 +20,9 @@
 ##   {t: "state", id, level}                             now STEADY, SUPPRESSED or PINNED
 ##   {t: "broken", band}                                 a mob breaks and runs
 ##   {t: "rally", id, band, men}                         the commander turns a running band round
+##   {t: "regroup", band, men}                           a broken band turns round by itself
+##   {t: "mood", band, mood}                             its leader is dead: it wavers or goes wild
+##   {t: "sham", id, at}                                 a man left for dead gets up at cell at
 ##   {t: "fled", id}                                     a runner left the map
 ##   {t: "enter", id}                                    a later wave steps onto the map
 ##   {t: "bench", id}                                   deployment: a unit is left behind
@@ -45,6 +48,9 @@ enum { STAND, KNEEL, PRONE }
 const STANCES := ["stand", "kneel", "prone"]    # their keys in rules.json
 const PULLED_SPREAD := 12.0
 const MELEE_SALT := 0x5B1E
+const SHAM_SALT := 0x3D7A
+const MOOD_SALT := 0x71C3
+const REGROUP_SALT := 0x2E95
 const COMRADE_SALT := 0x2F3D    # keeps the friendly fire roll apart from the shot rolls
 
 
@@ -101,6 +107,8 @@ class Unit:
 	var dressings := 0          # what a medic has left for Patch Up and Save a Life
 	var saved := 0              # men of his who went down and were bandaged: they will not die
 	var held_back := false      # suppressed at the start of this turn: will not charge
+	var grounded := false       # an enemy lying flat because he is pinned
+	var shamming := false       # an enemy who fell but is not dead: he gets up when passed
 	var radius := 0.3
 	var height := 1.8           # right now, see _update_crouch
 	var stand_height := 1.8     # on his feet; a big man is easier to hit and sees further
@@ -119,8 +127,11 @@ class Unit:
 		var up := standing() - (int(weapons[0]["men"]) if i > 0 else 0)
 		return clampi(up, 1, int(weapons[i]["men"]))
 
-	## How low he really is. A standing man ducks behind cover, or when pinned.
+	## How low he really is. A standing man ducks behind cover, or when pinned; an
+	## enemy on foot who is pinned goes flat.
 	func posture() -> int:
+		if grounded:
+			return PRONE
 		return maxi(stance, KNEEL if crouched else STAND)
 
 	## Is weapon i a pistol? Only the first man of a unit carries one.
@@ -149,7 +160,11 @@ class Band:
 	var start_count := 0
 	var broken := false
 	var broke_turn := 0
-	var rallied := false        # once a battle: the next time it breaks is for good
+	var rallied := false        # by the commander, once a battle
+	var regrouped := false      # by itself, once a battle
+	var leader_lost := false    # its leader's death has had its effect
+	var mood := ""              # what that did to it: "waver", "fury" or ""
+	var mood_until := 0         # the last turn it lasts
 	var leader := -1            # unit id, or -1 if the band never had one
 	var enter_turn := 0
 	var spawn := Vector2i.ZERO
@@ -165,6 +180,7 @@ var units: Array = []
 var bands: Array = []
 var commander := -1         # the enemy leader who can rally broken bands (unit id), or -1
 var rallies := 0            # made so far
+var open_battle := true     # not the night raid: the fallen may be shamming, and a last handful gives up
 var side_to_move := HOUSE
 var turn := 1
 var seed_value := 1
@@ -433,6 +449,11 @@ func _fit_out(u: Unit, men: int) -> void:
 
 func min_men(u: Unit) -> int:
 	return data.units[u.key]["members"].size()
+
+
+## How many men it has unless the player says otherwise.
+func standard_men(u: Unit) -> int:
+	return int(data.units[u.key].get("standard_men", min_men(u)))
 
 
 func max_men(u: Unit) -> int:
@@ -876,13 +897,29 @@ func move_to(u: Unit, c: Vector2i) -> Array:
 	var free := mini(cost, u.free_move_ap)
 	u.free_move_ap -= free
 	u.ap -= cost - free
-	u.cell = c
 	u.in_cover = false
 	u.aimed = false
+	var ev: Array = []
+	var from := 0
+	for i in range(1, path.size()):
+		u.cell = path[i]
+		var x := _shammer_near(u.cell)
+		if x == null:
+			continue
+		_update_crouch(u)
+		ev.append({"t": "move", "id": u.id, "path": path.slice(from, i + 1)})
+		ev.append({"t": "group"})
+		ev.append_array(_spring_up(x, u))
+		from = i
+		if not u.active() or outcome != ONGOING:
+			return ev
+	u.cell = c
 	_update_crouch(u)
 	if u.nco:
 		_squad_changed(u)
-	return [{"t": "move", "id": u.id, "path": path}]
+	if from < path.size() - 1 or ev.is_empty():
+		ev.append({"t": "move", "id": u.id, "path": path.slice(from)})
+	return ev
 
 
 ## Why a unit can't change to this stance now, or "".
@@ -1145,11 +1182,13 @@ func intent(b: Band) -> Dictionary:
 	if b.broken:
 		if b == rally_target():
 			return {"kind": "reform", "target": -1}
+		if will_regroup(b):
+			return {"kind": "regroup", "target": -1}
 		var running := b.members.any(func(id): return units[id].active() and id != commander)
 		return {"kind": "flee" if running else "", "target": -1}
 	if b.plan.is_empty() or band_alive(b) == 0:
 		return {"kind": "", "target": -1}
-	if b.plan["kind"] == "enter":
+	if b.plan["kind"] in ["enter", "waver"]:
 		return b.plan
 	var steady := 0
 	var up := 0
@@ -1157,12 +1196,95 @@ func intent(b: Band) -> Dictionary:
 		var level := suppression_level(units[id])
 		if units[id].active() and level != PINNED:
 			up += 1
-			steady += 1 if level == STEADY else 0
+			steady += 1 if will_charge(units[id], level != STEADY) else 0
 	if up == 0:
 		return {"kind": "pinned", "target": -1}
 	if b.plan["kind"] == "charge" and steady == 0:
 		return {"kind": "advance", "target": b.plan["target"]}
 	return b.plan
+
+
+## Suppression keeps a man from charging, unless his band has gone wild. Nobody
+## charges with a face full of pepper.
+func will_charge(u: Unit, suppressed: bool) -> bool:
+	return u.peppered != turn and (not suppressed or mood(bands[u.band]) == "fury")
+
+
+# --- how bands lose heart, and find it again ---------------------------------------------
+
+## What its leader's death is doing to a band this turn: "waver", "fury" or "".
+func mood(b: Band) -> String:
+	return b.mood if turn <= b.mood_until else ""
+
+
+## A dead leader stops his band for a turn or drives it wild; either way it fights on.
+## It shows at once: on the player's turn the band's plan changes there and then.
+func _leader_falls(b: Band) -> Array:
+	b.leader_lost = true
+	var wild := SimRng.for_shot(seed_value ^ MOOD_SALT, b.id).range_int(100) < int(data.rule("leader_dead_fury_pct"))
+	b.mood = "fury" if wild else "waver"
+	b.mood_until = turn + int(data.rule("fury_turns" if wild else "waver_turns")) - (1 if side_to_move == HOUSE else 0)
+	if side_to_move == HOUSE:
+		EnemyAI.new(self).plan_band(b)
+	return [{"t": "mood", "band": b.id, "mood": b.mood},
+		{"t": "log", "text": ("%s has lost its leader and goes wild!" if wild else "%s has lost its leader and wavers.") % b.name}]
+
+
+## Will this broken band turn round by itself on the enemy turn as things stand now?
+## It runs for a turn first, like one the commander rallies, so the player sees it coming.
+func will_regroup(b: Band) -> bool:
+	return b.broken and not b.regrouped and not b.rallied and b.broke_turn == turn - 1 \
+			and b.members.filter(func(id): return units[id].alive and id != commander).size() >= int(data.rule("regroup_min_men")) \
+			and SimRng.for_shot(seed_value ^ REGROUP_SALT, b.id).range_int(100) < regroup_pct(b)
+
+
+## How a kind of band holds: {name, break_pct, regroup_pct}.
+func resolve(b: Band) -> Dictionary:
+	return data.units[b.key]["resolve"]
+
+
+## Its chance to turn round once broken. Killing the commander takes the heart out of the rest.
+func regroup_pct(b: Band) -> int:
+	var pct := int(resolve(b)["regroup_pct"])
+	return pct if commander < 0 or units[commander].alive else pct * int(data.rule("regroup_no_commander_pct")) / 100
+
+
+## The band breaks when no more than this many of its men are left. However few they
+## were, the last man does not stand alone.
+func breaks_at(b: Band) -> int:
+	var lost := float(data.rule("reformed_loss_fraction")) if b.rallied or b.regrouped else int(resolve(b)["break_pct"]) / 100.0
+	return maxi(mini(1, b.start_count - 1), floori(b.start_count * (1.0 - lost) + 0.0001))
+
+
+## Every band due to turns round, and spends the turn forming up.
+func regroup_bands() -> Array:
+	var ev: Array = []
+	for b in bands.filter(will_regroup):
+		b.regrouped = true
+		ev.append_array(_reform(b))
+		ev.append({"t": "regroup", "band": b.id, "men": b.start_count})
+		ev.append({"t": "log", "text": "%s turns round: %d men come on again." % [b.name, b.start_count]})
+		ev.append({"t": "group"})
+	return ev
+
+
+## A broken band is a band again, with the men it has left. Those who had left the map
+## step back on where they left it.
+func _reform(b: Band) -> Array:
+	var ev: Array = []
+	for id in b.members:
+		var u: Unit = units[id]
+		if id != commander:
+			u.ap = 0
+		if u.alive and u.fled:
+			u.cell = _free_cell_near(u.cell)
+			u.fled = false
+			_update_crouch(u)
+			ev.append({"t": "enter", "id": id})
+	b.broken = false
+	b.plan = {}
+	b.start_count = band_alive(b)
+	return ev
 
 
 # --- the enemy commander ------------------------------------------------------------------
@@ -1191,7 +1313,7 @@ func rally_men(b: Band) -> Array:
 ## Is there anyone to bring back, now or once they have run for a turn?
 func rally_wanted() -> bool:
 	return rallies < int(data.rule("rally_max")) and bands.any(func(b):
-		return b.broken and not b.rallied and b.members.filter(func(id): return units[id].alive).size() >= int(data.rule("rally_min_men")))
+		return b.broken and not b.rallied and not will_regroup(b) and b.members.filter(func(id): return units[id].alive).size() >= int(data.rule("rally_min_men")))
 
 
 func in_view(u: Unit) -> bool:
@@ -1212,7 +1334,7 @@ func rally_target() -> Band:
 	var best: Band = null
 	var most := int(data.rule("rally_min_men")) - 1
 	for b in bands:
-		if not b.broken or b.rallied or b.broke_turn >= turn:
+		if not b.broken or b.rallied or b.broke_turn >= turn or will_regroup(b):
 			continue
 		var n := rally_men(b).size()
 		if n > most:
@@ -1221,27 +1343,15 @@ func rally_target() -> Band:
 	return best
 
 
-## The commander spends his turn on it, and the band spends its own forming up. Men
-## who had left the map step back on where they left it. Runners out of earshot see
-## the others turn and come back with them.
+## The commander spends his turn on it, and the band spends its own forming up.
+## Runners out of earshot see the others turn and come back with them.
 func rally_band() -> Array:
 	var b := rally_target()
 	if b == null:
 		return []
-	var ev: Array = []
-	for id in b.members:
-		var u: Unit = units[id]
-		u.ap = 0
-		if u.alive and u.fled:
-			u.cell = _free_cell_near(u.cell)
-			u.fled = false
-			_update_crouch(u)
-			ev.append({"t": "enter", "id": id})
-	b.broken = false
+	var ev := _reform(b)
 	b.rallied = true
 	rallies += 1
-	b.plan = {}
-	b.start_count = band_alive(b)
 	units[commander].ap = 0
 	ev.append({"t": "rally", "id": commander, "band": b.id, "men": b.start_count})
 	ev.append({"t": "log", "text": "The enemy commander rallies %s: %d men turn back to fight." % [b.name, b.start_count]})
@@ -1266,7 +1376,7 @@ func _bring_in_waves() -> Array:
 				ev.append({"t": "enter", "id": u.id})
 		ev.append({"t": "log", "text": "%s %s!" % [b.name, _entry_words()]})
 		if commander >= 0 and b.members.has(commander):
-			ev.append({"t": "log", "text": "The enemy commander is with them. While he lives he can rally broken bands."})
+			ev.append({"t": "log", "text": "The enemy commander is with them. While he lives, more broken bands come back."})
 	return ev
 
 
@@ -1301,7 +1411,8 @@ func _start_unit_turn(u: Unit) -> void:
 		# A pinned enemy stays down; the House's men can still do something.
 		u.ap_lost = 1 if level == SUPPRESSED else (2 if u.side == HOUSE else ap_per_turn)
 		u.ap -= u.ap_lost
-		u.suppression /= 2
+		# He has had his turn on the ground: next turn he is up and comes on again.
+		u.suppression = 0 if u.side == ENEMY and level == PINNED else u.suppression / 2
 		_update_crouch(u)
 
 
@@ -1886,6 +1997,7 @@ func _wound(victim: Unit, dmg: int, by: Unit) -> Array:
 	var ev: Array = [{"t": "hit", "id": victim.id, "by": by.id, "dmg": dmg, "hp": victim.hp}]
 	if victim.hp == 0:
 		victim.alive = false
+		victim.shamming = _shams(victim, by)
 		ev.append({"t": "death", "id": victim.id})
 		if victim.side == HOUSE:
 			ev.append({"t": "log", "text": "%s is down!" % victim.name})
@@ -1895,9 +2007,42 @@ func _wound(victim: Unit, dmg: int, by: Unit) -> Array:
 				_squad_changed(victim)
 				ev.append({"t": "log", "text": "His squad is shaken: each team loses %d Nerve and his bonuses." % int(data.rule("nco_down_nerve_loss"))})
 		elif victim.id == commander:
-			ev.append({"t": "log", "text": "The enemy commander is dead. Bands that break now stay broken."})
+			ev.append({"t": "log", "text": "The enemy commander is dead. Fewer of the bands that scatter will come back."})
 		if victim.side == ENEMY and by.side == HOUSE:
 			ev.append_array(_gain_momentum(int(data.rule("momentum_per_big_kill" if victim.kind in ["leader", "riders"] else "momentum_per_kill"))))
+	return ev
+
+
+## Did he only pretend? Each man on foot can do it once.
+func _shams(u: Unit, by: Unit) -> bool:
+	return open_battle and u.side == ENEMY and by.side == HOUSE and u.kind not in ["riders", "leader"] and u.id != commander and not u.shamming \
+			and SimRng.for_shot(seed_value ^ SHAM_SALT, u.id).range_int(100) < int(data.rule("sham_pct"))
+
+
+## The man on the ground who gets up as someone passes this cell, or null.
+func _shammer_near(c: Vector2i) -> Unit:
+	for x in units:
+		if x.shamming and not x.alive and walk.world_pos(x.cell).distance_to(walk.world_pos(c)) <= float(data.rule("sham_reach_m")) \
+				and not units.any(func(o): return o != x and o.active() and o.cell == x.cell):
+			return x
+	return null
+
+
+## He gets up and strikes once, then fights on with his band. It is his only chance:
+## felled again, he stays down.
+func _spring_up(x: Unit, foe: Unit) -> Array:
+	x.alive = true
+	x.hp = ceili(x.hp_max * float(data.rule("sham_hp_pct")) / 100.0)
+	x.suppression = 0
+	x.ap = 0
+	_update_crouch(x)
+	var ev: Array = [{"t": "sham", "id": x.id, "at": x.cell},
+		{"t": "log", "text": "One of the fallen was shamming! He goes for %s." % foe.name}, {"t": "group"}]
+	ev.append_array(melee_attack(x, foe))
+	x.ap = 0
+	ev.append_array(_check_morale())
+	ev.append({"t": "group"})
+	_check_outcome()
 	return ev
 
 
@@ -1989,18 +2134,13 @@ func foes_in_reach(u: Unit) -> Array:
 
 func _check_morale() -> Array:
 	var ev: Array = []
-	var frac := float(data.rule("mob_broken_loss_fraction"))
+	var last := _last_handful()
 	for b in bands:
 		if b.broken:
 			continue
-		var leaderless: bool = b.leader >= 0 and not units[b.leader].alive
-		if b.rallied:           # it is the commander who holds these men now
-			frac = float(data.rule("rallied_loss_fraction" if units[commander].active() else "leaderless_loss_fraction"))
-		else:
-			frac = float(data.rule("leaderless_loss_fraction" if leaderless else "mob_broken_loss_fraction"))
 		var alive := band_alive(b)
 		var willing := alive - _choking(b) * float(data.abilities["pepper_balls"]["break_weight"])
-		if alive > 0 and willing <= int(floor(b.start_count * (1.0 - frac))):
+		if alive > 0 and (last or willing <= breaks_at(b)):
 			b.broken = true
 			b.broke_turn = turn
 			for id in b.members.filter(func(x): return x != commander):
@@ -2011,7 +2151,22 @@ func _check_morale() -> Array:
 			ev.append({"t": "broken", "band": b.id})
 			ev.append_array(_gain_momentum(int(data.rule("momentum_per_band_break"))))
 			ev.append({"t": "log", "text": "%s breaks and runs!" % b.name})
+		elif alive > 0 and b.leader >= 0 and not b.leader_lost and not units[b.leader].alive:
+			ev.append_array(_leader_falls(b))
 	return ev
+
+
+## Is there only a handful still fighting, with no more to come? They see that it is
+## lost, which saves the player hunting for the last two riflemen in the scrub.
+func _last_handful() -> bool:
+	if not open_battle or units.any(func(u): return u.side == ENEMY and u.waiting):
+		return false
+	var all := 0
+	var up := 0
+	for b in bands:
+		all += b.members.size()
+		up += 0 if b.broken else band_alive(b)
+	return up <= floori(all * float(data.rule("last_handful_pct")) / 100.0)
 
 
 ## Men of a band with a face full of pepper this turn.
@@ -2043,12 +2198,14 @@ func _check_outcome() -> void:
 func _update_crouch(u: Unit) -> void:
 	u.height = u.height if u.kind == "riders" else u.stand_height
 	u.crouched = false
+	u.grounded = false
 	u.cover = cover_at(u.cell) if u.kind != "riders" else []
 	if u.cover.is_empty():
 		u.in_cover = false                       # it was shot away
 	if u.kind == "riders" or not walk.walkable(u.cell):
 		return
 	u.crouched = u.stance == KNEEL or not u.cover.is_empty() or suppression_level(u) == PINNED
+	u.grounded = u.side == ENEMY and suppression_level(u) == PINNED
 	if u.posture() != STAND:
 		u.height = u.stand_height * float(stance_rule(u.posture())["height_pct"]) / 100.0
 

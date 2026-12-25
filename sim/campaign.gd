@@ -494,46 +494,61 @@ func set_up(key: String) -> void:
 	_default_lineup(b)
 
 
-## An officer, then NCOs each with a team of his own kind and a machine gun, then
-## more men for as long as there are points and men.
+## An officer, then NCOs each with a team of his own kind and a machine gun, all
+## at their standard size; then more rifle teams, then more men, for as long as there
+## are points and men.
 func _default_lineup(b: Dictionary) -> void:
-	var left: int = b["budget"]
-	var pools: Dictionary = b["pools"].duplicate()
-	var room := 0                                        # teams the NCOs so far can still take
 	var wants: Array = [LEADER]
 	for p in people("nco", "fit"):
 		wants.append_array([p["unit"], data.units[p["unit"]]["leads"]["units"][0], "fire_team"])
+	var kitty := {"points": int(b["budget"]), "pools": b["pools"].duplicate(), "room": 0}   # room: teams the NCOs so far can still take
 	var in_line: Array = []
 	for key in wants:
-		var u: Dictionary = data.units[key]
-		var i: int = b["house"].find_custom(func(h): return h["unit"] == key and h["reserve"] and not h.has("out"))
-		var need := pool_need(u, u["members"].size())
-		if i < 0 or int(u["cost"]) > left or pools[pool_of(u)] < need or (u["kind"] == "team" and room == 0):
-			continue
-		if u.get("nco", false):
-			# Only with a team of his own kind; except the first, who leads what there is.
-			var own: Dictionary = data.units[u["leads"]["units"][0]]
-			if room > 0 and (left - int(u["cost"]) < int(own["cost"]) or pools[pool_of(own)] < pool_need(own, own["members"].size())):
-				continue
-			room += int(data.rule("squad_max_teams"))
-		elif u["kind"] == "team":
-			room -= 1
-		b["house"][i]["reserve"] = false
-		b["house"][i]["men"] = u["members"].size()
-		left -= int(u["cost"])
-		pools[pool_of(u)] -= need
-		in_line.append(b["house"][i])
+		_line_up(b, key, kitty, in_line)
+	_fill_up(in_line, kitty, "standard_men")
+	for i in 2:
+		_line_up(b, "rifle_team", kitty, in_line)
+		_fill_up(in_line, kitty, "standard_men")
+	_fill_up(in_line, kitty, "max_men")
+
+
+## Brings one more unit of this kind, at its smallest, if there is one and the kitty allows.
+func _line_up(b: Dictionary, key: String, kitty: Dictionary, in_line: Array) -> void:
+	var u: Dictionary = data.units[key]
+	var pools: Dictionary = kitty["pools"]
+	var i: int = b["house"].find_custom(func(h): return h["unit"] == key and h["reserve"] and not h.has("out"))
+	var need := pool_need(u, u["members"].size())
+	if i < 0 or int(u["cost"]) > kitty["points"] or pools[pool_of(u)] < need or (u["kind"] == "team" and kitty["room"] == 0):
+		return
+	if u.get("nco", false):
+		# Only with a team of his own kind; except the first, who leads what there is.
+		var own: Dictionary = data.units[u["leads"]["units"][0]]
+		if kitty["room"] > 0 and (kitty["points"] - int(u["cost"]) < int(own["cost"]) or pools[pool_of(own)] < pool_need(own, own["members"].size())):
+			return
+		kitty["room"] += int(data.rule("squad_max_teams"))
+	elif u["kind"] == "team":
+		kitty["room"] -= 1
+	b["house"][i]["reserve"] = false
+	b["house"][i]["men"] = u["members"].size()
+	kitty["points"] -= int(u["cost"])
+	pools[pool_of(u)] -= need
+	in_line.append(b["house"][i])
+
+
+## Adds men to the teams in turn, up to "standard_men" or "max_men".
+func _fill_up(in_line: Array, kitty: Dictionary, size: String) -> void:
 	var grew := true
 	while grew:
 		grew = false
 		for h in in_line:
 			var u: Dictionary = data.units[h["unit"]]
-			if u["kind"] != "team" or not u.has("extra_man") or h["men"] >= int(u["extra_man"]["max_men"]):
+			if u["kind"] != "team" or not u.has("extra_man"):
 				continue
-			if int(u["extra_man"]["cost"]) <= left and pools[pool_of(u)] > 0:
+			var most := int(u["extra_man"][size] if size == "max_men" else u.get(size, 0))
+			if h["men"] < most and int(u["extra_man"]["cost"]) <= kitty["points"] and kitty["pools"][pool_of(u)] > 0:
 				h["men"] += 1
-				left -= int(u["extra_man"]["cost"])
-				pools[pool_of(u)] -= 1
+				kitty["points"] -= int(u["extra_man"]["cost"])
+				kitty["pools"][pool_of(u)] -= 1
 				grew = true
 
 

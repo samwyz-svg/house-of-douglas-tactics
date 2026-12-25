@@ -395,6 +395,11 @@ func _make_figure(u: BattleSim.Unit) -> void:
 		mc.radius = 0.09
 		mc.height = 0.18
 		mark.mesh = mc
+		if sim.resolve(sim.bands[u.band])["name"] == "Resolute":     # a diamond: these don't run easily
+			var gem := BoxMesh.new()
+			gem.size = Vector3.ONE * 0.17
+			mark.mesh = gem
+			mark.rotation_degrees = Vector3(45, 0, 35)
 		mark.material_override = _flat_mat(Color.html(sim.bands[u.band].color), true)
 		mark.position = Vector3(0, top + 0.25, 0)
 		fig.add_child(mark)
@@ -533,6 +538,8 @@ func show_state(u: BattleSim.Unit, level: int) -> void:
 	if _states.has(u.id):
 		_states[u.id].text = ["", "!", "!!"][level]
 		_states[u.id].modulate = Color("ffb040") if level == BattleSim.PINNED else Color("ffe9a0")
+		if level == BattleSim.PINNED and u.active():
+			_figures[u.id].set_stance(u.posture())          # he goes to ground
 	elif _labels.has(u.id):
 		_pose(u)
 
@@ -1298,6 +1305,9 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 	var plan := IntentMarkers.sentence(sim, sim.bands[u.band])
 	if plan != "":
 		text += "\n" + plan
+	var holds := IntentMarkers.resolve_sentence(sim, u)
+	if holds != "":
+		text += "\n" + holds
 	var command := IntentMarkers.commander_sentence(sim, u)
 	if command != "":
 		text += "\n" + command
@@ -1654,6 +1664,20 @@ func _fall(id: int, dir := Vector3.ZERO, heavy := false) -> float:
 		_marks[id].visible = false
 		_states[id].visible = false
 	return secs
+
+
+## A man who was shamming gets up where he fell.
+func raise_fallen(id: int) -> void:
+	var u: BattleSim.Unit = sim.units[id]
+	var old: UnitFigure = _figures[id]
+	var turned := old.rotation.y
+	old.queue_free()
+	_make_figure(u)
+	var fig: UnitFigure = _figures[id]
+	fig.rotation.y = turned
+	fig.set_stance(BattleSim.PRONE)
+	fig.lie_now()
+	fig.set_stance(u.posture())
 
 
 func _show_end() -> void:

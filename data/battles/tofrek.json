@@ -113,7 +113,7 @@
   "budget": 160,
   "bands": [
     {
-      "unit": "mahdist_spear_mob",
+      "unit": "mahdist_veteran_mob",
       "name": "West band A",
       "count": 12,
       "at": [
@@ -147,7 +147,7 @@
       "enter_turn": 1
     },
     {
-      "unit": "mahdist_spear_mob",
+      "unit": "mahdist_veteran_mob",
       "name": "South band A",
       "count": 12,
       "at": [
