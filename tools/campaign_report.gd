@@ -1,7 +1,8 @@
 ## Plays whole campaigns with the simple computer player, to tune pay, prices and
 ## the size of the battles. Between battles it hires a surgeon, buys stores while
 ## it has the men for them, and hires men with the rest. Everyone
-## trains himself on the usual path for his specialty (train=0: nobody trains).
+## trains himself on the usual path for his specialty (train=0: nobody trains). arms=1: it buys weapon upgrades first, those for rifles and machine
+## guns before the rest; it knows how to use Burst.
 ## Usage: godot --headless --path . --script res://tools/campaign_report.gd -- from=1 to=4
 extends SceneTree
 
@@ -9,14 +10,14 @@ const AutoPlayer := preload("res://tools/auto_player.gd")
 
 
 func _init() -> void:
-	var o := {"from": "1", "to": "4", "train": "1"}
+	var o := {"from": "1", "to": "4", "train": "1", "arms": "0"}
 	for a in OS.get_cmdline_user_args():
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	var data := GameData.load_all()
 	for sd in range(int(o["from"]), int(o["to"]) + 1):
 		var c := Campaign.start(data, sd, "")
 		while not c.over():
-			_fight(c, data, o["train"] == "1")
+			_fight(c, data, o["train"] == "1", o["arms"] == "1")
 		print("campaign %d: %d won%s, £%d left" % [sd, c.s["wins"], ", BROKEN" if c.s["broken"] else "", c.s["money"]])
 	quit()
 
@@ -27,8 +28,12 @@ func _train(c: Campaign, on: bool) -> void:
 		p["alone"] = on
 
 
-func _fight(c: Campaign, data: GameData, train: bool) -> void:
+func _fight(c: Campaign, data: GameData, train: bool, arms: bool) -> void:
 	var before: int = c.s["money"]
+	if arms:
+		for k in data.upgrades:
+			c.fit(k)
+		print("  fitted: %s" % ", ".join(c.s["upgrades"]))
 	if c.s["battle"] > 0:
 		c.buy("surgeon")
 	while c.people("man", "fit").size() * 12 < c.limit() - 60 and c.buy("man"):

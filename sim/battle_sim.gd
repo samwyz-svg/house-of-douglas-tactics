@@ -190,6 +190,7 @@ var herd_panicked := false
 var herd_exit := "n"
 var momentum := 0
 var ap_per_turn := 4
+var upgrades: Array = []                # campaign: what the House's guns have been fitted with, see upgrades.json
 var _spread_mult := 3.0
 ## Deployment: before the first turn the player may place House units inside
 ## the deployment zone. Only battles with a "deploy" block have this phase.
@@ -220,6 +221,7 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 	_spread_mult = float(data.rule("combat_spread_mult"))
 	var b: Dictionary = data.battles[battle_key]
 	seed_value = int(b.get("seed", 1))
+	upgrades = b.get("upgrades", [])
 	for h in b["house"]:
 		var u := _make_house_unit(data.units[h["unit"]])
 		_grow(u, h.get("stats", data.base_stats(h["unit"])), h.get("skills", []))
@@ -360,7 +362,16 @@ func _learn(u: Unit, skills: Array) -> void:
 		u.perks.merge(effect)
 		if effect.has("grants"):
 			_grant(u, effect["grants"])
+	for k in upgrades:
+		var up: Dictionary = data.upgrades[k]
+		if up.has("grants") and up["weapons"].has(data.units[u.key]["members"][0]["weapon"]):
+			_grant(u, up["grants"])
 	u.steadiness = float(u.perks.get("steadiness", 1.0))
+
+
+## A weapon as the House has it, with its upgrades. The enemy's have none.
+func gear(key: String) -> Dictionary:
+	return data.weapon_with(key, upgrades)
 
 
 func _grant(u: Unit, ability: String) -> void:
@@ -409,7 +420,7 @@ func _fit_out(u: Unit, men: int) -> void:
 	var seen := {}                  # weapon key -> its entry
 	for m in team:
 		var kg := float(data.rule("base_kit_kg"))
-		var wd: Dictionary = data.weapons[m["weapon"]]
+		var wd := gear(m["weapon"])
 		kg += _kg(wd.get("weight_kg"))
 		if m.has("melee"):
 			u.melee = data.weapons[m["melee"]]
@@ -418,7 +429,7 @@ func _fit_out(u: Unit, men: int) -> void:
 			kg += _kg(data.armour[m["armour"]].get("weight_kg"))
 			u.armour_res = maxi(u.armour_res, int(data.armour[m["armour"]]["resistance"]))
 		if m.has("sidearm"):
-			kg += _kg(data.weapons[m["sidearm"]].get("weight_kg"))
+			kg += _kg(gear(m["sidearm"]).get("weight_kg"))
 		slowest = minf(slowest, _move_for_load(kg))
 		if not seen.has(m["weapon"]):
 			var ammo_key: String = ""
@@ -483,7 +494,7 @@ func _make_enemy_unit(def: Dictionary, band: Band, i: int) -> Unit:
 
 
 func _weapon_entry(key: String, ammo_key: String) -> Dictionary:
-	var wd: Dictionary = data.weapons[key]
+	var wd := gear(key)
 	var mag := int(wd.get("magazine", 1)) + int(wd.get("chamber", 0))
 	return {"key": key, "w": wd, "ammo": data.ammo.get(ammo_key, {}), "mag": mag, "mag_max": mag, "men": 1}   # mag: rounds left per man
 
@@ -981,16 +992,17 @@ func shoot(u: Unit, target: Unit) -> Array:
 ## Fires the weapon in hand, whoever's turn it is; the caller has paid the AP.
 ## aims: the men a burst is spread across (just the target for a normal shot).
 ## points: suppression each round puts on enemies it passes close to.
-func _fire(u: Unit, target: Unit, aims: Array, points: int) -> Array:
+## each: rounds from every rifle (more than one only for Burst).
+func _fire(u: Unit, target: Unit, aims: Array, points: int, each := 1) -> Array:
 	var lead := u.wi
 	var name_fired: String = u.weapon()["w"]["name"]
 	var events: Array = []
-	var shots := _shots_for(u)
+	var shots := _shots_for(u, each)
 	var volley: bool = shots.size() > 1 and not u.weapon()["w"].has("rounds_per_burst")
 	if volley and aims.size() == 1:
 		aims = _band_near(u, target, float(data.rule("volley_shift_m")))
 	if volley:
-		u.weapon()["mag"] -= 1
+		u.weapon()["mag"] -= mini(each, u.weapon()["mag"])
 	if u.support_fire and u.wi == 0 and u.weapons.size() > 1 and not u.has_sidearm(1) and not u.supported and u.weapons[1]["mag"] > 0:
 		u.supported = true
 		u.weapons[1]["mag"] -= 1
@@ -1051,8 +1063,8 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int) -> Array:
 
 
 ## The rounds one trigger pull of the weapon in hand sends: a burst from one
-## gun, or one round from every man who carries this rifle.
-func _shots_for(u: Unit) -> Array:
+## gun, or one round (or each) from every man who carries this rifle.
+func _shots_for(u: Unit, each := 1) -> Array:
 	var out: Array = []
 	var w: Dictionary = u.weapon()["w"]
 	var first := u.first_shooter(u.wi)
@@ -1060,8 +1072,9 @@ func _shots_for(u: Unit) -> Array:
 		for r in mini(int(w["rounds_per_burst"]), maxi(u.weapon()["mag"], 1)):
 			out.append({"wi": u.wi, "man": first, "r": r})
 	else:
-		for i in u.shooters(u.wi):
-			out.append({"wi": u.wi, "man": first + i, "r": 0})
+		for r in clampi(each, 1, maxi(u.weapon()["mag"], 1)):
+			for i in u.shooters(u.wi):
+				out.append({"wi": u.wi, "man": first + i, "r": r})
 	return out
 
 
@@ -1423,6 +1436,7 @@ func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bo
 	var energy := int(ammo.get("energy", w.get("energy", 50)))
 	if pellets > 1:
 		energy = int(ammo.get("energy_per_pellet", 6))
+	energy = energy * int(w.get("energy_pct", 100)) / 100      # a shorter barrel
 	var max_m := minf(float(ammo.get("effective_range_m", w.get("effective_range_m", 150))) * 2.0, 160.0)
 	var bodies := _bodies(u, caught, rng)
 	var out: Array = []
@@ -1445,11 +1459,13 @@ func scatter(u: Unit, dir: Vector3, round_index: int, rng: SimRng, man := 0) -> 
 	var recoil := float(low["recoil_pct"]) / 100.0
 	if covered_toward(u, Vector2(dir.x, dir.z)):     # the steadier of the two counts, never both
 		recoil = minf(recoil, float(data.abilities["take_cover"]["recoil_pct"]) / 100.0)
-	recoil *= float(u.perks.get("recoil_mult", 1.0))
+	recoil *= float(u.perks.get("recoil_mult", 1.0)) * float(w.get("recoil_growth", 1.0))
 	if not follow.is_empty():
 		spread *= 1.0 + (float(follow[mini(u.shots_this_turn, follow.size() - 1)]) - 1.0) * recoil
 	if w.has("rounds_per_burst"):
 		spread *= 1.0 + 0.08 * recoil * round_index      # recoil climbs during a burst
+	else:
+		spread *= 1.0 + float(data.abilities["burst"]["climb"]) * recoil * round_index
 	spread *= float(_specialty(u).get("spread_mult", 1.0)) * (1.0 - stat_bonus(u, "ranged_accuracy", man) / 100.0)
 	if side_to_move != u.side:
 		spread *= float(data.rule("overwatch_spread_mult")) * (1.0 - stat_bonus(u, "awareness") / 100.0)
@@ -1593,7 +1609,7 @@ func ability_problem(u: Unit, key: String) -> String:
 	if u.used.has(key) and not a.get("repeat", false):
 		return "already used this turn"
 	if a.has("weapon") and u.weapon().get("key", "") != a["weapon"]:
-		return "needs the %s in hand" % data.weapons[a["weapon"]]["name"]
+		return "needs the %s in hand" % gear(a["weapon"])["name"]
 	if key == "aim" and u.aimed:
 		return "already aiming"
 	if (a.has("weapon") or key in ["overwatch", "aim"]) and u.weapon()["mag"] <= 0:
@@ -1619,6 +1635,8 @@ func ability_problem(u: Unit, key: String) -> String:
 
 ## What an ability costs this unit, in AP and in Nerve.
 func ability_ap(u: Unit, key: String) -> int:
+	if data.abilities[key].get("as_shot", false):
+		return shot_ap(u)
 	return maxi(0, int(data.abilities[key]["ap"]) - int(u.perks.get("cheaper", {}).get(key, {}).get("ap", 0)))
 
 
@@ -1725,6 +1743,8 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 			for k in 2:
 				if target.active() and u.weapon()["mag"] > 0:
 					ev.append_array(_fire(u, target, [target], 1))
+		"burst":
+			ev.append_array(_fire(u, target, [target], 1, int(a["rounds"])))
 		"stopping_blast":
 			var front := _in_front(u, target, float(a["range_m"]), float(a["half_angle_deg"]))
 			ev.append_array(_fire(u, target, [target], 1))

@@ -1478,7 +1478,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_5:
 				if _selected != null and _choices().size() > _selected.abilities.size():
 					_on_ability(_selected.abilities.size())
-			KEY_6, KEY_7:                       # learned in the campaign; 5 is the heroic move
+			KEY_6, KEY_7, KEY_8:                     # learned in the campaign; 5 is the heroic move
 				if _selected != null and event.keycode - KEY_2 < _selected.abilities.size():
 					_on_ability(event.keycode - KEY_2)
 			KEY_ESCAPE:

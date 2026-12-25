@@ -21,6 +21,8 @@ var stealth: Dictionary = {}     # the night raid, see stealth_sim.gd
 var growth: Dictionary = {}      # stats and skills of the company
 var stats: Dictionary = {}       # key -> one entry of growth.stats
 var skills: Dictionary = {}      # key -> one entry of growth.skills
+var upgrades: Dictionary = {}    # key -> one weapon upgrade, in the order of upgrades.json
+var guns: Array = []             # the headings they are sold under: {key, name}
 var errors: PackedStringArray = []
 
 
@@ -47,6 +49,15 @@ func base_stats(unit_key: String) -> Dictionary:
 		if own.has(st["key"]) or not st.get("leader", false):
 			out[st["key"]] = int(own.get(st["key"], growth["average"]))
 	return out
+
+
+## A weapon as it is with these upgrades (keys of upgrades.json) fitted.
+func weapon_with(key: String, fitted: Array) -> Dictionary:
+	var w: Dictionary = weapons[key]
+	for k in fitted:
+		if upgrades.has(k) and upgrades[k]["weapons"].has(key):
+			w = w.merged(upgrades[k]["set"], true)
+	return w
 
 
 ## The entry of growth.json for one stat.
@@ -78,6 +89,10 @@ func _load() -> void:
 		skills[k["key"]] = k
 	for st in growth.get("stats", []):
 		stats[st["key"]] = st
+	var arms := _read_json(DATA_DIR + "/upgrades.json")
+	guns = arms.get("guns", [])
+	for up in arms.get("upgrades", []):
+		upgrades[up["key"]] = up
 	for f in _list_json(DATA_DIR + "/units"):
 		var u: Dictionary = _read_json(f)
 		for entry in u.get("units", []):
