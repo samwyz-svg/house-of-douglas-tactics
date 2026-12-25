@@ -138,4 +138,9 @@ func test_only_in_points_battles() -> void:
 	var c := Campaign.start(data, 7, "")
 	Skirmish.make(data, c.options())
 	c.set_up(Skirmish.KEY)
-	check(not data.battles[Skirmish.KEY]["house"].any(func(h): return h["unit"] == "swordsman"), "not one of the company")
+	check(not data.battles[Skirmish.KEY]["house"].any(func(h): return h["unit"] == "swordsman"), "not one of the company until he is hired")
+	c.s["money"] = 100
+	check(c.buy("fighter") and not c.buy("fighter"), "once")
+	Skirmish.make(data, c.options())
+	c.set_up(Skirmish.KEY)
+	check(data.battles[Skirmish.KEY]["house"].any(func(h): return h["unit"] == "swordsman" and h["stats"]["melee_accuracy"] == 18), "then he is")

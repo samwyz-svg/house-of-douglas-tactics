@@ -215,11 +215,22 @@ func _spot_point(c: Vector2i) -> Vector3:
 
 
 ## What a guard standing at c and facing dir sees: cell index -> NOTICED or SEEN.
-func view(c: Vector2i, dir: int) -> Dictionary:
-	var key := [walk.idx(c), dir]
+## far_off: how many metres further away than he is the man looked for seems, see hush.
+func view(c: Vector2i, dir: int, far_off := 0.0) -> Dictionary:
+	var key := [walk.idx(c), dir, far_off]
 	if _views.has(key):
 		return _views[key]
 	var out := {}
+	if far_off != 0.0:
+		var plain := view(c, dir)
+		for i in plain:
+			var d := Vector2(walk.cell_of(i) - c).length()
+			if d <= _vision("touch_m") or _lit.has(i) or d + far_off <= _vision("near_m"):
+				out[i] = SEEN
+			elif d + far_off <= _vision("far_m"):
+				out[i] = NOTICED
+		_views[key] = out
+		return out
 	var near := _vision("near_m")
 	var eyes := walk.world_pos(c) + Vector3(0, 1.65, 0)
 	var ahead := Vector2.ZERO if dir == ROUND else Vector2(WalkGrid.DIRS[dir]).normalized()
@@ -236,28 +247,34 @@ func view(c: Vector2i, dir: int) -> Dictionary:
 	return out
 
 
-## What all the guards see where they stand now.
-func watched() -> Dictionary:
+## Metres nearer than an average man a guard has to be to spot this one; less than 0
+## for a clumsy one.
+func hush(u: Unit) -> float:
+	return stat_bonus(u, "stealth") if u != null else 0.0
+
+
+## What all the guards see where they stand now, looking for this man (or an average one).
+func watched(u: Unit = null) -> Dictionary:
 	var steps: Array = []
 	for id in guards:
 		if _on_guard(id) and guards[id]["state"] != ALERT:
 			steps.append([units[id].cell, guards[id]["dir"]])
-	return _merge(steps)
+	return _merge(steps, hush(u))
 
 
 ## What they will see on their coming turn if nothing disturbs them.
-func watched_next() -> Dictionary:
+func watched_next(u: Unit = null) -> Dictionary:
 	var steps: Array = []
 	for id in guards:
 		if _on_guard(id):
 			steps.append_array(steps_of(id))
-	return _merge(steps)
+	return _merge(steps, hush(u))
 
 
-func _merge(steps: Array) -> Dictionary:
+func _merge(steps: Array, far_off: float) -> Dictionary:
 	var out := {}
 	for s in steps:
-		var v := view(s[0], s[1])
+		var v := view(s[0], s[1], far_off)
 		for i in v:
 			if v[i] > out.get(i, 0):
 				out[i] = v[i]
@@ -318,7 +335,7 @@ func carried_by(u: Unit) -> int:
 func set_running(u: Unit, on: bool) -> void:
 	on = on and carried_by(u) < 0
 	running[u.id] = on or alarm
-	u.move_m = float(data.stealth["house_move"]["carry_m" if carried_by(u) >= 0 else ("run_m" if running[u.id] else "sneak_m")]) + stat_bonus(u, "fitness")
+	u.move_m = float(data.stealth["house_move"]["carry_m" if carried_by(u) >= 0 else ("run_m" if running[u.id] else "sneak_m")]) + stat_bonus(u, "stamina")
 
 
 func in_scrub(c: Vector2i) -> bool:
@@ -332,7 +349,7 @@ func reachable(u: Unit) -> Dictionary:
 	if alarm:
 		return any
 	var shut := _occupied_except(u)
-	shut.merge(watched())
+	shut.merge(watched(u))
 	shut.erase(walk.idx(u.cell))
 	var safe := walk.search([u.cell], move_budget(u) * leg_cost(u), shut)
 	var dist: PackedInt32Array = any["dist"].duplicate()
@@ -359,7 +376,7 @@ func risk(u: Unit, path: Array) -> Dictionary:
 		for id in guards:
 			if not _on_guard(id) or guards[id]["state"] == ALERT:
 				continue
-			var level: int = view(units[id].cell, guards[id]["dir"]).get(i, 0)
+			var level: int = view(units[id].cell, guards[id]["dir"], hush(u)).get(i, 0)
 			if level == SEEN and out["by"] < 0:
 				out["seen"] = k
 				out["by"] = id
@@ -527,7 +544,7 @@ func _take_turn(id: int, walks: Array, ev: Array) -> void:
 			if gd["state"] != ALERT and not bodies[b]["hidden"] and bodies[b]["by"] < 0 and v.get(walk.idx(bodies[b]["cell"]), 0) == SEEN:
 				_spot(id, units[b], ev)
 		for h in living(HOUSE):
-			var level: int = v.get(walk.idx(h.cell), 0)
+			var level: int = view(u.cell, s[1], hush(h)).get(walk.idx(h.cell), 0)
 			if gd["state"] == ALERT or level == 0:
 				continue
 			if level == SEEN:
@@ -613,7 +630,7 @@ func kill_chance(u: Unit, target: Unit) -> float:
 		var caught := _comrades_caught(u, target, SimRng.new(COMRADE_SALT + s * 131 + u.id * 1009 + target.id * 17))
 		for shot in _shots_for(u):
 			var rng := SimRng.new(0x51A7 + s * 131 + shot["r"] * 7 + u.id * 1009 + target.id * 17)
-			for res in _fire_round(u, target, shot["r"], rng, false, caught):
+			for res in _fire_round(u, target, shot["r"], rng, false, caught, shot["man"]):
 				for h in res["hits"]:
 					if h[0] == target.id:
 						hp -= _bullet_wound(u.weapon(), h[1], target)

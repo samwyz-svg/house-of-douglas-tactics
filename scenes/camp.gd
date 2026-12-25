@@ -15,7 +15,7 @@ var data: GameData
 var campaign: Campaign
 var _page: VBoxContainer
 var _raiders := 0                  # how many men the raid takes
-var _training := ""                 # the NCO or kind of team (unit key) whose sheet is open
+var _training := -1                # id of the man whose sheet is open
 var _sure := false                 # "Start again" has been pressed once
 
 
@@ -72,18 +72,28 @@ func _buy(what: String) -> void:
 	_draw_page()
 
 
-func _open_sheet(unit_key: String) -> void:
-	_training = unit_key
+func _open_sheet(id: int) -> void:
+	_training = id
 	_draw_page()
 
 
 func _raise_stat(stat: String) -> void:
-	campaign.raise_stat(campaign.trainee(_training), stat)
+	campaign.raise_stat(campaign.s["people"][_training], stat)
 	_draw_page()
 
 
 func _learn(skill: String) -> void:
-	campaign.learn(campaign.trainee(_training), skill)
+	campaign.learn(campaign.s["people"][_training], skill)
+	_draw_page()
+
+
+func _set_job(job: String) -> void:
+	campaign.set_job(campaign.s["people"][_training], job)
+	_draw_page()
+
+
+func _set_alone(on: bool) -> void:
+	campaign.set_alone(campaign.s["people"][_training], on)
 	_draw_page()
 
 
@@ -92,7 +102,7 @@ func _start_again() -> void:
 		_sure = true
 	else:
 		_sure = false
-		_training = ""
+		_training = -1
 		campaign = Campaign.start(data, _roll())
 		BattleChoice.campaign = campaign
 	_draw_page()
@@ -101,8 +111,8 @@ func _start_again() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		_go()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and _training != "":
-		_open_sheet("")
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and _training >= 0:
+		_open_sheet(-1)
 
 
 # --- the page --------------------------------------------------------------------------
@@ -126,11 +136,10 @@ func _draw_page() -> void:
 	_button(foot, "Main screen", _leave, 150)
 	_button(foot, "New campaign" if campaign.over() or not _sure else "Really start again?", _start_again, 200)
 	var right := _column(cols, RIGHT_W)
-	if _training != "":
-		_sheet(right, campaign.trainee(_training))
+	if _training >= 0:
+		_sheet(right, campaign.s["people"][_training])
 		return
 	_leaders(right)
-	_teams(right)
 	_men(right)
 	if not campaign.over():
 		_stores(right)
@@ -214,125 +223,175 @@ func _leaders(parent: Control) -> void:
 	var row := _row(parent, 14)
 	for p in campaign.people("nco"):
 		var st := campaign.state(p)
-		var card := _column(row, 160)
-		var face := TextureRect.new()
-		face.texture = load("res://art/portraits/%s.png" % p["unit"])
-		face.custom_minimum_size = Vector2(110, 110)
-		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+		var card := _column(row, 150)
+		var face := _face(card, p["unit"], 110)
 		face.modulate = {"fit": Color.WHITE, "wounded": Color(0.75, 0.6, 0.5), "dead": Color(0.25, 0.25, 0.25)}[st]
-		card.add_child(face)
 		_text(card, p["name"], 18, INK if st != "dead" else DIM)
 		_text(card, _state_text(p), 14, STATE_COLOURS[st])
 		if st != "dead":
-			_train_button(card, p, "Train", 150)
-	var officer: Dictionary = campaign.people("officer")[0]
-	var o := _column(row, 130)
-	_text(o, "Officer", 18, INK)
-	_text(o, _state_text(officer), 14, STATE_COLOURS[campaign.state(officer)])
-	var medic: Dictionary = campaign.people("medic")[-1]
-	_text(o, medic["name"], 18, INK if not medic["dead"] else DIM)
-	_text(o, _state_text(medic), 14, STATE_COLOURS[campaign.state(medic)])
+			_train_button(card, p, "Train", 140)
+	var others := _column(row, 190)
+	for p in campaign.people("officer") + [campaign.people("medic")[-1]] + campaign.people("fighter"):
+		if campaign.state(p) == "fit":
+			_train_button(others, p, p["name"], 190)
+		else:
+			_text(others, "%s, %s" % [p["name"], _state_text(p)], 15, STATE_COLOURS[campaign.state(p)])
 
 
-## Each kind of team learns together, whoever serves in it.
-func _teams(parent: Control) -> void:
-	var row := _row(parent)
-	_text(row, "Teams", 18, INK).custom_minimum_size.x = 60
-	for t in campaign.s["teams"]:
-		_train_button(row, t, t["name"], 190)
+func _face(parent: Control, unit_key: String, px: int) -> TextureRect:
+	var face := TextureRect.new()
+	face.texture = UnitCard.portrait(data.units[unit_key], "")
+	face.custom_minimum_size = Vector2(px, px)
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	parent.add_child(face)
+	return face
 
 
-## Opens a sheet. Gold while there is something the XP would buy.
-func _train_button(parent: Control, t: Dictionary, label: String, width: float) -> void:
-	var b := _button(parent, "%s: %d XP" % [label, campaign.free_xp(t)], _open_sheet.bind(t["unit"]), width)
+## Opens a sheet. Gold while he is waiting to be told what to learn.
+func _train_button(parent: Control, p: Dictionary, label: String, width: float) -> void:
+	var b := _button(parent, "%s: %d XP" % [label, campaign.free_xp(p)], _open_sheet.bind(p["id"]), width)
 	b.custom_minimum_size.y = 34
 	b.add_theme_font_size_override("font_size", 15)
-	if campaign.can_improve(t):
+	if campaign.needs_orders(p):
 		b.add_theme_color_override("font_color", GOLD)
 
 
-## Ratings and skills of one NCO or kind of team, and what his XP can buy.
-func _sheet(parent: Control, t: Dictionary) -> void:
-	var nco: bool = data.units[t["unit"]].get("nco", false)
+## One man: what he serves as, his stats and skills, and what his XP can buy.
+func _sheet(parent: Control, p: Dictionary) -> void:
+	parent.add_theme_constant_override("separation", 3)
 	var top := _row(parent, 16)
-	if nco:
-		var face := TextureRect.new()
-		face.texture = load("res://art/portraits/%s.png" % t["unit"])
-		face.custom_minimum_size = Vector2(110, 110)
-		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		top.add_child(face)
+	if p["unit"] != "" and UnitCard.portrait(data.units[p["unit"]], "") != null:
+		_face(top, p["unit"], 96)
 	var who := _column(top, 0)
+	who.add_theme_constant_override("separation", 4)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_text(who, t["name"] if nco else "Every %s" % t["name"], 28, INK)
-	_text(who, "%d XP to spend, %d earned so far" % [campaign.free_xp(t), t["xp"]], 18, GOLD if campaign.can_improve(t) else DIM)
-	_text(who, "He earns XP in every battle he fights." if nco else "They earn XP whenever a team of this kind fights. New men learn it from the old hands.", 14, DIM)
-	_button(top, "Back [Esc]", _open_sheet.bind(""), 130).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	parent.add_child(HSeparator.new())
+	_text(who, p["name"], 26, INK)
+	var jobs := campaign.jobs(p)
+	if jobs.size() > 1:
+		var row := _row(who, 6)
+		for sp in jobs:
+			var b := _button(row, sp["name"], _set_job.bind(sp["key"]), 130)
+			b.custom_minimum_size.y = 32
+			b.add_theme_font_size_override("font_size", 15)
+			b.disabled = not campaign.can_train(p)
+			if sp["key"] == p["job"]:
+				b.add_theme_color_override("font_color", GOLD)
+	else:
+		_text(who, campaign.job_name(p), 16, DIM)
+	_text(who, "%d XP to spend, %d earned so far" % [campaign.free_xp(p), p["xp"]], 17, GOLD if campaign.needs_orders(p) else DIM)
+	_button(top, "Back [Esc]", _open_sheet.bind(-1), 120).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var auto := _row(parent)
+	var tick := _button(auto, "Trains himself: %s" % ("yes" if p["alone"] else "no"), _set_alone.bind(not p["alone"]), 190)
+	tick.custom_minimum_size.y = 32
+	tick.add_theme_font_size_override("font_size", 15)
+	var plan := _text(auto, _plan_text(p), 14, DIM)
+	plan.autowrap_mode = TextServer.AUTOWRAP_WORD
+	plan.custom_minimum_size = Vector2(RIGHT_W - 204, 40)
+	plan.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_text(parent, "What each point above 12, the average, does for him (and each below takes away):", 14, DIM)
+	var group := ""
 	for st in data.growth["stats"]:
-		if t["stats"].has(st["key"]):
-			_stat_row(parent, t, st)
-	parent.add_child(HSeparator.new())
-	_text(parent, "Skills", 22, INK)
-	var tree := campaign.tree(t)
+		if p["stats"].has(st["key"]):
+			if st["group"] != group:
+				group = st["group"]
+				_text(parent, group, 14, GOLD)
+			_stat_row(parent, p, st)
+	var tree := campaign.tree(p)
 	for i in tree.size():
-		if i > 0:
-			_text(parent, "Then, once one of those is learned:", 14, DIM)
+		_text(parent, "Skills" if i == 0 else "Then, once one of those is learned", 14, GOLD)
 		var row := _row(parent)
 		for skill in tree[i]:
-			_skill_card(row, t, skill)
+			_skill_card(row, p, skill)
 
 
-func _stat_row(parent: Control, t: Dictionary, st: Dictionary) -> void:
-	var now: int = t["stats"][st["key"]]
+func _plan_text(p: Dictionary) -> String:
+	if not p["alone"]:
+		return "His XP waits here until you spend it."
+	var plan := campaign.plan(p)
+	if plan.is_empty():
+		return "He follows the usual path for his specialty. No XP to spend now."
+	var count := {}
+	for k in plan:
+		count[k] = count.get(k, 0) + 1
+	return "When you march: " + ", ".join(count.keys().map(func(k):
+		return data.skills[k]["name"] if data.skills.has(k) else "%s +%d" % [data.stat(k)["name"], count[k]])) + ". Or spend it yourself."
+
+
+func _stat_row(parent: Control, p: Dictionary, st: Dictionary) -> void:
+	var now: int = p["stats"][st["key"]]
 	var row := _row(parent)
-	_text(row, st["name"], 19, INK).custom_minimum_size.x = 140
-	var pips := _row(row, 4)
-	for i in int(data.growth["max"]):
-		var pip := ColorRect.new()
-		pip.color = GOLD if i < now else Color(1, 1, 1, 0.12)
-		pip.custom_minimum_size = Vector2(22, 14)
-		pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		pips.add_child(pip)
-	_text(row, str(now), 19, INK).custom_minimum_size.x = 24
-	_text(row, st["text"], 15, DIM).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var why := campaign.stat_problem(t, st["key"])
-	var b := _button(row, "Best" if why == "as good as it gets" else "+1 for %d XP" % campaign.stat_xp(), _raise_stat.bind(st["key"]), 130)
+	_text(row, st["name"], 16, INK).custom_minimum_size.x = 134
+	_text(row, str(now), 17, INK).custom_minimum_size.x = 24
+	var bar := ProgressBar.new()
+	bar.max_value = int(data.growth["max"])
+	bar.value = now
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(120, 10)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.add_theme_stylebox_override("background", UnitCard._flat(Color(1, 1, 1, 0.12)))
+	bar.add_theme_stylebox_override("fill", UnitCard._flat(GOLD))
+	row.add_child(bar)
+	var text := _text(row, st["text"], 14, DIM)
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.clip_text = true
+	text.tooltip_text = st["text"]
+	text.mouse_filter = Control.MOUSE_FILTER_PASS
+	var why := campaign.stat_problem(p, st["key"])
+	var b := _button(row, "Best" if why == "as good as it gets" else "+1, %d XP" % campaign.stat_xp(), _raise_stat.bind(st["key"]), 86)
+	b.custom_minimum_size.y = 26
+	b.add_theme_font_size_override("font_size", 14)
 	b.disabled = why != ""
 
 
-func _skill_card(parent: Control, t: Dictionary, skill: String) -> void:
-	var why := campaign.skill_problem(t, skill)
+func _skill_card(parent: Control, p: Dictionary, skill: String) -> void:
+	var why := campaign.skill_problem(p, skill)
 	var known := why == "learned"
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(1, 0.82, 0.29, 0.14) if known else Color(1, 1, 1, 0.06)
-	box.set_content_margin_all(12)
+	box.set_content_margin_all(8)
 	box.set_corner_radius_all(4)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", box)
 	parent.add_child(panel)
-	var card := _column(panel, RIGHT_W / 2 - 30)
-	_text(card, data.skills[skill]["name"], 19, GOLD if known else INK)
-	var text := _text(card, data.skills[skill]["text"], 15, INK if known else DIM)
-	text.autowrap_mode = TextServer.AUTOWRAP_WORD
-	text.custom_minimum_size = Vector2(RIGHT_W / 2 - 30, 44)
+	var card := _column(panel, RIGHT_W / 2 - 22)
+	card.add_theme_constant_override("separation", 2)
+	var head := _row(card)
+	_text(head, data.skills[skill]["name"], 17, GOLD if known else INK).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if known:
-		_text(card, "Learned", 16, GOLD).custom_minimum_size.y = 42
+		_text(head, "Learned", 15, GOLD).custom_minimum_size.y = 28
 	else:
-		_button(card, "Learn for %d XP" % campaign.skill_xp(), _learn.bind(skill), 170).disabled = why != ""
+		var b := _button(head, "Learn, %d XP" % campaign.skill_xp(), _learn.bind(skill), 110)
+		b.custom_minimum_size.y = 28
+		b.add_theme_font_size_override("font_size", 14)
+		b.disabled = why != ""
+	var text := _text(card, data.skills[skill]["text"], 14, INK if known else DIM)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD
+	text.custom_minimum_size = Vector2(RIGHT_W / 2 - 22, 40)
 
 
+## Everyone else, by specialty. Press a name for his sheet.
 func _men(parent: Control) -> void:
-	for trade in ["man", "scout"]:
-		var fit := campaign.people(trade, "fit").size()
-		_text(parent, "%d %s fit to fight" % [fit, "men" if trade == "man" else "scouts"], 18, INK)
-		var grid := GridContainer.new()
-		grid.columns = 4
-		parent.add_child(grid)
-		for p in campaign.people(trade):
-			var l := _text(grid, "%s, %s" % [p["name"], _state_text(p)], 14, STATE_COLOURS[campaign.state(p)])
-			l.custom_minimum_size = Vector2(RIGHT_W / 4 - 4, 0)
-			l.clip_text = true
+	_text(parent, "%d men and %d scouts fit to fight. Press a name to see him." % [campaign.people("man", "fit").size(), campaign.people("scout", "fit").size()], 16, INK)
+	var all := campaign.people("man") + campaign.people("scout")
+	var order: Array = data.growth["specialties"].map(func(sp): return sp["key"])
+	all.sort_custom(func(a, b): return [a["dead"], order.find(a["job"]), -a["xp"], a["id"]] < [b["dead"], order.find(b["job"]), -b["xp"], b["id"]])
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size = Vector2(RIGHT_W, mini(ceili(all.size() / 3.0), 7) * 32)
+	parent.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 4)
+	scroll.add_child(grid)
+	for p in all:
+		var b := _button(grid, "%s, %s, %s" % [p["name"], campaign.job_name(p).to_lower(), _state_text(p)], _open_sheet.bind(p["id"]), RIGHT_W / 3 - 10)
+		b.custom_minimum_size.y = 28
+		b.add_theme_font_size_override("font_size", 14)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.clip_text = true
+		b.add_theme_color_override("font_color", GOLD if campaign.needs_orders(p) else STATE_COLOURS[campaign.state(p)])
 
 
 func _stores(parent: Control) -> void:
@@ -345,15 +404,19 @@ func _stores(parent: Control) -> void:
 	grid.add_theme_constant_override("v_separation", 8)
 	parent.add_child(grid)
 	for item in [
-			["man", "Hire a man", "New men are steady enough, but veterans hold their Nerve better."],
+			["man", "Hire a man", "Every new man rolls his own stats. Veterans hold their Nerve better."],
 			["scout", "Hire a scout", "For the Scout Section."],
 			["medic", "Hire a medic", "Bring him to battle: whoever he saves there does not die."],
+			["fighter", "Hire Big Tam", "Goes in alone with broadsword and pistol."],
 			["surgeon", "Field surgeon", "Next battle: half as many of those who go down will die."],
 			["stores", "Extra stores", "Next battle: %d more points to field. Bought %d of %d." % [int(def["stores"]["points"]), campaign.s["stores"], int(def["stores"]["max"])]]]:
 		if item[0] == "medic" and not campaign.people("medic")[-1]["dead"]:
 			continue
+		if item[0] == "fighter" and not campaign.holder(Campaign.FIGHTER).is_empty():
+			continue
 		var bought: bool = item[0] == "surgeon" and campaign.s["surgeon"]
 		var b := _button(grid, "%s, %s" % [item[1], "hired" if bought else _pounds(campaign.price(item[0]))], _buy.bind(item[0]), 240)
+		b.custom_minimum_size.y = 34
 		b.disabled = not campaign.can_buy(item[0])
 		_text(grid, item[2], 15, DIM)
 

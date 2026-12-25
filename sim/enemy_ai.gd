@@ -55,6 +55,8 @@ func _plan_for(b: BattleSim.Band, men: Array, house: Array) -> Dictionary:
 	var guns: Array = men.filter(func(u): return b.kind != "riders" and _can_fire(u))
 	var best := -1
 	var best_score := 0.0
+	# A stealthy man draws less attention: they would rather go for somebody else.
+	var draws := func(h) -> float: return 1.0 - sim.stat_points(h, "stealth") * sim.data.stat("stealth")["draws_pct"] / 100.0
 	var hard := 1.0 - float(sim.data.abilities["take_cover"]["dodge_pct"]) / 100.0
 	for h in house:
 		var n := 0
@@ -63,7 +65,7 @@ func _plan_for(b: BattleSim.Band, men: Array, house: Array) -> Dictionary:
 		for u in guns:
 			if _in_sight(u, h):
 				n += 1
-				worth += hard if sim.covered_from(h, u) else 1.0
+				worth += draws.call(h) * (hard if sim.covered_from(h, u) else 1.0)
 				near = minf(near, sim.distance_m(u, h))
 		if n * 3 >= guns.size() and n > 0 and worth - near / 1000.0 > best_score:
 			best = h.id
@@ -73,7 +75,7 @@ func _plan_for(b: BattleSim.Band, men: Array, house: Array) -> Dictionary:
 	if not guns.is_empty():
 		return {"kind": "advance", "target": -1}
 	# Everyone else: whoever the most men can run down.
-	var most := 0
+	var most := 0.0
 	var least := INF
 	for h in house:
 		if men.all(func(u): return sim.distance_m(u, h) * 10.0 > _charge_reach(u)):
@@ -86,8 +88,9 @@ func _plan_for(b: BattleSim.Band, men: Array, house: Array) -> Dictionary:
 			total += minf(here, 1.0e5)
 			if here <= _charge_reach(u):
 				n += 1
-		if n * 3 >= men.size() and (n > most or (n == most and total < least)):
-			most = n
+		var worth: float = n * draws.call(h)
+		if n * 3 >= men.size() and n > 0 and (worth > most or (worth == most and total < least)):
+			most = worth
 			least = total
 			best = h.id
 	return {"kind": "charge" if most > 0 else "advance", "target": best}
@@ -174,7 +177,9 @@ func _act(u: BattleSim.Unit, b: BattleSim.Band) -> Array:
 		for i in 2:
 			if foe == null or u.ap <= 0:
 				break
-			ev.append_array(sim.melee_attack(u, foe))
+			ev.append_array(_attack(u, foe))
+			if not u.alive:
+				return ev
 			foe = _foe_in_reach(u)
 		return ev
 	if u.id == sim.commander:
@@ -210,7 +215,15 @@ func _act(u: BattleSim.Unit, b: BattleSim.Band) -> Array:
 	foe = _foe_in_reach(u)
 	if foe != null and charging:
 		u.ap = 1
-		ev.append_array(sim.melee_attack(u, foe))
+		ev.append_array(_attack(u, foe))
+	return ev
+
+
+## The answer to a blow that missed may be the end of him.
+func _attack(u: BattleSim.Unit, foe: BattleSim.Unit) -> Array:
+	var ev := sim.melee_attack(u, foe)
+	if not u.alive:
+		_occupied.erase(sim.walk.idx(u.cell))
 	return ev
 
 
@@ -281,10 +294,14 @@ func _summary(b: BattleSim.Band, ev: Array) -> Array:
 	var shots := 0
 	var hits := 0
 	var strikes := 0
+	var answers := 0          # blows that missed and were paid back
 	var downs := 0
 	var watch_rounds := 0
 	var watch_kills := 0
+	var by_hand := false
 	for e in ev:
+		if e["t"] in ["shot", "melee"]:
+			by_hand = e["t"] == "melee"
 		match e["t"]:
 			"shot":
 				if sim.units[e["id"]].side == BattleSim.HOUSE:
@@ -292,14 +309,17 @@ func _summary(b: BattleSim.Band, ev: Array) -> Array:
 				else:
 					shots += 1
 			"melee":
-				strikes += 1
+				if e["back"]:
+					answers += 0 if e["miss"] else 1
+				else:
+					strikes += 1
 			"hit":
 				if sim.units[e["id"]].side == BattleSim.HOUSE:
 					hits += 1
 			"death":
 				if sim.units[e["id"]].side == BattleSim.HOUSE:
 					downs += 1
-				else:
+				elif not by_hand:
 					watch_kills += 1
 	var out: Array = []
 	if watch_rounds > 0:
@@ -308,6 +328,8 @@ func _summary(b: BattleSim.Band, ev: Array) -> Array:
 		out.append({"t": "log", "text": "%s fires %d shots." % [b.name, shots]})
 	if strikes > 0:
 		out.append({"t": "log", "text": "%s strikes %d time%s in close combat." % [b.name, strikes, "" if strikes == 1 else "s"]})
+	if answers > 0:
+		out.append({"t": "log", "text": "The House strikes back %d time%s." % [answers, "" if answers == 1 else "s"]})
 	if hits > 0:
 		out.append({"t": "log", "text": "The House takes %d wound%s." % [hits, "" if hits == 1 else "s"]})
 	return out

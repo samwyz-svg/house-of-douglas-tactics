@@ -12,19 +12,22 @@ func _init() -> void:
 	await process_frame
 	var c := Campaign.start(GameData.load_all(), 12)
 	c.s["battle"] = 1
-	for t in c.trainees():
-		t["xp"] = 25 if t["unit"] in ["nco_bell", "nco_pike", "spats_team"] else 10
-	c.learn(c.trainee("nco_bell"), "steady_shot")
-	c.learn(c.trainee("spats_team"), "birdshot")
-	c.learn(c.trainee("spats_team"), "pepper_balls")
-	c.learn(c.trainee("nco_pike"), "birdshot")
-	c.learn(c.trainee("nco_pike"), "pepper_balls")
+	for p in c.s["people"]:
+		p["xp"] = 25 if p["id"] % 3 == 0 else 10
+	for key in ["nco_bell", "nco_pike"]:
+		c.holder(key)["xp"] = 25
+	c.learn(c.holder("nco_bell"), "steady_shot")
+	c.learn(c.holder("nco_pike"), "birdshot")
+	c.learn(c.holder("nco_pike"), "pepper_balls")
+	var gunner: Dictionary = c.people("man").filter(func(p): return p["job"] == "spats_team")[0]
+	gunner["xp"] = 34
 	BattleChoice.campaign = c
 	change_scene_to_file("res://scenes/camp.tscn")
 	await _shot("0_camp")
-	for key in ["nco_bell", "spats_team"]:
-		current_scene._open_sheet(key)
-		await _shot("1_" + key)
+	for p in [c.holder("nco_bell"), gunner]:
+		current_scene._open_sheet(p["id"])
+		await _shot("1_" + p["job"])
+	c.train_the_rest()
 	c.s["battle"] = 0
 	current_scene._go()
 	await _wait(8)

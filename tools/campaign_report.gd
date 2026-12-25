@@ -1,7 +1,7 @@
 ## Plays whole campaigns with the simple computer player, to tune pay, prices and
 ## the size of the battles. Between battles it hires a surgeon, buys stores while
-## it has the men for them, and hires men with the rest. XP goes on skills as soon as
-## they can be had (train=0 leaves it unspent), then on marksmanship.
+## it has the men for them, and hires men with the rest. Everyone
+## trains himself on the usual path for his specialty (train=0: nobody trains).
 ## Usage: godot --headless --path . --script res://tools/campaign_report.gd -- from=1 to=4
 extends SceneTree
 
@@ -16,24 +16,18 @@ func _init() -> void:
 	for sd in range(int(o["from"]), int(o["to"]) + 1):
 		var c := Campaign.start(data, sd, "")
 		while not c.over():
-			if o["train"] == "1":
-				_train(c)
-			print("  known: ", c.trainees().map(func(t): return t["skills"]))
-			_fight(c, data)
+			_fight(c, data, o["train"] == "1")
 		print("campaign %d: %d won%s, £%d left" % [sd, c.s["wins"], ", BROKEN" if c.s["broken"] else "", c.s["money"]])
 	quit()
 
 
-func _train(c: Campaign) -> void:
-	for t in c.trainees():
-		for row in c.tree(t):
-			for skill in row:
-				c.learn(t, skill)
-		while c.raise_stat(t, "marksmanship"):
-			pass
+## Everyone follows the usual path; with train=0 nobody learns anything.
+func _train(c: Campaign, on: bool) -> void:
+	for p in c.s["people"]:
+		p["alone"] = on
 
 
-func _fight(c: Campaign, data: GameData) -> void:
+func _fight(c: Campaign, data: GameData, train: bool) -> void:
 	var before: int = c.s["money"]
 	if c.s["battle"] > 0:
 		c.buy("surgeon")
@@ -49,6 +43,7 @@ func _fight(c: Campaign, data: GameData) -> void:
 	else:
 		key = Skirmish.KEY
 		grid = Skirmish.make(data, options)["grid"]
+	_train(c, train)
 	c.set_up(key)
 	var s := BattleSim.create(data, key, grid)
 	c.send(s)

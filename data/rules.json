@@ -63,5 +63,8 @@
   "base_kit_kg": {"value": 12, "source": "assumed", "note": "Water, food, cape coat, tools. Weapons with weight TBD count as 4 kg."},
   "wound_energy_factor": {"value": 0.5, "source": "assumed", "note": "Wound = energy on arrival (capped at 150) x this + weapon wound_bonus - armour."},
   "min_wound": {"value": 12, "source": "assumed"},
+  "melee_hit_pct": {"value": 90, "source": "assumed", "note": "Chance that a blow lands between two average men; Melee accuracy and Melee defense change it (growth.json)."},
+  "melee_hit_min_pct": {"value": 40, "source": "assumed", "note": "However well a man defends himself."},
+  "butt_damage": {"value": 40, "source": "assumed", "note": "A rifle butt, for men without a blade. They only use it to answer a blow that missed."},
   "wound_per_pellet": {"value": 20, "source": "assumed", "note": "Canister pellets carry little energy but still wound (doc: wound damage is set apart from penetration)."}
 }

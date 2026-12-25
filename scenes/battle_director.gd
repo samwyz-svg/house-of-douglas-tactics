@@ -445,7 +445,10 @@ func _strike(e: Dictionary, results: Array) -> float:
 	if sim.units[e["target"]].alive:
 		b.face_dir(-dir)
 	var delay := a.strike(dir)
-	_later(delay, func(): sound.at("blade", b.position))
+	if e.get("miss", false):
+		_later(delay, func(): fx.floating_text(b.position + Vector3(0, 2.0, 0), "Parried", Color("e8e0d0")))
+	else:
+		_later(delay, func(): sound.at("blade", b.position))
 	_land_later(results, delay, dir)
 	return delay
 

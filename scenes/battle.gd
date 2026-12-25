@@ -854,6 +854,10 @@ func _apply_lineup(picks: Dictionary, squads := {}) -> void:
 			_make_figure(sim.units[e["id"]])
 		else:
 			fig.visible = false
+	if BattleChoice.campaign != null and sim.deploying:
+		BattleChoice.campaign.send(sim)            # his own men, so their HP and Nerve are the real ones
+		for u in sim.living(BattleSim.HOUSE):
+			_set_label(u, u.hp)
 	_deploy_any.clear()
 	for u in sim.living(BattleSim.HOUSE):
 		for c in sim.deploy_cells(u):
@@ -954,6 +958,13 @@ func _show_squad_ring() -> void:
 		_squad_ring.material_override = m
 
 
+## Who serves in the selected team; its lead man's skills are the team's.
+func _crew_line() -> String:
+	if _selected.men.size() < 2:
+		return ""
+	return "%s leads, with %s\n" % [_selected.men[0]["name"], ", ".join(_selected.men.slice(1).map(func(m): return m["name"]))]
+
+
 ## What the selected unit's squad means to it right now.
 func _squad_line() -> String:
 	var nco := _selected_nco()
@@ -994,7 +1005,7 @@ func _update_status() -> void:
 	_card.visible = _selected != null
 	if _selected != null:
 		var faces := _faces_for(_selected)
-		_card.show_unit(sim, _selected, faces[0] if not faces.is_empty() else "", _card_words(_selected), _squad_line())
+		_card.show_unit(sim, _selected, faces[0] if not faces.is_empty() else "", _card_words(_selected), _crew_line() + _squad_line())
 	var can_act := not _busy and sim.side_to_move == BattleSim.HOUSE and sim.outcome == BattleSim.ONGOING
 	for k in _buttons:
 		_buttons[k].disabled = not can_act and k not in ["camera", "sound"]
@@ -1301,7 +1312,7 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 func _blow_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	var dmg := sim.melee_damage(u, target)
 	var why := sim.strike_problem(u, target)
-	return "%s: %s   (%d AP)\n%s" % [u.melee["name"], "kills him" if dmg >= target.hp else "takes %d of his %d HP" % [dmg, target.hp],
+	return "%s: %d%% to hit, %s   (%d AP)\n%s" % [u.melee["name"], sim.melee_chance(u, target), "kills him" if dmg >= target.hp else "takes %d of his %d HP" % [dmg, target.hp],
 		int(u.melee.get("melee_ap", 1)), "Click to strike" if why == "" else why.capitalize()]
 
 

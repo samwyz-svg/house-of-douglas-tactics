@@ -281,12 +281,11 @@ func _skills(u: BattleSim.Unit) -> String:
 	return blade + "%s. %s" % [", ".join(u.weapons.map(func(e): return e["w"]["name"])) if u.members == 1 else u.weapons[0]["w"]["name"], _ability_names(u.abilities)]
 
 
-## An NCO's ratings; growth.json says what they do.
+## What an NCO is best at; growth.json says what each stat does.
 func _ratings(u: BattleSim.Unit) -> String:
-	var out: PackedStringArray = []
-	for st in _data.growth["stats"]:
-		out.append("%s %d" % [st["name"], u.stats[st["key"]]])
-	return ", ".join(out)
+	var best := u.stats.keys()
+	best.sort_custom(func(a, b): return u.stats[a] > u.stats[b])
+	return "Best at: " + ", ".join(best.slice(0, 3).map(func(k): return "%s %d" % [_data.stat(k)["name"].to_lower(), u.stats[k]]))
 
 
 func _ability_names(abilities: Array) -> String:

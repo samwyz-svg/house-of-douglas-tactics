@@ -363,8 +363,8 @@ func _refresh() -> void:
 		_now = {}
 		_next = {}
 	else:
-		_now = raid.watched()
-		_next = raid.watched_next()
+		_now = raid.watched(_selected)
+		_next = raid.watched_next(_selected)
 		for id in raid.guards:
 			if sim.units[id].active():
 				var d: Vector2i = WalkGrid.DIRS[raid.guards[id]["dir"]]

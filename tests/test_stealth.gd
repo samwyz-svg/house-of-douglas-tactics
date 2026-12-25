@@ -39,8 +39,11 @@ func _one_guard(s: StealthSim) -> int:
 	return keep
 
 
+## One of ours, no stealthier than most.
 func _man(s: StealthSim, i := 0) -> BattleSim.Unit:
-	return s.living(BattleSim.HOUSE)[i]
+	var u: BattleSim.Unit = s.living(BattleSim.HOUSE)[i]
+	u.stats["stealth"] = 12
+	return u
 
 
 func test_sight() -> void:

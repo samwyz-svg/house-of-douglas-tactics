@@ -92,23 +92,44 @@ Every number, and what a defeat does, is in `data/campaign.json` (`on_defeat`: `
 
 ### Training: stats, skills and upgrades
 
-In camp, press **Train** under an NCO, or one of the **Teams** buttons. A button is gold when there
-is something its XP would buy. Each NCO has his own XP. Teams share theirs by kind: whatever the
-rifle teams learn, every rifle team knows, whoever serves in it. An NCO or a kind of team earns 10 XP
-for each battle it fights in, and the whole company earns what the night raid brings. Spending XP does
-not take away the Nerve it gave.
+Everyone in the company has his own stats from 1 to 20, his own XP and his own skills. Press **Train**
+under an NCO, or anyone's name, to see him. A man earns 10 XP for each battle he fights in, and the
+whole company earns what the night raid brings. Spending XP does not take away the Nerve it gave.
 
-**A stat point costs 5 XP.** 3 is average, 6 is the best. Teams start at 3; each NCO has his own
-strengths.
+**Rolling.** Each soldier rolls 3d6 twice for every stat and keeps the better roll, so 12 is average and
+nobody starts above 18. 19 and 20 take training. The NCOs, the Officer, the first Medic and Big Tam have
+fixed stats that suit them (`named_roll` in `data/growth.json` makes them roll too: leaders three times,
+the Officer four).
 
-| Stat | Each point |
+| Stat (2 XP a point) | Each point |
 |---|---|
-| Marksmanship | Shots spread 8% less |
-| Toughness | 10 more HP a man |
-| Fitness | 1 m more movement a turn |
-| Leadership (NCOs) | His bonuses reach 2 m further |
+| Ranged accuracy | Shots spread 4% less |
+| Ranged defense | Bullets find 3% less of him to hit; no help against pellets or canister |
+| Melee accuracy | 3% better chance to land a blow, or to strike back |
+| Melee defense | Blows at him land 3% less often |
+| Toughness | 4 more HP |
+| Stamina | Half a metre more movement a turn |
+| Grit | Half a point of Nerve, so it takes more fire to pin him |
+| Stealth | Guards on the night raid must come 25 cm nearer to spot him; in battle the enemy picks others first |
+| Awareness | Overwatch shots spread 4% less |
+| Leadership (NCOs and Officer) | Bonuses and orders reach half a metre further |
 
-**A skill costs 10 XP.** The second pair opens once one of the first is learned. In time you can have all four.
+**Close combat.** A blow between average men lands 90% of the time. When an enemy misses one of yours,
+he strikes back, with his blade or his rifle butt, unless he is lying down or pinned.
+
+**In a team** every man shoots with his own accuracy. The other stats are the team's average, and the
+skills are those of its lead man, the one with the main weapon. The most experienced man of the right
+specialty leads, and he is the last to fall.
+
+**Specialties.** A man is a rifleman, machine gunner or Spats gunner; change it on his sheet at any time.
+Scouts are scouts. Skills from another specialty wait until he goes back to it.
+
+**Default training.** Men and scouts train themselves: as you march, each spends his XP on the usual path
+for his specialty, and his sheet shows what he has in mind. Spend some of it yourself first, or press
+**Trains himself** to make him wait for you. The NCOs, the Officer, the Medic and Big Tam wait for you
+unless you say otherwise. Gold means someone is waiting. Big Tam can be hired in camp for £50.
+
+**A skill costs 10 XP.** The second pair opens once one of the first is learned. In time a man can have all four.
 
 | | First pair | Second pair |
 |---|---|---|
@@ -116,10 +137,13 @@ strengths.
 | CSM Hesketh | Cool Head, Inspiring | Rallying Voice, Drill Sergeant |
 | Sgt Pike | Birdshot, Quick Hands | Pepper Balls, Hard to Kill |
 | Sgt Ozaawindib | Light Feet, Steady Shot | Inspiring, Fire Control |
-| Rifle teams | Steady Shot, Quick Hands | Standing Watch, Stand Fast |
-| LMG teams | Quick Hands, Cool Head | Traverse, Braced Gun |
-| Spats teams | Birdshot, Quick Hands | Pepper Balls, Stand Fast |
-| Scout pairs | Light Feet, Steady Shot | Ghost, Cool Head |
+| Officer | Steady Shot, Quick Hands | Standing Watch, Cool Head |
+| Medic | Light Feet, Cool Head | Rallying Voice, Hard to Kill |
+| Big Tam | Stand Fast, Light Feet | Hard to Kill, Cool Head |
+| Rifleman | Steady Shot, Quick Hands | Standing Watch, Stand Fast |
+| Machine gunner | Quick Hands, Cool Head | Traverse, Braced Gun |
+| Spats gunner | Birdshot, Quick Hands | Pepper Balls, Stand Fast |
+| Scout | Light Feet, Steady Shot | Ghost, Cool Head |
 
 - **Standing Watch**: each shot on overwatch uses 1 AP less, so a rifle team fires four volleys, not two.
 - **Birdshot** (2 AP, up to 12 m): spreads four times as wide as canister. It wounds a whole knot of
@@ -129,7 +153,8 @@ strengths.
   to run. One shell will not rout a fresh band; it finishes one that has already lost a few men.
 - The camp says what each of the others does. Skills that are new abilities get keys **6** and **7** in battle.
 
-All of it is in `data/growth.json`: prices, what a point is worth, and who can learn what (`trees`).
+All of it is in `data/growth.json`: dice, prices, what a point is worth, who can learn what (`trees`)
+and the default training (`paths`).
 
 ## The night raid
 
