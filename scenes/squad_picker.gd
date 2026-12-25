@@ -46,7 +46,7 @@ func setup(sim: BattleSim, sound: BattleSound, enemy_points: int) -> void:
 	var title := _text(top, "Who comes with you?", 26, INK)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_count = _text(top, "", 20, INK)
-	_text(page, "Pick an NCO, then the teams under him. A team within %d m of its own NCO is harder to suppress and regains Nerve." % int(_data.rule("squad_range_m")), 15, DIM)
+	_text(page, "Pick an NCO, then the teams under him. A team near its own NCO (about %d m; more or less with his Leadership) is harder to suppress and regains Nerve." % int(_data.rule("squad_range_m")), 15, DIM)
 	_officers = VBoxContainer.new()
 	page.add_child(_officers)
 	_cards = HBoxContainer.new()
@@ -219,6 +219,7 @@ func _card(u: BattleSim.Unit, kinds: Array) -> void:
 	_para(card, def["about"], DIM, 44)
 	_para(card, def["leads"]["text"], INK, 44)
 	_para(card, _skills(u), DIM, 44)
+	_para(card, _ratings(u), INK, 44)
 	card.add_child(HSeparator.new())
 
 	var teams := _teams_of(u.id)
@@ -277,12 +278,19 @@ func _men(row: Control, u: BattleSim.Unit) -> void:
 ## His weapon and what he can do besides overwatch.
 func _skills(u: BattleSim.Unit) -> String:
 	var blade: String = u.melee["name"] + ", " if not u.melee.is_empty() else ""
-	return blade + "%s. %s" % [", ".join(u.weapons.map(func(e): return e["w"]["name"])) if u.members == 1 else u.weapons[0]["w"]["name"], _ability_names(u.key)]
+	return blade + "%s. %s" % [", ".join(u.weapons.map(func(e): return e["w"]["name"])) if u.members == 1 else u.weapons[0]["w"]["name"], _ability_names(u.abilities)]
 
 
-func _ability_names(key: String) -> String:
+## What an NCO is best at; growth.json says what each stat does.
+func _ratings(u: BattleSim.Unit) -> String:
+	var best := u.stats.keys()
+	best.sort_custom(func(a, b): return u.stats[a] > u.stats[b])
+	return "Best at: " + ", ".join(best.slice(0, 3).map(func(k): return "%s %d" % [_data.stat(k)["name"].to_lower(), u.stats[k]]))
+
+
+func _ability_names(abilities: Array) -> String:
 	var out: PackedStringArray = []
-	for a in _data.units[key]["abilities"]:
+	for a in abilities:
 		if a != "overwatch":
 			out.append(_data.abilities[a]["name"])
 	return ", ".join(out)
@@ -296,7 +304,7 @@ func _kit(key: String) -> String:
 			if gun != "" and not guns.has(gun):
 				guns.append(gun)
 	var extra: Dictionary = _data.units[key].get("extra_man", {})
-	return "%d men: %s\n%s%s" % [_data.units[key]["members"].size(), ", ".join(guns), _ability_names(key),
+	return "%d men: %s\n%s%s" % [_data.units[key]["members"].size(), ", ".join(guns), _ability_names(_data.units[key]["abilities"]),
 		"\nUp to %d men, %d points for each extra" % [extra["max_men"], extra["cost"]] if not extra.is_empty() else ""]
 
 

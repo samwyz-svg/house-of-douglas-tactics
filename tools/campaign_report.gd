@@ -1,6 +1,7 @@
 ## Plays whole campaigns with the simple computer player, to tune pay, prices and
 ## the size of the battles. Between battles it hires a surgeon, buys stores while
-## it has the men for them, and hires men with the rest.
+## it has the men for them, and hires men with the rest. Everyone
+## trains himself on the usual path for his specialty (train=0: nobody trains).
 ## Usage: godot --headless --path . --script res://tools/campaign_report.gd -- from=1 to=4
 extends SceneTree
 
@@ -8,19 +9,25 @@ const AutoPlayer := preload("res://tools/auto_player.gd")
 
 
 func _init() -> void:
-	var o := {"from": "1", "to": "4"}
+	var o := {"from": "1", "to": "4", "train": "1"}
 	for a in OS.get_cmdline_user_args():
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
 	var data := GameData.load_all()
 	for sd in range(int(o["from"]), int(o["to"]) + 1):
 		var c := Campaign.start(data, sd, "")
 		while not c.over():
-			_fight(c, data)
+			_fight(c, data, o["train"] == "1")
 		print("campaign %d: %d won%s, £%d left" % [sd, c.s["wins"], ", BROKEN" if c.s["broken"] else "", c.s["money"]])
 	quit()
 
 
-func _fight(c: Campaign, data: GameData) -> void:
+## Everyone follows the usual path; with train=0 nobody learns anything.
+func _train(c: Campaign, on: bool) -> void:
+	for p in c.s["people"]:
+		p["alone"] = on
+
+
+func _fight(c: Campaign, data: GameData, train: bool) -> void:
 	var before: int = c.s["money"]
 	if c.s["battle"] > 0:
 		c.buy("surgeon")
@@ -36,6 +43,7 @@ func _fight(c: Campaign, data: GameData) -> void:
 	else:
 		key = Skirmish.KEY
 		grid = Skirmish.make(data, options)["grid"]
+	_train(c, train)
 	c.set_up(key)
 	var s := BattleSim.create(data, key, grid)
 	c.send(s)

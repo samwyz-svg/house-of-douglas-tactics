@@ -216,6 +216,10 @@ func _play_chunk(chunk: Array) -> void:
 				_land_state(e)
 			"fled":
 				_figure(e["id"]).visible = false
+			"pepper":
+				for id in e["ids"]:
+					fx.pepper(_figure(id).position)
+				await _wait(0.8)
 			"broken":
 				await _band_breaks(sim.bands[e["band"]])
 			"rally":
@@ -441,7 +445,10 @@ func _strike(e: Dictionary, results: Array) -> float:
 	if sim.units[e["target"]].alive:
 		b.face_dir(-dir)
 	var delay := a.strike(dir)
-	_later(delay, func(): sound.at("blade", b.position))
+	if e.get("miss", false):
+		_later(delay, func(): fx.floating_text(b.position + Vector3(0, 2.0, 0), "Parried", Color("e8e0d0")))
+	else:
+		_later(delay, func(): sound.at("blade", b.position))
 	_land_later(results, delay, dir)
 	return delay
 

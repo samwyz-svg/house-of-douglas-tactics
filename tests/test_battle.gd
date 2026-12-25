@@ -337,6 +337,7 @@ func test_house_rifle_accuracy() -> void:
 	var s := _tofrek()
 	var nco := _house(s, "nco_bell")
 	nco.crouched = false
+	nco.stats = {}                    # the rifle in average hands
 	var pct := {}
 	for d in [40, 90]:
 		var hits := 0
@@ -446,7 +447,7 @@ func test_every_house_unit_has_a_heroic_move_that_works() -> void:
 		var u: BattleSim.Unit = s.units[id]
 		var foe: BattleSim.Unit = s.units[_first_band(s, false).members[-1]]
 		foe.waiting = false
-		foe.cell = s._free_cell_near(u.cell + Vector2i(-3, 0))
+		foe.cell = s._free_cell_near(u.cell + Vector2i(-1 if u.heroic == "clear_a_space" else -3, 0))
 		s.momentum = s.momentum_max()
 		check(not s.use_ability(u, u.heroic, foe).is_empty(), "%s: %s works" % [u.name, u.heroic])
 
@@ -934,6 +935,7 @@ func test_enemy_rifles_prefer_a_man_in_the_open() -> void:
 	foe.weapons = [s._weapon_entry("martini_henry", "")]
 	var other: BattleSim.Unit = s.units.filter(func(x): return x.key == "hero_marksman")[0]
 	other.waiting = false
+	other.stats = {}                           # as stealthy as the gunners
 	for i in s.walk.w * s.walk.h:              # somewhat further off, in the open
 		other.cell = s.walk.cell_of(i)
 		var far := s.distance_m(foe, other)
@@ -1135,7 +1137,7 @@ func test_prone_men_suffer_hand_to_hand() -> void:
 	var harm: Array = []
 	for st in 3:
 		_down(s, u, st)
-		harm.append(s.melee_attack(d[2], u)[0]["dmg"])
+		harm.append(s.melee_damage(d[2], u))
 	check_eq(harm[1], harm[0], "kneeling makes no difference")
 	check(absi(harm[2] - harm[0] * 2) <= 1, "prone he takes double")
 

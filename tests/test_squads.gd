@@ -144,7 +144,7 @@ func test_specialties() -> void:
 	foe.waiting = false
 	foe.cell = s._free_cell_near(p[2].cell)
 	var hurt := func() -> int:
-		return s.melee_attack(foe, p[2])[0]["dmg"]
+		return s.melee_damage(foe, p[2])
 	var led: int = hurt.call()
 	p[1].cell = s._free_cell_near(p[2].cell + Vector2i(0, -20))
 	check(led < hurt.call(), "Pike's men know how to take a blade")

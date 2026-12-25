@@ -28,6 +28,10 @@ static func play(s: BattleSim, u: BattleSim.Unit, smart: bool, verbose := false)
 				break
 		elif smart and t != null and (u.ap - 1) / s.shot_ap(u) == u.ap / s.shot_ap(u) and not s.use_ability(u, "aim").is_empty():
 			pass                      # an AP that would not buy another shot
+		elif smart and t != null and u.abilities.has("pepper_balls") and s._in_front(u, t, 15.0, 25.0).size() >= 3 and not s.use_ability(u, "pepper_balls", t).is_empty():
+			pass
+		elif smart and t != null and u.abilities.has("birdshot") and s._in_front(u, t, 8.0, 12.0).size() >= 3 and not s.use_ability(u, "birdshot", t).is_empty():
+			pass
 		elif smart and t != null and u.abilities.has("stopping_blast") and not s.use_ability(u, "stopping_blast", t).is_empty():
 			pass
 		elif smart and t != null and u.key == "rifle_team" and not s.use_ability(u, "rapid_volley", t).is_empty():
