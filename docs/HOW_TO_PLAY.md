@@ -96,6 +96,8 @@ Everyone in the company has his own stats from 1 to 20, his own XP and his own s
 under an NCO, or anyone's name, to see him. A man earns 10 XP for each battle he fights in, and the
 whole company earns what the night raid brings. Spending XP does not take away the Nerve it gave.
 
+The NCOs, the Officer, the Medic and Big Tam also have 20 XP to spend before their first battle.
+
 **Rolling.** Each soldier rolls 3d6 twice for every stat and keeps the better roll, so 12 is average and
 nobody starts above 18. 19 and 20 take training. The NCOs, the Officer, the first Medic and Big Tam have
 fixed stats that suit them (`named_roll` in `data/growth.json` makes them roll too: leaders three times,
