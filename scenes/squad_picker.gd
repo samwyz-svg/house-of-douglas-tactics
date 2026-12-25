@@ -300,7 +300,7 @@ func _kit(key: String) -> String:
 	var guns: PackedStringArray = []
 	for m in _data.units[key]["members"]:
 		for key_held in ["weapon", "sidearm"]:
-			var gun: String = _data.weapons[m[key_held]]["name"] if m.has(key_held) else ""
+			var gun: String = _sim.gear(m[key_held])["name"] if m.has(key_held) else ""
 			if gun != "" and not guns.has(gun):
 				guns.append(gun)
 	var extra: Dictionary = _data.units[key].get("extra_man", {})

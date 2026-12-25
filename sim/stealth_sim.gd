@@ -48,7 +48,7 @@ var _lit: Dictionary = {}               # cell index -> true
 
 
 ## Builds the map and registers the battle. options: {map: a map number, party:
-## [{name, unit}], unit = an NCO's key or "raider"}. Returns {grid, layout}.
+## [{name, unit}], unit = an NCO's key or "raider", upgrades: weapon upgrades (may be left out)}. Returns {grid, layout}.
 static func prepare(d: GameData, options: Dictionary) -> Dictionary:
 	var made := NightCamp.build(d, int(options["map"]))
 	var lay: Dictionary = made["layout"]
@@ -67,7 +67,7 @@ static func prepare(d: GameData, options: Dictionary) -> Dictionary:
 		var c: Vector2i = lay["sleepers"][i]
 		bands.append({"unit": "mahdist_spear_mob", "name": ["Men from the huts", "More men from the huts"][i], "count": 8,
 			"at": [c.x, c.y], "enter_turn": NEVER, "color": ["#e07b39", "#8b5a2b"][i]})
-	d.battles[KEY] = {"key": KEY, "name": d.stealth["name"], "seed": int(options["map"]), "house": house, "bands": bands, "briefing": d.stealth["text"]}
+	d.battles[KEY] = {"key": KEY, "name": d.stealth["name"], "seed": int(options["map"]), "house": house, "bands": bands, "upgrades": options.get("upgrades", []), "briefing": d.stealth["text"]}
 	return made
 
 

@@ -81,7 +81,7 @@ Officer, 14 men and 2 scouts.
 - Before the last battle you can go on **the night raid**, see below.
 - Each battle pays, more for a win than for a defeat, and wages come out of it. Spend the
   rest in camp on new men, scouts, a surgeon, or **extra stores** (10 more points to field
-  in the next battle, up to three times).
+  in the next battle, up to three times), or on better guns: see *Weapon upgrades* below.
 - A lost battle doesn't end the campaign: you go on with what is left. It ends after the third
   battle, or when no NCO is fit to lead.
 - The campaign is saved whenever you are in camp and after every battle. If you quit during a
@@ -153,10 +153,32 @@ unless you say otherwise. Gold means someone is waiting. Big Tam can be hired in
 - **Pepper Balls** (2 AP, 2 Nerve, up to 15 m): almost no harm, but nobody caught in front of the gun
   charges, and for this turn every three of them count as one man lost when their band decides whether
   to run. One shell will not rout a fresh band; it finishes one that has already lost a few men.
-- The camp says what each of the others does. Skills that are new abilities get keys **6** and **7** in battle.
+- The camp says what each of the others does. Skills that are new abilities get keys **6** to **8** in battle.
 
 All of it is in `data/growth.json`: dice, prices, what a point is worth, who can learn what (`trees`)
 and the default training (`paths`).
+
+### Weapon upgrades
+
+Press **Weapon upgrades** in camp. They cost money, not XP. Each one refits every gun of its kind in the
+company, for the rest of the campaign. Money spent here is money not spent on men and stores. Points
+battles use the standard guns.
+
+| Gun | Upgrade | Price | What it does |
+|---|---|---|---|
+| Express rifles | Mk2 Bulldog | £60 | Replaces the Mk1. Shots spread 25% less; bullets go through a little less cover |
+| | Burst selector | £80 | New ability, **Burst**: once a turn, two rounds a man for the AP of one shot. Needs the Mk2 and one battle fought |
+| | 30-round magazine | £40 | 31 rounds before a reload, not 12; also fits the Officer's Mk3 |
+| | Recoil compensator | £35 | Later shots of a turn, and of a burst, lose a third less accuracy |
+| Express LMG | Quick bolt and buffer | £60 | 20 rounds a burst, not 15 |
+| | 150-round box | £35 | 150 rounds before a reload, not 100 |
+| Spats-25 | Spats-25B | £80 | A shot costs 1 AP, not 2, but each one after the first spreads wider. Special shells cost what they did. Needs one battle fought |
+| | Ported barrel | £30 | Halves the accuracy the 25B loses from shot to shot. Needs the 25B |
+| | Longer tube | £35 | 8 shells before a reload, not 6 |
+| DSL-CX crossbow | 10-bolt cassette | £20 | 10 bolts, not 6; on the raid too |
+| | Larger gas bottle | £35 | 3 bolts at a time, not 2 |
+
+Prices, effects and what needs what are in `data/upgrades.json`.
 
 ## The night raid
 

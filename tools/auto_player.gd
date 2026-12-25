@@ -34,6 +34,8 @@ static func play(s: BattleSim, u: BattleSim.Unit, smart: bool, verbose := false)
 			pass
 		elif smart and t != null and u.abilities.has("stopping_blast") and not s.use_ability(u, "stopping_blast", t).is_empty():
 			pass
+		elif smart and t != null and u.abilities.has("burst") and not s.use_ability(u, "burst", t).is_empty():
+			pass
 		elif smart and t != null and u.key == "rifle_team" and not s.use_ability(u, "rapid_volley", t).is_empty():
 			pass
 		elif smart and t != null and u.key == "fire_team" and not s.use_ability(u, "suppress", t).is_empty():

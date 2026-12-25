@@ -3,7 +3,7 @@
 ## No scene tree. The whole state is one plain dictionary, saved as JSON after
 ## every change made in camp and after every battle.
 ##
-## Order of calls: start or load_saved; buy, raise_stat, learn, set_job and set_alone in camp; then in the battle scene
+## Order of calls: start or load_saved; buy, fit, raise_stat, learn, set_job and set_alone in camp; then in the battle scene
 ## options, set_up (before BattleSim.create), send (as the battle starts) and
 ## finish (once it is decided). The night raid, where it is on offer: raid_open,
 ## raid_options, then finish_raid.
@@ -17,13 +17,14 @@ const FIGHTER := "swordsman"      # can be hired, once
 
 var data: GameData
 var def: Dictionary
-## {seed, battle, wins, money, surgeon, stores, broken, last, raid, people}. battle = index of
+## {seed, battle, wins, money, surgeon, stores, broken, last, raid, people, upgrades}. battle = index of
 ## the next one. people: [{id, name, trade: man, scout, nco, medic, fighter or officer, unit,
 ## battles, xp, dead, back, job, stats, skills, spent, alone, step}]; unit is set for all but
 ## men and scouts; back = index of the first battle he is fit for; job = the unit he is trained
 ## to lead or be (a key of growth.trees); start = XP he had to spend from
 ## the first day; spent = XP already used; alone = he spends the rest
 ## himself, step = how far along his path he is. last = the report of the battle just fought.
+## upgrades = weapon upgrades bought, keys of upgrades.json.
 ## raid = how the night raid went, see finish_raid; empty until then.
 var s: Dictionary
 var path := SAVE                  # "" = never written (tests and tools)
@@ -36,7 +37,7 @@ static func start(d: GameData, seed_value: int, save_path := SAVE) -> Campaign:
 	c.def = d.campaign
 	c.path = save_path
 	c.s = {"seed": seed_value, "battle": 0, "wins": 0, "money": int(c.def["start"]["money"]),
-		"surgeon": false, "stores": 0, "broken": false, "last": {}, "raid": {}, "people": []}
+		"surgeon": false, "stores": 0, "broken": false, "last": {}, "raid": {}, "people": [], "upgrades": []}
 	c._add(d.units[LEADER]["name"], "officer", LEADER)
 	for u in d.units.values():
 		if u.get("nco", false):
@@ -70,6 +71,7 @@ static func load_saved(d: GameData, save_path := SAVE) -> Campaign:
 	for key in ["pay", "wages"]:
 		if c.s["last"].has(key):
 			c.s["last"][key] = int(c.s["last"][key])
+	c.s["upgrades"] = c.s.get("upgrades", []).filter(func(k): return d.upgrades.has(k))
 	c.s["raid"] = c.s.get("raid", {})                              # saves from before there were raids and XP
 	for key in ["pay", "xp", "delay"]:
 		if c.s["raid"].has(key):
@@ -390,6 +392,31 @@ func buy(what: String) -> bool:
 	return true
 
 
+## Why this weapon upgrade can't be bought now, or "". "fitted" if the company has it.
+func upgrade_problem(key: String) -> String:
+	var up: Dictionary = data.upgrades[key]
+	if s["upgrades"].has(key):
+		return "fitted"
+	if over():
+		return "not now"
+	if up.has("needs") and not s["upgrades"].has(up["needs"]):
+		return "needs the %s first" % data.upgrades[up["needs"]]["name"]
+	var wait: int = int(up.get("after", 0)) - s["battle"]
+	if wait > 0:
+		return "after the next battle" if wait == 1 else "after %d more battles" % wait
+	return "" if s["money"] >= int(up["cost"]) else "not enough money"
+
+
+## Buys a weapon upgrade: every gun of its kind has it from now on.
+func fit(key: String) -> bool:
+	if upgrade_problem(key) != "":
+		return false
+	s["money"] -= int(data.upgrades[key]["cost"])
+	s["upgrades"].append(key)
+	save()
+	return true
+
+
 # --- the next battle -----------------------------------------------------------------
 
 func next_battle() -> Dictionary:
@@ -437,6 +464,7 @@ func set_up(key: String) -> void:
 	b["name"] = spec["name"]
 	b["briefing"] = spec["text"]
 	b["seed"] = _battle_seed()
+	b["upgrades"] = s["upgrades"].duplicate()
 	b["bands"] = _bands(b["bands"], spec)
 	if raid_delay() > 0:
 		for bd in b["bands"]:
@@ -645,7 +673,7 @@ func raid_options(size: int) -> Dictionary:
 	var maps: Array = data.stealth["maps"]
 	var party := raid_party(size).map(func(p):
 		return {"name": p["name"], "unit": p["unit"] if p["unit"] != "" else "raider", "id": p["id"], "stats": p["stats"].duplicate(), "skills": skills_of(p)})
-	return {"map": int(maps[SimRng.new(SimRng.mix(s["seed"]) ^ SimRng.mix(0x2A1D)).range_int(maps.size())]), "party": party}
+	return {"map": int(maps[SimRng.new(SimRng.mix(s["seed"]) ^ SimRng.mix(0x2A1D)).range_int(maps.size())]), "party": party, "upgrades": s["upgrades"].duplicate()}
 
 
 ## Turns the enemy's later bands are held up in the next battle.
