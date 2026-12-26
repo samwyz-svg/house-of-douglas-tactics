@@ -166,8 +166,8 @@
       "bands": [
         {"unit": "mahdist_rifle_mob", "count": 10, "name": "Siege line", "post": "siege line", "orders": {"hold": true, "fire_m": 34}},
         {"unit": "mahdist_spear_mob", "count": 8, "name": "Trench spears", "post": "siege line", "orders": {"hold": true, "sally_m": 14}},
-        {"unit": "mahdist_spear_mob", "count": 12, "name": "Left ring", "post": "left ring", "orders": {}},
-        {"unit": "mahdist_veteran_mob", "count": 10, "name": "Far ring", "post": "far ring", "orders": {}, "leader": true},
+        {"unit": "mahdist_spear_mob", "count": 12, "name": "Left ring", "post": "left ring", "orders": {"hold": true, "until": 2}},
+        {"unit": "mahdist_veteran_mob", "count": 10, "name": "Far ring", "post": "far ring", "orders": {"hold": true, "until": 3}, "leader": true},
         {"unit": "mahdist_rifle_mob", "count": 10, "name": "Rifles", "edge": "side", "enter_turn": 2},
         {"unit": "mahdist_spear_mob", "count": 12, "name": "More spears", "edge": "main", "enter_turn": 3}
       ]

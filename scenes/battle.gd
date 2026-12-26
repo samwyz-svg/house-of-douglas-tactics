@@ -175,7 +175,7 @@ func _camp_middle() -> Vector3:
 ## Where this battle's line-up is remembered: one per points limit on generated maps.
 func _lineup_key() -> String:
 	if BattleChoice.campaign != null:
-		return "campaign_%d" % BattleChoice.campaign.s["battle"]
+		return "campaign4_%d" % BattleChoice.campaign.s["battle"]
 	return battle_key if layout.is_empty() else "%s%s_%d" % [battle_key, data.battles[battle_key].get("mission", ""), sim.budget]
 
 

@@ -137,6 +137,8 @@ func _draw_page() -> void:
 		c.queue_free()
 	var top := _row(_page)
 	_text(top, campaign.def["name"], 36, GOLD).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(top, "Main screen", _leave, 150)
+	_button(top, "New campaign" if campaign.over() or not _sure else "Really start again?", _start_again, 200)
 	_text(top, "%s in the chest" % _pounds(campaign.s["money"]), 24, BAD if campaign.s["money"] < 0 else INK)
 	var cols := _row(_page, 40)
 	var left := _column(cols, LEFT_W)
@@ -146,9 +148,6 @@ func _draw_page() -> void:
 		_para(left, campaign.ending(), 20, INK)
 	else:
 		_next(left)
-	var foot := _row(left)
-	_button(foot, "Main screen", _leave, 150)
-	_button(foot, "New campaign" if campaign.over() or not _sure else "Really start again?", _start_again, 200)
 	var right := _column(cols, RIGHT_W)
 	if _training >= 0:
 		_sheet(right, campaign.s["people"][_training])
@@ -162,7 +161,7 @@ func _draw_page() -> void:
 		_stores(right)
 
 
-## The three battles and how they went.
+## The battles and how they went.
 func _road(parent: Control) -> void:
 	var battles: Array = campaign.def["battles"]
 	for i in battles.size():
@@ -211,7 +210,7 @@ func _offer_raid(parent: Control) -> void:
 		_raiders = int(size["default"])
 	_raiders = mini(_raiders, campaign.raid_party(int(size["max"])).size())
 	_text(parent, "First, if you like: %s" % data.stealth["name"].to_lower(), 20, GOLD)
-	_para(parent, "Slip into their camp and blow up the ammunition store. Raise no alarm, and their reserves come %d turns late to this battle. Pays %s, and XP for a quiet job. Anyone who goes down misses the battle." % [int(campaign.def["raid"]["delay_turns"]), _pounds(campaign.def["raid"]["pay"])], 16, DIM)
+	_para(parent, "Blow up their ammunition store, and each of their guns has only %d rounds in this battle. Raise no alarm, and their reserves come %d turns late too. Pays %s, plus XP if quiet. Anyone who goes down misses the battle." % [int(campaign.def["raid"]["shells"]), int(campaign.def["raid"]["delay_turns"]), _pounds(campaign.def["raid"]["pay"])], 16, DIM)
 	var row := _row(parent)
 	for n in range(int(size["min"]), int(size["max"]) + 1):
 		var b := _button(row, "%d men" % n, _set_raiders.bind(n), 90)
@@ -226,9 +225,9 @@ func _raid_report(parent: Control) -> void:
 	var r: Dictionary = campaign.s["raid"]
 	var text := "The raid failed. The store still stands."
 	if r["quiet"]:
-		text = "The raid was a clean job: +%d XP, and their reserves will be %d turns late." % [r["xp"], r["delay"]]
+		text = "The raid was a clean job: +%d XP. Their guns are short of shells, and their reserves will be %d turns late." % [r["xp"], r["delay"]]
 	elif r["done"]:
-		text = "The raid blew up the store, but the alarm was raised. Their reserves will be on time."
+		text = "The raid blew up the store, so their guns are short of shells. But the alarm was raised, and their reserves will be on time."
 	_para(parent, text, 16, GOLD if r["quiet"] else INK)
 	for what in ["dead", "wounded"]:
 		if not r[what].is_empty():
@@ -248,7 +247,7 @@ func _leaders(parent: Control) -> void:
 		if st != "dead":
 			_train_button(card, p, "Train", 140)
 	var others := _column(row, 190)
-	for p in campaign.people("officer") + [campaign.people("medic")[-1]] + campaign.people("fighter"):
+	for p in campaign.people("officer") + [campaign.people("medic")[-1], campaign.people("engineer")[-1]] + campaign.people("fighter"):
 		if campaign.state(p) == "fit":
 			_train_button(others, p, p["name"], 190)
 		else:
@@ -434,10 +433,11 @@ func _stores(parent: Control) -> void:
 			["man", "Hire a man", "Every new man rolls his own stats. Veterans hold their Nerve better."],
 			["scout", "Hire a scout", "For the Scout Section."],
 			["medic", "Hire a medic", "Bring him to battle: whoever he saves there does not die."],
+			["engineer", "Hire an engineer", "Dynamite, grenades, and quick at cutting thorn."],
 			["fighter", "Hire Big Tam", "Goes in alone with broadsword and pistol."],
 			["surgeon", "Field surgeon", "Next battle: half as many of those who go down will die."],
 			["stores", "Extra stores", "Next battle: %d more points to field. Bought %d of %d." % [int(def["stores"]["points"]), campaign.s["stores"], int(def["stores"]["max"])]]]:
-		if item[0] == "medic" and not campaign.people("medic")[-1]["dead"]:
+		if item[0] in ["medic", "engineer"] and not campaign.people(item[0])[-1]["dead"]:
 			continue
 		if item[0] == "fighter" and not campaign.holder(Campaign.FIGHTER).is_empty():
 			continue

@@ -60,6 +60,18 @@ static func make(data: GameData, options: Dictionary, map := {}) -> Dictionary:
 	return {"grid": made["grid"], "layout": layout, "battle": b}
 
 
+## About what the enemy is worth, without making the map.
+static func points(data: GameData, options: Dictionary) -> int:
+	var ms := find(data, options["mission"])
+	var full: float = int(options["limit"]) * float(ms.get("enemy_x", 1.0)) * int(options.get("enemy_pct", 100)) / 100.0
+	if ms.has("list"):
+		return roundi(full)
+	var sum := 0
+	for w in ms.get("bands", []):
+		sum += Skirmish.band_cost(data, w["unit"], _men(int(w["count"]), full / int(data.missions["base_limit"])), w.get("leader", false))
+	return sum
+
+
 ## A points battle on this mission's own map, with something extra on the enemy's side.
 static func _with_list(data: GameData, ms: Dictionary, options: Dictionary, map: Dictionary) -> Dictionary:
 	var plain := options.duplicate()
