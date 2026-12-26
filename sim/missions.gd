@@ -25,7 +25,7 @@ static func make(data: GameData, options: Dictionary, map := {}) -> Dictionary:
 		return {}
 	var layout: Dictionary = made["layout"]
 	var rng := SimRng.new(SimRng.mix(seed_value) ^ SimRng.mix(0x3155))
-	var share := float(limit) / int(data.missions["base_limit"]) * int(options.get("enemy_pct", 100)) / 100.0
+	var share := float(ms.get("enemy_x", 1.0)) * limit / int(data.missions["base_limit"]) * int(options.get("enemy_pct", 100)) / 100.0
 	var budget := limit * int(ms.get("house_pct", 100)) / 100
 	var bands := _raiders(data, ms, layout, share, rng) if ms.has("sneak") else _bands(data, ms["bands"], layout, share, rng)
 	var goal: Dictionary = ms["goal"].duplicate()
@@ -65,6 +65,7 @@ static func _with_list(data: GameData, ms: Dictionary, options: Dictionary, map:
 	var plain := options.duplicate()
 	plain.erase("mission")
 	plain["site"] = ms["site"]
+	plain["enemy_pct"] = roundi(int(options.get("enemy_pct", 100)) * float(ms.get("enemy_x", 1.0)))
 	var made := Skirmish.make(data, plain, map)
 	if made.is_empty():
 		return {}
@@ -84,6 +85,7 @@ static func _with_list(data: GameData, ms: Dictionary, options: Dictionary, map:
 		bd["exit"] = edge
 		bd["at"] = [at.x, at.y]
 		bd["color"] = "#30343a"
+		_bank(made["grid"], data, at, edge)
 		bd["leader"] = false
 		bd["orders"]["crew"] = b["guns"].size()
 		b["guns"].append({"key": "field_gun", "at": bd["at"], "band": b["bands"].size()})
@@ -119,6 +121,20 @@ static func _gun_spot(grid: VoxelGrid, data: GameData, layout: Dictionary) -> Ve
 				most = n * 100 - absi(off)
 				best = at
 	return best
+
+
+## A bank of sandbags in front of the enemy's gun and at its sides.
+static func _bank(grid: VoxelGrid, data: GameData, at: Vector2i, edge: String) -> void:
+	var bag := int(data.material_by_key["sandbag"]["id"])
+	var ahead: Vector2i = {"n": Vector2i(0, 1), "s": Vector2i(0, -1), "w": Vector2i(1, 0), "e": Vector2i(-1, 0)}[edge]
+	var across := Vector2i(ahead.y, ahead.x).abs()
+	for k in range(-2, 3):
+		for c in [at + ahead + across * k] + ([at + across * k] if absi(k) == 2 else []):
+			for z in 2:
+				for x in 2:
+					var top := grid.column_top(c.x * 2 + x, c.y * 2 + z)
+					for y in 2:
+						grid.set_mat(c.x * 2 + x, top + 1 + y, c.y * 2 + z, bag)
 
 
 static func _men(n: int, share: float) -> int:

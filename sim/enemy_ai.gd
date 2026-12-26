@@ -24,6 +24,7 @@
 ## In a mission a band can have orders (Band.orders):
 ##   hold       it stays at its posts. Riflemen fire at whoever comes within fire_m and
 ##              anyone who has hurt them; spearmen run at whoever comes within sally_m.
+##   until      after this turn its orders lapse and it comes on like any other.
 ##   stand      it never breaks.
 ##   asleep     nothing until the alarm, and then wake_after turns more.
 ##   alarm      what it does wake_after turns after the alarm: "hunt" comes for the House,
@@ -57,6 +58,8 @@ func make_plans() -> void:
 
 func plan_band(b: BattleSim.Band) -> void:
 	b.plan = {}
+	if sim.turn > int(b.orders.get("until", 999)):
+		b.orders = {}
 	var house: Array = sim.living(BattleSim.HOUSE)
 	if house.is_empty() or b.broken:
 		return
@@ -79,8 +82,8 @@ func _plan_for(b: BattleSim.Band, men: Array, house: Array) -> Dictionary:
 	var best_score := 0.0
 	# A stealthy man draws less attention: they would rather go for somebody else.
 	var draws := func(h) -> float: return 1.0 - sim.stat_points(h, "stealth") * sim.data.stat("stealth")["draws_pct"] / 100.0
-	if b.holds():
-		house = house.filter(func(h): return _provoked(b, men, h))
+	if b.holds():                        # and people lying low go unnoticed until the bands arrive
+		house = house.filter(func(h): return h.fights() and _provoked(b, men, h))
 	var hard := 1.0 - float(sim.data.abilities["take_cover"]["dodge_pct"]) / 100.0
 	for h in house:
 		var n := 0
@@ -227,7 +230,7 @@ func _act(u: BattleSim.Unit, b: BattleSim.Band) -> Array:
 		return _sneak(u)
 	if b.orders.has("crew") and _serve(u, b, ev):
 		return ev
-	if kind in ["waver", "asleep", "hold"]:
+	if kind in ["waver", "asleep", "hold"] or kind == "enter" and b.orders.has("crew"):
 		u.ap = 0
 		return ev
 	var quarry := _quarry(b, u)

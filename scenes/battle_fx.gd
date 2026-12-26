@@ -6,6 +6,8 @@
 ##   impact()      a spurt of dust (and grit) where a round lands
 ##   dust_trail()  dust kicked up behind a moving figure
 ##   floating_text()  damage numbers and "Miss"
+##   blast()       an explosion: flash, earth thrown up, smoke
+##   toss()        a stick or a grenade on its way
 ##   pepper()      an orange cloud round a man's head
 ##   puff()        a low dust cloud (a man falling, a melee scuffle)
 class_name BattleFx
@@ -200,6 +202,52 @@ func impact(at: Vector3, dusty: bool) -> void:
 func puff(at: Vector3, big := false) -> void:
 	_burst(at + Vector3(0, 0.2, 0), 18 if big else 12, 2.2, Color(SAND.r, SAND.g, SAND.b, 0.6), 1.2, 3.2 if big else 2.2,
 		Vector3.UP, 80.0, 0.6, 1.8, Vector3(0.2, 0.05, 0), 1.5)
+
+
+func blast(at: Vector3, radius: float) -> void:
+	var flash := MeshInstance3D.new()
+	flash.mesh = soft_quad(radius * 2.2, true)
+	flash.position = at + Vector3(0, 0.5, 0)
+	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var fm := (flash.mesh as QuadMesh).material as StandardMaterial3D
+	fm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	fm.vertex_color_use_as_albedo = false
+	fm.albedo_color = Color(1.0, 0.72, 0.32)
+	add_child(flash)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.65, 0.3)
+	light.light_energy = 8.0
+	light.omni_range = radius * 5.0
+	light.position = at + Vector3(0, 1.0, 0)
+	add_child(light)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(fm, "albedo_color:a", 0.0, 0.22)
+	tw.tween_property(light, "light_energy", 0.0, 0.3)
+	tw.chain().tween_callback(func():
+		flash.queue_free()
+		light.queue_free())
+	var big := radius / 2.0
+	_burst(at, 40, 1.4, Color(0.42, 0.34, 0.24, 0.95), 0.4 * big, 1.1 * big, Vector3.UP, 45.0, 4.0 * big, 9.0 * big, Vector3(0, -14, 0), 0.5)
+	_burst(at, 30, 3.6, Color(0.55, 0.5, 0.44, 0.75), 1.6 * big, 3.6 * big, Vector3.UP, 70.0, 0.8 * big, 2.6 * big, Vector3(0.3, 0.5, 0.1), 1.5)
+
+
+func toss(from: Vector3, to: Vector3, seconds: float) -> void:
+	var stick := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.04
+	cm.bottom_radius = 0.04
+	cm.height = 0.28
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("a03a28")
+	cm.material = m
+	stick.mesh = cm
+	add_child(stick)
+	var high := 1.0 + from.distance_to(to) * 0.18
+	var tw := create_tween()
+	tw.tween_method(func(k: float):
+		stick.position = from.lerp(to, k) + Vector3(0, high * 4.0 * k * (1.0 - k), 0)
+		stick.rotation.x = k * 14.0, 0.0, 1.0, seconds)
+	tw.tween_callback(stick.queue_free)
 
 
 ## A cloud of pepper round a man's head, that hangs for a while.

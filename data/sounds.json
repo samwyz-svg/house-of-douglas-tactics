@@ -3,10 +3,10 @@
   "weapons": {
     "express_mk1": "rifle", "express_mk3": "rifle_quiet", "lee_enfield": "rifle", "enfield_revolver": "pistol_50",
     "express_lmg": "lmg", "spats_25a": "spats", "dsl_cx": "crossbow", "helical_pistol": "pistol", "pistol_50": "pistol_50",
-    "remington_rolling_block": "black_powder", "martini_henry": "black_powder", "muzzle_loader": "black_powder"
+    "remington_rolling_block": "black_powder", "martini_henry": "black_powder", "muzzle_loader": "black_powder", "corner_mg": "lmg", "field_gun": "cannon"
   },
   "levels": {
-    "rifle": 0, "rifle_quiet": -7, "lmg": -3, "spats": 4, "pistol": -5, "pistol_50": -3, "bandage": -9, "black_powder": -1, "crossbow": -10,
+    "rifle": 0, "rifle_quiet": -7, "lmg": -3, "cannon": 5, "blast": 5, "spats": 4, "pistol": -5, "pistol_50": -3, "bandage": -9, "black_powder": -1, "crossbow": -10,
     "hit_body": -7, "hit_ground": -14, "blade": -7, "body_fall": -8, "cry": -11,
     "step": -17, "hoof": -9, "charge": -4, "rout": -7, "reload": -9,
     "ui_click": -16, "ui_select": -16, "ui_refuse": -13,

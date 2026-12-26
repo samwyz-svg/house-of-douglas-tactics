@@ -72,6 +72,11 @@ var fx: BattleFx
 var director: BattleDirector
 var sound: BattleSound
 var intents: IntentMarkers
+var _guns: Array[GunModel] = []     # by number, as in sim.guns
+var _fires: Array = []              # lights of the camp fires
+var _goal_labels: Array[Label3D] = []   # over the zones or spots of the goal, by number
+var _exit_label: Label3D
+var _blast_ring: MeshInstance3D     # what a stick or a grenade would reach
 var _momentum: ProgressBar
 var _momentum_label: Label
 
@@ -117,6 +122,7 @@ func _ready() -> void:
 	_build_markers()
 	for u in sim.units:
 		_make_figure(u)
+	_build_mission()
 	_build_ui()
 	_welcome()
 
@@ -149,7 +155,7 @@ func _welcome() -> void:
 	var b: Dictionary = data.battles[battle_key]
 	_log_line("[b]%s.[/b] %s" % [b["name"], b.get("briefing", "Break the mobs before they reach you.")])
 	if sim.deploying:
-		_log_line("[color=#ffe08a]Deployment.[/color] The enemy is not in sight yet. Click a soldier, then a highlighted cell to place him (Shift-click a comrade to swap, R to turn). Press Start battle when ready.")
+		_log_line("[color=#ffe08a]Deployment.[/color] %sClick a soldier, then a highlighted cell to place him (Shift-click a comrade to swap, R to turn). Press Start battle when ready." % ("The enemy is not in sight yet. " if b.get("goal", {}).get("kind", "guard") == "guard" else ""))
 	else:
 		_log_line("Click a House soldier (slouch hat, red scarf) to select. Click ground to move, an enemy to shoot.")
 	_select(sim.living(BattleSim.HOUSE)[0])
@@ -170,12 +176,19 @@ func _camp_middle() -> Vector3:
 func _lineup_key() -> String:
 	if BattleChoice.campaign != null:
 		return "campaign_%d" % BattleChoice.campaign.s["battle"]
-	return battle_key if layout.is_empty() else "%s_%d" % [battle_key, sim.budget]
+	return battle_key if layout.is_empty() else "%s%s_%d" % [battle_key, data.battles[battle_key].get("mission", ""), sim.budget]
 
 
 # --- scene building ------------------------------------------------------------------
 
 func _build_environment() -> void:
+	match data.battles[battle_key].get("light", ""):
+		"night":
+			Lighting.night(self)
+			return
+		"dawn":
+			Lighting.dawn(self)
+			return
 	# Sky, sun, fill light and haze: see TofrekDressing.make_environment.
 	TofrekDressing.make_environment(self)
 
@@ -363,10 +376,108 @@ func _glow_disc() -> PlaneMesh:
 	return disc
 
 
+# --- what a mission adds ---------------------------------------------------------------
+
+## Fixed guns, camp fires, and marks for the places that matter.
+func _build_mission() -> void:
+	_blast_ring = MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	ring.outer_radius = 1.0
+	ring.inner_radius = 0.95
+	ring.rings = 64
+	ring.ring_segments = 4
+	ring.material = _flat_mat(Color("ff8a4a"), true)
+	(ring.material as StandardMaterial3D).no_depth_test = true
+	_blast_ring.mesh = ring
+	_blast_ring.visible = false
+	add_child(_blast_ring)
+	for gun in sim.guns:
+		var g := GunModel.make(gun.key)
+		add_child(g)
+		_guns.append(g)
+		var at := sim.walk.world_pos(gun.cell)
+		var toward := _camp_middle() - at
+		if gun.key == "corner_mg":
+			toward = -toward                             # outward, over the corner
+		toward.y = 0.0
+		g.face(toward)
+		g.position = at + toward.normalized() * 0.55
+		g.visible = gun.here
+	for f in layout.get("fires", []) if data.battles[battle_key].has("mission") else []:
+		_fires.append(Lighting.fire(self, sim.walk.world_pos(f[0]), float(f[1])))
+	if sim.goal == null:
+		return
+	for n in sim.goal.zones.size():
+		if sim.goal.kind != "scout":
+			_outline(sim.goal.zones[n], Color("ffd24a"))
+		_goal_labels.append(_place_label(sim.walk.world_pos(sim.goal.spot(n)) + Vector3(0, 4.5, 0), ""))
+	for n in sim.goal.stores.size():
+		_goal_labels.append(_place_label(sim.walk.world_pos(sim.goal.stores[n]) + Vector3(0, 3.2, 0), ""))
+	if sim.goal.exit.has_area():
+		_outline(sim.goal.exit, Color("8fd0ff"))
+		_exit_label = _place_label(sim.walk.world_pos(sim.goal.exit.get_center()) + Vector3(0, 2.2, 0), "Way out")
+		_exit_label.modulate = Color("8fd0ff")
+	_show_goal()
+
+
+func _place_label(at: Vector3, text: String) -> Label3D:
+	var l := _head_label(0.0)
+	l.position = at
+	l.text = text
+	add_child(l)
+	return l
+
+
+## A thin line round a rectangle of cells, laid over the ground.
+func _outline(r: Rect2i, colour: Color) -> void:
+	var mi := MeshInstance3D.new()
+	var im := ImmediateMesh.new()
+	mi.mesh = im
+	mi.material_override = _flat_mat(colour, true)
+	add_child(mi)
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ends := [Vector2(r.position), Vector2(r.end.x, r.position.y), Vector2(r.end), Vector2(r.position.x, r.end.y)]
+	for k in 4:
+		var a: Vector2 = ends[k]
+		var b: Vector2 = ends[(k + 1) % 4]
+		var out := (b - a).normalized().orthogonal() * 0.08
+		var steps := int(a.distance_to(b) * 2.0)
+		for i in steps:
+			var p := a.lerp(b, float(i) / steps)
+			var q := a.lerp(b, float(i + 1) / steps)
+			for c in [p - out, p + out, q + out, p - out, q + out, q - out]:
+				im.surface_add_vertex(Vector3(c.x, _ground(c) + 0.08, c.y))
+	im.surface_end()
+
+
+func _ground(p: Vector2) -> float:
+	return (grid.column_top(clampi(int(p.x * 2.0), 0, grid.sx - 1), clampi(int(p.y * 2.0), 0, grid.sz - 1)) + 1) * 0.5
+
+
+## The names over the places, with a tick on those that are done.
+func _show_goal() -> void:
+	if sim.goal == null:
+		return
+	var names: Array = sim.goal.def.get("names", [])
+	for n in sim.goal.zones.size():
+		var ok: bool = sim.goal.done[n]
+		_goal_labels[n].text = ("✓ " if ok else "") + (names[n] if n < names.size() else "")
+		_goal_labels[n].modulate = Color("9fe08a") if ok else Color("ffd24a")
+	for n in sim.goal.stores.size():
+		_goal_labels[n].text = "Burning" if sim.goal.burnt[n] else "Stores"
+		_goal_labels[n].modulate = Color("ff6a50") if sim.goal.burnt[n] else Color("ffd24a")
+
+
+## A store that has been set on fire.
+func burn_store(n: int) -> void:
+	_fires.append(Lighting.fire(self, sim.walk.world_pos(sim.goal.stores[n]) + Vector3(0.5, 1.0, 0.5), 7.0, 2.4))
+	_show_goal()
+
+
 func _make_figure(u: BattleSim.Unit) -> void:
 	var fig := UnitFigure.new()
 	add_child(fig)
-	if u.waiting:
+	if u.waiting or u.hidden:
 		fig.visible = false
 	else:
 		fig.position = sim.feet(u)
@@ -375,7 +486,8 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	if data.units[u.key].has("dressings"):
 		fig.add_medic_kit()
 	for i in range(1, u.members):
-		var gun: Dictionary = u.weapons[1 if u.weapons.size() > 1 and not u.has_sidearm(1) else 0]
+		var own := u.weapons.filter(func(e): return not e.has("gun"))
+		var gun: Dictionary = own[1 if own.size() > 1 and not own[1]["w"].get("sidearm", false) else 0]
 		fig.add_mate("house_rifleman", gun["key"], faces[i] if i < faces.size() else "")
 	_arm(fig, u)
 	# Start facing the fight: the House looks west and south, enemies east and north.
@@ -423,6 +535,8 @@ func _arm(fig: UnitFigure, u: BattleSim.Unit) -> void:
 			fig.hold_pistol(u.weapon()["key"])
 	else:
 		fig.hold(u.weapon()["key"])
+	if not u.weapons.is_empty() and u.weapon().has("gun") and not u.weapon()["w"].has("blast"):
+		fig.hold("")
 
 
 func _head_label(y: float) -> Label3D:
@@ -1000,15 +1114,18 @@ func _bonus_text(nco: BattleSim.Unit, team: BattleSim.Unit) -> String:
 func _turn_text() -> String:
 	var where: String = data.battles[battle_key]["name"]
 	if sim.deploying:
-		return "%s   |   Deployment\nPlace your soldiers in the blue area, then Start battle" % where
+		return "%s   |   Deployment\nPlace your soldiers in the blue area%s, then Start battle" % [where, "s" if layout.has("also") else ""]
 	var broken := sim.bands.filter(func(b): return b.broken).size()
-	return "%s   |   Turn %d   |   %s\nEnemies %d   |   Mobs broken %d of %d" % [where, sim.turn,
-		"Your turn" if sim.side_to_move == BattleSim.HOUSE else "Enemy turn", sim.living(BattleSim.ENEMY).size(), broken, sim.bands.size()]
+	var seen := sim.living(BattleSim.ENEMY).filter(func(u): return not u.hidden).size()
+	return "%s   |   Turn %d   |   %s\n%sEnemies %s%d   |   Mobs broken %d of %d" % [where, sim.turn,
+		"Your turn" if sim.side_to_move == BattleSim.HOUSE else "Enemy turn", sim.goal.status() + "\n" if sim.goal != null else "",
+		"seen " if not sim.night.is_empty() else "", seen, broken, sim.bands.size()]
 
 
 func _update_status() -> void:
 	_status.text = _turn_text()
 	_momentum.get_parent().visible = _momentum_applies()
+	_show_goal()
 	_card.visible = _selected != null
 	if _selected != null:
 		var faces := _faces_for(_selected)
@@ -1051,6 +1168,9 @@ func show_momentum(now: int) -> void:
 ## The selected unit's abilities, with its heroic move last once the bar is full.
 func _choices() -> Array:
 	var out: Array = _selected.abilities.duplicate()
+	for a in data.abilities.values():                  # what anyone can do in the right place
+		if a.get("when_possible", false) and not sim.deploying and sim.goal != null and sim.goal.kind != "guard" and not sim.thorn_beside(_selected).is_empty():
+			out.append(a["key"])
 	if _selected.heroic != "" and sim.momentum >= sim.momentum_max():
 		out.append(_selected.heroic)
 	return out
@@ -1070,7 +1190,7 @@ func _update_abilities(can_act: bool) -> void:
 		var a: Dictionary = data.abilities[key]
 		var heroic: bool = a.get("heroic", false)
 		var b := Button.new()
-		b.text = "%s\n[%s]  %s" % [a["name"], "G" if i < 0 else "5" if heroic else str(i + 1 if i < 4 else i + 2), _ability_cost(a)]
+		b.text = "%s\n[%s]  %s" % [a["name"], "G" if i < 0 else "5" if heroic else "T" if a.get("when_possible", false) else str(i + 1 if i < 4 else i + 2), _ability_cost(a)]
 		if heroic:
 			b.add_theme_color_override("font_color", Color("ffd24a"))
 		var many := choices.size() > 6                       # a tight fit between the corner buttons
@@ -1167,6 +1287,43 @@ func _on_ability(i: int) -> void:
 		_choose_ability(_choices()[i])
 
 
+func _aims_at_ground() -> bool:
+	return _aiming != "" and data.abilities[_aiming]["target"] == "cell"
+
+
+## The cell under the pointer, whether there is a man on it or not.
+func _picked_cell(pick: Dictionary) -> Vector2i:
+	return pick["unit"].cell if pick.has("unit") else pick.get("cell", Vector2i(-1, -1))
+
+
+func _throw(c: Vector2i) -> void:
+	var why := sim.throw_problem(_selected, _aiming, c)
+	if why != "":
+		_refuse("%s: %s." % [data.abilities[_aiming]["name"], why])
+		return
+	var ev := sim.throw_at(_selected, _aiming, c)
+	_aiming = ""
+	if not ev.is_empty():
+		_play(ev)
+
+
+func _throw_text(c: Vector2i) -> String:
+	var a: Dictionary = data.abilities[_aiming]
+	_blast_ring.visible = c.x >= 0
+	if c.x < 0:
+		return ""
+	var at := sim._blast_point(c)
+	_blast_ring.position = at + Vector3(0, -0.35, 0)
+	_blast_ring.scale = Vector3(1, 1, 1) * float(a["blast"]["radius_m"])
+	var why := sim.throw_problem(_selected, _aiming, c)
+	if why != "":
+		return "%s: %s" % [a["name"], why]
+	var caught := sim.in_blast(_aiming, c)
+	var ours := caught.filter(func(u): return u.side == BattleSim.HOUSE).map(func(u): return _short(u))
+	return "%s: catches %d of the enemy%s\nClick to throw" % [a["name"], caught.filter(func(u): return u.side == BattleSim.ENEMY).size(),
+		"\nCareful: also %s" % ", ".join(ours) if not ours.is_empty() else ""]
+
+
 func _choose_ability(key: String) -> void:
 	if _busy or sim.deploying or _selected == null:
 		return
@@ -1208,6 +1365,7 @@ func _process(_delta: float) -> void:
 	if cam == null:
 		return
 	_update_hover()
+	Lighting.flicker(_fires)
 
 
 func _pick() -> Dictionary:
@@ -1218,7 +1376,7 @@ func _pick() -> Dictionary:
 	var best: BattleSim.Unit = null
 	var wants_fallen: bool = _aiming != "" and data.abilities[_aiming].get("downed", false)
 	for u in sim.units:
-		if not (u.active() or (wants_fallen and sim.is_down(u))):
+		if u.hidden or not (u.active() or (wants_fallen and sim.is_down(u))):
 			continue
 		var t := Ballistics.cylinder_hit(o, d, sim.feet(u), maxf(u.radius, 0.45), u.height + 0.2)
 		if t >= 0.0 and t < best_t:
@@ -1237,6 +1395,8 @@ func _pick() -> Dictionary:
 
 
 func _update_hover() -> void:
+	if _blast_ring != null:
+		_blast_ring.visible = false
 	if _roster_panel != null and _roster_panel.visible:
 		_hover_cell.visible = false
 		_tip.text = ""
@@ -1259,7 +1419,9 @@ func _update_hover() -> void:
 	if sim.deploying:
 		_deploy_hover(pick)
 		return
-	if _aiming != "":
+	if _aims_at_ground():
+		text = _throw_text(_picked_cell(pick))
+	elif _aiming != "":
 		if pick.has("unit"):
 			var why := sim.ability_target_problem(_selected, _aiming, pick["unit"])
 			var down: int = pick["unit"].men_down() if data.abilities[_aiming].get("downed", false) else 0
@@ -1478,6 +1640,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_button("reload")
 			KEY_G:
 				_choose_ability("aim")
+			KEY_T:
+				if _selected != null and _choices().has("cut_thorn"):
+					_choose_ability("cut_thorn")
 			KEY_X:
 				_on_button("switch")
 			KEY_C:
@@ -1486,8 +1651,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _selected != null and event.keycode - KEY_1 < _selected.abilities.size():
 					_on_ability(event.keycode - KEY_1)
 			KEY_5:
-				if _selected != null and _choices().size() > _selected.abilities.size():
-					_on_ability(_selected.abilities.size())
+				if _selected != null and _choices().has(_selected.heroic):
+					_choose_ability(_selected.heroic)
 			KEY_6, KEY_7, KEY_8:                     # learned in the campaign; 5 is the heroic move
 				if _selected != null and event.keycode - KEY_2 < _selected.abilities.size():
 					_on_ability(event.keycode - KEY_2)
@@ -1509,6 +1674,10 @@ func _click() -> void:
 	var pick := _pick()
 	if sim.deploying:
 		_deploy_click(pick)
+		return
+	if _aims_at_ground():
+		if not pick.is_empty():
+			_throw(_picked_cell(pick))
 		return
 	if _aiming != "":
 		if pick.has("unit"):

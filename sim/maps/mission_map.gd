@@ -330,14 +330,15 @@ func _outpost() -> void:
 	_way_out()
 
 
-## The house of a leader who will be off as soon as he hears a shot.
+## The house of a leader who will be off as soon as he hears a shot. Its door is at the
+## back, so that nobody can shoot him from where the House starts.
 func _hideout() -> void:
 	_level(36, 38, 25, 25)
 	_claim_frame(36, 38, 25, 25)
 	for h in [Vector2i(39, 42), Vector2i(55, 43), Vector2i(40, 57), Vector2i(54, 57)]:
 		_hut(h.x, h.y)
-	for w in [Rect2i(43, 46, 4, 1), Rect2i(50, 46, 4, 1), Rect2i(43, 47, 1, 7), Rect2i(53, 47, 1, 7)]:
-		_block(w.position.x, w.position.y, w.size.x, w.size.y, 2, m["mud_brick"])
+	for w in [Rect2i(43, 46, 11, 1), Rect2i(43, 47, 1, 8), Rect2i(53, 47, 1, 8), Rect2i(43, 55, 3, 1), Rect2i(51, 55, 3, 1)]:
+		_block(w.position.x, w.position.y, w.size.x, w.size.y, 4, m["mud_brick"])
 	_deploy(Rect2i(4, 42, 9, 26), "also")
 	_post("chief", 48, 50, 1, 1, 1)
 	_post("bodyguard", 45, 48, 7, 5, 3)

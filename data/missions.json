@@ -1,21 +1,22 @@
 {
-  "_about": "The missions besides holding a camp. site: a map built only when asked for (mission_map.gd, or fort and depot in region_map.gd). bands: the enemy in a battle of 180 points at Even; the number of men grows and shrinks with the points. post = where on the map they stand, or edge (main or side) and enter_turn for those who come later. orders: see enemy_ai.gd. goal: see goal.gd. list: a bought force comes on in waves as in an ordinary battle, with extra on top. house_pct: the share of the points the House gets. wants: who goes unless the player says otherwise, [roster number, men]. sneak: parties of raiders. engineer comes along by default where roster_first says so.",
+  "_about": "The missions besides holding a camp. site: a map built only when asked for (mission_map.gd, or fort and depot in region_map.gd). bands: the enemy in a battle of 180 points at Even; the number of men grows and shrinks with the points. post = where on the map they stand, or edge (main or side) and enter_turn for those who come later. orders: see enemy_ai.gd. goal: see goal.gd. list: a bought force comes on in waves as in an ordinary battle, with extra on top. enemy_x: times as many enemies. house_pct: the share of the points the House gets. wants: who goes unless the player says otherwise, [roster number, men]. sneak: parties of raiders. engineer comes along by default where roster_first says so.",
   "base_limit": 180,
   "missions": [
     {
       "key": "fort",
+      "enemy_x": 1.7,
       "name": "The walled fort",
       "site": "fort",
       "list": true,
       "extra": [
         {
           "unit": "mahdist_gun_crew",
-          "count": 4,
+          "count": 6,
           "name": "Gun crew",
           "edge": "main",
-          "enter_turn": 2,
+          "enter_turn": 1,
           "gun": true,
-          "orders": {"hold": true, "fire_m": 200, "sally_m": 0}
+          "orders": {"hold": true, "stand": true, "until": 7, "fire_m": 200, "sally_m": 0}
         }
       ],
       "text": "A small walled fort round a well, with a ditch and a machine gun on every corner. They can only cross at the gate and where the wall has crumbled, and they are bringing up an old field gun to make another way in.",
@@ -24,6 +25,7 @@
     },
     {
       "key": "stronghold",
+      "enemy_x": 1.2,
       "name": "The stronghold",
       "site": "stronghold",
       "roster_first": "engineer",
@@ -51,6 +53,7 @@
     },
     {
       "key": "hill",
+      "enemy_x": 1.25,
       "name": "The hill",
       "site": "hill",
       "text": "They hold a hill with stone breastworks along the crest that faces you. Straight up is steep and in the open. A dry gully on one side leads round behind them out of sight. Take the top.",
@@ -93,6 +96,7 @@
     },
     {
       "key": "dawn",
+      "enemy_x": 1.4,
       "name": "Surprise at dawn",
       "site": "dawn_camp",
       "light": "dawn",
@@ -120,6 +124,7 @@
     },
     {
       "key": "raiders",
+      "enemy_x": 1.7,
       "name": "Raiders in the camp",
       "site": "depot",
       "light": "night",
@@ -131,6 +136,7 @@
     },
     {
       "key": "rescue",
+      "enemy_x": 1.2,
       "name": "The survey party",
       "site": "ruin",
       "text": "Five men of a survey party are shut up in an old ruin with the enemy closing in. Reach them, then bring at least three back to the edge you came from. They carry no weapons and do as you tell them.",
@@ -149,6 +155,7 @@
     },
     {
       "key": "relief",
+      "enemy_x": 1.6,
       "name": "The relief",
       "site": "besieged",
       "text": "Three teams of the House have held a farm for days and can't last. The enemy is all round them, with a trench across your road. Break through and get a unit into the farm. The garrison is yours to command.",
@@ -170,10 +177,10 @@
       "name": "Eyes on the camp",
       "site": "outpost",
       "house_pct": 45,
-      "text": "A few men, a big camp. Get within sight of the guns, the tents and the stores, then bring somebody back to tell of it. The bushes hide you. Once the alarm is up they all come after you.",
+      "text": "A few men, a big camp. Get within sight of the guns, the tents and the stores, then bring somebody back to tell of it. The bushes hide you. Once the alarm is up they all come after you, and a mounted patrol is due back about turn nine.",
       "win": "You know what they have, and where.",
       "lose": "Nobody came back to tell of it.",
-      "goal": {"kind": "scout", "text": "Seen", "see_m": 20},
+      "goal": {"kind": "scout", "text": "Seen", "see_m": 24},
       "wants": [[4, 1], [12, 2], [0, 1]],
       "bands": [
         {
@@ -198,6 +205,7 @@
     },
     {
       "key": "hunt",
+      "enemy_x": 1.2,
       "name": "The hunt",
       "site": "hideout",
       "text": "Their leader is in this house. At the first shot he makes for the far side of the map, about three turns away, and his men cover him. You start on two sides. Kill him before he is gone. Pinning him stops him.",

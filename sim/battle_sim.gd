@@ -1486,11 +1486,11 @@ func _bring_in_waves() -> Array:
 		for gun in guns:
 			if gun.band == b.id:
 				gun.here = true
-				ev.append({"t": "gun", "n": gun.id})
 				var gunner: Unit = units[b.members[0]]
 				gunner.cell = gun.cell if unit_at(gun.cell) == null else gunner.cell
 				_update_crouch(gunner)
-		ev.append({"t": "log", "text": "%s %s!" % [b.name, _entry_words()]})
+		if not b.orders.get("sneak", false):                 # nobody notices those
+			ev.append({"t": "log", "text": "%s %s!" % [b.name, _entry_words()]})
 		if commander >= 0 and b.members.has(commander):
 			ev.append({"t": "log", "text": "The enemy commander is with them. While he lives, more broken bands come back."})
 	return ev
