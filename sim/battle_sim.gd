@@ -27,6 +27,17 @@
 ##   {t: "enter", id}                                    a later wave steps onto the map
 ##   {t: "bench", id}                                   deployment: a unit is left behind
 ##   {t: "place", id, cell: Vector2i}                    deployment: a unit is set down
+##   {t: "blast", id, at: Vector3, radius}               a stick, a grenade or a shell goes off
+##   {t: "cut", id}                                      thorn cut away
+##   {t: "alarm"}                                        a sleeping camp has heard something
+##   {t: "wake", band}                                   and this band is on its feet
+##   {t: "gun", n}                                       fixed gun n came into view or was wrecked
+##   {t: "reveal", id, cell}                             a raider in the dark has been seen
+##   {t: "store", n}                                     store n is on fire
+##   {t: "freed", id}                                    a captive has been cut loose
+##   {t: "seen", n}                                      scouting: place n has been looked over
+##   {t: "taken", n}                                     zone n is the House's
+##   {t: "out", id}                                      someone has got away off the map
 ##   {t: "walls"}                                        voxels were destroyed
 ##   {t: "momentum", now}                                 the squad's bar moved
 ##   {t: "log", text}
@@ -108,6 +119,11 @@ class Unit:
 	var saved := 0              # men of his who went down and were bandaged: they will not die
 	var held_back := false      # suppressed at the start of this turn: will not charge
 	var grounded := false       # an enemy lying flat because he is pinned
+	var asleep := false         # an enemy who has not heard the alarm yet
+	var hidden := false         # an enemy in the dark whom nobody has seen
+	var sticks := 0             # an engineer's dynamite
+	var grenades := 0
+	var bound := false          # a captive: he can do nothing until someone of the House reaches him
 	var shamming := false       # an enemy who fell but is not dead: he gets up when passed
 	var radius := 0.3
 	var height := 1.8           # right now, see _update_crouch
@@ -122,7 +138,7 @@ class Unit:
 
 	## Men firing weapon i. The first weapon is the last to be left without a man.
 	func shooters(i: int) -> int:
-		if has_sidearm(i):
+		if has_sidearm(i) or weapons[i].has("gun"):
 			return 1
 		var up := standing() - (int(weapons[0]["men"]) if i > 0 else 0)
 		return clampi(up, 1, int(weapons[i]["men"]))
@@ -140,7 +156,7 @@ class Unit:
 
 	## Which man fires weapon i first (0 is the leader).
 	func first_shooter(i: int) -> int:
-		return 0 if i == 0 or has_sidearm(i) else int(weapons[0]["men"])
+		return 0 if i == 0 or has_sidearm(i) or weapons[i].has("gun") else int(weapons[0]["men"])
 
 	## Men who are down and whom nobody has seen to.
 	func men_down() -> int:
@@ -148,6 +164,10 @@ class Unit:
 
 	func active() -> bool:
 		return alive and not fled and not waiting
+
+	## Can he be counted on in a fight? Not the people the House has come to fetch.
+	func fights() -> bool:
+		return kind != "civilian"
 
 
 class Band:
@@ -170,6 +190,22 @@ class Band:
 	var spawn := Vector2i.ZERO
 	var exit := "n"             # map edge a broken band runs for: n, e, s or w
 	var plan: Dictionary = {}   # {kind, target} for the coming enemy turn, see enemy_ai.gd
+	var orders: Dictionary = {} # in a mission: how it holds its ground, see enemy_ai.gd
+	var asleep := false         # until the alarm reaches it
+
+	func holds() -> bool:
+		return orders.get("hold", false)
+
+
+## A gun that stays where it stands. Whoever is on its cell can fire it.
+class FixedGun:
+	var id: int
+	var key: String
+	var cell: Vector2i
+	var entry: Dictionary       # as in Unit.weapons; the rounds stay with the gun
+	var band := -1              # the band that brings it, until then it is not there
+	var here := true
+	var wrecked := false
 
 
 var data: GameData
@@ -181,6 +217,10 @@ var bands: Array = []
 var commander := -1         # the enemy leader who can rally broken bands (unit id), or -1
 var rallies := 0            # made so far
 var open_battle := true     # not the night raid: the fallen may be shamming, and a last handful gives up
+var guns: Array = []        # FixedGun
+var goal: Goal = null       # what the mission asks for; null = break every band
+var alarm_turn := -1        # when a sleeping camp was woken, or -1
+var night: Dictionary = {}  # {sight_m, fires: [[cell, radius]]}; empty by day
 var side_to_move := HOUSE
 var turn := 1
 var seed_value := 1
@@ -196,6 +236,7 @@ var _spread_mult := 3.0
 ## the deployment zone. Only battles with a "deploy" block have this phase.
 var deploying := false
 var deploy_camp := Rect2i()             # cells, inclusive on both ends
+var deploy_also := Rect2i()             # a second place to start from, in some missions
 var deploy_ring_m := 6.0
 var deploy_outside_may_enter := false
 var deploy_home: Dictionary = {}        # unit id -> start cell
@@ -222,6 +263,19 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 	var b: Dictionary = data.battles[battle_key]
 	seed_value = int(b.get("seed", 1))
 	upgrades = b.get("upgrades", [])
+	for gd in b.get("guns", []):
+		var gun := FixedGun.new()
+		gun.id = guns.size()
+		gun.key = gd["key"]
+		gun.cell = Vector2i(int(gd["at"][0]), int(gd["at"][1]))
+		gun.entry = _weapon_entry(gun.key, "")
+		gun.entry["gun"] = gun.id
+		if data.weapons[gun.key].has("carried"):
+			gun.entry["left"] = int(gd.get("rounds", data.weapons[gun.key]["carried"]))
+		gun.band = int(gd.get("band", -1))
+		gun.here = gun.band < 0
+		guns.append(gun)
+	night = b.get("night", {})
 	for h in b["house"]:
 		var u := _make_house_unit(data.units[h["unit"]])
 		_grow(u, h.get("stats", data.base_stats(h["unit"])), h.get("skills", []))
@@ -237,6 +291,12 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 		if h.has("out"):
 			cannot_come[u.id] = h["out"]
 		deploy_home[u.id] = u.cell
+	for h in b.get("guests", []):               # already there, whoever else comes
+		var u := _make_house_unit(data.units[h["unit"]])
+		u.name = h.get("name", u.name)
+		u.bound = h.get("bound", false)
+		u.cell = _free_cell_near(Vector2i(int(h["at"][0]), int(h["at"][1])))
+		units.append(u)
 	budget = int(b.get("budget", 0))
 	pools = b.get("pools", {})
 	for bd in b["bands"]:
@@ -251,6 +311,9 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 		band.spawn = centre
 		band.enter_turn = int(bd.get("enter_turn", 0))
 		band.exit = bd.get("exit", "n")
+		band.orders = bd.get("orders", {})
+		band.asleep = band.orders.get("asleep", false)
+		var posts: Array = bd.get("cells", [])
 		var count := int(bd.get("count", def.get("members", 1)))
 		for i in count:
 			var key: String = band.key
@@ -261,7 +324,9 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 				u.waiting = true
 				u.cell = Vector2i(-1, -1)
 			else:
-				u.cell = _free_cell_near(centre)
+				u.cell = _free_cell_near(posts[i] if i < posts.size() else centre)
+			u.asleep = band.asleep
+			u.hidden = not night.is_empty()
 			units.append(u)
 			band.members.append(u.id)
 			if key == "mahdist_leader":
@@ -293,10 +358,15 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 	_set_squads(squads_for(fielded))
 	for u in units:
 		_update_crouch(u)
+	if b.has("goal"):
+		goal = Goal.new(self, b["goal"])
 	if b.has("deploy"):
 		var dp: Dictionary = b["deploy"]
 		var r: Array = dp["camp"]
 		deploy_camp = Rect2i(int(r[0]), int(r[1]), int(r[2]) - int(r[0]) + 1, int(r[3]) - int(r[1]) + 1)
+		if dp.has("also"):
+			var r2: Array = dp["also"]
+			deploy_also = Rect2i(int(r2[0]), int(r2[1]), int(r2[2]) - int(r2[0]) + 1, int(r2[3]) - int(r2[1]) + 1)
 		deploy_ring_m = float(dp.get("ring_m", 6.0))
 		deploy_outside_may_enter = bool(dp.get("outside_may_enter", false))
 		_deploy_open = walk.search(deploy_home.values(), WalkGrid.INF - 1, {})["dist"]
@@ -328,6 +398,8 @@ func _make_house_unit(def: Dictionary) -> Unit:
 	u.support_fire = def.get("support_fire", false)
 	u.nco = def.get("nco", false)
 	u.dressings = int(def.get("dressings", 0))
+	u.sticks = int(def.get("sticks", 0))
+	u.grenades = int(def.get("grenades", 0))
 	_fit_out(u, def["members"].size())
 	return u
 
@@ -364,7 +436,7 @@ func _learn(u: Unit, skills: Array) -> void:
 			_grant(u, effect["grants"])
 	for k in upgrades:
 		var up: Dictionary = data.upgrades[k]
-		if up.has("grants") and up["weapons"].has(data.units[u.key]["members"][0]["weapon"]):
+		if up.has("grants") and up["weapons"].has(data.units[u.key]["members"][0].get("weapon", "")):
 			_grant(u, up["grants"])
 	u.steadiness = float(u.perks.get("steadiness", 1.0))
 
@@ -420,6 +492,9 @@ func _fit_out(u: Unit, men: int) -> void:
 	var seen := {}                  # weapon key -> its entry
 	for m in team:
 		var kg := float(data.rule("base_kit_kg"))
+		if not m.has("weapon"):
+			slowest = minf(slowest, _move_for_load(kg))
+			continue
 		var wd := gear(m["weapon"])
 		kg += _kg(wd.get("weight_kg"))
 		if m.has("melee"):
@@ -556,7 +631,7 @@ func stance_rule(stance: int) -> Dictionary:
 
 
 func can_see(a: Unit, b: Unit) -> bool:
-	return bal.clear_line(eye(a), aim_point(b))
+	return not b.hidden and bal.clear_line(eye(a), aim_point(b))
 
 
 ## Cells the unit can reach with its AP left: {dist, prev} plus "legs" per cell.
@@ -571,6 +646,8 @@ func route(result: Dictionary, c: Vector2i) -> Array:
 
 ## AP the unit can spend on moving: its own plus any free movement.
 func move_budget(u: Unit) -> int:
+	if u.bound:
+		return 0
 	return u.ap + u.free_move_ap
 
 
@@ -818,15 +895,19 @@ func _post_near_nco(u: Unit) -> void:
 
 ## True if the unit started inside the camp (and so deploys anywhere in it).
 func deploys_in_camp(u: Unit) -> bool:
-	return deploy_camp.has_point(deploy_home.get(u.id, u.cell))
+	return _in_a_camp(deploy_home.get(u.id, u.cell))
+
+
+func _in_a_camp(c: Vector2i) -> bool:
+	return deploy_camp.has_point(c) or deploy_also.has_point(c)
 
 
 ## May this House unit be placed on cell c during deployment? Ignores who
 ## stands there now; see deploy_place for stacking.
 func deploy_allowed(u: Unit, c: Vector2i) -> bool:
-	if not deploying or u.side != HOUSE or not u.active() or not walk.walkable(c) or _deploy_open[walk.idx(c)] >= WalkGrid.INF:
+	if not deploying or u.side != HOUSE or not roster.has(u.id) or not u.active() or not walk.walkable(c) or _deploy_open[walk.idx(c)] >= WalkGrid.INF:
 		return false
-	var in_camp := deploy_camp.has_point(c)
+	var in_camp := _in_a_camp(c)
 	if deploys_in_camp(u):
 		return in_camp
 	if in_camp and deploy_outside_may_enter:
@@ -841,7 +922,7 @@ func deploy_cells(u: Unit) -> Array:
 	if not deploying:
 		return out
 	var home: Vector2i = deploy_home.get(u.id, u.cell)
-	var area := deploy_camp
+	var area := deploy_camp if deploy_also.size == Vector2i.ZERO else deploy_camp.merge(deploy_also)
 	var ring := int(ceil(deploy_ring_m))
 	if not deploys_in_camp(u):
 		var around := Rect2i(home - Vector2i(ring, ring), Vector2i(ring * 2 + 1, ring * 2 + 1))
@@ -919,6 +1000,17 @@ func move_to(u: Unit, c: Vector2i) -> Array:
 		_squad_changed(u)
 	if from < path.size() - 1 or ev.is_empty():
 		ev.append({"t": "move", "id": u.id, "path": path.slice(from)})
+	ev.append_array(_after_step(u))
+	return ev
+
+
+## What a House unit's new place brings: someone in the dark is seen, a place is looked
+## over or taken, or he has got away.
+func _after_step(u: Unit) -> Array:
+	var ev := look_round()
+	if goal != null:
+		ev.append_array(goal.after_house(u))
+		_check_outcome()
 	return ev
 
 
@@ -954,12 +1046,23 @@ func reload(u: Unit) -> Array:
 		return []
 	var e: Dictionary = u.weapon()
 	var cost := reload_ap(u)
-	if e["mag"] >= e["mag_max"] or cost > u.ap:
+	if e["mag"] >= e["mag_max"] or cost > u.ap or out_of_rounds(e):
 		return []
 	u.ap -= cost
 	u.aimed = false
-	e["mag"] = e["mag_max"]
+	load_weapon(e)
 	return [{"t": "reload", "id": u.id}, {"t": "log", "text": "%s reloads (%d AP)." % [u.name, cost]}]
+
+
+## A field gun has only the shells that came with it.
+func out_of_rounds(e: Dictionary) -> bool:
+	return e.has("left") and e["left"] <= 0
+
+
+func load_weapon(e: Dictionary) -> void:
+	e["mag"] = e["mag_max"]
+	if e.has("left"):
+		e["left"] -= 1
 
 
 func switch_weapon(u: Unit) -> void:
@@ -970,8 +1073,10 @@ func switch_weapon(u: Unit) -> void:
 
 ## Why the weapon in hand can't be fired at this target now, or "".
 func shot_problem(u: Unit, target: Unit) -> String:
+	if target.hidden:
+		return "nobody can see him"
 	if u.weapon()["mag"] <= 0:
-		return "reload first"
+		return "no shells left" if out_of_rounds(u.weapon()) else "reload first"
 	if shot_ap(u) > u.ap:
 		return "not enough AP"
 	if u.posture() == PRONE and not can_see(u, target):
@@ -1012,6 +1117,8 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int, each := 1) -> Array:
 	var hits_on_target := 0
 	var ends: Array = []
 	var horse_hit := false
+	if not u.weapon()["w"].get("silent", false):
+		events.append_array(raise_alarm())
 	var caught := _comrades_caught(u, target, SimRng.for_shot(seed_value ^ COMRADE_SALT, shot_counter))
 	for i in shots.size():
 		u.wi = shots[i]["wi"]
@@ -1046,6 +1153,8 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int, each := 1) -> Array:
 				events.append_array(_wound(victim, _bullet_wound(e, h[1], victim), u))
 			if not e["w"].get("silent", false):
 				events.append_array(_suppress_along(u.side, res["from"], res["end"], points))
+			if e["w"].has("blast"):
+				events.append_array(_explode(res["end"], e["w"]["blast"], u))
 	u.wi = lead
 	u.shots_this_turn += 1
 	u.aimed = false
@@ -1154,6 +1263,7 @@ func end_turn() -> Array:
 	var events: Array = [{"t": "log", "text": "-- Enemy turn %d --" % turn}]
 	_rest()
 	_start_turn(ENEMY)
+	events.append_array(wake_bands())
 	events.append_array(_bring_in_waves())
 	events.append_array(EnemyAI.new(self).run())
 	events.append_array(_panic_from_enemies())
@@ -1161,6 +1271,8 @@ func end_turn() -> Array:
 		events.append_array(EnemyAI.new(self).stampede())
 		events.append({"t": "group"})
 	events.append_array(_check_morale())
+	if goal != null:
+		events.append_array(goal.after_enemy())
 	_check_outcome()
 	if outcome == ONGOING:
 		turn += 1
@@ -1188,7 +1300,7 @@ func intent(b: Band) -> Dictionary:
 		return {"kind": "flee" if running else "", "target": -1}
 	if b.plan.is_empty() or band_alive(b) == 0:
 		return {"kind": "", "target": -1}
-	if b.plan["kind"] in ["enter", "waver"]:
+	if b.plan["kind"] in ["enter", "waver", "asleep", "bolt", "sneak"]:
 		return b.plan
 	var steady := 0
 	var up := 0
@@ -1253,6 +1365,8 @@ func regroup_pct(b: Band) -> int:
 ## were, the last man does not stand alone.
 func breaks_at(b: Band) -> int:
 	var lost := float(data.rule("reformed_loss_fraction")) if b.rallied or b.regrouped else int(resolve(b)["break_pct"]) / 100.0
+	if b.orders.get("stand", false):
+		return 0
 	return maxi(mini(1, b.start_count - 1), floori(b.start_count * (1.0 - lost) + 0.0001))
 
 
@@ -1296,7 +1410,7 @@ func _pick_commander() -> void:
 	var best: Band = null
 	for b in bands:
 		men += b.start_count
-		if b.leader >= 0 and (best == null or b.enter_turn < best.enter_turn
+		if b.leader >= 0 and b.orders.is_empty() and (best == null or b.enter_turn < best.enter_turn
 				or (b.enter_turn == best.enter_turn and b.start_count > best.start_count)):
 			best = b
 	if best != null and men >= int(data.rule("commander_min_enemies")):
@@ -1374,7 +1488,14 @@ func _bring_in_waves() -> Array:
 				u.waiting = false
 				_update_crouch(u)
 				ev.append({"t": "enter", "id": u.id})
-		ev.append({"t": "log", "text": "%s %s!" % [b.name, _entry_words()]})
+		for gun in guns:
+			if gun.band == b.id:
+				gun.here = true
+				var gunner: Unit = units[b.members[0]]
+				gunner.cell = gun.cell if unit_at(gun.cell) == null else gunner.cell
+				_update_crouch(gunner)
+		if not b.orders.get("sneak", false):                 # nobody notices those
+			ev.append({"t": "log", "text": "%s %s!" % [b.name, _entry_words()]})
 		if commander >= 0 and b.members.has(commander):
 			ev.append({"t": "log", "text": "The enemy commander is with them. While he lives, more broken bands come back."})
 	return ev
@@ -1426,7 +1547,7 @@ func _rest() -> void:
 
 
 func _can_act(u: Unit) -> bool:
-	return not deploying and outcome == ONGOING and u.active() and u.side == side_to_move
+	return not deploying and outcome == ONGOING and u.active() and u.side == side_to_move and not u.bound
 
 
 func _occupied_except(u: Unit) -> Dictionary:
@@ -1615,6 +1736,196 @@ func suppression_level(u: Unit) -> int:
 	return SUPPRESSED if u.suppression >= full * 0.5 else STEADY
 
 
+# --- explosions and fixed guns ------------------------------------------------------------
+
+## Goes off at a point. blast: {radius_m, wound, breach, breach_m}: the wound in the
+## inner half of the radius, less further out, and the harm done to each block within
+## breach_m. Spares nobody. A wall in between or lying flat keeps most of it off.
+func _explode(at: Vector3, blast: Dictionary, by: Unit) -> Array:
+	var reach := float(blast["radius_m"])
+	var ev: Array = [{"t": "blast", "id": by.id, "target": -1, "at": at, "radius": reach}]
+	var struck: Array = []
+	for x in units:
+		if not x.active():
+			continue
+		var d := (feet(x) + Vector3(0, minf(1.0, x.height * 0.5), 0)).distance_to(at)
+		if d > reach + x.radius:
+			continue
+		var share := 1.0 if d <= reach * 0.5 else lerpf(1.0, 0.4, (d - reach * 0.5) / (reach * 0.5))
+		if d > 1.2 and not bal.clear_line(at + Vector3(0, 0.3, 0), aim_point(x)):
+			share *= 0.25
+		elif x.posture() == PRONE and d > 1.2:
+			share *= 0.6
+		struck.append([x, share * (1.0 + 0.5 * (x.standing() - 1))])       # a team is several men close together
+	var gone: Array = []
+	var wide := float(blast["breach_m"])
+	var c := Vector3i((at * 2.0).floor())
+	var span := ceili(wide * 2.0)
+	for y in range(c.y - span, c.y + span + 1):
+		for z in range(c.z - span, c.z + span + 1):
+			for x in range(c.x - span, c.x + span + 1):
+				var off := (Vector3(x, y, z) + Vector3.ONE * 0.5) * 0.5 - at
+				if off.length() <= wide and grid.damage(x, y, z, int(float(blast["breach"]) * (1.0 - 0.4 * off.length() / wide))):
+					gone.append(Vector3i(x, y, z))
+	for s in struck:
+		ev.append_array(_wound(s[0], maxi(1, int(float(blast["wound"]) * s[1]) - s[0].armour_res), by))
+		if s[0].active():
+			ev.append_array(add_suppression(s[0], ceili(s[0].nerve_max * 0.6)))
+	for gun in guns:
+		if gun.here and not gun.wrecked and int(blast["breach"]) >= 200 and walk.world_pos(gun.cell).distance_to(at) <= wide + 0.5:
+			gun.wrecked = true
+			ev.append({"t": "gun", "n": gun.id})
+			ev.append({"t": "log", "text": "The %s is wrecked." % String(data.weapons[gun.key]["name"]).to_lower()})
+	if not gone.is_empty():
+		walk.update_voxels(gone)
+		ev.append({"t": "walls"})
+	if goal != null and int(blast["breach"]) >= 40:                   # dynamite does for stores as well as fire
+		ev.append_array(goal.blown(at, wide))
+	for x in units:
+		_update_crouch(x)
+	return ev
+
+
+## Throws or lays something that explodes on a cell. Walls are no hindrance: it goes over.
+func throw_problem(u: Unit, key: String, c: Vector2i) -> String:
+	if not walk.in_bounds(c):
+		return "pick a spot on the ground"
+	if Vector2(c - u.cell).length() > float(data.abilities[key]["range_m"]):
+		return "too far (%d m at most)" % int(data.abilities[key]["range_m"])
+	return ""
+
+
+func throw_at(u: Unit, key: String, c: Vector2i) -> Array:
+	var a: Dictionary = data.abilities[key]
+	if not a.has("blast") or ability_problem(u, key) != "" or throw_problem(u, key, c) != "":
+		return []
+	u.used[key] = true
+	u.ap -= ability_ap(u, key)
+	u.nerve -= ability_nerve(u, key)
+	u.sticks -= int(a.get("sticks", 0))
+	u.grenades -= int(a.get("grenades", 0))
+	u.aimed = false
+	if a.get("heroic", false):
+		momentum = 0
+	shot_counter += 1
+	var ev: Array = [{"t": "ability", "id": u.id, "key": key, "target": -1}]
+	ev.append_array(raise_alarm())
+	ev.append_array(_explode(_blast_point(c), a["blast"], u))
+	ev.append({"t": "log", "text": "%s: %s." % [u.name, a["name"]]})
+	ev.append_array(_check_morale())
+	ev.append_array(_panic_from_shot(u, [_blast_point(c)], false))
+	_check_outcome()
+	return ev
+
+
+## Half a metre over the ground there, or over the lowest ground beside a wall.
+func _blast_point(c: Vector2i) -> Vector3:
+	var low := 999
+	for d in [Vector2i.ZERO] + WalkGrid.DIRS:
+		if walk.walkable(c + d):
+			low = mini(low, walk.floor_y[walk.idx(c + d)])
+			if d == Vector2i.ZERO:
+				break
+	return Vector3(c.x + 0.5, (0.0 if low == 999 else low * 0.5) + 0.5, c.y + 0.5)
+
+
+## The people a blast there would catch, for the player to see before he throws.
+func in_blast(key: String, c: Vector2i) -> Array:
+	var at := _blast_point(c)
+	var reach := float(data.abilities[key]["blast"]["radius_m"])
+	return units.filter(func(x): return x.active() and not x.hidden and (feet(x) + Vector3(0, minf(1.0, x.height * 0.5), 0)).distance_to(at) <= reach + x.radius)
+
+
+## Thorn voxels near enough to hack at.
+func thorn_beside(u: Unit) -> Array:
+	var out: Array = []
+	var thorn := int(data.material_by_key["thorn"]["id"])
+	var reach := float(data.abilities["cut_thorn"]["range_m"])
+	var c := feet(u)
+	for z in range(u.cell.y * 2 - 4, u.cell.y * 2 + 6):
+		for x in range(u.cell.x * 2 - 4, u.cell.x * 2 + 6):
+			if Vector2((x + 0.5) * 0.5 - c.x, (z + 0.5) * 0.5 - c.z).length() > reach:
+				continue
+			for y in range(walk.floor_y[walk.idx(u.cell)] - 2, walk.floor_y[walk.idx(u.cell)] + 5):
+				if grid.get_mat(x, y, z) == thorn:
+					out.append(Vector3i(x, y, z))
+	return out
+
+
+## The gun standing on a cell, or null.
+func gun_at(c: Vector2i) -> FixedGun:
+	for gun in guns:
+		if gun.here and not gun.wrecked and gun.cell == c:
+			return gun
+	return null
+
+
+## Whoever steps up to a gun has it in hand; whoever leaves it leaves it there.
+func _take_gun(u: Unit) -> void:
+	if guns.is_empty() or u.side == NEUTRAL or not u.fights():
+		return
+	var gun := gun_at(u.cell) if u.active() and u.kind != "riders" else null
+	var has: int = u.weapons.find_custom(func(e): return e.has("gun"))
+	if has >= 0 and (gun == null or u.weapons[has]["gun"] != gun.id):
+		u.weapons.remove_at(has)
+		u.wi = 0
+		has = -1
+	if gun != null and has < 0:
+		u.weapons.append(gun.entry)
+		u.wi = u.weapons.size() - 1
+		u.aimed = false
+
+
+# --- sleeping camps and dark nights -----------------------------------------------------------
+
+## Somebody has fired, or been seen. Bands that were asleep get up a few at a time.
+func raise_alarm() -> Array:
+	if alarm_turn >= 0 or not bands.any(func(b): return b.asleep or b.orders.has("alarm")):
+		return []
+	alarm_turn = turn
+	return [{"t": "alarm"}, {"t": "log", "text": "The alarm is up!"}]
+
+
+## On the enemy's turn: whoever is due wakes, and those with other orders for an alarm follow them.
+func wake_bands() -> Array:
+	var ev: Array = []
+	for b in bands:
+		if b.asleep and (alarm_turn >= 0 and turn >= alarm_turn + int(b.orders.get("wake_after", 0))
+				or b.members.any(func(id): return units[id].hp < units[id].hp_max)):
+			b.asleep = false
+			for id in b.members:
+				units[id].asleep = false
+				_update_crouch(units[id])
+			ev.append({"t": "wake", "band": b.id})
+			ev.append({"t": "log", "text": "%s is awake." % b.name})
+			ev.append_array(raise_alarm())
+		if not b.asleep and alarm_turn >= 0 and turn >= alarm_turn + int(b.orders.get("wake_after", 0)) and b.orders.has("alarm"):
+			var then: String = b.orders["alarm"]
+			b.orders = b.orders.duplicate()
+			b.orders.erase("alarm")
+			b.orders["hold"] = false
+			b.orders["bolt"] = then == "bolt"
+	return ev
+
+
+## Raiders in the dark who can be seen now: close to one of the House, or in the light
+## of a fire that one of them can see.
+func look_round() -> Array:
+	var ev: Array = []
+	if night.is_empty():
+		return ev
+	for x in units:
+		if x.side == ENEMY and x.hidden and x.active() and _shows_at(x):
+			x.hidden = false
+			ev.append({"t": "reveal", "id": x.id, "cell": x.cell})
+	return ev
+
+
+func _shows_at(x: Unit) -> bool:
+	var lit: bool = night["fires"].any(func(f): return Vector2(f[0] - x.cell).length() <= f[1])
+	return living(HOUSE).any(func(h): return (lit or distance_m(h, x) <= float(night["sight_m"]) + stat_points(h, "awareness") * 0.25) and bal.clear_line(eye(h), aim_point(x)))
+
+
 # --- abilities ------------------------------------------------------------------------
 
 ## Why a unit can't use an ability right now, or "" if it can.
@@ -1630,12 +1941,22 @@ func ability_problem(u: Unit, key: String) -> String:
 		return "needs the %s in hand" % gear(a["weapon"])["name"]
 	if key == "aim" and u.aimed:
 		return "already aiming"
+	if u.weapons.is_empty() and key in ["overwatch", "aim"]:
+		return "not armed"
 	if (a.has("weapon") or key in ["overwatch", "aim"]) and u.weapon()["mag"] <= 0:
 		return "reload first"
 	if u.ap < maxi(ability_ap(u, key), watch_ap(u) if key == "overwatch" else 0):
 		return "not enough AP"
 	if u.nerve < ability_nerve(u, key):
 		return "not enough Nerve"
+	if u.sticks < int(a.get("sticks", 0)):
+		return "not enough dynamite"
+	if u.grenades < int(a.get("grenades", 0)):
+		return "no grenades left"
+	if key == "set_fire" and (goal == null or goal.store_beside(u) < 0):
+		return "no enemy stores beside them"
+	if key == "cut_thorn" and thorn_beside(u).is_empty():
+		return "no thorn beside them"
 	if a.has("dressings") and u.dressings < int(a["dressings"]):
 		return "no dressings left"
 	if key == "take_cover" and u.in_cover:
@@ -1655,7 +1976,7 @@ func ability_problem(u: Unit, key: String) -> String:
 func ability_ap(u: Unit, key: String) -> int:
 	if data.abilities[key].get("as_shot", false):
 		return shot_ap(u)
-	return maxi(0, int(data.abilities[key]["ap"]) - int(u.perks.get("cheaper", {}).get(key, {}).get("ap", 0)))
+	return maxi(0, int(data.abilities[key]["ap"]) - int(data.units[u.key].get("cheaper", {}).get(key, {}).get("ap", 0)) - int(u.perks.get("cheaper", {}).get(key, {}).get("ap", 0)))
 
 
 func ability_nerve(u: Unit, key: String) -> int:
@@ -1743,6 +2064,17 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 				x.guarded = true
 		"aim":
 			u.aimed = true
+		"cut_thorn":
+			var cut := thorn_beside(u)
+			for v in cut:
+				grid.set_mat(v.x, v.y, v.z, VoxelGrid.AIR)
+			walk.update_voxels(cut)
+			ev.append({"t": "cut", "id": u.id})
+			ev.append({"t": "walls"})
+		"set_fire":
+			ev.append_array(goal.burn(goal.store_beside(u)))
+			ev.append_array(raise_alarm())
+			_check_outcome()
 		"take_cover":
 			u.in_cover = true
 		"slip_away", "headlong":
@@ -2087,6 +2419,8 @@ func _after_blows(u: Unit, struck: Array) -> Array:
 
 ## Chance in a hundred that a blow lands.
 func melee_chance(u: Unit, target: Unit) -> int:
+	if target.asleep:
+		return 100
 	return clampi(roundi(int(data.rule("melee_hit_pct")) + stat_bonus(u, "melee_accuracy") - stat_bonus(target, "melee_defense")), int(data.rule("melee_hit_min_pct")), 100)
 
 
@@ -2104,6 +2438,8 @@ func melee_attack(u: Unit, target: Unit) -> Array:
 		return []
 	u.ap -= int(w.get("melee_ap", 1))
 	var ev := _blow(u, target)
+	if target.side == ENEMY and target.alive:
+		target.asleep = false
 	if ev[0]["miss"] and target.side == HOUSE and target.posture() != PRONE and suppression_level(target) != PINNED:
 		ev.append_array(_blow(target, u, true))
 	return ev
@@ -2140,7 +2476,7 @@ func _check_morale() -> Array:
 			continue
 		var alive := band_alive(b)
 		var willing := alive - _choking(b) * float(data.abilities["pepper_balls"]["break_weight"])
-		if alive > 0 and (last or willing <= breaks_at(b)):
+		if alive > 0 and (last and not b.orders.get("stand", false) or willing <= breaks_at(b)):
 			b.broken = true
 			b.broke_turn = turn
 			for id in b.members.filter(func(x): return x != commander):
@@ -2186,6 +2522,9 @@ func band_alive(b: Band) -> int:
 func _check_outcome() -> void:
 	if outcome != ONGOING:
 		return
+	if goal != null:
+		outcome = goal.judge()
+		return
 	if living(HOUSE).is_empty():
 		outcome = LOST
 		return
@@ -2199,13 +2538,14 @@ func _update_crouch(u: Unit) -> void:
 	u.height = u.height if u.kind == "riders" else u.stand_height
 	u.crouched = false
 	u.grounded = false
+	_take_gun(u)
 	u.cover = cover_at(u.cell) if u.kind != "riders" else []
 	if u.cover.is_empty():
 		u.in_cover = false                       # it was shot away
 	if u.kind == "riders" or not walk.walkable(u.cell):
 		return
 	u.crouched = u.stance == KNEEL or not u.cover.is_empty() or suppression_level(u) == PINNED
-	u.grounded = u.side == ENEMY and suppression_level(u) == PINNED
+	u.grounded = u.asleep or (u.side == ENEMY and suppression_level(u) == PINNED)
 	if u.posture() != STAND:
 		u.height = u.stand_height * float(stance_rule(u.posture())["height_pct"]) / 100.0
 

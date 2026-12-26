@@ -40,11 +40,13 @@ var _village: VillageEdgeMap     # lends its houses, wells and sandbags
 ##   herd       cell for the horses, or absent
 ##   tracks, stacks, wagons, trucks, parapets, clusters: for the dressing
 ##              (stacks, wagons, trucks and parapets in voxels)
-## site: the kind of place wanted; "" = whichever the seed gives.
+## site: the kind of place wanted; "" = whichever of the region's own the seed gives.
+## "fort" and "depot" are only built when asked for; MissionMap.SITES are maps on which
+## the House attacks.
 static func build(data: GameData, seed_value: int, region := "sudan", site := "") -> Dictionary:
 	var sites: Array = data.skirmish["regions"][region]["sites"]
 	for attempt in TRIES:
-		var b := RegionMap.new()
+		var b: RegionMap = MissionMap.new() if MissionMap.SITES.has(site) else RegionMap.new()
 		b.g = VoxelGrid.from_data(data)
 		for k in data.material_by_key:
 			b.m[k] = int(data.material_by_key[k]["id"])
@@ -88,7 +90,12 @@ func _build(sites: Array, site: String) -> void:
 			_rise()
 		"convoy":
 			_convoy()
-	_parapets()
+		"fort":
+			_fort()
+		"depot":
+			_depot()
+	if layout["site"] != "fort":
+		_parapets()
 	_field()
 	_scrub()
 	_tracks()
@@ -230,6 +237,77 @@ func _wells() -> void:
 			if rng.range_int(100) < wall:
 				_rim(e, a, 2, rng.range_int(2), m["stone"], 4)
 	_stores(2)
+	_wagon_in_camp()
+
+
+## A small walled fort round a well. A ditch in front of the wall keeps men from climbing
+## in; they can cross only at the gate, and where the ditch has silted up and the wall has
+## crumbled. A platform on each corner carries a machine gun.
+func _fort() -> void:
+	var mud: int = m["mud_brick"]
+	var lo := centre * 2 - Vector2i.ONE * HALF * 2
+	var hi := centre * 2 + Vector2i.ONE * HALF * 2 - Vector2i.ONE
+	g.fill_box(lo.x - 6, GROUND, lo.y - 6, hi.x + 6, g.sy - 1, hi.y + 6, VoxelGrid.AIR)
+	g.fill_box(lo.x - 6, 0, lo.y - 6, hi.x + 6, GROUND - 1, hi.y + 6, m["earth"])
+	_taken.append(Rect2i(centre - Vector2i.ONE * (HALF + 3), Vector2i.ONE * (HALF * 2 + 6)))
+	for z in range(lo.y - 6, hi.y + 7):
+		for x in range(lo.x - 6, hi.x + 7):
+			var off := maxi(maxi(lo.x - x, x - hi.x), maxi(lo.y - z, z - hi.y))
+			if off >= 1:
+				g.fill_box(x, GROUND - 2, z, x, GROUND - 1, z, VoxelGrid.AIR)
+	var attacked: Array = layout["edges"].keys()
+	var quiet: Array = EDGES.filter(func(e): return _quiet(e))
+	for e in EDGES:
+		for a in range(0, HALF * 4, 2):
+			_rim(e, a, 0, 1, mud)
+	_gap(quiet[0] if not quiet.is_empty() else attacked[-1], 22, 4, 0)      # the gate
+	_gap(layout["main"], 14 + rng.range_int(3) * 8, 6, 1)                   # where the wall is weak
+	layout["guns"] = []
+	for corner in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+		var x := lo.x if corner.x == 0 else hi.x - 7
+		var z := lo.y if corner.y == 0 else hi.y - 7
+		g.fill_box(x, GROUND, z, x + 7, g.sy - 1, z + 7, VoxelGrid.AIR)
+		g.fill_box(x, GROUND, z, x + 7, GROUND + 3, z + 7, mud)
+		g.fill_box(x + (2 if corner.x == 0 else 0), GROUND + 2, z + (2 if corner.y == 0 else 0),
+			x + (7 if corner.x == 0 else 5), GROUND + 3, z + (7 if corner.y == 0 else 5), VoxelGrid.AIR)
+		layout["guns"].append({"key": "corner_mg", "at": [(x + 2) / 2 + (0 if corner.x == 0 else 1), (z + 2) / 2 + (0 if corner.y == 0 else 1)]})
+	_village._well(centre.x * 2, centre.y * 2)
+	_taken.append(Rect2i(centre - Vector2i(2, 2), Vector2i(4, 4)))
+	for d in [Vector2i(-6, 3), Vector2i(4, -6)]:
+		_put((centre.x + d.x) * 2, (centre.y + d.y) * 2, 4, 3, 2, m["timber"])
+		layout["stacks"].append([(centre.x + d.x) * 2, (centre.y + d.y) * 2])
+	for k in 2:                                                              # sandbags inside the weak stretch and the gate
+		layout["clusters"].append([centre.x + 4 - k * 8, centre.y + 4])
+
+
+## An opening in the fort's wall, long voxels wide, with the ditch filled in front of it.
+## tall: what is left of the wall.
+func _gap(edge: String, a: int, long: int, tall: int) -> void:
+	for k in range(0, long, 2):
+		for inside in range(-6, 2, 2):
+			var p := _rim_at(edge, a + k, inside)
+			g.fill_box(p.x, 0, p.y, p.x + 1, GROUND - 1, p.y + 1, m["earth"])
+			g.fill_box(p.x, GROUND, p.y, p.x + 1, g.sy - 1, p.y + 1, VoxelGrid.AIR)
+		if tall > 0:
+			var w := _rim_at(edge, a + k, 0)
+			g.fill_box(w.x, GROUND, w.y, w.x + 1, GROUND + tall - 1, w.y + 1, m["mud_brick"])
+
+
+## The House's own camp by night: four stacks of stores inside a hedge with gaps, and a
+## few fires.
+func _depot() -> void:
+	for e in EDGES:
+		for a in range(0, HALF * 4, 2):
+			if a % 16 < 11:
+				_rim(e, a, 0, 2, m["thorn"])
+	layout["stores"] = []
+	layout["fires"] = [[centre, 7.0]]
+	for d in [Vector2i(-7, -7), Vector2i(6, -7), Vector2i(-7, 6), Vector2i(6, 6)]:
+		var c: Vector2i = centre + d
+		_taken.append(Rect2i(c, Vector2i(2, 2)))
+		_put(c.x * 2, c.y * 2, 4, 3, 3, m["timber"])
+		layout["stacks"].append([c.x * 2, c.y * 2])
+		layout["stores"].append([c.x, c.y])
 	_wagon_in_camp()
 
 

@@ -43,6 +43,50 @@ Rifles are cheap because they rarely hit men in cover. Old guns fire one volley 
 charge with spears. By this list Tofrek's enemy is worth 178 points against your 160, but
 it is still a gentle battle. A force never has more than 168 men.
 
+## Missions
+
+**Mission** at the top left of the setup screen picks what kind of fight it is. *Hold the camp* is the
+one described above. The others are taken from the kinds of action really fought in the Sudan between
+1883 and 1899; the places are invented. The line under the battle's name says what you must do and how
+it stands.
+
+| Mission | You win by |
+|---|---|
+| The walled fort | Holding a small fort with a ditch and a machine gun on every corner, until every band is broken |
+| The stronghold | Taking the redoubt inside their fort, and holding it for a turn |
+| The hill | Taking the top. Straight up is open; a dry gully leads round behind |
+| The village | Clearing every house |
+| Surprise at dawn | Taking the leader's square before the camp has woken up |
+| Raiders in the camp | Keeping two of four stacks of stores until dawn. You only see raiders close by or in firelight |
+| The survey party | Bringing at least three of five unarmed people back to your edge |
+| The relief | Getting a unit into a besieged farm while its garrison, which you command, still fights |
+| Eyes on the camp | Getting within sight of three things, then bringing somebody back |
+| The depot raid | Burning three of four stores and bringing three of five captives out by the end of turn 14 |
+| The hunt | Killing the leader before he reaches the far side of the map |
+
+- **Holding**, **Asleep** and the like over a band say what it is waiting for. Men in trenches hold their
+  fire until you are close, and don't come out unless you give them reason to.
+- **Set fire** (**H**, 2 AP) burns the enemy's stores beside the unit. Dynamite thrown at them does it too.
+- **Captives** can't move until one of your fighters stands next to them. Then they do as you tell them.
+- **Machine guns and field guns** belong to whoever stands at them. Put a unit on the gun's square and it
+  has the gun in hand; walk away and the gun stays, with the rounds that are left. The enemy's field guns
+  fire shells that knock holes in walls. Dynamite wrecks a gun.
+- **Cut the thorn** (**T**, 3 AP) hacks a gap in a hedge beside the unit. Anyone can; an engineer does it for 1 AP.
+
+### The engineer
+
+The **Engineer** (30 points) needs no NCO and carries **6 sticks of dynamite** and **3 grenades**. Click
+the ability, then the ground. Everything he throws hurts **your own men too**, and you are told who is in reach.
+
+| | Cost | Range | Hurts within | |
+|---|---|---|---|---|
+| Dynamite | 2 AP, 1 stick | 14 m | 2.5 m | Clears thorn, does not bring down a wall |
+| Three-stick bundle | 3 AP, 3 sticks | 9 m | 4.5 m | Brings down a mud wall, or scatters a mob |
+| Grenade | 1 AP | 16 m | 2 m | Good for a room or a trench |
+| Fire in the Hole (heroic) | Momentum | 14 m | 5 m | The biggest bundle he can lift. Uses up no sticks |
+
+All of this is in `data/missions.json`, `data/abilities.json` and `data/units/`. The numbers are assumed.
+
 ## Squads and NCOs
 
 Each squad is built round a named NCO. On **Who comes with you?** bring an NCO, then add
@@ -68,11 +112,12 @@ on the deployment bar reopens the screen.
   but may be **dead**: about 1 in 7 after a win, 1 in 3 after a defeat. In a single
   battle this changes nothing: everyone is back for the next one. In the campaign it counts.
 
-## The campaign: three linked battles
+## The campaign: four linked battles
 
-**Campaign: three linked battles** on the setup screen opens your camp. You fight **The halted
-convoy**, then **Tofrek**, then **The wells**, with the same company of four NCOs, the
-Officer, 14 men and 2 scouts.
+**Campaign: four linked battles** on the setup screen opens your camp. You fight **The halted
+convoy**, then **Tofrek**, then **The wells**, a walled fort with a machine gun on every corner, and last you
+storm **The stronghold**. The company is the same throughout: four NCOs, the Officer, a medic, an
+engineer, 14 men and 2 scouts. If the engineer dies you can hire another for £45.
 
 - **Wounded** men, NCOs and the Officer miss the next battle and then return. **Dead** men and
   NCOs are gone for good. The Officer is only ever wounded.
@@ -86,7 +131,7 @@ Officer, 14 men and 2 scouts.
 - Each battle pays, more for a win than for a defeat, and wages come out of it. Spend the
   rest in camp on new men, scouts, a surgeon, or **extra stores** (10 more points to field
   in the next battle, up to three times), or on better guns: see *Weapon upgrades* below.
-- A lost battle doesn't end the campaign: you go on with what is left. It ends after the third
+- A lost battle doesn't end the campaign: you go on with what is left. It ends after the fourth
   battle, or when no NCO is fit to lead.
 - The campaign is saved whenever you are in camp and after every battle. If you quit during a
   battle, you start that battle again.
@@ -100,7 +145,7 @@ Everyone in the company has his own stats from 1 to 20, his own XP and his own s
 under an NCO, or anyone's name, to see him. A man earns 10 XP for each battle he fights in, and the
 whole company earns what the night raid brings. Spending XP does not take away the Nerve it gave.
 
-The NCOs, the Officer, the Medic and Big Tam also have 20 XP to spend before their first battle.
+The NCOs, the Officer, the Medic, the Engineer and Big Tam also have 20 XP to spend before their first battle.
 
 **Rolling.** Each soldier rolls 3d6 twice for every stat and keeps the better roll, so 12 is average and
 nobody starts above 18. 19 and 20 take training. The NCOs, the Officer, the first Medic and Big Tam have
@@ -132,7 +177,7 @@ Scouts are scouts. Skills from another specialty wait until he goes back to it.
 
 **Default training.** Men and scouts train themselves: as you march, each spends his XP on the usual path
 for his specialty, and his sheet shows what he has in mind. Spend some of it yourself first, or press
-**Trains himself** to make him wait for you. The NCOs, the Officer, the Medic and Big Tam wait for you
+**Trains himself** to make him wait for you. The NCOs, the Officer, the Medic, the Engineer and Big Tam wait for you
 unless you say otherwise. Gold means someone is waiting. Big Tam can be hired in camp for £50.
 
 **A skill costs 10 XP.** The second pair opens once one of the first is learned. In time a man can have all four.
@@ -145,6 +190,7 @@ unless you say otherwise. Gold means someone is waiting. Big Tam can be hired in
 | Sgt Ozaawindib | Light Feet, Steady Shot | Inspiring, Fire Control |
 | Officer | Steady Shot, Quick Hands | Standing Watch, Cool Head |
 | Medic | Light Feet, Cool Head | Rallying Voice, Hard to Kill |
+| Engineer | Light Feet, Cool Head | Quick Hands, Hard to Kill |
 | Big Tam | Stand Fast, Light Feet | Hard to Kill, Cool Head |
 | Rifleman | Steady Shot, Quick Hands | Standing Watch, Stand Fast |
 | Machine gunner | Quick Hands, Cool Head | Traverse, Braced Gun |
@@ -187,12 +233,12 @@ Prices, effects and what needs what are in `data/upgrades.json`.
 ## The night raid
 
 A stealth mission: 3 to 5 men slip into an enemy camp at night, set a charge on the
-ammunition store and get out again. It is offered in the campaign camp before **The wells**;
+ammunition store and get out again. It is offered in the campaign camp before **The stronghold**;
 skipping it costs you nothing but the advantage. **Night raid (practice)** on the setup
 screen plays one on its own, with a new camp each time.
 
-**The main objective is no alarm.** Blow the store without one and the enemy's reserves come
-3 turns late to the next battle, and everyone in the company gets 10 XP. Then there are three
+**The main objective is no alarm.** Blowing the store leaves each of the enemy's guns only 3
+rounds in the next battle. Do it without an alarm and their reserves also come 3 turns late, and everyone in the company gets 10 XP. Then there are three
 bonuses, 5 XP each, which only count if there was no alarm:
 
 - **No detections**: no guard ever spots one of your men, not even one you silence in time.
@@ -224,7 +270,7 @@ How it works:
 - Men sneak 12 m a turn. **R** makes one run 20 m, and guards within 8 m hear him.
 - To finish, bring everyone back to the scrub in the south. **L** calls it off from there.
 - If the alarm goes up it is an ordinary fight, with every man in the camp awake. You can
-  still set the charge and get out: the store pays, but the enemy will not be late.
+  still set the charge and get out: the store pays and their guns run short, but the enemy will not be late.
 
 All the numbers are in `data/stealth.json`; each bonus has an `on` switch.
 

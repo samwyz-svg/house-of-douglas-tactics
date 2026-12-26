@@ -77,7 +77,7 @@ func test_unit_weapons_exist() -> void:
 			check(d.weapons.has(w), "%s uses unknown weapon %s" % [u["key"], w])
 		for mem in u.get("members", []):
 			if typeof(mem) == TYPE_DICTIONARY:
-				check(d.weapons.has(mem["weapon"]), "%s uses unknown weapon %s" % [u["key"], mem["weapon"]])
+				check(d.weapons.has(mem["weapon"]) if mem.has("weapon") else u["kind"] == "civilian", "%s uses unknown weapon %s" % [u["key"], mem.get("weapon", "none")])
 				if mem.get("armour") != null:
 					check(d.armour.has(mem["armour"]), "%s uses unknown armour" % u["key"])
 		if u.get("armour") != null:

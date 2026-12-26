@@ -235,6 +235,21 @@ def defeat(rng):
     return brass(rng, [(0, 0.7, 392), (0.75, 0.7, 329.6), (1.5, 1.6, 261.6)], 3.2)
 
 
+def blast(rng):
+    out = unit(band(noise(rng, 1.8), 25, 260)) * decay(1.8, 0.35, 0.004) * 1.6
+    add(out, drop(0.7, 95, 28, 0.16), 0, 1.3)
+    add(out, unit(band(noise(rng, 0.25), 600, 5000)) * decay(0.25, 0.04), 0, 0.7)
+    for i in range(14):                                   # earth coming down again
+        add(out, unit(band(noise(rng, 0.09), 700, 3500)) * decay(0.09, 0.02), 0.45 + rng.random() * 1.1, 0.07 + 0.08 * rng.random())
+    return np.tanh(out * 1.4)
+
+
+def cannon(rng):
+    out = unit(band(noise(rng, 1.5), 35, 480)) * decay(1.5, 0.22, 0.002) * 1.5
+    add(out, drop(0.5, 130, 36, 0.1), 0, 1.2)
+    return np.tanh(out * 1.3)
+
+
 def wind(rng):
     """Twelve seconds that loop: whole-number cycles, and noise shaped in the frequency domain wraps round."""
     sec = 12
@@ -254,7 +269,7 @@ SOUNDS = {
     "ui_click": (ui_click, 1, 0.5), "ui_select": (ui_select, 1, 0.5), "ui_refuse": (ui_refuse, 1, 0.6),
     "order": (order, 1, 0.7), "enemy_turn": (enemy_turn, 1, 0.85), "your_turn": (your_turn, 1, 0.8),
     "victory": (victory, 1, 0.6), "defeat": (defeat, 1, 0.6), "wind": (wind, 1, 0.5),
-    "bandage": (bandage, 1, 0.6),
+    "bandage": (bandage, 1, 0.6), "blast": (blast, 2, 0.95), "cannon": (cannon, 2, 0.95),
 }
 
 

@@ -14,8 +14,10 @@ var data: GameData
 var _seed := 1
 var _limit := 180
 var _pct := 100
+var _mission := ""               # a key of data.missions; "" = an ordinary points battle
+var _picker: OptionButton
 var _made: Dictionary = {}
-var _made_seed := 0
+var _made_for: Array = []        # map number and mission
 var _number: LineEdit
 var _limit_buttons: Dictionary = {}
 var _pct_buttons: Dictionary = {}
@@ -39,6 +41,9 @@ func _ready() -> void:
 	cfg.load(BattleDirector.SETTINGS)
 	_limit = int(cfg.get_value("skirmish", "limit", 180))
 	_pct = int(cfg.get_value("skirmish", "enemy_pct", 100))
+	_mission = String(cfg.get_value("skirmish", "mission", ""))
+	if Missions.find(data, _mission).is_empty():
+		_mission = ""
 	if not _limit in data.skirmish["limits"].map(func(v): return int(v)):
 		_limit = int(data.skirmish["limits"][0])
 	_seed = int(BattleChoice.skirmish.get("seed", _roll()))
@@ -69,6 +74,17 @@ func _build() -> void:
 	page.add_child(cols)
 
 	var left := _column(cols, 360)
+	left.add_child(_text("Mission", 18, DIM))
+	_picker = OptionButton.new()
+	_picker.custom_minimum_size = Vector2(360, 46)
+	_picker.add_theme_font_size_override("font_size", 18)
+	_picker.focus_mode = Control.FOCUS_NONE
+	_picker.add_item("Hold the camp")
+	for ms in data.missions["missions"]:
+		_picker.add_item(ms["name"])
+	_picker.select(data.missions["missions"].find_custom(func(ms): return ms["key"] == _mission) + 1)
+	_picker.item_selected.connect(_set_mission)
+	left.add_child(_picker)
 	left.add_child(_text("Points for each side", 18, DIM))
 	var row := _row(left)
 	for v in data.skirmish["limits"]:
@@ -94,7 +110,7 @@ func _build() -> void:
 	go.add_theme_font_size_override("font_size", 24)
 	go.add_theme_color_override("font_color", GOLD)
 	_button(left, "Play Tofrek, 1885 instead", _tofrek, 360)
-	_button(left, "Campaign: three linked battles", _campaign, 360).add_theme_color_override("font_color", GOLD)
+	_button(left, "Campaign: four linked battles", _campaign, 360).add_theme_color_override("font_color", GOLD)
 	_button(left, "Night raid (practice)", _raid, 360)
 
 	var mid := _column(cols, MAP_PX)
@@ -154,7 +170,12 @@ func _button(parent: Control, text: String, action: Callable, width: float) -> B
 # --- choices ------------------------------------------------------------------------------
 
 func _options() -> Dictionary:
-	return {"seed": _seed, "limit": _limit, "enemy_pct": _pct}
+	return {"seed": _seed, "limit": _limit, "enemy_pct": _pct, "mission": _mission}
+
+
+func _set_mission(i: int) -> void:
+	_mission = "" if i == 0 else String(data.missions["missions"][i - 1]["key"])
+	_remake()
 
 
 func _set_limit(v: int) -> void:
@@ -187,6 +208,7 @@ func _go() -> void:
 	cfg.load(BattleDirector.SETTINGS)
 	cfg.set_value("skirmish", "limit", _limit)
 	cfg.set_value("skirmish", "enemy_pct", _pct)
+	cfg.set_value("skirmish", "mission", _mission)
 	cfg.save(BattleDirector.SETTINGS)
 	get_tree().change_scene_to_file("res://scenes/battle.tscn")
 
@@ -217,15 +239,15 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Makes the battle for the choices so far and shows it.
 func _remake() -> void:
 	# Making the map is the slow part: keep it while only the points change.
-	_made = Skirmish.make(data, _options(), _made if _made_seed == _seed else {})
-	_made_seed = _seed
+	_made = Skirmish.make(data, _options(), _made if _mission == "" and _made_for == [_seed, _mission] else {})
+	_made_for = [_seed, _mission]
 	var b: Dictionary = _made["battle"]
 	_number.text = str(_seed)
 	for v in _limit_buttons:
 		_mark(_limit_buttons[v], v == _limit)
 	for e in data.skirmish["enemy_share"]:
 		var pct := int(e["pct"])
-		_pct_buttons[pct].text = "%s: %d points" % [e["name"], roundi(_limit * pct / 100.0)]
+		_pct_buttons[pct].text = "%s: %d points" % [e["name"], roundi(_limit * pct / 100.0)] if _mission == "" else e["name"]
 		_mark(_pct_buttons[pct], pct == _pct)
 	_site.text = String(b["name"]).get_slice(",", 0)
 	_brief.text = b["briefing"]
@@ -236,6 +258,8 @@ func _remake() -> void:
 	var men := 0
 	for bd in b["bands"]:
 		men += int(bd["count"])
+		if bd.get("orders", {}).get("sneak", false):          # nobody knows where they come from
+			continue
 		var row := _row(_enemy)
 		var dot := ColorRect.new()
 		dot.color = Color(bd["color"])
@@ -248,13 +272,18 @@ func _remake() -> void:
 		var holds := _text(data.units[bd["unit"]]["resolve"]["name"], 15, DIM)
 		holds.custom_minimum_size.x = 76
 		row.add_child(holds)
-		var where := _text("%s, turn %d" % [String(Skirmish.COMPASS[bd["exit"]]), bd["enter_turn"]], 15, DIM)
+		var where := _text("%s, turn %d" % [String(Skirmish.COMPASS[bd["exit"]]), bd["enter_turn"]] if bd["enter_turn"] > 0 else "in place", 15, DIM)
 		where.custom_minimum_size.x = 100
 		row.add_child(where)
 		row.add_child(_text(str(Skirmish.band_cost(data, bd["unit"], bd["count"], bd["leader"])), 17, INK))
-	_enemy.add_child(_text("%d men in all" % men, 15, DIM))
+	_enemy.add_child(_text("%d men in all%s" % [men, "" if _enemy.get_child_count() > 0 else ", in small parties"], 15, DIM))
 	_texture = ImageTexture.create_from_image(_picture(_made["grid"]))
 	_map.queue_redraw()
+
+
+func _draw_place(r: Array, colour: Color) -> void:
+	var px := MAP_PX / RegionMap.SIZE
+	_map.draw_rect(Rect2(r[0] * px, r[1] * px, (r[2] - r[0] + 1) * px, (r[3] - r[1] + 1) * px), colour, false, 2.0)
 
 
 func _mark(b: Button, on: bool) -> void:
@@ -288,9 +317,25 @@ func _draw_map() -> void:
 	var px := MAP_PX / RegionMap.SIZE
 	_map.draw_texture_rect(_texture, Rect2(0, 0, MAP_PX, MAP_PX), false)
 	var c: Array = _made["layout"]["camp"]
-	_map.draw_rect(Rect2(c[0] * px, c[1] * px, (c[2] - c[0] + 1) * px, (c[3] - c[1] + 1) * px), Color("7fb4ff"), false, 2.0)
+	_draw_place(c, Color("7fb4ff"))
+	if _made["layout"].has("also"):
+		_draw_place(_made["layout"]["also"], Color("7fb4ff"))
+	for z in _made["battle"].get("goal", {}).get("zones", []):
+		_draw_place(z, GOLD)
+	for at in _made["battle"].get("goal", {}).get("stores", []):
+		_draw_place([at[0], at[1], at[0] + 1, at[1] + 1], GOLD)
+	for gun in _made["battle"].get("guns", []):
+		_map.draw_circle(Vector2(gun["at"][0] + 0.5, gun["at"][1] + 0.5) * px, 5.0, Color.BLACK)
+	for who in _made["battle"].get("guests", []):
+		_map.draw_circle(Vector2(who["at"][0] + 0.5, who["at"][1] + 0.5) * px, 4.0, Color("7fb4ff"))
 	var middle := Vector2((c[0] + c[2] + 1) * 0.5, (c[1] + c[3] + 1) * 0.5) * px
 	for bd in _made["battle"]["bands"]:
+		if bd.get("orders", {}).get("sneak", false):
+			continue
+		if bd.has("cells"):                                  # already there: a dot for each man
+			for at in bd["cells"]:
+				_map.draw_circle((Vector2(at) + Vector2(0.5, 0.5)) * px, 3.0, Color(bd["color"]))
+			continue
 		var from := Vector2(bd["at"][0] + 0.5, bd["at"][1] + 0.5) * px
 		var dir := (middle - from).normalized()
 		var tip := from + dir * 52.0
