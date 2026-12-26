@@ -61,10 +61,13 @@ it stands.
 | The survey party | Bringing at least three of five unarmed people back to your edge |
 | The relief | Getting a unit into a besieged farm while its garrison, which you command, still fights |
 | Eyes on the camp | Getting within sight of three things, then bringing somebody back |
+| The depot raid | Burning three of four stores and bringing three of five captives out by the end of turn 14 |
 | The hunt | Killing the leader before he reaches the far side of the map |
 
 - **Holding**, **Asleep** and the like over a band say what it is waiting for. Men in trenches hold their
   fire until you are close, and don't come out unless you give them reason to.
+- **Set fire** (**H**, 2 AP) burns the enemy's stores beside the unit. Dynamite thrown at them does it too.
+- **Captives** can't move until one of your fighters stands next to them. Then they do as you tell them.
 - **Machine guns and field guns** belong to whoever stands at them. Put a unit on the gun's square and it
   has the gun in hand; walk away and the gun stays, with the rounds that are left. The enemy's field guns
   fire shells that knock holes in walls. Dynamite wrecks a gun.

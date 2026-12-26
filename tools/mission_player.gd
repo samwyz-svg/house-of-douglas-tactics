@@ -16,6 +16,8 @@ static func play_turn(s: BattleSim) -> void:
 	for u in units:
 		if not u.active() or s.outcome != BattleSim.ONGOING:
 			continue
+		if u.bound:
+			continue
 		if u.kind == "civilian":
 			if s.turn >= 2:
 				_go(s, u, _cells(s, s.goal.exit), u.ap)
@@ -23,6 +25,8 @@ static func play_turn(s: BattleSim) -> void:
 		if kind == "" or kind == "guard" or u.kind == "guest":
 			AutoPlayer.play(s, u, true)
 			continue
+		if s.ability_problem(u, "set_fire") == "":
+			s.use_ability(u, "set_fire")
 		_attack(s, u, _wanted(s, u, kind))
 
 
@@ -48,6 +52,16 @@ static func _wanted(s: BattleSim, u: BattleSim.Unit, kind: String) -> Array:
 	match kind:
 		"fetch":
 			return _cells(s, s.goal.exit.grow(16))
+		"sack":                                                  # half of them to the pen, half to the stores
+			var held := s.units.filter(func(x): return x.active() and x.bound)
+			var left := range(s.goal.stores.size()).filter(func(n): return not s.goal.burnt[n])
+			var enough: bool = s.goal.burnt.count(true) >= int(s.goal.def["burn"])
+			if not held.is_empty() and (u.id % 2 == 0 or enough):
+				return _cells(s, Rect2i(held[0].cell - Vector2i.ONE, Vector2i(3, 3)))
+			if enough:
+				return _cells(s, s.goal.exit.grow(16))
+			left.sort_custom(func(a, b): return Vector2(s.goal.stores[a] - u.cell).length() < Vector2(s.goal.stores[b] - u.cell).length())
+			return _cells(s, Rect2i(s.goal.stores[left[0]] - Vector2i.ONE, Vector2i(4, 4)))
 		"kill":
 			return [s.units[s.bands[int(s.goal.def["band"])].leader].cell]
 		"clear":

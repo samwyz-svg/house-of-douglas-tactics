@@ -265,6 +265,50 @@ func test_bringing_people_out() -> void:
 	check_eq(s.goal.judge(), BattleSim.LOST, "too few left")
 
 
+func test_burning_a_depot_and_freeing_the_captives() -> void:
+	var s := _sim("sack")
+	_only(s, 6)                                                     # the last relief, not here yet
+	var bell := _one(s, "nco_bell")
+	var held: Array = s.units.filter(func(u): return u.bound)
+	check_eq([held.size(), s.goal.stores.size()], [5, 4])
+	check(WalkGrid.DIRS.all(func(d): return s.move_to(held[0], held[0].cell + d).is_empty()), "a captive goes nowhere")
+	check_eq(s.ability_problem(bell, "set_fire"), "no enemy stores beside them")
+	var beside := func(n: int) -> Vector2i:
+		for z in range(-1, 3):
+			for x in range(-1, 3):
+				var c: Vector2i = s.goal.stores[n] + Vector2i(x, z)
+				if s.walk.walkable(c) and not Rect2i(s.goal.stores[n], Vector2i(2, 2)).has_point(c):
+					return c
+		return Vector2i(-1, -1)
+	for n in 2:
+		_put(s, bell, beside.call(n))
+		bell.ap = 4
+		bell.used.clear()
+		check(s.use_ability(bell, "set_fire").any(func(e): return e["t"] == "store"), "set alight")
+	var e := _one(s, "engineer")
+	_put(s, e, beside.call(2))
+	e.ap = 4
+	s.throw_at(e, "dynamite", s.goal.stores[2])
+	check_eq(s.goal.burnt.count(true), 3, "dynamite does it too")
+	check_eq(s.outcome, BattleSim.ONGOING, "the captives are still in there")
+	_put(s, bell, held[0].cell + Vector2i(1, 0))
+	s.goal.after_house(bell)
+	check(not held[0].bound, "free once he is reached")
+	for u in held.slice(0, 3):
+		u.bound = false
+		_put(s, u, s.goal.exit.get_center())
+		s.goal.after_house(u)
+	s._check_outcome()
+	check_eq(s.outcome, BattleSim.WON, "stores burnt and three away")
+	s = _sim("sack")
+	_only(s, 6)
+	s.turn = int(s.goal.def["by"]) - 1
+	s.end_turn()
+	check_eq(s.outcome, BattleSim.ONGOING, "one turn left")
+	s.end_turn()
+	check_eq(s.outcome, BattleSim.LOST, "their main force is here")
+
+
 func test_relief() -> void:
 	var s := _sim("relief")
 	var garrison: Array = s.units.filter(func(u): return u.kind == "guest")

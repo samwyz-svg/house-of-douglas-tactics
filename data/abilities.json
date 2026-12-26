@@ -57,6 +57,8 @@
       "text": "Everyone within 10 m is patched up, and every fallen man there will live. Uses no dressings."},
     {"key": "cut_thorn", "name": "Cut the thorn", "ap": 3, "nerve": 0, "target": "none", "everyone": true, "repeat": true, "when_possible": true, "range_m": 1.6,
       "text": "Hacks a gap in the thorn hedge beside them, wide enough to walk through. An engineer needs only 1 AP."},
+    {"key": "set_fire", "name": "Set fire", "ap": 2, "nerve": 0, "target": "none", "everyone": true, "when_possible": true, "range_m": 1.5,
+      "text": "Sets the enemy's stores beside them alight. Dynamite thrown at the stores does it too."},
     {"key": "dynamite", "name": "Dynamite", "ap": 2, "nerve": 0, "target": "cell", "range_m": 14, "repeat": true, "sticks": 1, "blast": {"radius_m": 2.5, "wound": 90, "breach": 45, "breach_m": 1.5},
       "text": "Throws one stick up to 14 m. Hurts everyone within 2.5 m, yours too. Clears thorn, but does not bring down a wall."},
     {"key": "bundle", "name": "Three-stick bundle", "ap": 3, "nerve": 0, "target": "cell", "range_m": 9, "sticks": 3, "blast": {"radius_m": 4.5, "wound": 160, "breach": 260, "breach_m": 2.4},

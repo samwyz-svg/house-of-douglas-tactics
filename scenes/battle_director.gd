@@ -399,9 +399,14 @@ func _play_other(e: Dictionary) -> void:
 		"store":
 			_follow(sim.walk.world_pos(sim.goal.stores[e["n"]]), 0.4)
 			battle.burn_store(e["n"])
-			banner("A store is burning!", Color("ff6a50"), 1.2)
-			sound.flat("ui_refuse")
+			var ours: bool = sim.goal.kind == "guard"
+			banner("A store is burning!", Color("ff6a50") if ours else Color("ffd24a"), 1.2)
+			sound.flat("ui_refuse" if ours else "your_turn")
 			await _wait(1.0)
+		"freed":
+			battle._refresh()
+			fx.floating_text(_figure(e["id"]).position + Vector3(0, 2.4, 0), "Free!", Color("9fe08a"))
+			await _wait(0.3)
 		"seen", "taken":
 			battle._show_goal()
 			var names: Array = sim.goal.def.get("names", [])

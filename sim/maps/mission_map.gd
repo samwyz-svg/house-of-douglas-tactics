@@ -13,7 +13,7 @@
 class_name MissionMap
 extends RegionMap
 
-const SITES := ["stronghold", "hill", "village", "dawn_camp", "ruin", "outpost", "hideout", "besieged"]
+const SITES := ["stronghold", "hill", "village", "dawn_camp", "ruin", "outpost", "hideout", "besieged", "supply"]
 
 var _mirror := false
 var _needs: Array = []           # cells the House must be able to walk to
@@ -32,10 +32,10 @@ func _build(_sites: Array, site: String) -> void:
 	layout["main"] = EDGES[main]
 	_mirror = _chance(50)
 	layout["edges"][EDGES[main]] = rng.between(9, 12)
-	if site in ["ruin", "besieged"]:                                 # more of them come in from one side
+	if site in ["ruin", "besieged", "supply"]:                                 # more of them come in from one side
 		layout["edges"][_side(94)] = rng.between(9, 12)
 	g.fill_box(0, 0, 0, g.sx - 1, GROUND - 1, g.sz - 1, m["earth"])
-	centre = _p(48, {"stronghold": 66, "hill": 58, "village": 58, "dawn_camp": 54, "ruin": 52, "outpost": 60, "hideout": 50, "besieged": 60}[site])
+	centre = _p(48, {"stronghold": 66, "hill": 58, "village": 58, "dawn_camp": 54, "ruin": 52, "outpost": 60, "hideout": 50, "besieged": 60, "supply": 60}[site])
 	_deploy(Rect2i(34, 4, 28, 9))
 	_taken.append(Rect2i(centre - Vector2i.ONE * HALF, Vector2i.ONE * HALF * 2))
 	_dunes()
@@ -56,6 +56,8 @@ func _build(_sites: Array, site: String) -> void:
 			_hideout()
 		"besieged":
 			_besieged()
+		"supply":
+			_supply()
 	_field()
 	_field()
 	_scrub()
@@ -362,6 +364,33 @@ func _besieged() -> void:
 	_trench("siege line", 38, 36, 20)
 	_post("left ring", 20, 54, 5, 8, 2)
 	_post("far ring", 42, 78, 12, 3, 2)
+
+
+## Their supply yard: stores in the corners, a broken wall towards the House and a thorn
+## pen for captives in the middle.
+func _supply() -> void:
+	_level(28, 44, 42, 34)
+	_claim_frame(28, 44, 42, 34)
+	for u in [30, 44, 58]:
+		_block(u, 46, 9, 1, 2, m["mud_brick"])
+	layout["stores"] = []
+	for at in [Vector2i(33, 53), Vector2i(62, 54), Vector2i(36, 70), Vector2i(59, 71)]:
+		var r := _r(Rect2i(at, Vector2i(2, 2)))
+		_put(r.position.x * 2, r.position.y * 2, 4, 3, 3, m["timber"])
+		layout["stacks"].append([r.position.x * 2, r.position.y * 2])
+		layout["stores"].append([r.position.x, r.position.y])
+		_needs.append(_p(at.x, at.y - 1))
+	for w in [Rect2i(44, 60, 3, 1), Rect2i(50, 60, 3, 1), Rect2i(44, 66, 9, 1), Rect2i(44, 61, 1, 5), Rect2i(52, 61, 1, 5)]:
+		_block(w.position.x, w.position.y, w.size.x, w.size.y, 3, m["thorn"])
+	for k in 5:
+		layout["people"].append(_p(46 + k, 63 + k % 2))
+	for h in [Vector2i(31, 61), Vector2i(65, 62), Vector2i(46, 71), Vector2i(51, 73)]:
+		_hut(h.x, h.y)
+	_post("left wall", 30, 47, 9, 1)
+	_post("right wall", 58, 47, 9, 1)
+	_post("yard", 41, 51, 14, 3, 2)
+	_post("pen", 45, 57, 7, 2, 2)
+	_way_out()
 
 
 # --- checking it --------------------------------------------------------------------------------

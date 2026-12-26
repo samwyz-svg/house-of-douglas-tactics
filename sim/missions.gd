@@ -53,7 +53,7 @@ static func make(data: GameData, options: Dictionary, map := {}) -> Dictionary:
 		b["guests"] = []
 		for i in layout["people"].size():
 			var c: Vector2i = layout["people"][i]
-			b["guests"].append({"unit": ms["people"], "name": "%s %d" % [data.units[ms["people"]]["name"], i + 1], "at": [c.x, c.y]})
+			b["guests"].append({"unit": ms["people"], "name": "%s %d" % [data.units[ms["people"]]["name"], i + 1], "at": [c.x, c.y], "bound": ms.get("captives", false)})
 	if ms.get("light", "") == "night":
 		b["night"] = {"sight_m": 9, "fires": layout["fires"].duplicate(true)}
 	data.battles[Skirmish.KEY] = b

@@ -9,9 +9,13 @@
 ##   scout   get within sight of every spot, then someone back out through the exit.
 ##   kill    the leader of band "band" dies; lost if he gets away.
 ##   relieve a unit that came with the player reaches the zone; lost if the garrison falls.
+##   sack    burn some of the enemy's stores ("burn" of them) and bring "save" captives out
+##           through the exit, by the end of turn "by". A captive follows orders once a fighter has reached him.
 ##   guard   the stores must not burn: lost once "lose" of them have. Won at dawn.
 class_name Goal
 extends RefCounted
+
+const FREE_M := 2.3                   # how near a man must be to cut a captive loose
 
 var sim: BattleSim
 var def: Dictionary
@@ -73,6 +77,31 @@ func _mark(n: int) -> Array:
 		{"t": "log", "text": "%s: %s." % [what, "seen" if kind == "scout" else "taken"]}]
 
 
+## The number of a store still standing beside this unit, for him to set alight, or -1.
+func store_beside(u: BattleSim.Unit) -> int:
+	if kind != "sack" or not u.fights():
+		return -1
+	for n in stores.size():
+		if not burnt[n] and Rect2i(stores[n] - Vector2i.ONE, Vector2i(4, 4)).has_point(u.cell):
+			return n
+	return -1
+
+
+func burn(n: int) -> Array:
+	burnt[n] = true
+	return [{"t": "store", "n": n}, {"t": "log", "text": "A store is burning: %d of the %d needed." % [_burnt(), int(def["burn"])]}]
+
+
+## The enemy's stores within reach of a big enough charge.
+func blown(at: Vector3, reach: float) -> Array:
+	var ev: Array = []
+	if kind == "sack":
+		for n in stores.size():
+			if not burnt[n] and Vector2(stores[n] + Vector2i.ONE).distance_to(Vector2(at.x, at.z)) <= reach + 1.0:
+				ev.append_array(burn(n))
+	return ev
+
+
 ## After a House unit has moved.
 func after_house(u: BattleSim.Unit) -> Array:
 	var ev: Array = []
@@ -81,7 +110,13 @@ func after_house(u: BattleSim.Unit) -> Array:
 			if not done[n] and Vector2(spot(n) - u.cell).length() <= float(def["see_m"]) \
 					and sim.bal.clear_line(sim.eye(u), sim.walk.world_pos(spot(n)) + Vector3(0, 1.4, 0)):
 				ev.append_array(_mark(n))
-	if u.active() and exit.has_point(u.cell) and (kind == "fetch" and u.kind == "civilian" or kind == "scout" and not done.has(false)):
+	if u.active() and u.fights():
+		for x in _people():
+			if x.active() and x.bound and Vector2(x.cell - u.cell).length() <= FREE_M:
+				x.bound = false
+				ev.append({"t": "freed", "id": x.id})
+				ev.append({"t": "log", "text": "%s is free." % x.name})
+	if u.active() and exit.has_point(u.cell) and (kind in ["fetch", "sack"] and u.kind == "civilian" or kind == "scout" and not done.has(false)):
 		u.fled = true
 		out.append(u.id)
 		ev.append({"t": "out", "id": u.id})
@@ -124,6 +159,14 @@ func judge() -> int:
 			return BattleSim.LOST
 		if left == 0 or (_all_broken() and left > 0):
 			return BattleSim.WON
+	if kind == "sack":
+		var alive := _people().filter(func(u): return u.active()).size()
+		if out.size() + alive < int(def["save"]):
+			return BattleSim.LOST
+		if _burnt() >= int(def["burn"]) and out.size() >= int(def["save"]):
+			return BattleSim.WON
+		if sim.turn >= int(def["by"]) and sim.side_to_move == BattleSim.ENEMY:
+			return BattleSim.LOST
 	if _fighters().is_empty():
 		return BattleSim.LOST
 	match kind:
@@ -160,6 +203,8 @@ func status() -> String:
 		"fetch":
 			var people := _people()
 			return "%s: %d of %d out, %d needed" % [def["text"], out.size(), people.size(), int(def["save"])]
+		"sack":
+			return "Stores burnt: %d of %d. Captives out: %d of %d. Be done by turn %d" % [_burnt(), int(def["burn"]), out.size(), int(def["save"]), int(def["by"])]
 		"relieve":
 			return "%s: %d garrison teams still fighting" % [def["text"], _guests().size()]
 		"guard":

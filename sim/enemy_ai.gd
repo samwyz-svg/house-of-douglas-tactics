@@ -50,6 +50,11 @@ func _init(s: BattleSim) -> void:
 	sim = s
 
 
+## Whoever of the House is worth fighting. Captives are left where they are.
+func _foes() -> Array:
+	return sim.living(BattleSim.HOUSE).filter(func(h): return not h.bound)
+
+
 ## Decides what every band will do on the coming enemy turn.
 func make_plans() -> void:
 	for b in sim.bands:
@@ -60,7 +65,7 @@ func plan_band(b: BattleSim.Band) -> void:
 	b.plan = {}
 	if sim.turn > int(b.orders.get("until", 999)):
 		b.orders = {}
-	var house: Array = sim.living(BattleSim.HOUSE)
+	var house: Array = _foes()
 	if house.is_empty() or b.broken:
 		return
 	if b.enter_turn == sim.turn and b.members.any(func(id): return sim.units[id].waiting):
@@ -153,7 +158,7 @@ func _quarry(b: BattleSim.Band, u: BattleSim.Unit) -> BattleSim.Unit:
 	if id >= 0 and sim.units[id].active():
 		return sim.units[id]
 	var best: BattleSim.Unit = null
-	for h in sim.living(BattleSim.HOUSE):
+	for h in _foes():
 		if best == null or sim.distance_m(u, h) < sim.distance_m(u, best):
 			best = h
 	if best != null and id >= 0:
@@ -172,7 +177,7 @@ func run() -> Array:
 	for u in sim.units:
 		if u.active():
 			_occupied[sim.walk.idx(u.cell)] = u.id
-	var house: Array = sim.living(BattleSim.HOUSE)
+	var house: Array = _foes()
 	if house.is_empty():
 		return events
 	events.append_array(sim.rally_band())
@@ -193,7 +198,7 @@ func run() -> Array:
 				_post.append_array(_flee(u, b.exit))
 			else:
 				_post.append_array(_act(u, b))
-			if sim.living(BattleSim.HOUSE).is_empty():
+			if _foes().is_empty():
 				break
 		events.append_array(_pre)
 		if not _reaction.is_empty():
@@ -203,7 +208,7 @@ func run() -> Array:
 		events.append_array(_summary(b, _reaction + _post))
 		events.append_array(sim._check_morale())
 		events.append({"t": "group"})
-		if sim.living(BattleSim.HOUSE).is_empty():
+		if _foes().is_empty():
 			break
 	return events
 
@@ -361,7 +366,7 @@ func _until_in_view(u: BattleSim.Unit, path: Array) -> Array:
 	var last := 0
 	for i in range(1, path.size()):
 		u.cell = path[i]
-		if sim.living(BattleSim.HOUSE).any(func(h): return sim.distance_m(u, h) < gap):
+		if _foes().any(func(h): return sim.distance_m(u, h) < gap):
 			break
 		if not _occupied.has(sim.walk.idx(path[i])):
 			last = i
@@ -526,8 +531,8 @@ func _step_down(u: BattleSim.Unit, dist: PackedInt32Array, budget: int, through 
 func _field_to_house(id: int) -> Dictionary:
 	var sources: Array = []
 	var blocked := {}
-	var house: Array = sim.living(BattleSim.HOUSE)
-	for h in house:
+	var house: Array = _foes()
+	for h in sim.living(BattleSim.HOUSE):
 		blocked[sim.walk.idx(h.cell)] = true
 	for h in house if id < 0 else [sim.units[id]]:
 		for d in WalkGrid.DIRS:
@@ -564,7 +569,7 @@ func _field_to_edge(edge: String) -> Dictionary:
 
 func _foe_in_reach(u: BattleSim.Unit) -> BattleSim.Unit:
 	var best: BattleSim.Unit = null
-	for h in sim.living(BattleSim.HOUSE):
+	for h in _foes():
 		if sim.in_reach(u, h) and (best == null or h.hp < best.hp):
 			best = h
 	return best
@@ -572,7 +577,7 @@ func _foe_in_reach(u: BattleSim.Unit) -> BattleSim.Unit:
 
 func _foe_in_reach_at(u: BattleSim.Unit, c: Vector2i) -> bool:
 	var reach := 1.5 if u.melee.is_empty() else float(u.melee["reach_m"]) + 0.5
-	for h in sim.living(BattleSim.HOUSE):
+	for h in _foes():
 		if Vector2(h.cell - c).length() <= reach:
 			return true
 	return false

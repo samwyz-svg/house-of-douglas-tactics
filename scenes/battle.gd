@@ -619,6 +619,8 @@ func _condition(u: BattleSim.Unit) -> String:
 ## What he is doing, or what is being done to him, in a word or two each.
 func _state_words(u: BattleSim.Unit) -> PackedStringArray:
 	var out: PackedStringArray = []
+	if u.bound:
+		out.append("captive")
 	if u.watch_ap > 0:
 		out.append("on watch")
 	if u.guarded:
@@ -1169,11 +1171,20 @@ func show_momentum(now: int) -> void:
 func _choices() -> Array:
 	var out: Array = _selected.abilities.duplicate()
 	for a in data.abilities.values():                  # what anyone can do in the right place
-		if a.get("when_possible", false) and not sim.deploying and sim.goal != null and sim.goal.kind != "guard" and not sim.thorn_beside(_selected).is_empty():
+		if a.get("when_possible", false) and not sim.deploying and _place_allows(a["key"]):
 			out.append(a["key"])
 	if _selected.heroic != "" and sim.momentum >= sim.momentum_max():
 		out.append(_selected.heroic)
 	return out
+
+
+## Is there anything beside the selected unit for such an ability?
+func _place_allows(key: String) -> bool:
+	if sim.goal == null or _selected.bound:
+		return false
+	if key == "set_fire":
+		return sim.goal.store_beside(_selected) >= 0
+	return sim.goal.kind != "guard" and not sim.thorn_beside(_selected).is_empty()
 
 
 func _update_abilities(can_act: bool) -> void:
@@ -1190,7 +1201,7 @@ func _update_abilities(can_act: bool) -> void:
 		var a: Dictionary = data.abilities[key]
 		var heroic: bool = a.get("heroic", false)
 		var b := Button.new()
-		b.text = "%s\n[%s]  %s" % [a["name"], "G" if i < 0 else "5" if heroic else "T" if a.get("when_possible", false) else str(i + 1 if i < 4 else i + 2), _ability_cost(a)]
+		b.text = "%s\n[%s]  %s" % [a["name"], "G" if i < 0 else "5" if heroic else {"cut_thorn": "T", "set_fire": "H"}[key] if a.get("when_possible", false) else str(i + 1 if i < 4 else i + 2), _ability_cost(a)]
 		if heroic:
 			b.add_theme_color_override("font_color", Color("ffd24a"))
 		var many := choices.size() > 6                       # a tight fit between the corner buttons
@@ -1643,6 +1654,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_T:
 				if _selected != null and _choices().has("cut_thorn"):
 					_choose_ability("cut_thorn")
+			KEY_H:
+				if _selected != null and _choices().has("set_fire"):
+					_choose_ability("set_fire")
 			KEY_X:
 				_on_button("switch")
 			KEY_C:
@@ -1745,7 +1759,7 @@ func _on_button(which: String) -> void:
 			if sim.outcome == BattleSim.ONGOING:
 				sound.flat("your_turn")
 		"next":
-			var house := sim.living(BattleSim.HOUSE)
+			var house := sim.living(BattleSim.HOUSE).filter(func(u): return not u.bound)
 			if house.is_empty():
 				return
 			var i := house.find(_selected)

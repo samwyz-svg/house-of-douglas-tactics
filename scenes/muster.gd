@@ -322,6 +322,8 @@ func _draw_map() -> void:
 		_draw_place(_made["layout"]["also"], Color("7fb4ff"))
 	for z in _made["battle"].get("goal", {}).get("zones", []):
 		_draw_place(z, GOLD)
+	for at in _made["battle"].get("goal", {}).get("stores", []):
+		_draw_place([at[0], at[1], at[0] + 1, at[1] + 1], GOLD)
 	for gun in _made["battle"].get("guns", []):
 		_map.draw_circle(Vector2(gun["at"][0] + 0.5, gun["at"][1] + 0.5) * px, 5.0, Color.BLACK)
 	for who in _made["battle"].get("guests", []):

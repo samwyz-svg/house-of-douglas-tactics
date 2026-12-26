@@ -33,7 +33,8 @@
 ##   {t: "wake", band}                                   and this band is on its feet
 ##   {t: "gun", n}                                       fixed gun n came into view or was wrecked
 ##   {t: "reveal", id, cell}                             a raider in the dark has been seen
-##   {t: "store", n}                                     raiders have set store n on fire
+##   {t: "store", n}                                     store n is on fire
+##   {t: "freed", id}                                    a captive has been cut loose
 ##   {t: "seen", n}                                      scouting: place n has been looked over
 ##   {t: "taken", n}                                     zone n is the House's
 ##   {t: "out", id}                                      someone has got away off the map
@@ -122,6 +123,7 @@ class Unit:
 	var hidden := false         # an enemy in the dark whom nobody has seen
 	var sticks := 0             # an engineer's dynamite
 	var grenades := 0
+	var bound := false          # a captive: he can do nothing until someone of the House reaches him
 	var shamming := false       # an enemy who fell but is not dead: he gets up when passed
 	var radius := 0.3
 	var height := 1.8           # right now, see _update_crouch
@@ -292,6 +294,7 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 	for h in b.get("guests", []):               # already there, whoever else comes
 		var u := _make_house_unit(data.units[h["unit"]])
 		u.name = h.get("name", u.name)
+		u.bound = h.get("bound", false)
 		u.cell = _free_cell_near(Vector2i(int(h["at"][0]), int(h["at"][1])))
 		units.append(u)
 	budget = int(b.get("budget", 0))
@@ -643,6 +646,8 @@ func route(result: Dictionary, c: Vector2i) -> Array:
 
 ## AP the unit can spend on moving: its own plus any free movement.
 func move_budget(u: Unit) -> int:
+	if u.bound:
+		return 0
 	return u.ap + u.free_move_ap
 
 
@@ -1542,7 +1547,7 @@ func _rest() -> void:
 
 
 func _can_act(u: Unit) -> bool:
-	return not deploying and outcome == ONGOING and u.active() and u.side == side_to_move
+	return not deploying and outcome == ONGOING and u.active() and u.side == side_to_move and not u.bound
 
 
 func _occupied_except(u: Unit) -> Dictionary:
@@ -1774,6 +1779,8 @@ func _explode(at: Vector3, blast: Dictionary, by: Unit) -> Array:
 	if not gone.is_empty():
 		walk.update_voxels(gone)
 		ev.append({"t": "walls"})
+	if goal != null and int(blast["breach"]) >= 40:                   # dynamite does for stores as well as fire
+		ev.append_array(goal.blown(at, wide))
 	for x in units:
 		_update_crouch(x)
 	return ev
@@ -1946,6 +1953,8 @@ func ability_problem(u: Unit, key: String) -> String:
 		return "not enough dynamite"
 	if u.grenades < int(a.get("grenades", 0)):
 		return "no grenades left"
+	if key == "set_fire" and (goal == null or goal.store_beside(u) < 0):
+		return "no enemy stores beside them"
 	if key == "cut_thorn" and thorn_beside(u).is_empty():
 		return "no thorn beside them"
 	if a.has("dressings") and u.dressings < int(a["dressings"]):
@@ -2062,6 +2071,10 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 			walk.update_voxels(cut)
 			ev.append({"t": "cut", "id": u.id})
 			ev.append({"t": "walls"})
+		"set_fire":
+			ev.append_array(goal.burn(goal.store_beside(u)))
+			ev.append_array(raise_alarm())
+			_check_outcome()
 		"take_cover":
 			u.in_cover = true
 		"slip_away", "headlong":

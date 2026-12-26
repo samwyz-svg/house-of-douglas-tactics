@@ -1,5 +1,5 @@
 {
-  "_about": "The missions besides holding a camp. site: a map built only when asked for (mission_map.gd, or fort and depot in region_map.gd). bands: the enemy in a battle of 180 points at Even; the number of men grows and shrinks with the points. post = where on the map they stand, or edge (main or side) and enter_turn for those who come later. orders: see enemy_ai.gd. goal: see goal.gd. list: a bought force comes on in waves as in an ordinary battle, with extra on top. enemy_x: times as many enemies. house_pct: the share of the points the House gets. wants: who goes unless the player says otherwise, [roster number, men]. sneak: parties of raiders. engineer comes along by default where roster_first says so.",
+  "_about": "The missions besides holding a camp. site: a map built only when asked for (mission_map.gd, or fort and depot in region_map.gd). bands: the enemy in a battle of 180 points at Even; the number of men grows and shrinks with the points. post = where on the map they stand, or edge (main or side) and enter_turn for those who come later. orders: see enemy_ai.gd. goal: see goal.gd. list: a bought force comes on in waves as in an ordinary battle, with extra on top. enemy_x: times as many enemies. captives: the people are bound until a fighter reaches them. house_pct: the share of the points the House gets. wants: who goes unless the player says otherwise, [roster number, men]. sneak: parties of raiders. engineer comes along by default where roster_first says so.",
   "base_limit": 180,
   "missions": [
     {
@@ -204,6 +204,30 @@
       ]
     },
     {
+      "key": "sack",
+      "enemy_x": 1.6,
+      "name": "The depot raid",
+      "site": "supply",
+      "roster_first": "engineer",
+      "text": "Their supply depot, in broad daylight. Burn three of the four stores: stand beside one and set fire to it, or use dynamite. Five captives are held in the thorn pen. Reach them to free them, then bring at least three back to the edge you came from. Their main force arrives after turn 14, so shooting them all is not enough.",
+      "win": "The depot is burning and the captives are free.",
+      "lose": "The raid has failed.",
+      "goal": {"kind": "sack", "text": "Burn the stores, free the captives", "burn": 3, "save": 3, "by": 14},
+      "people": "captive",
+      "captives": true,
+      "bands": [
+        {"unit": "mahdist_rifle_mob", "count": 8, "name": "Left wall", "post": "left wall", "orders": {"hold": true, "fire_m": 36}},
+        {"unit": "mahdist_rifle_mob", "count": 8, "name": "Right wall", "post": "right wall", "orders": {"hold": true, "fire_m": 36}},
+        {"unit": "mahdist_spear_mob", "count": 10, "name": "Depot guard", "post": "yard", "orders": {"hold": true, "sally_m": 16}},
+        {"unit": "mahdist_veteran_mob", "count": 8, "name": "Pen guard", "post": "pen", "orders": {"hold": true, "sally_m": 10}, "leader": true},
+        {"unit": "mahdist_spear_mob", "count": 12, "name": "First relief", "edge": "main", "enter_turn": 3},
+        {"unit": "mahdist_rider", "count": 6, "name": "Horsemen", "edge": "side", "enter_turn": 4},
+        {"unit": "mahdist_veteran_mob", "count": 12, "name": "Second relief", "edge": "main", "enter_turn": 6},
+        {"unit": "mahdist_spear_mob", "count": 12, "name": "Third relief", "edge": "side", "enter_turn": 8},
+        {"unit": "mahdist_veteran_mob", "count": 12, "name": "Last relief", "edge": "main", "enter_turn": 10}
+      ]
+    },
+    {
       "key": "hunt",
       "enemy_x": 1.2,
       "name": "The hunt",
@@ -246,6 +270,7 @@
     "places": "invented, not real ones",
     "fort": "modelled on the redoubts round Suakin: ditch, wall and machine guns",
     "stronghold": "modelled on the enemy camps stormed in 1884 and 1898; the dynamite is ours",
+    "sack": "modelled on the raid on Shendi in March 1898, when troops burnt the depot and freed captives; the place and numbers are ours",
     "raiders": "night attacks on camps and outposts round Suakin",
     "numbers": "assumed, checked with tools/mission_report.gd"
   }
