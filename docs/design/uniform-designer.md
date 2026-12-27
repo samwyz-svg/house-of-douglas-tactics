@@ -28,6 +28,21 @@ Every number is an estimate from general textile knowledge, not a measurement. T
 
 Sample results: Prussian blue wool scores heat 95 and 7.6 kg; British khaki drill scores 28; the House field order 34; the Mahdist jibba 14. That's the ordering the period would suggest.
 
+## Citation cords
+
+A shoulder cord choice (Samuel, 2026-12-27), with colours gold, silver, red, green and red, yellow and green, blue, white and black:
+
+| Cord | Where | What it means | Effect (assumed) |
+|---|---|---|---|
+| Fourragère | Left shoulder, looped under the arm, with a metal ferrule | Unit cited for gallantry. A real award only from 1916; the House adopts it early. | +1 Nerve while the unit stays together |
+| Double fourragère | Same, two cords | Two citations | +2 Nerve |
+| Aiguillette | Right shoulder, looped cords with metal tips | Staff officer or aide-de-camp, worn in many armies of the period | Enemy marksmen pick him out first |
+| Lanyard | Shoulder to whistle or pistol | NCOs and gunners | None |
+
+## Paper doll in Godot
+
+Samuel's approach: one base model, with clothing parts swapped in. The Infantryman v4 GLB is already built that way: 24 separate meshes skinned to one 65-bone skeleton (Hat, HatBand, Tunic, Sleeves, Buttons, Trousers, Puttees, Boots, Neckerchief, Bedroll, Belt, Buckle, four braces, front and rear pouches, Pack, Canteen, plus Head, Hands, Eyes, Eyebrows). Each designer slot maps onto these meshes and is tinted by its fabric and colour. The model has no body under the clothes, so a base body split into zones (torso, upper arms, forearms, thighs, shins, feet) is needed before shorter cuts such as the bolero or kilt can be worn without holes.
+
 ## In the game (later)
 
 - A uniform is a JSON file with its pieces, emblem, rank marks, skin tone and patches. The page's Copy JSON button produces exactly this.

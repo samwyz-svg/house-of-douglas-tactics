@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uniform designer</title>
-<meta name="claude:search" content="A uniform designer for a Victorian-era tactics game. Pick headgear, coat, trousers, legwear, scarf, rolled coat and webbing, choose fabric and colour for each, add an emblem and rank marks, and see the soldier drawn against desert, scrub, veldt or woods. Live figures show weight, heat, night cold, how far the man can be seen and protection by body zone. Includes period presets from armies around the world, c. 1879 to 1898.">
+<meta name="claude:search" content="A uniform designer for a Victorian-era tactics game. Pick headgear, coat, trousers, legwear, scarf, rolled coat and webbing, choose fabric and colour for each, add an emblem, rank marks and a citation cord, and see the soldier drawn against desert, scrub, veldt or woods. Live figures show weight, heat, night cold, how far the man can be seen and protection by body zone. Includes period presets from armies around the world, c. 1879 to 1898.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -86,6 +86,11 @@ footer{color:var(--mute);font-size:14px}
       <label>Rank<select id="rank"></select></label>
       <label>Skin tone<select id="skin"></select></label>
     </div>
+    <div class="row2">
+      <label>Shoulder cord<select id="cord"></select></label>
+      <label>Cord colour<select id="cordc"></select></label>
+    </div>
+    <p class="note" id="cnote"></p>
     <label><input type="checkbox" id="patch" style="width:auto;min-height:0"> Sewn-on patches (jibba)</label>
   </div>
 </div></section>
@@ -126,7 +131,9 @@ const RANKS=[['pte','Private'],['lcpl','Lance corporal'],['cpl','Corporal'],['sg
 const EMBS=[['none','None'],['winged_heart','Winged heart (House)'],['star','Star'],['cross','Cross'],['crescent','Crescent'],['eagle','Eagle'],['shield','Shield']];
 const PLACES=[['hat','Hat'],['sleeve','Sleeve'],['chest','Chest'],['cape','Rolled coat']];
 
-let S={terr:'desert',preset:'house_of_douglas',name:'House field order',pieces:{},emb:'winged_heart',embc:'house_red',places:['hat','sleeve','cape'],rank:'pte',skin:'tan',patch:false};
+let S={terr:'desert',preset:'house_of_douglas',name:'House field order',pieces:{},emb:'winged_heart',embc:'house_red',places:['hat','sleeve','cape'],rank:'pte',skin:'tan',patch:false,cord:'none',cordc:'gold'};
+const CORDS=[['none','None','',0],['fourragere','Fourragère (unit citation)','Braided cord on the left shoulder, looped under the arm, with a metal ferrule. Marks a unit cited for gallantry. As an award it dates from 1916; here the House adopts it early.',1],['fourragere_double','Double fourragère (two citations)','Two cords in the colours of both citations.',2],['aiguillette','Aiguillette (staff or aide)','Looped cords with metal tips on the right shoulder, worn by staff officers and aides-de-camp in many armies of the period.',0],['lanyard','Lanyard','A plain cord to a whistle or pistol, worn by NCOs and gunners.',0]];
+const CORDC=[['gold','Gold','#c9a24a'],['silver','Silver','#c8ccd0'],['red','Red (Legion of Honour)','#b3202a'],['green','Green and red (War Cross)','#2e6b3a'],['yellow','Yellow and green (Military Medal)','#d9b528'],['blue','Blue','#2a4a8a'],['white','White','#ece7da'],['black','Black','#1b1a19']];
 
 function applyPreset(k){
   const p=D.presets.presets.find(x=>x.key===k); if(!p)return;
@@ -239,6 +246,14 @@ function emblems(){if(S.emb==='none')return '';const h=S.pieces.headgear.piece,o
  if(S.places.includes('chest'))o.push(emblem(130,134,.7));
  if(S.places.includes('cape')&&S.pieces.outer.piece!=='none')o.push(emblem(116,166,.85));
  return o.join('')}
+function cord(){if(S.cord==='none')return '';const c=CORDC.find(x=>x[0]===S.cordc)[2],k=sh(c);
+ const rope=(d,col,w=4.5)=>`<path d="${d}" stroke="${sh(col)}" stroke-width="${w+2}" fill="none" stroke-linecap="round"/><path d="${d}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-dasharray="3 2"/>`;
+ const tip=(x,y)=>`<path d="M${x-3},${y} h6 l-1,12 h-4 Z" fill="#c9a24a" stroke="#0007"/>`;
+ if(S.cord==='lanyard')return rope('M192,110 Q176,170 162,150',c,3)+`<circle cx="160" cy="152" r="4" fill="#c9a24a" stroke="#0007"/>`;
+ if(S.cord==='aiguillette')return rope('M108,108 Q112,160 140,150',c)+rope('M110,110 Q118,186 142,168',c)+tip(140,150)+tip(144,168);
+ let g=rope('M194,110 Q200,170 176,176 Q160,160 166,132',c)+rope('M190,112 Q182,150 168,140',c)+tip(170,176);
+ if(S.cord==='fourragere_double'){const c2=CORDC.find(x=>x[0]===(S.cordc==='red'?'green':'red'))[2];g+=rope('M198,112 Q206,182 184,190 Q168,176 172,140',c2)+tip(178,190)}
+ return g}
 function rank(){const r=S.rank;if(r==='pte')return '';
  if(r==='off')return `<path d="M104,108 L132,104 M168,104 L196,108" stroke="#c9a24a" stroke-width="5"/><circle cx="118" cy="104" r="3" fill="#c9a24a"/><circle cx="182" cy="104" r="3" fill="#c9a24a"/><path d="M73,276 L95,278 M205,278 L227,276" stroke="#c9a24a" stroke-width="3"/>`;
  const n={lcpl:1,cpl:2,sgt:3}[r];let s='';for(let i=0;i<n;i++)s+=`<path d="M200,${150+i*8} L212,${160+i*8} L224,${150+i*8}" stroke="#ece7da" stroke-width="3.5" fill="none"/>`;return s}
@@ -258,7 +273,7 @@ function defs(){const t=TERR.find(x=>x[0]===S.terr);
 function draw(){
  const P=S.pieces, t=TERR.find(x=>x[0]===S.terr);
  const out=[defs(),`<rect width="300" height="560" fill="url(#sky)"/><ellipse cx="150" cy="534" rx="78" ry="12" fill="#0003"/>`,
-  NECKBACK(), skinBase(), LEGS[P.legs.piece]?.()||'', LEGW[P.legwear.piece]?.()||'', COAT[P.coat.piece]?.()||'', WEB[P.webbing.piece]?.()||'', ROLL(), NECK[P.neck.piece]?.()||'', HEAD[P.headgear.piece]?.()||'', emblems(), rank()];
+  NECKBACK(), skinBase(), LEGS[P.legs.piece]?.()||'', LEGW[P.legwear.piece]?.()||'', COAT[P.coat.piece]?.()||'', WEB[P.webbing.piece]?.()||'', ROLL(), NECK[P.neck.piece]?.()||'', HEAD[P.headgear.piece]?.()||'', emblems(), rank(), cord()];
  $('fig').innerHTML=out.join('');
 }
 
@@ -292,6 +307,8 @@ function effects(r){
  if(r.C>=55)fx.push('Cold at night without a fire: Nerve recovers more slowly after dark.');
  const v=r.vis[S.terr];
  fx.push(`On ${TERR.find(t=>t[0]===S.terr)[1].toLowerCase()} the enemy spots this man at ${v}% of the usual distance.`);
+ const cd=CORDS.find(x=>x[0]===S.cord); if(cd[3])fx.push(`Wears ${cd[3]>1?'two citations':'a unit citation'}: +${cd[3]} Nerve while the unit stays together.`);
+ if(S.cord==='aiguillette')fx.push('The aiguillette marks a staff officer: enemy marksmen pick him out first.');
  fx.push(`Adds ${r.kg.toFixed(1)} kg to each man's load, which counts toward his Move band.`);
  if(r.prot.head>=4)fx.push(`Headgear stops ${r.prot.head} energy from a head hit.`);
  return fx;
@@ -324,13 +341,13 @@ function buildSlots(){
  }
 }
 function syncCtl(){
- $('preset').value=S.preset; $('uname').value=S.name; $('emb').value=S.emb; $('embc').value=S.embc; $('rank').value=S.rank; $('skin').value=S.skin; $('patch').checked=S.patch;
+ $('preset').value=S.preset; $('uname').value=S.name; $('emb').value=S.emb; $('embc').value=S.embc; $('rank').value=S.rank; $('skin').value=S.skin; $('patch').checked=S.patch; $('cord').value=S.cord; $('cordc').value=S.cordc; $('cnote').textContent=CORDS.find(x=>x[0]===S.cord)[2];
  for(const b of $('terr').children)b.setAttribute('aria-pressed',b.dataset.k===S.terr);
  for(const b of $('embp').children)b.setAttribute('aria-pressed',S.places.includes(b.dataset.k));
  const p=D.presets.presets.find(x=>x.key===S.preset);
  $('pnote').innerHTML=p?`${esc(p.note)} <span class="conf">${esc(p.confidence)}</span> <span class="note">${esc(p.region)}, ${esc(p.era)}</span>`:'Custom uniform.';
 }
-function json(){return JSON.stringify({name:S.name,base_preset:S.preset||null,pieces:S.pieces,emblem:{shape:S.emb,colour:S.embc,places:S.places},rank:S.rank,skin:S.skin,patches:S.patch,stats:calc()},null,1)}
+function json(){return JSON.stringify({name:S.name,base_preset:S.preset||null,pieces:S.pieces,emblem:{shape:S.emb,colour:S.embc,places:S.places},rank:S.rank,skin:S.skin,patches:S.patch,cord:{style:S.cord,colour:S.cordc},stats:calc()},null,1)}
 function update(){draw();stats();syncCtl();$('json').value=json();window.claude?.hot?.snapshot?.(()=>S)}
 function savedList(){let L=[];try{L=JSON.parse(localStorage.getItem('hod-uniforms')||'[]')}catch(e){}
  $('savedList').innerHTML=L.map((u,i)=>`<button data-i="${i}">${esc(u.name)}</button>`).join('');
@@ -339,7 +356,7 @@ function loadObj(o){if(!o||!o.pieces)return false;
  for(const slot of Object.keys(SLOTS)){const p=o.pieces[slot];if(!p||!SLOTS[slot].some(x=>x.key===p.piece)||!FAB[p.fabric]||!DYE[p.dye])return false}
  S.pieces=JSON.parse(JSON.stringify(o.pieces));S.name=String(o.name||'Loaded uniform');S.preset=D.presets.presets.some(p=>p.key===o.base_preset)?o.base_preset:'';
  if(o.emblem){S.emb=EMBS.some(e=>e[0]===o.emblem.shape)?o.emblem.shape:'none';S.embc=DYE[o.emblem.colour]?o.emblem.colour:'house_red';S.places=(o.emblem.places||[]).filter(p=>PLACES.some(x=>x[0]===p))}
- if(RANKS.some(r=>r[0]===o.rank))S.rank=o.rank; if(SKIN.some(s=>s[0]===o.skin))S.skin=o.skin; S.patch=!!o.patches;
+ if(RANKS.some(r=>r[0]===o.rank))S.rank=o.rank; if(SKIN.some(s=>s[0]===o.skin))S.skin=o.skin; S.patch=!!o.patches; if(o.cord&&CORDS.some(c=>c[0]===o.cord.style))S.cord=o.cord.style; if(o.cord&&CORDC.some(c=>c[0]===o.cord.colour))S.cordc=o.cord.colour;
  buildSlots();update();return true}
 
 function refs(){
@@ -351,6 +368,8 @@ function refs(){
 function start(saved){
  $('preset').innerHTML='<option value="">Custom</option>'+opts(D.presets.presets.map(p=>[p.key,p.name]),S.preset);
  $('emb').innerHTML=opts(EMBS,S.emb); $('embc').innerHTML=opts(D.dyes.dyes.map(d=>[d.key,d.name]),S.embc);
+ $('cord').innerHTML=opts(CORDS.map(c=>[c[0],c[1]]),S.cord); $('cordc').innerHTML=opts(CORDC.map(c=>[c[0],c[1]]),S.cordc);
+ $('cord').onchange=e=>{S.cord=e.target.value;update()}; $('cordc').onchange=e=>{S.cordc=e.target.value;update()};
  $('rank').innerHTML=opts(RANKS,S.rank); $('skin').innerHTML=opts(SKIN.map(s=>[s[0],s[1]]),S.skin);
  $('terr').innerHTML=TERR.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');
  $('embp').innerHTML=PLACES.map(([k,n])=>`<button data-k="${k}">Emblem on ${n.toLowerCase()}</button>`).join('');
