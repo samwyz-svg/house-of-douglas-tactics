@@ -52,6 +52,54 @@
    "confidence": "canon"
   },
   {
+   "key": "house_desert",
+   "name": "House desert service dress (proposed)",
+   "confidence": "check",
+   "pieces": {
+    "headgear": {
+     "piece": "slouch_hat",
+     "fabric": "felt",
+     "dye": "stone"
+    },
+    "coat": {
+     "piece": "linen_coat",
+     "fabric": "cotton_drill",
+     "dye": "khaki"
+    },
+    "legs": {
+     "piece": "breeches",
+     "fabric": "cotton_drill",
+     "dye": "khaki"
+    },
+    "legwear": {
+     "piece": "puttees",
+     "fabric": "wool_serge",
+     "dye": "khaki"
+    },
+    "neck": {
+     "piece": "neck_curtain",
+     "fabric": "cotton_light",
+     "dye": "stone"
+    },
+    "outer": {
+     "piece": "cape_rolled",
+     "fabric": "merino_triaxial",
+     "dye": "field_grey"
+    },
+    "webbing": {
+     "piece": "full_set",
+     "fabric": "canvas",
+     "dye": "brown"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
+    }
+   },
+   "note": "Proposed by Claude, not canon. Khaki drill coat and breeches as worn in the Sudan from 1885; light stone felt slouch hat with a neck curtain instead of the Wolseley helmet; the House red kept to the scarf (worn at night) and the emblem; the grey cape coat carried rolled for cold desert nights."
+  },
+  {
    "key": "british_home",
    "name": "British line infantry, home service",
    "era": "1880s",

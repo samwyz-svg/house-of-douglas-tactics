@@ -25,6 +25,12 @@ rolled.
    parchment, even light, red collar and piping, cape lined in brown. The model
    for turnaround sheets fed to Meshy.
 
+All four show **European service dress**. Samuel has few good references for
+**desert service dress**. A proposed version is the designer preset
+`house_desert` (not canon): khaki drill coat and breeches, a stone felt slouch hat
+with a neck curtain, puttees, canvas webbing, red kept to the scarf and emblem,
+and the grey cape coat carried rolled for cold nights.
+
 What they share: olive-to-grey wool with visible felted texture; red as the only
 strong accent (scarf, piping, emblem); brass and brown leather; sturdy, slightly
 simplified shapes; calm, dignified faces of real, varied people. Portraits are
