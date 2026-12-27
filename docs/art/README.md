@@ -9,6 +9,17 @@ coat over a field jacket, leather belt, red winged-heart emblem on hat, cape and
 sleeve. Hot-weather version: cotton shirt and linen coat, cape coat carried
 rolled.
 
+## Character creator target (Samuel, 2026-12-27)
+![target](character-creator-target.jpg)
+
+`character-creator-target.jpg` is the target for the character creator: "I want it
+to almost exactly like that and we will map the features down to models later."
+A painted 2D oil portrait, not a 3D render through a filter (the filter test was
+rejected). Head and shoulders, three-quarter view looking up and off; loose,
+visible brushwork; warm mottled brown ground; khaki hooded cape coat with
+brass grommets, red scarf, brown leather strap, maple-leaf patch, slouch hat
+with a cord band.
+
 ## Style notes (Samuel, 2026-12-27)
 `style-notes/` holds four images Samuel sent "by way of style notes":
 
