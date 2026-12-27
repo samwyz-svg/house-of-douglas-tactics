@@ -1,0 +1,228 @@
+{
+ "martini_henry_fire": {
+  "len": 1.0,
+  "layers": [
+   [
+    "662875",
+    0.0,
+    1.05,
+    0,
+    0,
+    ""
+   ]
+  ],
+  "note": "Black-powder musket shot, real recording; stands in for the .577/450 Martini-Henry"
+ },
+ "remington_rolling_block_fire": {
+  "len": 1.8,
+  "layers": [
+   [
+    "234869",
+    0.69,
+    1.8,
+    1,
+    0,
+    ""
+   ]
+  ],
+  "note": "Black-powder musket shot pitched up a semitone to read slightly lighter than the Martini"
+ },
+ "muzzle_loader_fire": {
+  "len": 1.4,
+  "layers": [
+   [
+    "593908",
+    0.0,
+    1.4,
+    -1,
+    0,
+    ""
+   ]
+  ],
+  "note": "Black-powder musket shot, a little lower"
+ },
+ "mob_volley_distant": {
+  "len": 8.0,
+  "layers": [
+   [
+    "675624",
+    0.0,
+    8.0,
+    0,
+    0,
+    "lowpass=f=5000"
+   ]
+  ],
+  "note": "Several muskets firing in battle, softened for distance: rifle-mob volleys"
+ },
+ "lee_enfield_fire": {
+  "len": 2.6,
+  "layers": [
+   [
+    "386842",
+    0.0,
+    2.6,
+    0,
+    0,
+    ""
+   ]
+  ],
+  "note": "M1 Garand (.30-06) shot standing in for the .303 Lee-Enfield"
+ },
+ "lee_enfield_bolt": {
+  "len": 2.1,
+  "layers": [
+   [
+    "802673",
+    0.0,
+    2.1,
+    0,
+    0,
+    ""
+   ]
+  ],
+  "note": "Mauser 98k bolt cycle standing in for the Lee-Enfield bolt"
+ },
+ "express_mk1_fire": {
+  "len": 2.6,
+  "layers": [
+   [
+    "385785",
+    0.0,
+    2.6,
+    -2,
+    0,
+    ""
+   ],
+   [
+    "239138",
+    0.0,
+    2.2,
+    -2,
+    -9,
+    "lowpass=f=450"
+   ]
+  ],
+  "note": "M1 Garand shot pitched down 2 semitones with a low .50-cal body layer: a heavier .45 Express"
+ },
+ "express_mk3_fire": {
+  "len": 2.8,
+  "layers": [
+   [
+    "737570",
+    0.0,
+    2.8,
+    0,
+    0,
+    ""
+   ]
+  ],
+  "note": "Suppressed .50 BMG precision rifle (real recording): suppressed muzzle, supersonic crack remains"
+ },
+ "express_lmg_burst": {
+  "len": 1.6,
+  "layers": [
+   [
+    "482122",
+    0.0,
+    1.6,
+    -1,
+    0,
+    ""
+   ]
+  ],
+  "note": "Machine-gun burst from public-domain US military footage, a semitone lower"
+ },
+ "spats_25a_fire": {
+  "len": 1.9,
+  "layers": [
+   [
+    "233044",
+    0.0,
+    1.7,
+    -4,
+    0,
+    ""
+   ],
+   [
+    "233044",
+    0.0,
+    1.0,
+    -9,
+    -6,
+    "lowpass=f=250"
+   ]
+  ],
+  "note": "UTS-15 12-gauge shot (straight take) pitched down 4 semitones with a deeper copy for body: a 25 mm shotgun"
+ },
+ "dsl14_fire": {
+  "len": 0.7,
+  "layers": [
+   [
+    "466310",
+    0.0,
+    0.6,
+    -3,
+    0,
+    ""
+   ]
+  ],
+  "note": "Real air rifle shot, slowed and lowered (as the uploader suggests) for a big-bore pneumatic"
+ },
+ "dsl_cx_fire": {
+  "len": 0.5,
+  "layers": [
+   [
+    "384919",
+    0.0,
+    0.45,
+    -2,
+    0,
+    ""
+   ]
+  ],
+  "note": "Recorded crossbow release, two semitones lower for a heavy-draw bow (impact cut off)"
+ },
+ "enfield_revolver_fire": {
+  "len": 1.0,
+  "layers": [
+   [
+    "346906",
+    0.39,
+    1.0,
+    0,
+    0,
+    ""
+   ]
+  ],
+  "note": ".38 revolver shot standing in for the Enfield revolver"
+ },
+ "gardner_gun_burst": {
+  "len": 3.0,
+  "layers": [
+   [
+    "239596",
+    0.0,
+    3.0,
+    0,
+    0,
+    ""
+   ]
+  ],
+  "note": "Gatling gun recorded close (field recording) for a crank-operated gun such as the Gardner"
+ },
+ "bullet_flyby_ricochet": {
+  "len": 0.6,
+  "layers": [
+   [
+    "886465",
+    0.0,
+    0.6,
+    0,
+    0,
+    ""
+   ]
+  ],
+  "note": "Bullet fly-by with ricochet"
+ }
+}
