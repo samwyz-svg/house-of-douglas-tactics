@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uniform designer</title>
-<meta name="claude:search" content="A uniform designer for a Victorian-era tactics game. Pick headgear, coat, trousers, legwear, scarf, rolled coat or pelisse, webbing and bandoliers, choose fabric and colour for each, add an emblem, rank marks, frogging, a citation cord, sashes, epaulettes, plumes, medals and other finery, and see the soldier drawn against desert, scrub, veldt or woods. Live figures show weight, heat, night cold, how far the man can be seen and protection by body zone. Includes period presets from armies around the world, c. 1879 to 1898.">
+<meta name="claude:search" content="A uniform designer for a Victorian-era tactics game. Pick headgear, coat, trousers, legwear, scarf, rolled coat or pelisse, webbing and bandoliers, choose fabric and colour for each, add an emblem, rank marks, frogging, a citation cord, kilts and other skirts, sashes, epaulettes, plumes, medals and other finery, and see the soldier drawn against desert, scrub, veldt or woods. Live figures show weight, heat, night cold, how far the man can be seen and protection by body zone. Includes period presets from armies around the world, c. 1879 to 1898.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -149,9 +149,9 @@ const EMBS=[['none','None'],['winged_heart','Winged heart (House)'],['star','Sta
 const PLACES=[['hat','Hat'],['sleeve','Sleeve'],['chest','Chest'],['cape','Rolled coat']];
 
 let S={terr:'desert',preset:'house_of_douglas',name:'House field order',pieces:{},emb:'winged_heart',embc:'house_red',places:['hat','sleeve','cape'],rank:'pte',skin:'tan',patch:false,cord:'none',cordc:'gold',frog:'none',frogc:'gold',frogn:8,fin:{sash:'none',sashc:'scarlet',shoul:'none',metal:'gold',plume:'none',plumec:'white',med:0,tog:[]}};
-const FIN={sash:[['none','None'],['officer','Officer\'s sash over the shoulder, with tassels'],['waist','Waist sash, knotted at the side'],['cummerbund','Wide cummerbund']],shoul:[['none','None'],['bullion','Bullion epaulettes, fringed'],['worsted','Worsted epaulettes'],['scales','Brass shoulder scales'],['wings','Shoulder wings'],['cords','Twisted shoulder cords']],metal:[['gold','Gold'],['silver','Silver'],['brass','Brass'],['white','White worsted']],plume:[['none','None'],['hackle','Hackle at the side'],['upright','Tall upright plume'],['horsehair','Falling horsehair plume']],tog:[['gorget','Gorget'],['sabretache','Sabretache'],['gauntlets','Gauntlets'],['cufflace','Cuff lace'],['swordknot','Sword and knot']]};
+const FIN={sash:[['none','None'],['officer','Officer\'s sash over the shoulder, with tassels'],['waist','Waist sash, knotted at the side'],['cummerbund','Wide cummerbund']],shoul:[['none','None'],['bullion','Bullion epaulettes, fringed'],['worsted','Worsted epaulettes'],['scales','Brass shoulder scales'],['wings','Shoulder wings'],['cords','Twisted shoulder cords']],metal:[['gold','Gold'],['silver','Silver'],['brass','Brass'],['white','White worsted']],plume:[['none','None'],['hackle','Hackle at the side'],['upright','Tall upright plume'],['horsehair','Falling horsehair plume']],tog:[['gorget','Gorget'],['sabretache','Sabretache'],['gauntlets','Gauntlets'],['cufflace','Cuff lace'],['swordknot','Sword and knot'],['sporran','Sporran'],['flashes','Garter flashes']]};
 const METAL={gold:'#c9a24a',silver:'#c8ccd0',brass:'#b8923a',white:'#ece7da'};
-const FINW={officer:[.25,2,4],waist:[.25,1,2],cummerbund:[.3,1,1],bullion:[.35,3,4],worsted:[.25,1,2],scales:[.45,2,3],wings:[.2,1,2],cords:[.05,1,1],hackle:[.05,.5,2],upright:[.12,1,3],horsehair:[.2,1,3],gorget:[.2,2,3],sabretache:[.6,2,3],gauntlets:[.2,1,1],cufflace:[.05,1,1],swordknot:[1.3,2,2]};
+const FINW={officer:[.25,2,4],waist:[.25,1,2],cummerbund:[.3,1,1],bullion:[.35,3,4],worsted:[.25,1,2],scales:[.45,2,3],wings:[.2,1,2],cords:[.05,1,1],hackle:[.05,.5,2],upright:[.12,1,3],horsehair:[.2,1,3],gorget:[.2,2,3],sabretache:[.6,2,3],gauntlets:[.2,1,1],cufflace:[.05,1,1],swordknot:[1.3,2,2],sporran:[.5,2,2],flashes:[.02,.5,1]};
 const FROGS=[['none','None'],['chest','Frogging across the chest'],['chest_knots','Frogging with Hungarian knots on the sleeves']];
 const CORDS=[['none','None','',0],['fourragere','Fourragère (unit citation)','Braided cord on the left shoulder, looped under the arm, with a metal ferrule. Marks a unit cited for gallantry. As an award it dates from 1916; here the House adopts it early.',1],['fourragere_double','Double fourragère (two citations)','Two cords in the colours of both citations.',2],['aiguillette','Aiguillette (staff or aide)','Looped cords with metal tips on the right shoulder, worn by staff officers and aides-de-camp in many armies of the period.',0],['lanyard','Lanyard','A plain cord to a whistle or pistol, worn by NCOs and gunners.',0]];
 const CORDC=[['gold','Gold','#c9a24a'],['silver','Silver','#c8ccd0'],['red','Red (Legion of Honour)','#b3202a'],['green','Green and red (War Cross)','#2e6b3a'],['yellow','Yellow and green (Military Medal)','#d9b528'],['blue','Blue','#2a4a8a'],['white','White','#ece7da'],['black','Black','#1b1a19']];
@@ -167,7 +167,7 @@ function applyPreset(k){
 
 /* ---------- drawing ---------- */
 const sh=c=>{const n=parseInt(c.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;return `rgb(${r*.62|0},${g*.62|0},${b*.62|0})`};
-const TEX={wool_serge:'tS',wool_flannel:'tS',merino_triaxial:'tT',cotton_drill:'tW',linen:'tL',cotton_light:'tL',striped_cotton:'tR',corduroy:'tC',denim:'tW',felt:'tN',cork_cloth:'tN',leather:'tN',canvas:'tW',silk:'tN',undyed_straw:'tX'};
+const TEX={wool_serge:'tS',wool_flannel:'tS',merino_triaxial:'tT',cotton_drill:'tW',linen:'tL',cotton_light:'tL',striped_cotton:'tR',corduroy:'tC',denim:'tW',felt:'tN',cork_cloth:'tN',leather:'tN',canvas:'tW',silk:'tN',tartan:'tK',undyed_straw:'tX'};
 function part(d,slot,extra=''){
   const p=S.pieces[slot]; const c=DYE[p.dye]?.hex||'#888'; const t=TEX[p.fabric]||'tN';
   return `<path d="${d}" fill="${c}" stroke="${sh(c)}" stroke-width="1.6" stroke-linejoin="round" ${extra}/><path d="${d}" fill="url(#${t})"/><path d="${d}" fill="url(#shade)"/>`;
@@ -216,6 +216,13 @@ const LEGS={
  breeches:()=>both('M110,256 L150,256 L150,300 L146,398 L122,398 L102,322 Z','legs'),
  sarouel:()=>part('M106,256 L194,256 L206,352 L184,470 L156,440 L150,402 L144,440 L116,470 L94,352 Z','legs'),
  kilt:()=>part('M108,244 L192,244 L198,388 L102,388 Z','legs')+(()=>{let s='';for(let x=112;x<196;x+=9)s+=`<path d="M${x},300 L${x-2},388" stroke="#0004" stroke-width="1.5"/>`;return s})()+`<path d="M124,262 L176,262 L176,384 L124,384 Z" fill="${DYE[S.pieces.coat?.dye]?.hex||'#b49e74'}" opacity="${S.pieces.coat?.piece==='frock'?'.92':'0'}" stroke="#0004"/>`,
+ great_kilt:()=>LEGS.kilt(),
+ fustanella:()=>part('M108,244 L192,244 L218,392 L82,392 Z','legs')+(()=>{let s='';for(let i=0;i<=16;i++){const t=i/16;s+=`<path d="M${110+80*t},248 L${84+132*t},390" stroke="#0003" stroke-width="1.3"/>`}return s})(),
+ sulu:()=>part('M108,248 L192,248 L198,436 L190,446 L182,436 L174,446 L166,436 L158,446 L150,436 L142,446 L134,436 L126,446 L118,436 L110,446 L102,436 Z','legs'),
+ lungi:()=>part('M108,248 L192,248 L196,450 L104,450 Z','legs')+`<path d="M132,250 L150,450" stroke="#0004" stroke-width="2"/><path d="M106,262 L194,262" stroke="#0003" stroke-width="2"/>`,
+ dhoti:()=>part('M106,248 L194,248 L200,330 L184,440 L156,440 L150,330 L144,440 L116,440 L100,330 Z','legs')+`<path d="M150,250 Q146,300 150,330" stroke="#0004" stroke-width="2" fill="none"/><path d="M150,260 Q138,300 128,330 M150,260 Q162,300 172,330" stroke="#0003" fill="none"/>`,
+ sarong:()=>part('M108,248 L192,248 L188,500 L112,500 Z','legs')+`<path d="M150,250 Q160,262 170,256" stroke="#0005" stroke-width="2" fill="none"/><path d="M164,256 L160,500" stroke="#0003" stroke-width="1.5"/>`,
+ hakama:()=>part('M106,244 L194,244 L214,506 L154,506 L150,330 L146,506 L86,506 Z','legs')+(()=>{let s='';for(const x of[118,130,170,182])s+=`<path d="M${x},248 L${x+(x<150?-14:14)},504" stroke="#0004" stroke-width="1.5"/>`;return s})(),
  none:()=>''
 };
 function bootsLow(c='#2b1d14'){const d='M114,488 L148,488 L151,528 L104,530 Q102,512 114,488 Z';return `<path d="${d}" fill="${c}" stroke="#000a"/><path d="${mir(d)}" fill="${c}" stroke="#000a"/>`}
@@ -239,6 +246,7 @@ const HEAD={
  straw_hat:()=>part('M88,48 Q150,30 212,48 Q150,62 88,48 Z','headgear')+part('M126,48 L130,24 Q150,18 170,24 L174,48 Z','headgear'),
  bare:()=>''
 };
+const LONG=['sulu','lungi','dhoti','sarong','hakama'];
 const NECK={
  scarf:()=>part('M134,96 Q150,110 166,96 L170,108 Q150,124 130,108 Z','neck')+part('M150,112 L162,112 L168,150 L156,152 Z','neck'),
  neck_curtain:()=>'', none:()=>''
@@ -309,6 +317,8 @@ function finery(){const F=S.fin, m=METAL[F.metal], mk=sh(m), sc=DYE[F.sashc].hex
  if(F.tog.includes('gauntlets'))for(const x of[83,217])g+=`<path d="M${x-14},268 L${x+14},270 L${x+11},296 L${x-11},296 Z" fill="#ece7da" stroke="#9c9381"/><circle cx="${x}" cy="304" r="10" fill="#ece7da" stroke="#9c9381"/>`;
  if(F.tog.includes('sabretache'))g+=`<path d="M184,256 L196,300 M196,256 L204,300" stroke="#3b2414" stroke-width="2"/><path d="M186,300 L222,300 L220,346 L204,356 L188,346 Z" fill="${DYE[S.pieces.coat.dye].hex}" stroke="${m}" stroke-width="2.5"/>${S.emb!=='none'?emblem(204,324,1):''}`;
  if(F.tog.includes('swordknot'))g+=`<path d="M110,250 L90,470" stroke="#2b2b2b" stroke-width="6" stroke-linecap="round"/><path d="M108,252 L114,232" stroke="${m}" stroke-width="6"/><path d="M104,256 q-10,10 -4,26" stroke="${m}" stroke-width="2.4" fill="none"/><circle cx="100" cy="286" r="4" fill="${m}"/>`;
+ if(F.tog.includes('sporran'))g+=`<path d="M138,262 L162,262 L166,300 Q150,312 134,300 Z" fill="#ece7da" stroke="#9c9381"/><path d="M138,262 L162,262 L162,272 L138,272 Z" fill="${m}" stroke="${mk}"/>${[142,150,158].map(x=>`<path d="M${x},290 l0,22" stroke="#1b1a19" stroke-width="3"/><circle cx="${x}" cy="314" r="2.5" fill="${m}"/>`).join('')}`;
+ if(F.tog.includes('flashes'))for(const x of[124,168])g+=`<path d="M${x},398 l6,0 l-2,16 l-4,0 Z M${x+8},398 l6,0 l-2,16 l-4,0 Z" fill="${DYE[F.sashc].hex}" stroke="#0006"/>`;
  const pc=DYE[F.plumec].hex, ps=sh(pc), top=H==='bare'?36:H==='pickelhaube'?-6:12;
  if(F.plume==='hackle'&&H!=='bare')g+=`<path d="M170,40 Q164,8 176,-4 Q186,10 178,40 Z" fill="${pc}" stroke="${ps}"/>`;
  if(F.plume==='upright'&&H!=='bare')g+=`<path d="M144,${top} Q140,${top-30} 150,${top-46} Q160,${top-30} 156,${top} Z" fill="${pc}" stroke="${ps}"/>`;
@@ -329,12 +339,13 @@ function defs(){const t=TERR.find(x=>x[0]===S.terr);
  <pattern id="tR" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M1,0 V5" stroke="#2a4a8a" stroke-opacity=".55" stroke-width="1.2"/></pattern>
  <pattern id="tC" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M1,0 V4" stroke="#000" stroke-opacity=".12" stroke-width="1.4"/></pattern>
  <pattern id="tX" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0,3 H6 M0,0 L6,6" stroke="#7a5a20" stroke-opacity=".25"/></pattern>
+ <pattern id="tK" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0,6 H24 M0,10 H24 M6,0 V24 M10,0 V24" stroke="#0a1a3a" stroke-opacity=".55" stroke-width="3"/><path d="M0,18 H24 M18,0 V24" stroke="#b3202a" stroke-opacity=".7" stroke-width="1"/><path d="M0,24 L24,0" stroke="#000" stroke-opacity=".06"/></pattern>
  <pattern id="tN" width="10" height="10" patternUnits="userSpaceOnUse"></pattern>
  </defs>`}
 function draw(){
  const P=S.pieces, t=TERR.find(x=>x[0]===S.terr);
  const out=[defs(),`<rect y="-40" width="300" height="600" fill="url(#sky)"/><ellipse cx="150" cy="534" rx="78" ry="12" fill="#0003"/>`,
-  NECKBACK(), skinBase(), LEGS[P.legs.piece]?.()||'', LEGW[P.legwear.piece]?.()||'', COAT[P.coat.piece]?.()||'', WEB[P.webbing.piece]?.()||'', ROLL(), BAND[P.bandolier?.piece]?.()||'', NECK[P.neck.piece]?.()||'', HEAD[P.headgear.piece]?.()||'', finery(), frogging(), emblems(), rank(), cord()];
+  NECKBACK(), skinBase(), ...(LONG.includes(P.legs.piece)?[LEGW[P.legwear.piece]?.()||'',LEGS[P.legs.piece]?.()||'']:[LEGS[P.legs.piece]?.()||'',LEGW[P.legwear.piece]?.()||'']), COAT[P.coat.piece]?.()||'', P.legs.piece==='great_kilt'?part('M186,102 Q204,150 188,206 L162,250 L140,236 Q172,180 160,110 Z','legs')+`<circle cx="182" cy="112" r="6" fill="#c8ccd0" stroke="#0006"/>`:'', WEB[P.webbing.piece]?.()||'', ROLL(), BAND[P.bandolier?.piece]?.()||'', NECK[P.neck.piece]?.()||'', HEAD[P.headgear.piece]?.()||'', finery(), frogging(), emblems(), rank(), cord()];
  $('fig').innerHTML=out.join('');
 }
 

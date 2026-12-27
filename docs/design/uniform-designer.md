@@ -35,6 +35,19 @@ Sample results: Prussian blue wool scores heat 95 and 7.6 kg; British khaki dril
 - **Pelisse:** the fur-trimmed over-jacket slung from the left shoulder (rolled-coat slot). It's put on at night, so it counts toward night warmth.
 - **Bandolier slot:** worn over the webbing, so a man can have both. The options are a single bandolier (50 rounds), two crossed (100 rounds), a waist cartridge belt (40) and a cavalry pouch belt (20). Reloading from a bandolier costs no extra AP (assumed). The Boer preset now wears crossed bandoliers.
 
+## Kilts and other skirts
+
+Samuel (2026-12-27): kilts and other men's skirt-like garments, all in the legs slot.
+
+- **Kilt (little kilt):** about eight yards of tartan, so it weighs more than trousers. Knees are bare. Wear it with the sporran and garter flashes from Finery.
+- **Great kilt (belted plaid):** the upper part thrown over the left shoulder and pinned with a brooch. It covers torso and legs and doubles as a blanket.
+- **Fustanella:** the Greek and Albanian many-pleated white skirt.
+- **Sulu:** the Fijian wrap with a saw-tooth hem.
+- **Lungi, dhoti and sarong:** wraps from South Asia, the Malay world and the Red Sea coast.
+- **Hakama:** the Japanese pleated divided skirt.
+
+A new **tartan** fabric draws a sett over the chosen ground colour. The Highland 1898 preset now wears a dark green tartan kilt. Long wraps hide the legwear under them.
+
 ## Finery
 
 Samuel (2026-12-27): "sashes and epaulettes too and any other such frippery".

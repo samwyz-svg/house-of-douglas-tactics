@@ -282,13 +282,92 @@
    },
    {
     "key": "kilt",
-    "name": "Kilt with apron",
-    "area": 1.6,
-    "default_fabric": "wool_serge",
+    "name": "Kilt (little kilt, philabeg)",
+    "area": 4.5,
+    "default_fabric": "tartan",
     "zones": [
      "legs"
     ],
-    "cover": 0.2
+    "cover": 0.2,
+    "note": "About eight yards of tartan pleated at the back; a regiment's sett is its identity. Knees bare; worn with hose and garter flashes."
+   },
+   {
+    "key": "great_kilt",
+    "name": "Great kilt (belted plaid, end over the shoulder)",
+    "area": 7.5,
+    "default_fabric": "tartan",
+    "zones": [
+     "legs",
+     "torso"
+    ],
+    "cover": 0.3,
+    "note": "The older feileadh mor: one great length of tartan belted at the waist, the upper part thrown over the left shoulder. Doubles as a blanket."
+   },
+   {
+    "key": "fustanella",
+    "name": "Fustanella (pleated white kilt)",
+    "area": 6.0,
+    "default_fabric": "cotton_light",
+    "zones": [
+     "legs"
+    ],
+    "cover": 0.2,
+    "note": "Greek and Albanian many-pleated skirt worn by the Evzones and irregulars, with hose and garters."
+   },
+   {
+    "key": "sulu",
+    "name": "Sulu (Fijian wrap, serrated hem)",
+    "area": 1.6,
+    "default_fabric": "cotton_drill",
+    "zones": [
+     "legs"
+    ],
+    "cover": 0.28,
+    "note": "Wrap skirt to the calf with a saw-tooth hem, worn by Fijian police and soldiers."
+   },
+   {
+    "key": "lungi",
+    "name": "Lungi (wrap to the calf)",
+    "area": 1.8,
+    "default_fabric": "cotton_light",
+    "zones": [
+     "legs"
+    ],
+    "cover": 0.3,
+    "note": "Simple wrapped cloth of South Asia, the Malay world and the Red Sea coast."
+   },
+   {
+    "key": "dhoti",
+    "name": "Dhoti (wrap tucked between the legs)",
+    "area": 4.0,
+    "default_fabric": "cotton_light",
+    "zones": [
+     "legs"
+    ],
+    "cover": 0.32,
+    "note": "Long cloth wrapped and tucked between the legs; South Asian."
+   },
+   {
+    "key": "sarong",
+    "name": "Sarong (wrap to the ankle)",
+    "area": 2.0,
+    "default_fabric": "cotton_light",
+    "zones": [
+     "legs"
+    ],
+    "cover": 0.34,
+    "note": "Tube of cloth wrapped at the waist, Southeast Asia."
+   },
+   {
+    "key": "hakama",
+    "name": "Hakama (wide pleated split skirt)",
+    "area": 3.0,
+    "default_fabric": "cotton_drill",
+    "zones": [
+     "legs"
+    ],
+    "cover": 0.35,
+    "note": "Japanese pleated divided skirt, still worn by some officers and swordsmen of the period."
    },
    {
     "key": "none",

@@ -13,6 +13,17 @@
    "note": "Standard European service cloth. Warm at night, punishing at midday in the Sudan."
   },
   {
+   "key": "tartan",
+   "name": "Tartan (worsted wool, woven in a sett)",
+   "gsm": 450,
+   "warmth": 7,
+   "breath": 5,
+   "resist": 3,
+   "durability": 9,
+   "cost": 7,
+   "note": "Highland kilts and plaids. The ground colour is the chosen dye; the sett is drawn over it."
+  },
+  {
    "key": "wool_flannel",
    "name": "Wool flannel",
    "gsm": 260,
