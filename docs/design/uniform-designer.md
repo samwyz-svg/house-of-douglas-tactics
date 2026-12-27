@@ -35,6 +35,18 @@ Sample results: Prussian blue wool scores heat 95 and 7.6 kg; British khaki dril
 - **Pelisse:** the fur-trimmed over-jacket slung from the left shoulder (rolled-coat slot). It's put on at night, so it counts toward night warmth.
 - **Bandolier slot:** worn over the webbing, so a man can have both. The options are a single bandolier (50 rounds), two crossed (100 rounds), a waist cartridge belt (40) and a cavalry pouch belt (20). Reloading from a bandolier costs no extra AP (assumed). The Boer preset now wears crossed bandoliers.
 
+## Finery
+
+Samuel (2026-12-27): "sashes and epaulettes too and any other such frippery".
+
+- **Sashes:** an officer's sash over the shoulder with tassels, a waist sash knotted at the side, or a wide cummerbund, in any colour.
+- **Shoulders:** fringed bullion epaulettes, worsted epaulettes, brass shoulder scales, shoulder wings or twisted shoulder cords. Lace and metal come in gold, silver, brass or white worsted.
+- **Plumes:** a hackle at the side, a tall upright plume or a falling horsehair plume, in any colour.
+- **Medal ribbons:** 0 to 6.
+- **Extras:** a gorget, a sabretache (hussar's flat bag), gauntlets, cuff lace, and a sword with its knot.
+
+Each item adds weight, cost (more in metal) and visibility. Together with frogging and cords they make a **Dash** score from 0 to 10. At 3 or more, nearby men take +1 Nerve within 10 m (+2 at 7 or more), but enemy marksmen pick the man out first. A sabretache carries maps and orders, so it's worth a little Intel if it's captured. All of these effects are assumed.
+
 ## Citation cords
 
 A shoulder cord choice (Samuel, 2026-12-27), with colours gold, silver, red, green and red, yellow and green, blue, white and black:

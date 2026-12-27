@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uniform designer</title>
-<meta name="claude:search" content="A uniform designer for a Victorian-era tactics game. Pick headgear, coat, trousers, legwear, scarf, rolled coat or pelisse, webbing and bandoliers, choose fabric and colour for each, add an emblem, rank marks, frogging and a citation cord, and see the soldier drawn against desert, scrub, veldt or woods. Live figures show weight, heat, night cold, how far the man can be seen and protection by body zone. Includes period presets from armies around the world, c. 1879 to 1898.">
+<meta name="claude:search" content="A uniform designer for a Victorian-era tactics game. Pick headgear, coat, trousers, legwear, scarf, rolled coat or pelisse, webbing and bandoliers, choose fabric and colour for each, add an emblem, rank marks, frogging, a citation cord, sashes, epaulettes, plumes, medals and other finery, and see the soldier drawn against desert, scrub, veldt or woods. Live figures show weight, heat, night cold, how far the man can be seen and protection by body zone. Includes period presets from armies around the world, c. 1879 to 1898.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -66,7 +66,7 @@ footer{color:var(--mute);font-size:14px}
 
 <section class="band" style="padding-top:0"><div class="wrap main">
   <div class="stage">
-    <svg id="fig" viewBox="0 0 300 560" role="img" aria-label="Soldier in the current uniform"></svg>
+    <svg id="fig" viewBox="0 -40 300 600" role="img" aria-label="Soldier in the current uniform"></svg>
     <div class="terr" id="terr"></div>
   </div>
   <div class="ctl">
@@ -96,6 +96,17 @@ footer{color:var(--mute);font-size:14px}
       <label>Braid colour<select id="frogc"></select></label>
     </div>
     <label>Rows of braid across the chest<input type="range" id="frogn" min="3" max="18" step="1" value="8" style="min-height:44px;padding:0"></label>
+    <h3>Finery</h3>
+    <div class="row2">
+      <label>Sash<select id="fsash"></select></label>
+      <label>Sash colour<select id="fsashc"></select></label>
+      <label>Shoulders<select id="fshoul"></select></label>
+      <label>Lace and metal<select id="fmetal"></select></label>
+      <label>Plume<select id="fplume"></select></label>
+      <label>Plume colour<select id="fplumec"></select></label>
+    </div>
+    <label>Medal ribbons<input type="range" id="fmed" min="0" max="6" step="1" value="0" style="min-height:44px;padding:0"></label>
+    <div class="terr" id="ftog"></div>
     <label><input type="checkbox" id="patch" style="width:auto;min-height:0"> Sewn-on patches (jibba)</label>
   </div>
 </div></section>
@@ -137,7 +148,10 @@ const RANKS=[['pte','Private'],['lcpl','Lance corporal'],['cpl','Corporal'],['sg
 const EMBS=[['none','None'],['winged_heart','Winged heart (House)'],['star','Star'],['cross','Cross'],['crescent','Crescent'],['eagle','Eagle'],['shield','Shield']];
 const PLACES=[['hat','Hat'],['sleeve','Sleeve'],['chest','Chest'],['cape','Rolled coat']];
 
-let S={terr:'desert',preset:'house_of_douglas',name:'House field order',pieces:{},emb:'winged_heart',embc:'house_red',places:['hat','sleeve','cape'],rank:'pte',skin:'tan',patch:false,cord:'none',cordc:'gold',frog:'none',frogc:'gold',frogn:8};
+let S={terr:'desert',preset:'house_of_douglas',name:'House field order',pieces:{},emb:'winged_heart',embc:'house_red',places:['hat','sleeve','cape'],rank:'pte',skin:'tan',patch:false,cord:'none',cordc:'gold',frog:'none',frogc:'gold',frogn:8,fin:{sash:'none',sashc:'scarlet',shoul:'none',metal:'gold',plume:'none',plumec:'white',med:0,tog:[]}};
+const FIN={sash:[['none','None'],['officer','Officer\'s sash over the shoulder, with tassels'],['waist','Waist sash, knotted at the side'],['cummerbund','Wide cummerbund']],shoul:[['none','None'],['bullion','Bullion epaulettes, fringed'],['worsted','Worsted epaulettes'],['scales','Brass shoulder scales'],['wings','Shoulder wings'],['cords','Twisted shoulder cords']],metal:[['gold','Gold'],['silver','Silver'],['brass','Brass'],['white','White worsted']],plume:[['none','None'],['hackle','Hackle at the side'],['upright','Tall upright plume'],['horsehair','Falling horsehair plume']],tog:[['gorget','Gorget'],['sabretache','Sabretache'],['gauntlets','Gauntlets'],['cufflace','Cuff lace'],['swordknot','Sword and knot']]};
+const METAL={gold:'#c9a24a',silver:'#c8ccd0',brass:'#b8923a',white:'#ece7da'};
+const FINW={officer:[.25,2,4],waist:[.25,1,2],cummerbund:[.3,1,1],bullion:[.35,3,4],worsted:[.25,1,2],scales:[.45,2,3],wings:[.2,1,2],cords:[.05,1,1],hackle:[.05,.5,2],upright:[.12,1,3],horsehair:[.2,1,3],gorget:[.2,2,3],sabretache:[.6,2,3],gauntlets:[.2,1,1],cufflace:[.05,1,1],swordknot:[1.3,2,2]};
 const FROGS=[['none','None'],['chest','Frogging across the chest'],['chest_knots','Frogging with Hungarian knots on the sleeves']];
 const CORDS=[['none','None','',0],['fourragere','Fourragère (unit citation)','Braided cord on the left shoulder, looped under the arm, with a metal ferrule. Marks a unit cited for gallantry. As an award it dates from 1916; here the House adopts it early.',1],['fourragere_double','Double fourragère (two citations)','Two cords in the colours of both citations.',2],['aiguillette','Aiguillette (staff or aide)','Looped cords with metal tips on the right shoulder, worn by staff officers and aides-de-camp in many armies of the period.',0],['lanyard','Lanyard','A plain cord to a whistle or pistol, worn by NCOs and gunners.',0]];
 const CORDC=[['gold','Gold','#c9a24a'],['silver','Silver','#c8ccd0'],['red','Red (Legion of Honour)','#b3202a'],['green','Green and red (War Cross)','#2e6b3a'],['yellow','Yellow and green (Military Medal)','#d9b528'],['blue','Blue','#2a4a8a'],['white','White','#ece7da'],['black','Black','#1b1a19']];
@@ -148,7 +162,7 @@ function applyPreset(k){
   const house=k==='house_of_douglas';
   S.emb=house?'winged_heart':(k==='mahdist_ansar'?'none':S.emb==='winged_heart'?'none':S.emb);
   S.places=house?['hat','sleeve','cape']:['hat'];
-  S.patch=k==='mahdist_ansar'; S.frog='none'; S.cord='none';
+  S.patch=k==='mahdist_ansar'; S.frog='none'; S.cord='none'; S.fin={sash:'none',sashc:'scarlet',shoul:'none',metal:'gold',plume:'none',plumec:'white',med:0,tog:[]};
 }
 
 /* ---------- drawing ---------- */
@@ -279,6 +293,28 @@ function frogging(){if(S.frog==='none'||['jibba','shamma','shirt_only'].includes
   g+=`<path d="M${150-w},${y} Q${150-w/2},${y-3} 150,${y} Q${150+w/2},${y-3} ${150+w},${y}" stroke="${k}" stroke-width="3.6" fill="none"/><path d="M${150-w},${y} Q${150-w/2},${y-3} 150,${y} Q${150+w/2},${y-3} ${150+w},${y}" stroke="${c}" stroke-width="2.2" fill="none"/><circle cx="${150-w}" cy="${y}" r="3" fill="none" stroke="${c}" stroke-width="1.6"/><circle cx="${150+w}" cy="${y}" r="3" fill="none" stroke="${c}" stroke-width="1.6"/><ellipse cx="150" cy="${y}" rx="3.5" ry="2.2" fill="${c}" stroke="${k}"/>`}
  if(S.frog==='chest_knots'){const knot=x=>`<path d="M${x-8},286 Q${x},240 ${x+8},286 M${x-5},286 Q${x},256 ${x+5},286" stroke="${c}" stroke-width="2.2" fill="none"/><circle cx="${x}" cy="252" r="3" fill="none" stroke="${c}" stroke-width="1.6"/>`;g+=knot(84)+knot(216)}
  return g}
+function finery(){const F=S.fin, m=METAL[F.metal], mk=sh(m), sc=DYE[F.sashc].hex, ss=sh(sc); let g='';
+ const H=S.pieces.headgear.piece;
+ if(F.sash==='officer')g+=`<path d="M190,106 Q150,180 116,250" stroke="${ss}" stroke-width="20" fill="none"/><path d="M190,106 Q150,180 116,250" stroke="${sc}" stroke-width="17" fill="none"/><path d="M190,106 Q150,180 116,250" stroke="url(#shade)" stroke-width="17" fill="none"/><circle cx="114" cy="254" r="7" fill="${sc}" stroke="${ss}"/><path d="M108,258 l-4,30 M114,260 l0,32 M120,258 l4,30" stroke="${m}" stroke-width="4"/>`;
+ if(F.sash==='waist')g+=`<path d="M106,234 L194,234 L194,252 L106,252 Z" fill="${sc}" stroke="${ss}"/><path d="M106,234 L194,234 L194,252 L106,252 Z" fill="url(#shade)"/><path d="M112,250 l-6,40 l10,0 Z M118,250 l2,36 l8,-2 Z" fill="${sc}" stroke="${ss}"/>`;
+ if(F.sash==='cummerbund')g+=`<path d="M106,220 L194,220 L194,258 L106,258 Z" fill="${sc}" stroke="${ss}"/>${[228,238,248].map(y=>`<path d="M106,${y} L194,${y}" stroke="${ss}" stroke-width="1.5"/>`).join('')}<path d="M106,220 L194,220 L194,258 L106,258 Z" fill="url(#shade)"/>`;
+ const pad=(x)=>`<ellipse cx="${x}" cy="106" rx="16" ry="7" fill="${m}" stroke="${mk}"/>`;
+ if(F.shoul==='bullion'||F.shoul==='worsted'){for(const x of[104,196]){g+=pad(x);for(let i=-12;i<=12;i+=3)g+=`<path d="M${x+i},110 l${i/6},${F.shoul==='bullion'?16:11}" stroke="${m}" stroke-width="${F.shoul==='bullion'?2.4:3.4}" stroke-linecap="round"/>`}}
+ if(F.shoul==='scales')for(const x of[106,194])for(let i=0;i<4;i++)g+=`<path d="M${x-10+i*1.5},${100+i*5} a10,6 0 0 0 ${20-i*3},0" fill="${m}" stroke="${mk}"/>`;
+ if(F.shoul==='wings')for(const x of[94,206])g+=`<path d="M${x-10},104 Q${x},94 ${x+10},104 L${x+8},122 Q${x},116 ${x-8},122 Z" fill="${DYE[S.pieces.coat.dye].hex}" stroke="${m}" stroke-width="2"/>${[108,113,118].map(y=>`<path d="M${x-9},${y} Q${x},${y-5} ${x+9},${y}" stroke="${m}" stroke-width="1.6" fill="none"/>`).join('')}`;
+ if(F.shoul==='cords')g+=`<path d="M108,104 L136,100 M164,100 L192,104" stroke="${m}" stroke-width="5" stroke-dasharray="3 2"/>`;
+ if(F.tog.includes('gorget'))g+=`<path d="M136,110 Q150,130 164,110 Q150,122 136,110 Z" fill="${m}" stroke="${mk}"/>`;
+ if(F.med>0)for(let i=0;i<F.med;i++){const x=160+(i%3)*10,y=124+Math.floor(i/3)*20,c=['#b3202a','#2a4a8a','#2e6b3a','#d9b528','#7a3b8a','#ece7da'][i];g+=`<rect x="${x}" y="${y}" width="8" height="6" fill="${c}" stroke="#0006"/><circle cx="${x+4}" cy="${y+11}" r="3.6" fill="${METAL.silver}" stroke="#0006"/>`}
+ if(F.tog.includes('cufflace'))for(const x of[83,217])g+=`<path d="M${x-11},274 L${x+11},276 M${x-11},280 L${x+11},282" stroke="${m}" stroke-width="2.4"/>`;
+ if(F.tog.includes('gauntlets'))for(const x of[83,217])g+=`<path d="M${x-14},268 L${x+14},270 L${x+11},296 L${x-11},296 Z" fill="#ece7da" stroke="#9c9381"/><circle cx="${x}" cy="304" r="10" fill="#ece7da" stroke="#9c9381"/>`;
+ if(F.tog.includes('sabretache'))g+=`<path d="M184,256 L196,300 M196,256 L204,300" stroke="#3b2414" stroke-width="2"/><path d="M186,300 L222,300 L220,346 L204,356 L188,346 Z" fill="${DYE[S.pieces.coat.dye].hex}" stroke="${m}" stroke-width="2.5"/>${S.emb!=='none'?emblem(204,324,1):''}`;
+ if(F.tog.includes('swordknot'))g+=`<path d="M110,250 L90,470" stroke="#2b2b2b" stroke-width="6" stroke-linecap="round"/><path d="M108,252 L114,232" stroke="${m}" stroke-width="6"/><path d="M104,256 q-10,10 -4,26" stroke="${m}" stroke-width="2.4" fill="none"/><circle cx="100" cy="286" r="4" fill="${m}"/>`;
+ const pc=DYE[F.plumec].hex, ps=sh(pc), top=H==='bare'?36:H==='pickelhaube'?-6:12;
+ if(F.plume==='hackle'&&H!=='bare')g+=`<path d="M170,40 Q164,8 176,-4 Q186,10 178,40 Z" fill="${pc}" stroke="${ps}"/>`;
+ if(F.plume==='upright'&&H!=='bare')g+=`<path d="M144,${top} Q140,${top-30} 150,${top-46} Q160,${top-30} 156,${top} Z" fill="${pc}" stroke="${ps}"/>`;
+ if(F.plume==='horsehair'&&H!=='bare')g+=`<path d="M150,${top} Q186,${top-6} 192,${top+60}" stroke="${pc}" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M150,${top} Q182,${top} 186,${top+58}" stroke="${ps}" stroke-width="2" fill="none"/>`;
+ return g}
+function dash(){const F=S.fin;let n=0;for(const k of[F.sash,F.shoul,F.plume,...F.tog])if(FINW[k])n+=FINW[k][2];n+=F.med*1.5;if(S.frog!=='none')n+=S.frogn/3;if(S.cord!=='none')n+=2;return Math.min(10,Math.round(n/2))}
 function rank(){const r=S.rank;if(r==='pte')return '';
  if(r==='off')return `<path d="M104,108 L132,104 M168,104 L196,108" stroke="#c9a24a" stroke-width="5"/><circle cx="118" cy="104" r="3" fill="#c9a24a"/><circle cx="182" cy="104" r="3" fill="#c9a24a"/><path d="M73,276 L95,278 M205,278 L227,276" stroke="#c9a24a" stroke-width="3"/>`;
  const n={lcpl:1,cpl:2,sgt:3}[r];let s='';for(let i=0;i<n;i++)s+=`<path d="M200,${150+i*8} L212,${160+i*8} L224,${150+i*8}" stroke="#ece7da" stroke-width="3.5" fill="none"/>`;return s}
@@ -297,8 +333,8 @@ function defs(){const t=TERR.find(x=>x[0]===S.terr);
  </defs>`}
 function draw(){
  const P=S.pieces, t=TERR.find(x=>x[0]===S.terr);
- const out=[defs(),`<rect width="300" height="560" fill="url(#sky)"/><ellipse cx="150" cy="534" rx="78" ry="12" fill="#0003"/>`,
-  NECKBACK(), skinBase(), LEGS[P.legs.piece]?.()||'', LEGW[P.legwear.piece]?.()||'', COAT[P.coat.piece]?.()||'', WEB[P.webbing.piece]?.()||'', ROLL(), BAND[P.bandolier?.piece]?.()||'', NECK[P.neck.piece]?.()||'', HEAD[P.headgear.piece]?.()||'', frogging(), emblems(), rank(), cord()];
+ const out=[defs(),`<rect y="-40" width="300" height="600" fill="url(#sky)"/><ellipse cx="150" cy="534" rx="78" ry="12" fill="#0003"/>`,
+  NECKBACK(), skinBase(), LEGS[P.legs.piece]?.()||'', LEGW[P.legwear.piece]?.()||'', COAT[P.coat.piece]?.()||'', WEB[P.webbing.piece]?.()||'', ROLL(), BAND[P.bandolier?.piece]?.()||'', NECK[P.neck.piece]?.()||'', HEAD[P.headgear.piece]?.()||'', finery(), frogging(), emblems(), rank(), cord()];
  $('fig').innerHTML=out.join('');
 }
 
@@ -321,6 +357,7 @@ function calc(){
  }
  if(S.frog!=='none'&&!['jibba','shamma','shirt_only'].includes(S.pieces.coat.piece)){const n=S.frogn*(S.frog==='chest_knots'?1.25:1),metal=['gold','silver'].includes(S.frogc),w=.004*n;
   kg+=.015*n; cost+=n*(metal?3:.8); for(const k in vis)vis[k]+=w*(metal?150:125); cov+=w}
+ {const F=S.fin,metal=['gold','silver','brass'].includes(F.metal);for(const k of[F.sash,F.shoul,F.plume,...F.tog]){const w=FINW[k];if(!w)continue;kg+=w[0];cost+=w[1]*(metal?4:1.5);const c=.006*w[2];for(const t in vis)vis[t]+=c*(metal?150:130);cov+=c}kg+=F.med*.03;cost+=F.med*2}
  for(const k in vis)vis[k]=Math.round(vis[k]/Math.max(cov,.01));
  const H=Math.max(0,Math.min(100,Math.round(12+heat*HEAT_K-shade*4)));
  const C=Math.max(0,Math.min(100,Math.round(80-warm*6)));
@@ -336,6 +373,8 @@ function effects(r){
  fx.push(`On ${TERR.find(t=>t[0]===S.terr)[1].toLowerCase()} the enemy spots this man at ${v}% of the usual distance.`);
  const cd=CORDS.find(x=>x[0]===S.cord); if(cd[3])fx.push(`Wears ${cd[3]>1?'two citations':'a unit citation'}: +${cd[3]} Nerve while the unit stays together.`);
  if(S.cord==='aiguillette')fx.push('The aiguillette marks a staff officer: enemy marksmen pick him out first.');
+ const ds=dash(); if(ds>=3)fx.push(`Dash ${ds} of 10: nearby men steady when he is with them (+${ds>=7?2:1} Nerve within 10 m), but enemy marksmen pick him out first.`);
+ if(S.fin.tog.includes('sabretache'))fx.push('The sabretache carries maps and orders: worth a little Intel if captured.');
  const br=SLOTS.bandolier.find(x=>x.key===S.pieces.bandolier?.piece)?.rounds; if(br)fx.push(`Carries ${br} rounds ready to hand: reloading from the bandolier costs no extra AP.`);
  if(S.pieces.outer.piece==='pelisse')fx.push('The pelisse is put on at night or in the cold: warmer after dark, never in the way by day.');
  fx.push(`Adds ${r.kg.toFixed(1)} kg to each man's load, which counts toward his Move band.`);
@@ -370,13 +409,13 @@ function buildSlots(){
  }
 }
 function syncCtl(){
- $('preset').value=S.preset; $('uname').value=S.name; $('emb').value=S.emb; $('embc').value=S.embc; $('rank').value=S.rank; $('skin').value=S.skin; $('patch').checked=S.patch; $('frog').value=S.frog; $('frogc').value=S.frogc; $('frogn').value=S.frogn; $('cord').value=S.cord; $('cordc').value=S.cordc; $('cnote').textContent=CORDS.find(x=>x[0]===S.cord)[2];
+ $('preset').value=S.preset; $('uname').value=S.name; $('emb').value=S.emb; $('embc').value=S.embc; $('rank').value=S.rank; $('skin').value=S.skin; $('patch').checked=S.patch; $('frog').value=S.frog; for(const [id,k] of [['fsash','sash'],['fsashc','sashc'],['fshoul','shoul'],['fmetal','metal'],['fplume','plume'],['fplumec','plumec'],['fmed','med']])$(id).value=S.fin[k]; for(const b of $('ftog').children)b.setAttribute('aria-pressed',S.fin.tog.includes(b.dataset.k)); $('frogc').value=S.frogc; $('frogn').value=S.frogn; $('cord').value=S.cord; $('cordc').value=S.cordc; $('cnote').textContent=CORDS.find(x=>x[0]===S.cord)[2];
  for(const b of $('terr').children)b.setAttribute('aria-pressed',b.dataset.k===S.terr);
  for(const b of $('embp').children)b.setAttribute('aria-pressed',S.places.includes(b.dataset.k));
  const p=D.presets.presets.find(x=>x.key===S.preset);
  $('pnote').innerHTML=p?`${esc(p.note)} <span class="conf">${esc(p.confidence)}</span> <span class="note">${esc(p.region)}, ${esc(p.era)}</span>`:'Custom uniform.';
 }
-function json(){return JSON.stringify({name:S.name,base_preset:S.preset||null,pieces:S.pieces,emblem:{shape:S.emb,colour:S.embc,places:S.places},rank:S.rank,skin:S.skin,patches:S.patch,cord:{style:S.cord,colour:S.cordc},frogging:{style:S.frog,colour:S.frogc,rows:S.frogn},stats:calc()},null,1)}
+function json(){return JSON.stringify({name:S.name,base_preset:S.preset||null,pieces:S.pieces,emblem:{shape:S.emb,colour:S.embc,places:S.places},rank:S.rank,skin:S.skin,patches:S.patch,cord:{style:S.cord,colour:S.cordc},finery:S.fin,frogging:{style:S.frog,colour:S.frogc,rows:S.frogn},stats:calc()},null,1)}
 function update(){draw();stats();syncCtl();$('json').value=json();window.claude?.hot?.snapshot?.(()=>S)}
 function savedList(){let L=[];try{L=JSON.parse(localStorage.getItem('hod-uniforms')||'[]')}catch(e){}
  $('savedList').innerHTML=L.map((u,i)=>`<button data-i="${i}">${esc(u.name)}</button>`).join('');
@@ -385,7 +424,7 @@ function loadObj(o){if(!o||!o.pieces)return false;
  fillSlots(o.pieces); for(const slot of Object.keys(SLOTS)){const p=o.pieces[slot];if(!p||!SLOTS[slot].some(x=>x.key===p.piece)||!FAB[p.fabric]||!DYE[p.dye])return false}
  S.pieces=JSON.parse(JSON.stringify(o.pieces));S.name=String(o.name||'Loaded uniform');S.preset=D.presets.presets.some(p=>p.key===o.base_preset)?o.base_preset:'';
  if(o.emblem){S.emb=EMBS.some(e=>e[0]===o.emblem.shape)?o.emblem.shape:'none';S.embc=DYE[o.emblem.colour]?o.emblem.colour:'house_red';S.places=(o.emblem.places||[]).filter(p=>PLACES.some(x=>x[0]===p))}
- if(RANKS.some(r=>r[0]===o.rank))S.rank=o.rank; if(SKIN.some(s=>s[0]===o.skin))S.skin=o.skin; S.patch=!!o.patches; if(o.frogging&&FROGS.some(f=>f[0]===o.frogging.style)){S.frog=o.frogging.style;if(CORDC.some(c=>c[0]===o.frogging.colour))S.frogc=o.frogging.colour;S.frogn=Math.max(3,Math.min(18,+o.frogging.rows||8))} if(o.cord&&CORDS.some(c=>c[0]===o.cord.style))S.cord=o.cord.style; if(o.cord&&CORDC.some(c=>c[0]===o.cord.colour))S.cordc=o.cord.colour;
+ if(RANKS.some(r=>r[0]===o.rank))S.rank=o.rank; if(SKIN.some(s=>s[0]===o.skin))S.skin=o.skin; S.patch=!!o.patches; if(o.finery&&typeof o.finery==='object'){const F=o.finery,ok=(k,v)=>FIN[k].some(x=>x[0]===v);S.fin={sash:ok('sash',F.sash)?F.sash:'none',sashc:DYE[F.sashc]?F.sashc:'scarlet',shoul:ok('shoul',F.shoul)?F.shoul:'none',metal:ok('metal',F.metal)?F.metal:'gold',plume:ok('plume',F.plume)?F.plume:'none',plumec:DYE[F.plumec]?F.plumec:'white',med:Math.max(0,Math.min(6,+F.med||0)),tog:(F.tog||[]).filter(t=>ok('tog',t))}} if(o.frogging&&FROGS.some(f=>f[0]===o.frogging.style)){S.frog=o.frogging.style;if(CORDC.some(c=>c[0]===o.frogging.colour))S.frogc=o.frogging.colour;S.frogn=Math.max(3,Math.min(18,+o.frogging.rows||8))} if(o.cord&&CORDS.some(c=>c[0]===o.cord.style))S.cord=o.cord.style; if(o.cord&&CORDC.some(c=>c[0]===o.cord.colour))S.cordc=o.cord.colour;
  buildSlots();update();return true}
 
 function refs(){
@@ -397,6 +436,12 @@ function refs(){
 function start(saved){
  $('preset').innerHTML='<option value="">Custom</option>'+opts(D.presets.presets.map(p=>[p.key,p.name]),S.preset);
  $('emb').innerHTML=opts(EMBS,S.emb); $('embc').innerHTML=opts(D.dyes.dyes.map(d=>[d.key,d.name]),S.embc);
+ const dyeO=D.dyes.dyes.map(d=>[d.key,d.name]);
+ $('fsash').innerHTML=opts(FIN.sash,S.fin.sash); $('fsashc').innerHTML=opts(dyeO,S.fin.sashc); $('fshoul').innerHTML=opts(FIN.shoul,S.fin.shoul); $('fmetal').innerHTML=opts(FIN.metal,S.fin.metal); $('fplume').innerHTML=opts(FIN.plume,S.fin.plume); $('fplumec').innerHTML=opts(dyeO,S.fin.plumec);
+ for(const [id,k] of [['fsash','sash'],['fsashc','sashc'],['fshoul','shoul'],['fmetal','metal'],['fplume','plume'],['fplumec','plumec']])$(id).onchange=e=>{S.fin[k]=e.target.value;update()};
+ $('fmed').oninput=e=>{S.fin.med=+e.target.value;update()};
+ $('ftog').innerHTML=FIN.tog.map(([k,n])=>`<button data-k="${k}">${n}</button>`).join('');
+ for(const b of $('ftog').children)b.onclick=()=>{const k=b.dataset.k,t=S.fin.tog;S.fin.tog=t.includes(k)?t.filter(x=>x!==k):[...t,k];update()};
  $('frog').innerHTML=opts(FROGS,S.frog); $('frogc').innerHTML=opts(CORDC.map(c=>[c[0],c[1]]),S.frogc);
  $('frog').onchange=e=>{S.frog=e.target.value;update()}; $('frogc').onchange=e=>{S.frogc=e.target.value;update()}; $('frogn').oninput=e=>{S.frogn=+e.target.value;update()};
  $('cord').innerHTML=opts(CORDS.map(c=>[c[0],c[1]]),S.cord); $('cordc').innerHTML=opts(CORDC.map(c=>[c[0],c[1]]),S.cordc);
@@ -414,7 +459,7 @@ function start(saved){
  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(json());$('copy').textContent='Copied'}catch(e){$('json').select();$('copy').textContent='Select and copy'}setTimeout(()=>$('copy').textContent='Copy JSON',1600)};
  $('load').onclick=()=>{let o=null;try{o=JSON.parse($('json').value)}catch(e){}$('load').textContent=loadObj(o)?'Loaded':'That JSON did not fit';setTimeout(()=>$('load').textContent='Load pasted JSON',1800)};
  $('save').onclick=()=>{try{const L=JSON.parse(localStorage.getItem('hod-uniforms')||'[]').filter(u=>u.name!==S.name);L.push(JSON.parse(json()));localStorage.setItem('hod-uniforms',JSON.stringify(L));savedList();$('save').textContent='Saved'}catch(e){$('save').textContent='Browser storage is off'}setTimeout(()=>$('save').textContent='Save to this browser',1600)};
- if(saved&&saved.pieces){Object.assign(S,saved);fillSlots(S.pieces)}else applyPreset('house_of_douglas');
+ if(saved&&saved.pieces){Object.assign(S,saved);fillSlots(S.pieces);S.fin=Object.assign({sash:'none',sashc:'scarlet',shoul:'none',metal:'gold',plume:'none',plumec:'white',med:0,tog:[]},S.fin||{})}else applyPreset('house_of_douglas');
  buildSlots();refs();savedList();update();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d)):start(window.claude?.hot?.data);
