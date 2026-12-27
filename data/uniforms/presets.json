@@ -1,0 +1,1130 @@
+{
+ "_about": "Reference looks c. 1879-1898 for the uniform designer presets. 'confidence': canon (Samuel's decision), well known (widely documented), check (from general knowledge; verify against sources before treating as accurate). Pieces are approximations within the designer's slots.",
+ "presets": [
+  {
+   "key": "house_of_douglas",
+   "name": "House of Douglas (canon)",
+   "era": "1880s-1890s",
+   "region": "House",
+   "pieces": {
+    "headgear": {
+     "piece": "slouch_hat",
+     "fabric": "felt",
+     "dye": "field_grey"
+    },
+    "coat": {
+     "piece": "linen_coat",
+     "fabric": "linen",
+     "dye": "field_grey"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "cotton_drill",
+     "dye": "field_grey"
+    },
+    "legwear": {
+     "piece": "puttees",
+     "fabric": "wool_serge",
+     "dye": "field_grey"
+    },
+    "neck": {
+     "piece": "scarf",
+     "fabric": "cotton_light",
+     "dye": "house_red"
+    },
+    "outer": {
+     "piece": "cape_rolled",
+     "fabric": "merino_triaxial",
+     "dye": "field_grey"
+    },
+    "webbing": {
+     "piece": "full_set",
+     "fabric": "canvas",
+     "dye": "brown"
+    }
+   },
+   "note": "Canon: cotton shirt, linen coat, slouch hat, red scarf, triaxial merino hooded cape coat carried rolled; red winged heart on hat, cape and sleeve. Field grey from the chosen regulation sheet.",
+   "confidence": "canon"
+  },
+  {
+   "key": "british_home",
+   "name": "British line infantry, home service",
+   "era": "1880s",
+   "region": "Britain",
+   "pieces": {
+    "headgear": {
+     "piece": "kepi",
+     "fabric": "felt",
+     "dye": "navy"
+    },
+    "coat": {
+     "piece": "tunic",
+     "fabric": "wool_serge",
+     "dye": "scarlet"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "legwear": {
+     "piece": "ankle_boots",
+     "fabric": "leather",
+     "dye": "black"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "greatcoat_rolled",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "webbing": {
+     "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "white"
+    }
+   },
+   "note": "Scarlet tunic, dark blue trousers with a red welt; blue cloth home service helmet (shown here with a kepi stand-in); whitened leather equipment.",
+   "confidence": "well known"
+  },
+  {
+   "key": "british_khaki",
+   "name": "British infantry, Sudan 1898 (khaki drill)",
+   "era": "1898",
+   "region": "Britain",
+   "pieces": {
+    "headgear": {
+     "piece": "wolseley_helmet",
+     "fabric": "cork_cloth",
+     "dye": "khaki"
+    },
+    "coat": {
+     "piece": "frock",
+     "fabric": "cotton_drill",
+     "dye": "khaki"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "cotton_drill",
+     "dye": "khaki"
+    },
+    "legwear": {
+     "piece": "puttees",
+     "fabric": "wool_serge",
+     "dye": "khaki"
+    },
+    "neck": {
+     "piece": "neck_curtain",
+     "fabric": "cotton_drill",
+     "dye": "khaki"
+    },
+    "outer": {
+     "piece": "blanket_roll",
+     "fabric": "wool_flannel",
+     "dye": "brown"
+    },
+    "webbing": {
+     "piece": "full_set",
+     "fabric": "leather",
+     "dye": "brown"
+    }
+   },
+   "note": "Khaki drill frock and trousers, puttees, a cork sun helmet with khaki cover and neck curtain.",
+   "confidence": "well known"
+  },
+  {
+   "key": "highland_1898",
+   "name": "Highland regiment, Sudan 1898",
+   "era": "1898",
+   "region": "Britain",
+   "pieces": {
+    "headgear": {
+     "piece": "wolseley_helmet",
+     "fabric": "cork_cloth",
+     "dye": "khaki"
+    },
+    "coat": {
+     "piece": "frock",
+     "fabric": "cotton_drill",
+     "dye": "khaki"
+    },
+    "legs": {
+     "piece": "kilt",
+     "fabric": "wool_serge",
+     "dye": "dark_green"
+    },
+    "legwear": {
+     "piece": "puttees",
+     "fabric": "wool_serge",
+     "dye": "khaki"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "webbing": {
+     "piece": "full_set",
+     "fabric": "leather",
+     "dye": "brown"
+    }
+   },
+   "note": "Kilt worn under a khaki apron with the drill frock and sun helmet; tartan by regiment.",
+   "confidence": "check"
+  },
+  {
+   "key": "canada_militia_1885",
+   "name": "Canadian militia, North-West 1885",
+   "era": "1885",
+   "region": "Canada",
+   "pieces": {
+    "headgear": {
+     "piece": "kepi",
+     "fabric": "felt",
+     "dye": "navy"
+    },
+    "coat": {
+     "piece": "tunic",
+     "fabric": "wool_serge",
+     "dye": "scarlet"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "legwear": {
+     "piece": "ankle_boots",
+     "fabric": "leather",
+     "dye": "black"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "greatcoat_rolled",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "webbing": {
+     "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "brown"
+    }
+   },
+   "note": "Most militia in scarlet on the British pattern; rifle regiments such as the Queen's Own Rifles in dark rifle green. Field wear in 1885 was improvised.",
+   "confidence": "check"
+  },
+  {
+   "key": "indian_army",
+   "name": "Indian Army infantry (Sikh)",
+   "era": "1890s",
+   "region": "British India",
+   "pieces": {
+    "headgear": {
+     "piece": "turban",
+     "fabric": "cotton_light",
+     "dye": "khaki"
+    },
+    "coat": {
+     "piece": "frock",
+     "fabric": "cotton_drill",
+     "dye": "khaki"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "cotton_drill",
+     "dye": "khaki"
+    },
+    "legwear": {
+     "piece": "puttees",
+     "fabric": "wool_serge",
+     "dye": "khaki"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "blanket_roll",
+     "fabric": "wool_flannel",
+     "dye": "brown"
+    },
+    "webbing": {
+     "piece": "full_set",
+     "fabric": "leather",
+     "dye": "brown"
+    }
+   },
+   "note": "Khaki drill with a pagri (turban); colours and turban styles varied by regiment.",
+   "confidence": "check"
+  },
+  {
+   "key": "egyptian_army",
+   "name": "Egyptian Army infantry",
+   "era": "1890s",
+   "region": "Egypt",
+   "pieces": {
+    "headgear": {
+     "piece": "fez",
+     "fabric": "felt",
+     "dye": "madder_red"
+    },
+    "coat": {
+     "piece": "frock",
+     "fabric": "cotton_drill",
+     "dye": "khaki"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "cotton_drill",
+     "dye": "khaki"
+    },
+    "legwear": {
+     "piece": "puttees",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "blanket_roll",
+     "fabric": "wool_flannel",
+     "dye": "brown"
+    },
+    "webbing": {
+     "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "brown"
+    }
+   },
+   "note": "Tarboosh (fez), often with a khaki cover in the field; khaki or brown service dress; dark puttees.",
+   "confidence": "check"
+  },
+  {
+   "key": "mahdist_ansar",
+   "name": "Mahdist Ansar",
+   "era": "1880s-1890s",
+   "region": "Sudan",
+   "pieces": {
+    "headgear": {
+     "piece": "turban",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "coat": {
+     "piece": "jibba",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "legs": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "legwear": {
+     "piece": "sandals",
+     "fabric": "leather",
+     "dye": "brown"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "webbing": {
+     "piece": "none",
+     "fabric": "canvas",
+     "dye": "undyed"
+    }
+   },
+   "note": "The patched jibba: white cotton with sewn-on coloured patches, a sign of piety and poverty that became a uniform; skull cap and turban; sandals.",
+   "confidence": "well known"
+  },
+  {
+   "key": "france_line",
+   "name": "French line infantry",
+   "era": "1880s-1890s",
+   "region": "France",
+   "pieces": {
+    "headgear": {
+     "piece": "kepi",
+     "fabric": "felt",
+     "dye": "madder_red"
+    },
+    "coat": {
+     "piece": "tunic",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "wool_serge",
+     "dye": "madder_red"
+    },
+    "legwear": {
+     "piece": "gaiters",
+     "fabric": "leather",
+     "dye": "black"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "webbing": {
+     "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "black"
+    }
+   },
+   "note": "Dark blue coat (often the greatcoat on campaign), madder-red trousers (garance), red kepi with blue band, leather leggings.",
+   "confidence": "well known"
+  },
+  {
+   "key": "france_zouave",
+   "name": "French Zouaves",
+   "era": "1880s-1890s",
+   "region": "France (Algeria)",
+   "pieces": {
+    "headgear": {
+     "piece": "fez",
+     "fabric": "felt",
+     "dye": "madder_red"
+    },
+    "coat": {
+     "piece": "short_jacket",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "legs": {
+     "piece": "sarouel",
+     "fabric": "wool_serge",
+     "dye": "madder_red"
+    },
+    "legwear": {
+     "piece": "gaiters",
+     "fabric": "canvas",
+     "dye": "white"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "webbing": {
+     "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "black"
+    }
+   },
+   "note": "Short dark blue jacket with red braid, baggy red sarouel, ch\u00e9chia (soft fez), white gaiters, blue sash.",
+   "confidence": "well known"
+  },
+  {
+   "key": "germany",
+   "name": "German infantry (Prussia)",
+   "era": "1880s-1890s",
+   "region": "German Empire",
+   "pieces": {
+    "headgear": {
+     "piece": "pickelhaube",
+     "fabric": "leather",
+     "dye": "black"
+    },
+    "coat": {
+     "piece": "tunic",
+     "fabric": "wool_serge",
+     "dye": "prussian_blue"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "wool_serge",
+     "dye": "black"
+    },
+    "legwear": {
+     "piece": "tall_boots",
+     "fabric": "leather",
+     "dye": "black"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "greatcoat_rolled",
+     "fabric": "wool_serge",
+     "dye": "field_grey"
+    },
+    "webbing": {
+     "piece": "full_set",
+     "fabric": "leather",
+     "dye": "black"
+    }
+   },
+   "note": "Prussian blue tunic with red facings, dark trousers, the spiked leather helmet, tall marching boots, hide pack.",
+   "confidence": "well known"
+  },
+  {
+   "key": "russia",
+   "name": "Russian infantry",
+   "era": "1880s-1890s",
+   "region": "Russia",
+   "pieces": {
+    "headgear": {
+     "piece": "peakless_cap",
+     "fabric": "wool_serge",
+     "dye": "dark_green"
+    },
+    "coat": {
+     "piece": "tunic",
+     "fabric": "wool_serge",
+     "dye": "dark_green"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "wool_serge",
+     "dye": "dark_green"
+    },
+    "legwear": {
+     "piece": "tall_boots",
+     "fabric": "leather",
+     "dye": "black"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "greatcoat_rolled",
+     "fabric": "wool_serge",
+     "dye": "field_grey"
+    },
+    "webbing": {
+     "piece": "bandolier",
+     "fabric": "leather",
+     "dye": "brown"
+    }
+   },
+   "note": "After the 1881 reforms a plain dark green double-breasted tunic; white linen gymnastyorka blouse in summer; peakless cap; greatcoat worn rolled over the shoulder.",
+   "confidence": "check"
+  },
+  {
+   "key": "russia_summer",
+   "name": "Russian infantry, summer whites",
+   "era": "1880s-1890s",
+   "region": "Russia",
+   "pieces": {
+    "headgear": {
+     "piece": "peakless_cap",
+     "fabric": "linen",
+     "dye": "white"
+    },
+    "coat": {
+     "piece": "shirt_only",
+     "fabric": "linen",
+     "dye": "white"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "wool_serge",
+     "dye": "dark_green"
+    },
+    "legwear": {
+     "piece": "tall_boots",
+     "fabric": "leather",
+     "dye": "black"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "greatcoat_rolled",
+     "fabric": "wool_serge",
+     "dye": "field_grey"
+    },
+    "webbing": {
+     "piece": "bandolier",
+     "fabric": "leather",
+     "dye": "brown"
+    }
+   },
+   "note": "Linen summer blouse and cap cover over dark trousers.",
+   "confidence": "check"
+  },
+  {
+   "key": "austria",
+   "name": "Austro-Hungarian infantry",
+   "era": "1880s-1890s",
+   "region": "Austria-Hungary",
+   "pieces": {
+    "headgear": {
+     "piece": "kepi",
+     "fabric": "felt",
+     "dye": "black"
+    },
+    "coat": {
+     "piece": "tunic",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "wool_serge",
+     "dye": "sky_blue"
+    },
+    "legwear": {
+     "piece": "ankle_boots",
+     "fabric": "leather",
+     "dye": "black"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "greatcoat_rolled",
+     "fabric": "wool_serge",
+     "dye": "field_grey"
+    },
+    "webbing": {
+     "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "black"
+    }
+   },
+   "note": "Dark blue tunic; light blue trousers; shako or field cap. The pike-grey field uniform came only in 1909.",
+   "confidence": "check"
+  },
+  {
+   "key": "italy_bersaglieri",
+   "name": "Italian Bersaglieri",
+   "era": "1890s",
+   "region": "Italy",
+   "pieces": {
+    "headgear": {
+     "piece": "plumed_hat",
+     "fabric": "felt",
+     "dye": "black"
+    },
+    "coat": {
+     "piece": "tunic",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "wool_serge",
+     "dye": "sky_blue"
+    },
+    "legwear": {
+     "piece": "gaiters",
+     "fabric": "leather",
+     "dye": "black"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "webbing": {
+     "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "black"
+    }
+   },
+   "note": "Round hat with a great plume of black capercaillie feathers; dark blue tunic, blue-grey trousers.",
+   "confidence": "well known"
+  },
+  {
+   "key": "spain_rayadillo",
+   "name": "Spanish colonial infantry (rayadillo)",
+   "era": "1890s",
+   "region": "Spain (Cuba, Philippines)",
+   "pieces": {
+    "headgear": {
+     "piece": "straw_hat",
+     "fabric": "undyed_straw",
+     "dye": "undyed"
+    },
+    "coat": {
+     "piece": "tunic",
+     "fabric": "striped_cotton",
+     "dye": "white"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "striped_cotton",
+     "dye": "white"
+    },
+    "legwear": {
+     "piece": "ankle_boots",
+     "fabric": "leather",
+     "dye": "black"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "blanket_roll",
+     "fabric": "wool_flannel",
+     "dye": "brown"
+    },
+    "webbing": {
+     "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "brown"
+    }
+   },
+   "note": "Rayadillo: light cotton with fine blue and white stripes, and a broad straw hat.",
+   "confidence": "well known"
+  },
+  {
+   "key": "ottoman",
+   "name": "Ottoman infantry",
+   "era": "1880s-1890s",
+   "region": "Ottoman Empire",
+   "pieces": {
+    "headgear": {
+     "piece": "fez",
+     "fabric": "felt",
+     "dye": "madder_red"
+    },
+    "coat": {
+     "piece": "tunic",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "legwear": {
+     "piece": "gaiters",
+     "fabric": "leather",
+     "dye": "black"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "greatcoat_rolled",
+     "fabric": "wool_serge",
+     "dye": "brown"
+    },
+    "webbing": {
+     "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "black"
+    }
+   },
+   "note": "Dark blue tunic and trousers with red trim and the fez. Khaki came in 1909.",
+   "confidence": "check"
+  },
+  {
+   "key": "japan",
+   "name": "Imperial Japanese infantry",
+   "era": "1890s",
+   "region": "Japan",
+   "pieces": {
+    "headgear": {
+     "piece": "kepi",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "coat": {
+     "piece": "tunic",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "legwear": {
+     "piece": "gaiters",
+     "fabric": "canvas",
+     "dye": "white"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "greatcoat_rolled",
+     "fabric": "wool_serge",
+     "dye": "brown"
+    },
+    "webbing": {
+     "piece": "full_set",
+     "fabric": "leather",
+     "dye": "black"
+    }
+   },
+   "note": "Dark blue winter uniform with coloured facings (Sino-Japanese War); white linen summer uniform; kepi-style cap; white gaiters.",
+   "confidence": "check"
+  },
+  {
+   "key": "qing",
+   "name": "Qing Chinese infantry",
+   "era": "1890s",
+   "region": "Qing China",
+   "pieces": {
+    "headgear": {
+     "piece": "turban",
+     "fabric": "cotton_light",
+     "dye": "black"
+    },
+    "coat": {
+     "piece": "shirt_only",
+     "fabric": "cotton_light",
+     "dye": "navy"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "cotton_light",
+     "dye": "navy"
+    },
+    "legwear": {
+     "piece": "ankle_boots",
+     "fabric": "cotton_light",
+     "dye": "black"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "webbing": {
+     "piece": "bandolier",
+     "fabric": "leather",
+     "dye": "brown"
+    }
+   },
+   "note": "Loose jacket or vest with a circular panel bearing the unit character, turban or hat, cloth shoes.",
+   "confidence": "check"
+  },
+  {
+   "key": "usa",
+   "name": "US Army infantry",
+   "era": "1880s-1898",
+   "region": "United States",
+   "pieces": {
+    "headgear": {
+     "piece": "campaign_hat",
+     "fabric": "felt",
+     "dye": "brown"
+    },
+    "coat": {
+     "piece": "sack_coat",
+     "fabric": "wool_flannel",
+     "dye": "navy"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "wool_serge",
+     "dye": "sky_blue"
+    },
+    "legwear": {
+     "piece": "gaiters",
+     "fabric": "canvas",
+     "dye": "khaki"
+    },
+    "neck": {
+     "piece": "scarf",
+     "fabric": "cotton_light",
+     "dye": "navy"
+    },
+    "outer": {
+     "piece": "blanket_roll",
+     "fabric": "wool_flannel",
+     "dye": "navy"
+    },
+    "webbing": {
+     "piece": "belt_pouches",
+     "fabric": "canvas",
+     "dye": "khaki"
+    }
+   },
+   "note": "Dark blue blouse or flannel shirt, sky-blue trousers, drab campaign hat, canvas leggings. Khaki arrived during 1898.",
+   "confidence": "well known"
+  },
+  {
+   "key": "boer",
+   "name": "Boer commando",
+   "era": "1890s",
+   "region": "South African Republic",
+   "pieces": {
+    "headgear": {
+     "piece": "slouch_hat",
+     "fabric": "felt",
+     "dye": "brown"
+    },
+    "coat": {
+     "piece": "civil_jacket",
+     "fabric": "corduroy",
+     "dye": "brown"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "corduroy",
+     "dye": "brown"
+    },
+    "legwear": {
+     "piece": "tall_boots",
+     "fabric": "leather",
+     "dye": "brown"
+    },
+    "neck": {
+     "piece": "scarf",
+     "fabric": "cotton_light",
+     "dye": "undyed"
+    },
+    "outer": {
+     "piece": "blanket_roll",
+     "fabric": "wool_flannel",
+     "dye": "brown"
+    },
+    "webbing": {
+     "piece": "bandolier",
+     "fabric": "leather",
+     "dye": "brown"
+    }
+   },
+   "note": "No uniform for most burghers: civilian corduroy or tweed, slouch hat, bandoliers, riding boots.",
+   "confidence": "well known"
+  },
+  {
+   "key": "ethiopia",
+   "name": "Ethiopian soldiers",
+   "era": "1890s",
+   "region": "Ethiopia",
+   "pieces": {
+    "headgear": {
+     "piece": "bare",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "coat": {
+     "piece": "shamma",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "legwear": {
+     "piece": "sandals",
+     "fabric": "leather",
+     "dye": "brown"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "webbing": {
+     "piece": "bandolier",
+     "fabric": "leather",
+     "dye": "brown"
+    }
+   },
+   "note": "White cotton shamma and jodhpur-style trousers; nobles wore lion-mane capes and headdresses; cartridge belts with modern rifles at Adwa.",
+   "confidence": "check"
+  },
+  {
+   "key": "brazil",
+   "name": "Brazilian infantry",
+   "era": "1890s",
+   "region": "Brazil",
+   "pieces": {
+    "headgear": {
+     "piece": "kepi",
+     "fabric": "felt",
+     "dye": "navy"
+    },
+    "coat": {
+     "piece": "tunic",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "cotton_drill",
+     "dye": "white"
+    },
+    "legwear": {
+     "piece": "ankle_boots",
+     "fabric": "leather",
+     "dye": "black"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "webbing": {
+     "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "black"
+    }
+   },
+   "note": "Dark blue tunic, white trousers in hot weather, kepi. Details changed after the 1889 republic.",
+   "confidence": "check"
+  },
+  {
+   "key": "chile_1879",
+   "name": "Chilean infantry, War of the Pacific",
+   "era": "1879-1884",
+   "region": "Chile",
+   "pieces": {
+    "headgear": {
+     "piece": "kepi",
+     "fabric": "felt",
+     "dye": "madder_red"
+    },
+    "coat": {
+     "piece": "tunic",
+     "fabric": "wool_serge",
+     "dye": "navy"
+    },
+    "legs": {
+     "piece": "trousers",
+     "fabric": "wool_serge",
+     "dye": "madder_red"
+    },
+    "legwear": {
+     "piece": "ankle_boots",
+     "fabric": "leather",
+     "dye": "black"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "webbing": {
+     "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "black"
+    }
+   },
+   "note": "French-influenced dark blue and red. Chile moved to Prussian styles in the 1890s.",
+   "confidence": "check"
+  },
+  {
+   "key": "zulu",
+   "name": "Zulu regiment",
+   "era": "1879",
+   "region": "Zulu Kingdom",
+   "pieces": {
+    "headgear": {
+     "piece": "bare",
+     "fabric": "cotton_light",
+     "dye": "undyed"
+    },
+    "coat": {
+     "piece": "shirt_only",
+     "fabric": "leather",
+     "dye": "brown"
+    },
+    "legs": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "legwear": {
+     "piece": "sandals",
+     "fabric": "leather",
+     "dye": "brown"
+    },
+    "neck": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "outer": {
+     "piece": "none",
+     "fabric": "cotton_light",
+     "dye": "white"
+    },
+    "webbing": {
+     "piece": "none",
+     "fabric": "canvas",
+     "dye": "undyed"
+    }
+   },
+   "note": "Regimental dress of furs, feathers and cowhide; regiments told apart by the colour of their cowhide shields. Cloth items here only stand in.",
+   "confidence": "well known"
+  }
+ ]
+}

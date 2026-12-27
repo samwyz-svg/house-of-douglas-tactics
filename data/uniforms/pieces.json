@@ -1,0 +1,424 @@
+{
+ "_about": "Uniform pieces. area_m2 = cloth used (weight = area x fabric gsm). zones = body zones the piece covers for protection; cover = share of the body's surface it covers (for heat and visibility). Shapes are drawn by the web designer; most need new 3D pieces for the game. Estimates.",
+ "slots": {
+  "headgear": [
+   {
+    "key": "slouch_hat",
+    "name": "Slouch hat",
+    "area": 0.25,
+    "default_fabric": "felt",
+    "zones": [
+     "head"
+    ],
+    "cover": 0.06,
+    "shade": 2
+   },
+   {
+    "key": "wolseley_helmet",
+    "name": "Sun helmet (pith or cork) with neck curtain",
+    "area": 0.3,
+    "default_fabric": "cork_cloth",
+    "zones": [
+     "head"
+    ],
+    "cover": 0.08,
+    "shade": 3
+   },
+   {
+    "key": "campaign_hat",
+    "name": "Campaign hat",
+    "area": 0.25,
+    "default_fabric": "felt",
+    "zones": [
+     "head"
+    ],
+    "cover": 0.06,
+    "shade": 2
+   },
+   {
+    "key": "kepi",
+    "name": "Kepi",
+    "area": 0.12,
+    "default_fabric": "felt",
+    "zones": [
+     "head"
+    ],
+    "cover": 0.04,
+    "shade": 1
+   },
+   {
+    "key": "fez",
+    "name": "Fez or tarboosh",
+    "area": 0.1,
+    "default_fabric": "felt",
+    "zones": [
+     "head"
+    ],
+    "cover": 0.03,
+    "shade": 0
+   },
+   {
+    "key": "turban",
+    "name": "Turban or pagri",
+    "area": 0.9,
+    "default_fabric": "cotton_light",
+    "zones": [
+     "head"
+    ],
+    "cover": 0.06,
+    "shade": 1
+   },
+   {
+    "key": "pickelhaube",
+    "name": "Spiked leather helmet",
+    "area": 0.18,
+    "default_fabric": "leather",
+    "zones": [
+     "head"
+    ],
+    "cover": 0.05,
+    "shade": 1
+   },
+   {
+    "key": "peakless_cap",
+    "name": "Peakless cap",
+    "area": 0.1,
+    "default_fabric": "wool_serge",
+    "zones": [
+     "head"
+    ],
+    "cover": 0.03,
+    "shade": 0
+   },
+   {
+    "key": "plumed_hat",
+    "name": "Plumed round hat (Bersaglieri style)",
+    "area": 0.25,
+    "default_fabric": "felt",
+    "zones": [
+     "head"
+    ],
+    "cover": 0.05,
+    "shade": 1
+   },
+   {
+    "key": "straw_hat",
+    "name": "Broad straw hat",
+    "area": 0.3,
+    "default_fabric": "undyed_straw",
+    "zones": [
+     "head"
+    ],
+    "cover": 0.07,
+    "shade": 3
+   },
+   {
+    "key": "bare",
+    "name": "Bare head or skull cap",
+    "area": 0.03,
+    "default_fabric": "cotton_light",
+    "zones": [],
+    "cover": 0.0,
+    "shade": 0
+   }
+  ],
+  "coat": [
+   {
+    "key": "tunic",
+    "name": "Tunic",
+    "area": 1.8,
+    "default_fabric": "wool_serge",
+    "zones": [
+     "torso",
+     "arms"
+    ],
+    "cover": 0.45
+   },
+   {
+    "key": "frock",
+    "name": "Frock (loose, hip length)",
+    "area": 1.9,
+    "default_fabric": "cotton_drill",
+    "zones": [
+     "torso",
+     "arms"
+    ],
+    "cover": 0.46
+   },
+   {
+    "key": "short_jacket",
+    "name": "Short jacket (Zouave style)",
+    "area": 1.2,
+    "default_fabric": "wool_serge",
+    "zones": [
+     "torso",
+     "arms"
+    ],
+    "cover": 0.38
+   },
+   {
+    "key": "sack_coat",
+    "name": "Sack coat or blouse",
+    "area": 1.9,
+    "default_fabric": "wool_flannel",
+    "zones": [
+     "torso",
+     "arms"
+    ],
+    "cover": 0.46
+   },
+   {
+    "key": "linen_coat",
+    "name": "Linen field coat (House)",
+    "area": 1.9,
+    "default_fabric": "linen",
+    "zones": [
+     "torso",
+     "arms"
+    ],
+    "cover": 0.46
+   },
+   {
+    "key": "shirt_only",
+    "name": "Shirt in sleeves",
+    "area": 1.3,
+    "default_fabric": "cotton_light",
+    "zones": [
+     "torso",
+     "arms"
+    ],
+    "cover": 0.42
+   },
+   {
+    "key": "jibba",
+    "name": "Jibba (long patched tunic)",
+    "area": 2.4,
+    "default_fabric": "cotton_light",
+    "zones": [
+     "torso",
+     "arms",
+     "legs"
+    ],
+    "cover": 0.6
+   },
+   {
+    "key": "shamma",
+    "name": "Shamma (draped cloth)",
+    "area": 3.0,
+    "default_fabric": "cotton_light",
+    "zones": [
+     "torso",
+     "arms",
+     "legs"
+    ],
+    "cover": 0.62
+   },
+   {
+    "key": "civil_jacket",
+    "name": "Civilian jacket",
+    "area": 1.8,
+    "default_fabric": "corduroy",
+    "zones": [
+     "torso",
+     "arms"
+    ],
+    "cover": 0.45
+   }
+  ],
+  "legs": [
+   {
+    "key": "trousers",
+    "name": "Trousers",
+    "area": 1.4,
+    "default_fabric": "wool_serge",
+    "zones": [
+     "legs"
+    ],
+    "cover": 0.35
+   },
+   {
+    "key": "breeches",
+    "name": "Breeches",
+    "area": 1.1,
+    "default_fabric": "cotton_drill",
+    "zones": [
+     "legs"
+    ],
+    "cover": 0.28
+   },
+   {
+    "key": "sarouel",
+    "name": "Baggy sarouel",
+    "area": 2.0,
+    "default_fabric": "wool_serge",
+    "zones": [
+     "legs"
+    ],
+    "cover": 0.35
+   },
+   {
+    "key": "kilt",
+    "name": "Kilt with apron",
+    "area": 1.6,
+    "default_fabric": "wool_serge",
+    "zones": [
+     "legs"
+    ],
+    "cover": 0.2
+   },
+   {
+    "key": "none",
+    "name": "None (long garment)",
+    "area": 0.0,
+    "default_fabric": "cotton_light",
+    "zones": [],
+    "cover": 0.0
+   }
+  ],
+  "legwear": [
+   {
+    "key": "puttees",
+    "name": "Puttees",
+    "area": 0.35,
+    "default_fabric": "wool_serge",
+    "zones": [
+     "legs"
+    ],
+    "cover": 0.08
+   },
+   {
+    "key": "gaiters",
+    "name": "Gaiters",
+    "area": 0.3,
+    "default_fabric": "canvas",
+    "zones": [
+     "legs"
+    ],
+    "cover": 0.07
+   },
+   {
+    "key": "tall_boots",
+    "name": "Tall boots",
+    "area": 0.5,
+    "default_fabric": "leather",
+    "zones": [
+     "legs"
+    ],
+    "cover": 0.1
+   },
+   {
+    "key": "sandals",
+    "name": "Sandals or bare feet",
+    "area": 0.05,
+    "default_fabric": "leather",
+    "zones": [],
+    "cover": 0.0
+   },
+   {
+    "key": "ankle_boots",
+    "name": "Ankle boots",
+    "area": 0.25,
+    "default_fabric": "leather",
+    "zones": [],
+    "cover": 0.03
+   }
+  ],
+  "neck": [
+   {
+    "key": "scarf",
+    "name": "Scarf",
+    "area": 0.3,
+    "default_fabric": "cotton_light",
+    "zones": [],
+    "cover": 0.02
+   },
+   {
+    "key": "neck_curtain",
+    "name": "Neck curtain",
+    "area": 0.15,
+    "default_fabric": "cotton_drill",
+    "zones": [],
+    "cover": 0.02,
+    "shade": 1
+   },
+   {
+    "key": "none",
+    "name": "None",
+    "area": 0.0,
+    "default_fabric": "cotton_light",
+    "zones": [],
+    "cover": 0.0
+   }
+  ],
+  "outer": [
+   {
+    "key": "cape_rolled",
+    "name": "Hooded cape coat, rolled (House)",
+    "area": 3.2,
+    "default_fabric": "merino_triaxial",
+    "zones": [],
+    "cover": 0.04
+   },
+   {
+    "key": "greatcoat_rolled",
+    "name": "Greatcoat, rolled",
+    "area": 3.5,
+    "default_fabric": "wool_serge",
+    "zones": [],
+    "cover": 0.04
+   },
+   {
+    "key": "blanket_roll",
+    "name": "Blanket roll",
+    "area": 2.5,
+    "default_fabric": "wool_flannel",
+    "zones": [],
+    "cover": 0.04
+   },
+   {
+    "key": "none",
+    "name": "None",
+    "area": 0.0,
+    "default_fabric": "cotton_light",
+    "zones": [],
+    "cover": 0.0
+   }
+  ],
+  "webbing": [
+   {
+    "key": "belt_pouches",
+    "name": "Belt and pouches",
+    "kg": 1.6,
+    "default_fabric": "leather",
+    "zones": [],
+    "cover": 0.03
+   },
+   {
+    "key": "bandolier",
+    "name": "Bandolier",
+    "kg": 0.9,
+    "default_fabric": "leather",
+    "zones": [
+     "torso"
+    ],
+    "cover": 0.03
+   },
+   {
+    "key": "full_set",
+    "name": "Full set: belt, braces, pouches, pack",
+    "kg": 3.4,
+    "default_fabric": "canvas",
+    "zones": [],
+    "cover": 0.08
+   },
+   {
+    "key": "none",
+    "name": "None",
+    "kg": 0.0,
+    "default_fabric": "canvas",
+    "zones": [],
+    "cover": 0.0
+   }
+  ]
+ }
+}

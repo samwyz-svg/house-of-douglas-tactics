@@ -1,0 +1,170 @@
+{
+ "_about": "Fabrics for the uniform designer. gsm = grams per square metre (typical period weights, approximate); warmth and breathability 0-10; resist = game energy stopped per layer (tiny for cloth); durability 0-10; cost per square metre in shillings (rough period-relative). Values are estimates from general textile knowledge, marked 'estimate'. Check before treating as canon.",
+ "fabrics": [
+  {
+   "key": "wool_serge",
+   "name": "Wool serge",
+   "gsm": 500,
+   "warmth": 8,
+   "breath": 4,
+   "resist": 3,
+   "durability": 8,
+   "cost": 6,
+   "note": "Standard European service cloth. Warm at night, punishing at midday in the Sudan."
+  },
+  {
+   "key": "wool_flannel",
+   "name": "Wool flannel",
+   "gsm": 260,
+   "warmth": 6,
+   "breath": 5,
+   "resist": 1,
+   "durability": 5,
+   "cost": 4,
+   "note": "Shirts; the US Army's blue flannel shirt."
+  },
+  {
+   "key": "merino_triaxial",
+   "name": "Triaxial merino weave (House)",
+   "gsm": 330,
+   "warmth": 7,
+   "breath": 7,
+   "resist": 4,
+   "durability": 9,
+   "cost": 12,
+   "note": "House canon: the hooded cape coat that doubles as a bedroll. Engineered weave: warm, breathable, tough."
+  },
+  {
+   "key": "cotton_drill",
+   "name": "Cotton drill (khaki drill)",
+   "gsm": 280,
+   "warmth": 3,
+   "breath": 7,
+   "resist": 1,
+   "durability": 6,
+   "cost": 2,
+   "note": "Hot-weather service dress across the empires by the 1890s."
+  },
+  {
+   "key": "linen",
+   "name": "Linen",
+   "gsm": 220,
+   "warmth": 2,
+   "breath": 9,
+   "resist": 1,
+   "durability": 5,
+   "cost": 3,
+   "note": "Coolest common fabric; House coats (canon); Russian and Japanese summer whites."
+  },
+  {
+   "key": "cotton_light",
+   "name": "Light cotton (jibba, shirts)",
+   "gsm": 140,
+   "warmth": 2,
+   "breath": 9,
+   "resist": 0,
+   "durability": 3,
+   "cost": 1,
+   "note": "Mahdist jibba, civilian shirts."
+  },
+  {
+   "key": "striped_cotton",
+   "name": "Striped cotton (rayadillo)",
+   "gsm": 200,
+   "warmth": 2,
+   "breath": 8,
+   "resist": 0,
+   "durability": 4,
+   "cost": 2,
+   "note": "Spanish colonial pinstripe used in Cuba and the Philippines."
+  },
+  {
+   "key": "corduroy",
+   "name": "Corduroy or tweed",
+   "gsm": 420,
+   "warmth": 6,
+   "breath": 4,
+   "resist": 2,
+   "durability": 8,
+   "cost": 3,
+   "note": "Boer civilian dress."
+  },
+  {
+   "key": "denim",
+   "name": "Denim",
+   "gsm": 400,
+   "warmth": 5,
+   "breath": 5,
+   "resist": 2,
+   "durability": 9,
+   "cost": 2,
+   "note": "Work trousers."
+  },
+  {
+   "key": "felt",
+   "name": "Wool felt",
+   "gsm": 350,
+   "warmth": 6,
+   "breath": 3,
+   "resist": 2,
+   "durability": 7,
+   "cost": 4,
+   "note": "Slouch and campaign hats, fezzes, kepis."
+  },
+  {
+   "key": "cork_cloth",
+   "name": "Cork with cloth cover",
+   "gsm": 900,
+   "warmth": 2,
+   "breath": 4,
+   "resist": 4,
+   "durability": 5,
+   "cost": 5,
+   "note": "Sun helmets (pith or cork)."
+  },
+  {
+   "key": "leather",
+   "name": "Leather",
+   "gsm": 1300,
+   "warmth": 5,
+   "breath": 2,
+   "resist": 8,
+   "durability": 9,
+   "cost": 8,
+   "note": "Boots, belts, helmets such as the Pickelhaube, buff coats."
+  },
+  {
+   "key": "canvas",
+   "name": "Canvas or hessian",
+   "gsm": 450,
+   "warmth": 3,
+   "breath": 5,
+   "resist": 2,
+   "durability": 8,
+   "cost": 2,
+   "note": "Packs, webbing, gaiters."
+  },
+  {
+   "key": "silk",
+   "name": "Silk",
+   "gsm": 90,
+   "warmth": 3,
+   "breath": 8,
+   "resist": 2,
+   "durability": 4,
+   "cost": 20,
+   "note": "Scarves and sashes; layered silk was tried against low-velocity pistol rounds in the period."
+  },
+  {
+   "key": "undyed_straw",
+   "name": "Straw",
+   "gsm": 250,
+   "warmth": 1,
+   "breath": 9,
+   "resist": 0,
+   "durability": 3,
+   "cost": 1,
+   "note": "Straw hats, Spanish and Cuban service."
+  }
+ ]
+}
