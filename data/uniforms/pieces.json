@@ -157,6 +157,18 @@
     "cover": 0.38
    },
    {
+    "key": "bolero",
+    "name": "Bolero jacket (open, cropped above the waist)",
+    "area": 0.9,
+    "default_fabric": "wool_serge",
+    "zones": [
+     "torso",
+     "arms"
+    ],
+    "cover": 0.32,
+    "note": "Worn open over a shirt or waistcoat; cooler than a full coat because the front and waist are uncovered."
+   },
+   {
     "key": "sack_coat",
     "name": "Sack coat or blouse",
     "area": 1.9,
