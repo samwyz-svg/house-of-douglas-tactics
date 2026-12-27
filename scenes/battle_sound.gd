@@ -1,9 +1,11 @@
 ## Plays the battle's sounds. Which file a weapon uses and how loud each sound
-## is come from data/sounds.json; the files are in audio/sfx/.
+## is come from data/sounds.json; the files are in audio/sfx/. A bought sound
+## goes in audio/bought/ under the same name and is played instead. Git ignores
+## that folder: the repository is public, and shops do not allow sharing files.
 class_name BattleSound
 extends Node
 
-const DIR := "res://audio/sfx/"
+const DIRS := ["res://audio/bought/", "res://audio/sfx/"]
 const SETTINGS := "user://settings.cfg"
 const VOLUMES := [100, 60, 30, 0]
 const VOICES := 40                 # sounds in the world at once; the oldest gives way
@@ -50,16 +52,33 @@ func setup(data: GameData) -> void:
 	_start_wind()
 
 
-## Every file for a sound: name.ogg, or name_1.ogg, name_2.ogg and so on.
+## Every file for a sound, from the first folder that has any.
 static func versions(key: String) -> Array[AudioStream]:
+	for dir in DIRS:
+		var found := versions_in(dir, key)
+		if not found.is_empty():
+			return found
+	return []
+
+
+## name.ogg, or name_1.ogg, name_2.ogg and so on. WAV files do as well.
+static func versions_in(dir: String, key: String) -> Array[AudioStream]:
 	var out: Array[AudioStream] = []
-	if ResourceLoader.exists(DIR + key + ".ogg"):
-		out.append(load(DIR + key + ".ogg"))
+	var single := _file(dir + key)
+	if single != "":
+		out.append(load(single))
 	var i := 1
-	while ResourceLoader.exists("%s%s_%d.ogg" % [DIR, key, i]):
-		out.append(load("%s%s_%d.ogg" % [DIR, key, i]))
+	while _file("%s%s_%d" % [dir, key, i]) != "":
+		out.append(load(_file("%s%s_%d" % [dir, key, i])))
 		i += 1
 	return out
+
+
+static func _file(stem: String) -> String:
+	for ending in [".ogg", ".wav"]:
+		if ResourceLoader.exists(stem + ending):
+			return stem + ending
+	return ""
 
 
 func cycle_volume() -> void:
@@ -85,7 +104,7 @@ func _start_wind() -> void:
 		return
 	var p := AudioStreamPlayer.new()
 	p.stream = _streams["wind"][0]
-	(p.stream as AudioStreamOggVorbis).loop = true
+	p.finished.connect(p.play)
 	p.volume_db = _levels["wind"]
 	add_child(p)
 	p.play()

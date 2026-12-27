@@ -53,6 +53,7 @@ Each code item is one PR on top of the last.
 | D14 | First sounds (22 Dec): recorded guns, and code-made stand-ins for hits, blades, feet, charges, drums, buttons and wind; volume button | `scenes/battle_sound.gd`, `data/sounds.json`, `audio/sfx/`, `tools/assets/cut_gun_sounds.py`, `tools/assets/make_sounds.py` |
 | D13 | Unit choice before deployment (22 Dec): points budget, unit costs, extra men per team, volleys and one figure per man | `data/units/house_units.json`, `data/battles/tofrek.json`, `sim/battle_sim.gd` `set_lineup`, `scenes/battle.gd` |
 | D12 | Abilities (22 Dec): overwatch, suppression, Nerve and an ability or two per unit, ability buttons with targeting, leaders matter to band morale | `data/abilities.json`, `sim/battle_sim.gd`, `sim/enemy_ai.gd`, `scenes/battle.gd` |
+| D17 | Recorded battle sounds (27 Dec): 35 free CC0 recordings replace the code-made blades, hits, falls, feet, hooves, cries, crowds, bolts, blasts, crossbow and wind; new parry clash and commander's shout; bought sounds drop into `audio/bought/` | `tools/assets/cut_battle_sounds.py`, `scenes/battle_sound.gd`, `art/CREDITS.md` |
 
 ## Critical path (in order)
 
