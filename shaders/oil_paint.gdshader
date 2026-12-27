@@ -6,10 +6,11 @@ shader_type spatial;
 render_mode unshaded, depth_test_disabled, cull_disabled, shadows_disabled;
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
-uniform int radius : hint_range(1, 8) = 5;            // paint patch size in pixels
-uniform float stroke_strength : hint_range(0.0, 1.0) = 0.55;
+uniform int radius : hint_range(1, 8) = 6;            // paint patch size in pixels
+uniform float stroke_strength : hint_range(0.0, 1.0) = 0.35;
 uniform float stroke_scale = 0.9;                      // stroke length in screen space
-uniform float impasto : hint_range(0.0, 1.0) = 0.35;
+uniform float impasto : hint_range(0.0, 1.0) = 0.12;
+uniform float mottle : hint_range(0.0, 1.0) = 0.5;     // cloudy, uneven ground like a painted backdrop
 uniform float canvas : hint_range(0.0, 1.0) = 0.18;
 uniform float varnish : hint_range(0.0, 1.0) = 0.6;   // warm amber grade
 uniform float vignette : hint_range(0.0, 1.0) = 0.55;
@@ -56,19 +57,30 @@ void fragment() {
 	// Brush direction follows the image: strokes run along edges, not across them.
 	float gx = lum(textureLod(screen_tex, uv + vec2(px.x * 2.0, 0), 1.0).rgb) - lum(textureLod(screen_tex, uv - vec2(px.x * 2.0, 0), 1.0).rgb);
 	float gy = lum(textureLod(screen_tex, uv + vec2(0, px.y * 2.0), 1.0).rgb) - lum(textureLod(screen_tex, uv - vec2(0, px.y * 2.0), 1.0).rgb);
-	vec2 along = normalize(vec2(-gy, gx) + vec2(0.35, 0.6) * 0.02);
+	// Where the image is flat, let a slow noise field set the brush direction,
+	// so backgrounds get loose crossing strokes instead of parallel streaks.
+	float ang = noise(uv * 3.0) * 6.2831 + noise(uv * 9.0 + 3.1) * 1.5;
+	vec2 field = vec2(cos(ang), sin(ang));
+	vec2 grad = vec2(-gy, gx);
+	float edge = smoothstep(0.01, 0.06, length(grad));
+	vec2 along = normalize(mix(field, normalize(grad + 1e-5), edge));
 	vec2 across = vec2(-along.y, along.x);
-	vec2 p = uv * VIEWPORT_SIZE / 6.0;
-	float stroke = noise(vec2(dot(p, across) * 1.0, dot(p, along) * 0.12 / stroke_scale));
+	vec2 p = uv * VIEWPORT_SIZE / 11.0;
+	float stroke = noise(vec2(dot(p, across) * 1.0, dot(p, along) * 0.22 / stroke_scale));
 	// Smear the sample a little along the stroke.
 	vec2 wob = along * (stroke - 0.5) * px * 6.0;
 	vec3 col = kuwahara(uv + wob, px);
 	// Paint strokes and impasto: light catches the ridges from the upper left.
-	float ridge = noise(vec2(dot(p, across) * 2.2, dot(p, along) * 0.3 / stroke_scale) + 17.0);
+	float ridge = noise(vec2(dot(p, across) * 1.6, dot(p, along) * 0.35 / stroke_scale) + 17.0);
 	col *= 1.0 + (stroke - 0.5) * 0.18 * stroke_strength;
-	float hx = ridge - noise(vec2(dot(p + vec2(0.6, 0), across) * 2.2, dot(p + vec2(0.6, 0), along) * 0.3 / stroke_scale) + 17.0);
-	float hy = ridge - noise(vec2(dot(p + vec2(0, 0.6), across) * 2.2, dot(p + vec2(0, 0.6), along) * 0.3 / stroke_scale) + 17.0);
+	float hx = ridge - noise(vec2(dot(p + vec2(0.6, 0), across) * 1.6, dot(p + vec2(0.6, 0), along) * 0.35 / stroke_scale) + 17.0);
+	float hy = ridge - noise(vec2(dot(p + vec2(0, 0.6), across) * 1.6, dot(p + vec2(0, 0.6), along) * 0.35 / stroke_scale) + 17.0);
 	col += (hx + hy) * 0.25 * impasto;
+	// Mottled ground: slow, uneven lightness, strongest in the dark backdrop.
+	float m = noise(uv * 3.5 + 1.7) * 0.6 + noise(uv * 9.0 + 5.3) * 0.4;
+	float dark = 1.0 - smoothstep(0.05, 0.3, lum(col));
+	col *= 1.0 + (m - 0.5) * mottle * (0.25 + 0.9 * dark);
+	col += vec3(0.05, 0.035, 0.015) * mottle * dark * m;
 	// Canvas weave.
 	vec2 w = uv * VIEWPORT_SIZE / 2.5;
 	float weave = (sin(w.x * 3.14159) * sin(w.y * 3.14159)) * 0.5 + 0.5;
