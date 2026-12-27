@@ -7,12 +7,12 @@ R = {
  "remington_rolling_block_fire": {"len": 1.8, "layers": [("234869", 0.69, 1.8, 1, 0, "")], "note": "Black-powder musket shot pitched up a semitone to read slightly lighter than the Martini"},
  "muzzle_loader_fire":      {"len": 1.4, "layers": [("593908", 0.0, 1.4, -1, 0, "")], "note": "Black-powder musket shot, a little lower"},
  "mob_volley_distant":      {"len": 8.0, "layers": [("675624", 0.0, 8.0, 0, 0, "lowpass=f=5000")], "note": "Several muskets firing in battle, softened for distance: rifle-mob volleys"},
- "lee_enfield_fire":        {"len": 2.6, "layers": [("386842", 0.0, 2.6, 0, 0, "")], "note": "M1 Garand (.30-06) shot standing in for the .303 Lee-Enfield"},
+ "lee_enfield_fire":        {"len": 1.6, "layers": [("ffsl_1917_b_16p", 0.59, 1.6, 0, 0, "")], "note": "Real M1917 Enfield rifle (Free Firearm Sound Library), a close cousin of the Lee-Enfield"},
  "lee_enfield_bolt":        {"len": 2.1, "layers": [("802673", 0.0, 2.1, 0, 0, "")], "note": "Mauser 98k bolt cycle standing in for the Lee-Enfield bolt"},
- "express_mk1_fire":        {"len": 2.6, "layers": [("385785", 0.0, 2.6, -2, 0, ""), ("239138", 0.0, 2.2, -2, -9, "lowpass=f=450")], "note": "M1 Garand shot pitched down 2 semitones with a low .50-cal body layer: a heavier .45 Express"},
+ "express_mk1_fire":        {"len": 1.9, "layers": [("ffsl_mosin_nagant_m_26p", 1.12, 1.6, -2, 0, ""), ("ffsl_mosin_nagant_m_26p", 1.12, 1.2, -8, -7, "lowpass=f=300")], "note": "Real Mosin-Nagant (Free Firearm Sound Library) pitched down 2 semitones with a deeper copy for body: a heavier .45 Express"},
  "express_mk3_fire":        {"len": 2.8, "layers": [("737570", 0.0, 2.8, 0, 0, "")], "note": "Suppressed .50 BMG precision rifle (real recording): suppressed muzzle, supersonic crack remains"},
  "express_lmg_burst":       {"len": 1.6, "layers": [("482122", 0.0, 1.6, -1, 0, "")], "note": "Machine-gun burst from public-domain US military footage, a semitone lower"},
- "spats_25a_fire":          {"len": 1.9, "layers": [("233044", 0.0, 1.7, -4, 0, ""), ("233044", 0.0, 1.0, -9, -6, "lowpass=f=250")], "note": "UTS-15 12-gauge shot (straight take) pitched down 4 semitones with a deeper copy for body: a 25 mm shotgun"},
+ "spats_25a_fire":          {"len": 2.0, "layers": [("ffsl_model_12_k_17p", 0.89, 1.5, -4, 0, ""), ("ffsl_model_12_k_17p", 0.89, 1.0, -9, -6, "lowpass=f=250")], "note": "Real 1912 Winchester Model 12 pump shotgun (Free Firearm Sound Library) pitched down 4 semitones with a deeper copy for body: a 25 mm shotgun"},
  "dsl14_fire":              {"len": 0.7, "layers": [("466310", 0.0, 0.6, -3, 0, "")], "note": "Real air rifle shot, slowed and lowered (as the uploader suggests) for a big-bore pneumatic"},
  "dsl_cx_fire":             {"len": 0.5, "layers": [("384919", 0.0, 0.45, -2, 0, "")], "note": "Recorded crossbow release, two semitones lower for a heavy-draw bow (impact cut off)"},
  "enfield_revolver_fire":   {"len": 1.0, "layers": [("346906", 0.39, 1.0, 0, 0, "")], "note": ".38 revolver shot standing in for the Enfield revolver"},
@@ -24,7 +24,8 @@ for name, r in R.items():
     ins, chains, labels = [], [], []
     for i, (sid, st, ln, semi, gain, extra) in enumerate(r["layers"]):
         f = 2 ** (semi / 12)
-        ins += ["-ss", str(st), "-t", str(ln / f + 0.05), "-i", f"{SRC}/{sid}.mp3"]
+        src = f"{SRC}/{sid}.wav" if os.path.exists(f"{SRC}/{sid}.wav") else f"{SRC}/{sid}.mp3"
+        ins += ["-ss", str(st), "-t", str(ln / f + 0.05), "-i", src]
         flt = f"[{i}:a]aformat=channel_layouts=mono,aresample=44100"
         if semi: flt += f",asetrate={44100*f:.0f},aresample=44100"
         if extra: flt += "," + extra

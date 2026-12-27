@@ -56,18 +56,18 @@
   "note": "Several muskets firing in battle, softened for distance: rifle-mob volleys"
  },
  "lee_enfield_fire": {
-  "len": 2.6,
+  "len": 1.6,
   "layers": [
    [
-    "386842",
-    0.0,
-    2.6,
+    "ffsl_1917_b_16p",
+    0.59,
+    1.6,
     0,
     0,
     ""
    ]
   ],
-  "note": "M1 Garand (.30-06) shot standing in for the .303 Lee-Enfield"
+  "note": "Real M1917 Enfield rifle (Free Firearm Sound Library), a close cousin of the Lee-Enfield"
  },
  "lee_enfield_bolt": {
   "len": 2.1,
@@ -84,26 +84,26 @@
   "note": "Mauser 98k bolt cycle standing in for the Lee-Enfield bolt"
  },
  "express_mk1_fire": {
-  "len": 2.6,
+  "len": 1.9,
   "layers": [
    [
-    "385785",
-    0.0,
-    2.6,
+    "ffsl_mosin_nagant_m_26p",
+    1.12,
+    1.6,
     -2,
     0,
     ""
    ],
    [
-    "239138",
-    0.0,
-    2.2,
-    -2,
-    -9,
-    "lowpass=f=450"
+    "ffsl_mosin_nagant_m_26p",
+    1.12,
+    1.2,
+    -8,
+    -7,
+    "lowpass=f=300"
    ]
   ],
-  "note": "M1 Garand shot pitched down 2 semitones with a low .50-cal body layer: a heavier .45 Express"
+  "note": "Real Mosin-Nagant (Free Firearm Sound Library) pitched down 2 semitones with a deeper copy for body: a heavier .45 Express"
  },
  "express_mk3_fire": {
   "len": 2.8,
@@ -134,26 +134,26 @@
   "note": "Machine-gun burst from public-domain US military footage, a semitone lower"
  },
  "spats_25a_fire": {
-  "len": 1.9,
+  "len": 2.0,
   "layers": [
    [
-    "233044",
-    0.0,
-    1.7,
+    "ffsl_model_12_k_17p",
+    0.89,
+    1.5,
     -4,
     0,
     ""
    ],
    [
-    "233044",
-    0.0,
+    "ffsl_model_12_k_17p",
+    0.89,
     1.0,
     -9,
     -6,
     "lowpass=f=250"
    ]
   ],
-  "note": "UTS-15 12-gauge shot (straight take) pitched down 4 semitones with a deeper copy for body: a 25 mm shotgun"
+  "note": "Real 1912 Winchester Model 12 pump shotgun (Free Firearm Sound Library) pitched down 4 semitones with a deeper copy for body: a 25 mm shotgun"
  },
  "dsl14_fire": {
   "len": 0.7,
