@@ -10,6 +10,17 @@ Nothing here is decided. Each idea is tagged:
 
 Sources are listed at the end. Where a source was a vendor blog or the claim is unverified, the text says so.
 
+## Decisions (Samuel, 2026-12-27)
+
+| Idea | Decision |
+|---|---|
+| Shoot-through preview with material segments (top ten #1) | **Skip** |
+| One flow field per mob, volleys resolved per mob (#3) | **Yes**, it fits the planned volley fire |
+| Morale with cascades, banners and rally (#4) | **Yes** |
+| Godot MCP server so Claude can run scenes and screenshot (#10 here, #5 in the chat list) | **Yes** |
+| Ballistics camera (#9) | **Yes, on critical hits only** (no options menu needed) |
+| Everything else | **After** the items above |
+
 ## Top ten, in order
 
 | # | Idea | When | Size | Why |
@@ -74,7 +85,7 @@ A free-aim game with real projectiles lives or dies on whether the player can re
 ### G6. A ballistics camera (Next, M)
 When a shot passes through two or more materials, kills a mob leader or ricochets, cut to a short slow-motion follow of
 the projectile through each material, with the energy number ticking down. It shows off the system that makes this
-game different, and it is the image players will share. Offer "always, notable shots only, never" in options.
+game different, and it is the image players will share. Decision: on critical hits only.
 
 ### G7. Period UI dressing (Later, S)
 - Period typefaces under the SIL Open Font Licence (for example the IM Fell family on Google Fonts) for headings, a
