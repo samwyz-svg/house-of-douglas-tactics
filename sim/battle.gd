@@ -102,7 +102,8 @@ func add_house_unit(key: String, at: Vector2i) -> Unit:
 	u.nerve_max = int(def["nerve"])
 	u.nerve = u.nerve_max
 	for m in def["members"]:
-		u.members.append({"role": m["role"], "weapon": m["weapon"], "armour": m.get("armour"), "hp": int(data.rule("member_hp"))})
+		u.members.append({"role": m["role"], "weapon": m["weapon"], "armour": m.get("armour"), "hp": int(data.rule("member_hp")),
+			"build": m.get("build", "average")})
 	u.start_count = u.members.size()
 	u.move_dm = move_for_team(u.members)
 	u.cell = walk.nearest_walkable(at, occupied_cells())
@@ -124,9 +125,12 @@ func add_mob(key: String, label: String, at: Vector2i, size: int) -> Unit:
 	u.mob_weapon = weapons[0]
 	# Member 0 is the leader (standard bearer): sword, mail and helmet.
 	var ld: Dictionary = data.units["mahdist_leader"]
-	u.members.append({"role": "leader", "weapon": ld["weapons"][0], "armour": ld.get("armour"), "hp": int(data.rule("member_hp"))})
+	u.members.append({"role": "leader", "weapon": ld["weapons"][0], "armour": ld.get("armour"), "hp": int(data.rule("member_hp")), "build": "broad"})
+	var builds := ["slim", "average", "average", "broad"]
+	var brng := SimRng.new(seed_value * 31 + u.id * 997 + 5)
 	for i in size - 1:
-		u.members.append({"role": "warrior", "weapon": weapons[0], "armour": null, "hp": int(data.rule("member_hp"))})
+		u.members.append({"role": "warrior", "weapon": weapons[0], "armour": null, "hp": int(data.rule("member_hp")),
+			"build": builds[brng.range_int(builds.size())]})
 	u.start_count = size
 	u.move_dm = move_for_team(u.members)
 	u.cell = walk.nearest_walkable(at, occupied_cells())
@@ -642,3 +646,120 @@ func state_hash() -> int:
 	for u in units:
 		s += "%d:%d,%d:%d:%d:%d:%s;" % [u.id, u.cell.x, u.cell.y, u.alive_count(), u.suppression, u.nerve, u.state]
 	return s.hash()
+
+
+# --- free-aim fire (hits decided by the scene's ShapeCast3D sweep) ----------
+# The sim pays the AP, says what each member fires, cuts the sweep where walls
+# stop the round, and applies the hits the sweep reports.
+
+## Starts an aimed fire action: checks and spends the AP. Returns false if the
+## unit cannot fire.
+func begin_aimed_fire(u: Unit) -> bool:
+	if side != u.side or not u.active() or u.pinned:
+		return false
+	var cost := fire_cost(u)
+	if u.ap < cost:
+		return false
+	u.ap -= cost
+	return true
+
+
+## What each living member fires this action at a target `dist_m` away:
+## [{member, weapon, rounds, energy, radius_m, spread_m}]. spread_m is the
+## radius of the spread circle at that distance.
+func shots_for(u: Unit, dist_m: int) -> Array:
+	var out: Array = []
+	var per100 := float(data.rule("spread_m_per_100m"))
+	for i in u.members.size():
+		var m: Dictionary = u.members[i]
+		if m["hp"] <= 0:
+			continue
+		var wd: Dictionary = data.weapons[m["weapon"]]
+		if not wd.has("energy") and m["weapon"] != "spats_25a":
+			continue
+		var rounds := int(wd.get("rounds_per_burst", 1))
+		var energy := int(wd.get("energy", 0))
+		var radius := float(data.rule("bullet_radius_m"))
+		if m["weapon"] == "dsl_cx":
+			energy = int(data.rule("arrow_damage"))
+		if m["weapon"] == "spats_25a":
+			var can: Dictionary = data.ammo["spats25_canister"]
+			energy = int(can["energy_total"])
+			rounds = int(data.rule("canister_pellet_rolls")) if dist_m <= 30 else 1
+			radius = float(data.rule("pellet_radius_m"))
+		var spread := maxf(0.1, float(wd.get("spread", 1.0)))
+		if u.suppression * 2 > u.nerve and u.side == HOUSE:
+			spread *= 1.5
+		out.append({"member": i, "weapon": m["weapon"], "rounds": rounds, "energy": energy,
+			"radius_m": radius, "spread_m": spread * per100 * dist_m / 100.0})
+	return out
+
+
+## The line of fire between two world points (metres) through the voxels:
+## energy left at the end, the fraction of the line the round gets through
+## (per mille) and whether it passed cover in the last 3 m.
+func trace_world(from_m: Vector3, to_m: Vector3, energy: int) -> Dictionary:
+	var a := Vector3i(roundi(from_m.x * 2000.0), roundi(from_m.y * 2000.0), roundi(from_m.z * 2000.0))
+	var b := Vector3i(roundi(to_m.x * 2000.0), roundi(to_m.y * 2000.0), roundi(to_m.z * 2000.0))
+	var d := b - a
+	var n := maxi(maxi(absi(d.x), absi(d.y)), absi(d.z)) / 250 + 1
+	var last := Vector3i(-1, -1, -1)
+	var e := energy
+	var cover := false
+	var cover_from := n - 6 * 4
+	for i in range(4, n + 1):
+		var p := a + d * i / n
+		var v := Vector3i(p.x / 1000, p.y / 1000, p.z / 1000)
+		if v == last:
+			continue
+		last = v
+		var mt := grid.get_mat(v.x, v.y, v.z)
+		if mt == VoxelGrid.AIR:
+			continue
+		var md: Dictionary = data.materials[mt]
+		if not md["solid"]:
+			continue
+		e -= int(md["resistance"])
+		if i >= cover_from:
+			cover = true
+		if e <= 0:
+			return {"energy": 0, "reach_pm": i * 1000 / n, "cover": true}
+	return {"energy": e, "reach_pm": 1000, "cover": cover}
+
+
+## Applies one body hit reported by the sweep. `energy` is what the round still
+## carries when it meets this body; `zone` is head, torso or legs.
+func apply_body_hit(target: Unit, member_index: int, energy: int, zone: String) -> int:
+	if member_index < 0 or member_index >= target.members.size():
+		return 0
+	var victim: Dictionary = target.members[member_index]
+	if victim["hp"] <= 0:
+		return 0
+	var zones: Dictionary = data.rule("zone_damage_pm")
+	var dmg := energy * int(zones.get(zone, 1000)) / 1000
+	if victim.get("armour") != null:
+		var ad: Dictionary = data.armour[victim["armour"]]
+		var covered: Array = ad.get("zones", [])
+		var zone_names := {"torso": ["torso"], "head": ["head"], "legs": ["left_leg", "right_leg", "legs"]}
+		for z in zone_names.get(zone, []):
+			if covered.has(z):
+				dmg -= int(ad.get("resistance", 0))
+				break
+	dmg = maxi(1, dmg)
+	victim["hp"] = maxi(0, victim["hp"] - dmg)
+	target.suppression += int(data.rule("suppression_per_hit"))
+	if victim["hp"] == 0 and target.side == HOUSE:
+		target.nerve = maxi(0, target.nerve - int(data.rule("nerve_loss_per_casualty")))
+	return dmg
+
+
+func add_suppression(target: Unit, points: int) -> void:
+	target.suppression += points
+
+
+## Closes an aimed fire action: logs it and updates morale on every unit hit.
+func end_aimed_fire(u: Unit, targets: Array, shots: int, hits: int) -> void:
+	var primary: int = targets[0].id if not targets.is_empty() else -1
+	events.append({"type": "fire", "unit": u.id, "target": primary, "shots": shots, "hits": hits})
+	for t in targets:
+		_after_damage(t)

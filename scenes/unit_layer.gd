@@ -19,6 +19,22 @@ var _ring: MultiMeshInstance3D
 var _mats: Dictionary = {}
 
 
+## Collision bodies of one unit's members (for excluding the shooter's own).
+func bodies_of(u: Battle.Unit) -> Array:
+	var out: Array = []
+	for b in _bodies.get(u.id, []):
+		var sb = (b as Node).get_child(0)
+		if sb is StaticBody3D:
+			out.append(sb)
+	return out
+
+
+## Where a member's muzzle is: chest height on its figure.
+func muzzle_of(u: Battle.Unit, member: int) -> Vector3:
+	var b: MeshInstance3D = _bodies[u.id][member]
+	return b.global_position + Vector3(0, 0.55, 0)
+
+
 func setup(b: Battle, vm: float) -> void:
 	battle = b
 	voxel_m = vm
@@ -71,9 +87,23 @@ func _make_unit(u: Battle.Unit, col: Color) -> void:
 	for i in n:
 		var body := MeshInstance3D.new()
 		var cap := CapsuleMesh.new()
-		cap.radius = 0.22
-		cap.height = 1.7
+		var bd: Dictionary = battle.data.rule("body_builds").get(u.members[i].get("build", "average"), {"radius_m": 0.22, "height_m": 1.74})
+		cap.radius = float(bd["radius_m"])
+		cap.height = float(bd["height_m"])
 		body.mesh = cap
+		# Collision capsule for free-aim sweeps (ShotCaster), same size as the figure.
+		var sb := StaticBody3D.new()
+		sb.collision_layer = ShotCaster.BODY_LAYER
+		sb.collision_mask = 0
+		sb.set_meta("unit_id", u.id)
+		sb.set_meta("member", i)
+		var cs := CollisionShape3D.new()
+		var shape := CapsuleShape3D.new()
+		shape.radius = cap.radius
+		shape.height = cap.height
+		cs.shape = shape
+		sb.add_child(cs)
+		body.add_child(sb)
 		var leader := u.side == Battle.ENEMY and i == 0
 		body.material_override = _mat(col.darkened(0.25) if leader else col)
 		body.position = _member_offset(u, i, n) + Vector3(0, 0.85, 0)
@@ -146,7 +176,10 @@ func refresh(animate: bool = true) -> void:
 		var bodies: Array = _bodies[u.id]
 		for i in bodies.size():
 			var b: MeshInstance3D = bodies[i]
-			b.visible = u.members[i]["hp"] > 0
+			b.visible = u.members[i]["hp"] > 0 and u.active()
+			var sb := b.get_child(0) as StaticBody3D
+			if sb != null:
+				sb.collision_layer = ShotCaster.BODY_LAYER if b.visible else 0
 			b.rotation_degrees.x = 80.0 if (u.state == Battle.SHAKEN and u.side == Battle.ENEMY) else 0.0
 		var label: Label3D = _labels[u.id]
 		var txt := "%s  %d/%d" % [u.name, u.alive_count(), u.start_count]

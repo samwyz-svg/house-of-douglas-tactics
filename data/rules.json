@@ -167,5 +167,52 @@
     "value": 4,
     "source": "assumed",
     "note": "Spats canister rolls this many hits at up to 30 m."
+  },
+  "spread_m_per_100m": {
+    "value": 0.5,
+    "source": "assumed",
+    "note": "Radius of a weapon's spread circle at 100 m for spread 1.0 (the Lee-Enfield). Rounds land uniformly inside it; the inner ring on screen holds about half of them."
+  },
+  "bullet_radius_m": {
+    "value": 0.04,
+    "source": "assumed",
+    "note": "Radius of the swept sphere for one rifle or pistol round (ShapeCast3D)."
+  },
+  "pellet_radius_m": {
+    "value": 0.15,
+    "source": "assumed",
+    "note": "Swept sphere for one canister roll from the Spats; wider so the load clips several men in a crowd."
+  },
+  "body_energy_cost": {
+    "value": 60,
+    "source": "assumed",
+    "note": "Energy a round loses passing through one body (about 0.3 m of flesh at resistance 30 per 0.15 m). Over-penetration goes on to the next body while energy remains."
+  },
+  "zone_damage_pm": {
+    "value": {
+      "head": 1600,
+      "torso": 1000,
+      "legs": 600
+    },
+    "source": "assumed",
+    "note": "Damage multiplier per mille by hit zone, from where the sweep meets the body capsule."
+  },
+  "body_builds": {
+    "value": {
+      "slim": {
+        "radius_m": 0.18,
+        "height_m": 1.7
+      },
+      "average": {
+        "radius_m": 0.22,
+        "height_m": 1.74
+      },
+      "broad": {
+        "radius_m": 0.27,
+        "height_m": 1.78
+      }
+    },
+    "source": "assumed",
+    "note": "Collision capsule per body type. A broader man is easier to hit with free aim. House members can set 'build' in data/units; enemy warriors get one from the battle seed."
   }
 }

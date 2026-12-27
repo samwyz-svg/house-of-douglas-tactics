@@ -9,6 +9,10 @@ var grid: VoxelGrid
 var world: VoxelWorld
 var cam: OrbitCamera
 var units_view: UnitLayer
+var caster: ShotCaster
+var _ring_outer: MeshInstance3D
+var _ring_inner: MeshInstance3D
+var _aim: Dictionary = {}          # {unit, point} while hovering an enemy body
 var _hover_label: Label
 var _hover_box: MeshInstance3D
 var _status: Label
@@ -37,6 +41,10 @@ func _ready() -> void:
 	units_view = UnitLayer.new()
 	add_child(units_view)
 	units_view.setup(battle, world.voxel_m)
+	caster = ShotCaster.new()
+	add_child(caster)
+	_ring_outer = _make_ring(Color(1, 0.85, 0.3, 0.9))
+	_ring_inner = _make_ring(Color(1, 0.5, 0.2, 0.9))
 	cam = OrbitCamera.new()
 	cam.bounds = AABB(Vector3.ZERO, Vector3(grid.sx, 0, grid.sz) * world.voxel_m)
 	cam.target = Vector3(48, 2, 62)
@@ -46,8 +54,8 @@ func _ready() -> void:
 	add_child(cam)
 	_build_ui()
 	_log_events(battle.take_events())
-	_run_demo()
 	_refresh()
+	_run_demo()
 
 
 func _build_environment() -> void:
@@ -95,11 +103,11 @@ func _build_ui() -> void:
 	var box := VBoxContainer.new()
 	panel.add_child(box)
 	var title := Label.new()
-	title.text = "House of Douglas  |  Village edge  |  milestone 2: units and turns"
+	title.text = "House of Douglas  |  Village edge  |  units, turns and free aim"
 	title.add_theme_font_size_override("font_size", 20)
 	box.add_child(title)
 	var help := Label.new()
-	help.text = "Click a unit, then a lit cell to move or a band to fire   Space: end turn   WASD/QE/wheel/right-drag: camera"
+	help.text = "Click a unit, then a lit cell to move, or aim at an enemy figure and click to fire   Space: end turn   WASD/QE/wheel/right-drag: camera"
 	help.modulate = Color(1, 1, 1, 0.75)
 	box.add_child(help)
 	_status = Label.new()
@@ -139,10 +147,68 @@ func _panel(pos: Vector2) -> PanelContainer:
 	return panel
 
 
+func _make_ring(col: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.95
+	tm.outer_radius = 1.0
+	tm.rings = 48
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.no_depth_test = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tm.material = m
+	mi.mesh = tm
+	mi.visible = false
+	add_child(mi)
+	return mi
+
+
+## Physics ray from the camera onto unit bodies.
+func _body_under(mp: Vector2) -> Dictionary:
+	var from := cam.project_ray_origin(mp)
+	var q := PhysicsRayQueryParameters3D.create(from, from + cam.project_ray_normal(mp) * 400.0, ShotCaster.BODY_LAYER)
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	if r.is_empty():
+		return {}
+	var u: Battle.Unit = battle.units[int(r["collider"].get_meta("unit_id"))]
+	return {"unit": u, "point": r["position"], "body": r["collider"]}
+
+
+## Shows the spread rings where the selected unit would aim.
+func _update_aim(mp: Vector2) -> void:
+	_aim = {}
+	_ring_outer.visible = false
+	_ring_inner.visible = false
+	var sel := units_view.selected
+	if sel == null or sel.side != Battle.HOUSE or battle.side != Battle.HOUSE or battle.outcome != "":
+		return
+	var hit := _body_under(mp)
+	if hit.is_empty() or hit["unit"].side != Battle.ENEMY:
+		return
+	_aim = hit
+	var origin := units_view.muzzle_of(sel, sel.members.find(sel.alive()[0]))
+	var dist := maxi(1, roundi(origin.distance_to(hit["point"])))
+	var shots := battle.shots_for(sel, dist)
+	if shots.is_empty():
+		return
+	var r: float = 0.0
+	for sh in shots:
+		r = maxf(r, float(sh["spread_m"]))
+	for ring in [_ring_outer, _ring_inner]:
+		var rr: float = r if ring == _ring_outer else r * 0.7
+		ring.visible = true
+		var dir: Vector3 = (hit["point"] - origin).normalized()
+		var basis := Basis.looking_at(dir, Vector3.UP).rotated(Basis.looking_at(dir, Vector3.UP).x, PI / 2)
+		ring.global_transform = Transform3D(basis.scaled(Vector3.ONE * maxf(rr, 0.05)), hit["point"])
+
+
 func _process(_delta: float) -> void:
 	if cam == null:
 		return
 	var mp := get_viewport().get_mouse_position()
+	_update_aim(mp)
 	var hit := world.pick(cam.project_ray_origin(mp), cam.project_ray_normal(mp))
 	if hit.is_empty():
 		_hover_box.visible = false
@@ -174,11 +240,10 @@ func _click(mp: Vector2) -> void:
 	var p: Vector3i = hit["pos"]
 	var c := Vector2i(p.x / 2, p.z / 2)
 	var sel := units_view.selected
-	# Clicking near a band fires at it; clicking a House unit selects it.
-	var band := _band_near(c)
-	if band != null and sel != null and sel.side == Battle.HOUSE:
-		if not battle.fire(sel, band):
-			_add_line("%s cannot fire (needs %d AP, or is pinned)." % [sel.name, battle.fire_cost(sel)])
+	# Clicking an enemy figure fires at that spot; clicking a House unit selects it.
+	var aim := _body_under(mp)
+	if not aim.is_empty() and aim["unit"].side == Battle.ENEMY and sel != null and sel.side == Battle.HOUSE:
+		aimed_fire(sel, aim["unit"], aim["point"])
 	else:
 		var u := battle.unit_at(c)
 		if u != null and u.side == Battle.HOUSE:
@@ -187,6 +252,69 @@ func _click(mp: Vector2) -> void:
 			battle.move_unit(sel, c)
 	_log_events(battle.take_events())
 	_refresh()
+
+
+## Free-aim fire: every member's rounds are spread inside its circle and swept
+## with ShapeCast3D through the bodies; walls are cut by the sim's voxel trace.
+func aimed_fire(u: Battle.Unit, target: Battle.Unit, aim: Vector3) -> void:
+	if not battle.begin_aimed_fire(u):
+		_add_line("%s cannot fire (needs %d AP, or is pinned)." % [u.name, battle.fire_cost(u)])
+		return
+	var exclude := units_view.bodies_of(u)
+	var body_cost := int(data.rule("body_energy_cost"))
+	var shots := 0
+	var hits := 0
+	var hit_units: Array = []
+	var first_origin := units_view.muzzle_of(u, u.members.find(u.alive()[0]))
+	var dist := maxi(1, roundi(first_origin.distance_to(aim)))
+	for sh in battle.shots_for(u, dist):
+		var origin := units_view.muzzle_of(u, int(sh["member"]))
+		for _r in int(sh["rounds"]):
+			var rng := SimRng.for_shot(battle.seed_value, battle.shot_no)
+			battle.shot_no += 1
+			shots += 1
+			var p := ShotCaster.spread_point(origin, aim, float(sh["spread_m"]), rng)
+			var dir := (p - origin).normalized()
+			var far := origin + dir * (origin.distance_to(p) + 40.0)
+			var tr := battle.trace_world(origin, far, int(sh["energy"]))
+			var length := origin.distance_to(far) * float(tr["reach_pm"]) / 1000.0
+			var at_aim := battle.trace_world(origin, p, int(sh["energy"]))
+			var found := caster.sweep(origin, p, length, float(sh["radius_m"]), int(at_aim["energy"]), body_cost, exclude)
+			_tracer(origin, origin + dir * length, not found.is_empty())
+			if found.is_empty():
+				battle.add_suppression(target, int(data.rule("suppression_per_miss")))
+			for h in found:
+				var hu: Battle.Unit = battle.units[int(h["body"].get_meta("unit_id"))]
+				if hu.side == u.side:
+					continue
+				var mi := int(h["body"].get_meta("member"))
+				if battle.apply_body_hit(hu, mi, int(h["energy"]), ShotCaster.zone_for(h["body"], h["point"])) <= 0:
+					continue
+				hits += 1
+				if hu.members[mi]["hp"] <= 0:
+					(h["body"] as StaticBody3D).collision_layer = 0     # the fallen no longer stop rounds
+				if not hit_units.has(hu):
+					hit_units.append(hu)
+	if not hit_units.has(target):
+		hit_units.push_front(target)
+	battle.end_aimed_fire(u, hit_units, shots, hits)
+
+
+func _tracer(a: Vector3, b: Vector3, hit: bool) -> void:
+	var mi := MeshInstance3D.new()
+	var im := ImmediateMesh.new()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1, 0.35, 0.25) if hit else Color(1, 0.92, 0.6)
+	im.surface_begin(Mesh.PRIMITIVE_LINES, m)
+	im.surface_add_vertex(a)
+	im.surface_add_vertex(b)
+	im.surface_end()
+	mi.mesh = im
+	add_child(mi)
+	var tw := create_tween()
+	tw.tween_interval(1.2)
+	tw.tween_callback(mi.queue_free)
 
 
 func _band_near(c: Vector2i) -> Battle.Unit:
@@ -284,3 +412,15 @@ func _run_demo() -> void:
 	for u in battle.house_units():
 		if u.key == "fire_team":
 			units_view.selected = u
+	if demo.begins_with("aim"):
+		# Bring a band close, wait for physics, then fire the fire team at it.
+		var mob: Battle.Unit = battle.mobs()[2]
+		mob.cell = battle.walk.nearest_walkable(Vector2i(60, 62), battle.occupied_cells(mob))
+		units_view.refresh(false)
+		for _i in 3:
+			await get_tree().physics_frame
+		var ft: Battle.Unit = units_view.selected
+		var leader_body: Node3D = units_view.bodies_of(mob)[0]
+		aimed_fire(ft, mob, leader_body.global_position)
+		_log_events(battle.take_events())
+		_refresh()
