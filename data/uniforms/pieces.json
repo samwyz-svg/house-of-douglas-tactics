@@ -1,5 +1,5 @@
 {
- "_about": "Uniform pieces. area_m2 = cloth used (weight = area x fabric gsm). zones = body zones the piece covers for protection; cover = share of the body's surface it covers (for heat and visibility). Shapes are drawn by the web designer; most need new 3D pieces for the game. Estimates.",
+ "_about": "Uniform pieces. area_m2 = cloth used (weight = area x fabric gsm). zones = body zones the piece covers for protection; cover = share of the body's surface it covers (for heat and visibility). Shapes are drawn by the web designer; most need new 3D pieces for the game. Estimates. bandolier: kg is the empty leather; rounds is how many cartridges it carries (their weight counts in the load, not here).",
  "slots": {
   "headgear": [
    {
@@ -167,6 +167,18 @@
     ],
     "cover": 0.32,
     "note": "Worn open over a shirt or waistcoat; cooler than a full coat because the front and waist are uncovered."
+   },
+   {
+    "key": "dolman",
+    "name": "Dolman (hussar jacket, waist length, tight)",
+    "area": 1.3,
+    "default_fabric": "wool_serge",
+    "zones": [
+     "torso",
+     "arms"
+    ],
+    "cover": 0.4,
+    "note": "Short, close-fitting hussar jacket with a standing collar, usually worn with frogging."
    },
    {
     "key": "sack_coat",
@@ -372,6 +384,15 @@
     "cover": 0.04
    },
    {
+    "key": "pelisse",
+    "name": "Pelisse, slung on the left shoulder",
+    "area": 1.8,
+    "default_fabric": "wool_serge",
+    "zones": [],
+    "cover": 0.12,
+    "note": "Fur-trimmed hussar over-jacket worn slung from the left shoulder; put on in cold weather."
+   },
+   {
     "key": "greatcoat_rolled",
     "name": "Greatcoat, rolled",
     "area": 3.5,
@@ -430,6 +451,58 @@
     "default_fabric": "canvas",
     "zones": [],
     "cover": 0.0
+   }
+  ],
+  "bandolier": [
+   {
+    "key": "none",
+    "name": "None",
+    "kg": 0.0,
+    "default_fabric": "leather",
+    "zones": [],
+    "cover": 0.0
+   },
+   {
+    "key": "single",
+    "name": "Single bandolier over the shoulder (50 rounds)",
+    "kg": 0.6,
+    "default_fabric": "leather",
+    "zones": [
+     "torso"
+    ],
+    "cover": 0.03,
+    "rounds": 50
+   },
+   {
+    "key": "crossed",
+    "name": "Two bandoliers crossed (100 rounds)",
+    "kg": 1.2,
+    "default_fabric": "leather",
+    "zones": [
+     "torso"
+    ],
+    "cover": 0.05,
+    "rounds": 100
+   },
+   {
+    "key": "waist",
+    "name": "Waist cartridge belt (40 rounds)",
+    "kg": 0.5,
+    "default_fabric": "leather",
+    "zones": [],
+    "cover": 0.02,
+    "rounds": 40
+   },
+   {
+    "key": "pouch_belt",
+    "name": "Cavalry pouch belt (shoulder belt with pouch)",
+    "kg": 0.5,
+    "default_fabric": "leather",
+    "zones": [
+     "torso"
+    ],
+    "cover": 0.02,
+    "rounds": 20
    }
   ]
  }

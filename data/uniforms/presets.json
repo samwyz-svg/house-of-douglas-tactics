@@ -41,6 +41,11 @@
      "piece": "full_set",
      "fabric": "canvas",
      "dye": "brown"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Canon: cotton shirt, linen coat, slouch hat, red scarf, triaxial merino hooded cape coat carried rolled; red winged heart on hat, cape and sleeve. Field grey from the chosen regulation sheet.",
@@ -86,6 +91,11 @@
      "piece": "belt_pouches",
      "fabric": "leather",
      "dye": "white"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Scarlet tunic, dark blue trousers with a red welt; blue cloth home service helmet (shown here with a kepi stand-in); whitened leather equipment.",
@@ -129,6 +139,11 @@
     },
     "webbing": {
      "piece": "full_set",
+     "fabric": "leather",
+     "dye": "brown"
+    },
+    "bandolier": {
+     "piece": "none",
      "fabric": "leather",
      "dye": "brown"
     }
@@ -176,6 +191,11 @@
      "piece": "full_set",
      "fabric": "leather",
      "dye": "brown"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Kilt worn under a khaki apron with the drill frock and sun helmet; tartan by regiment.",
@@ -219,6 +239,11 @@
     },
     "webbing": {
      "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "brown"
+    },
+    "bandolier": {
+     "piece": "none",
      "fabric": "leather",
      "dye": "brown"
     }
@@ -266,6 +291,11 @@
      "piece": "full_set",
      "fabric": "leather",
      "dye": "brown"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Khaki drill with a pagri (turban); colours and turban styles varied by regiment.",
@@ -309,6 +339,11 @@
     },
     "webbing": {
      "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "brown"
+    },
+    "bandolier": {
+     "piece": "none",
      "fabric": "leather",
      "dye": "brown"
     }
@@ -356,6 +391,11 @@
      "piece": "none",
      "fabric": "canvas",
      "dye": "undyed"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "The patched jibba: white cotton with sewn-on coloured patches, a sign of piety and poverty that became a uniform; skull cap and turban; sandals.",
@@ -401,6 +441,11 @@
      "piece": "belt_pouches",
      "fabric": "leather",
      "dye": "black"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Dark blue coat (often the greatcoat on campaign), madder-red trousers (garance), red kepi with blue band, leather leggings.",
@@ -446,6 +491,11 @@
      "piece": "belt_pouches",
      "fabric": "leather",
      "dye": "black"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Short dark blue jacket with red braid, baggy red sarouel, ch\u00e9chia (soft fez), white gaiters, blue sash.",
@@ -491,6 +541,11 @@
      "piece": "full_set",
      "fabric": "leather",
      "dye": "black"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Prussian blue tunic with red facings, dark trousers, the spiked leather helmet, tall marching boots, hide pack.",
@@ -533,7 +588,12 @@
      "dye": "field_grey"
     },
     "webbing": {
-     "piece": "bandolier",
+     "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "brown"
+    },
+    "bandolier": {
+     "piece": "none",
      "fabric": "leather",
      "dye": "brown"
     }
@@ -581,6 +641,11 @@
      "piece": "bandolier",
      "fabric": "leather",
      "dye": "brown"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Linen summer blouse and cap cover over dark trousers.",
@@ -626,6 +691,11 @@
      "piece": "belt_pouches",
      "fabric": "leather",
      "dye": "black"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Dark blue tunic; light blue trousers; shako or field cap. The pike-grey field uniform came only in 1909.",
@@ -671,6 +741,11 @@
      "piece": "belt_pouches",
      "fabric": "leather",
      "dye": "black"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Round hat with a great plume of black capercaillie feathers; dark blue tunic, blue-grey trousers.",
@@ -714,6 +789,11 @@
     },
     "webbing": {
      "piece": "belt_pouches",
+     "fabric": "leather",
+     "dye": "brown"
+    },
+    "bandolier": {
+     "piece": "none",
      "fabric": "leather",
      "dye": "brown"
     }
@@ -761,6 +841,11 @@
      "piece": "belt_pouches",
      "fabric": "leather",
      "dye": "black"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Dark blue tunic and trousers with red trim and the fez. Khaki came in 1909.",
@@ -806,6 +891,11 @@
      "piece": "full_set",
      "fabric": "leather",
      "dye": "black"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Dark blue winter uniform with coloured facings (Sino-Japanese War); white linen summer uniform; kepi-style cap; white gaiters.",
@@ -849,6 +939,11 @@
     },
     "webbing": {
      "piece": "bandolier",
+     "fabric": "leather",
+     "dye": "brown"
+    },
+    "bandolier": {
+     "piece": "none",
      "fabric": "leather",
      "dye": "brown"
     }
@@ -896,6 +991,11 @@
      "piece": "belt_pouches",
      "fabric": "canvas",
      "dye": "khaki"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Dark blue blouse or flannel shirt, sky-blue trousers, drab campaign hat, canvas leggings. Khaki arrived during 1898.",
@@ -938,7 +1038,12 @@
      "dye": "brown"
     },
     "webbing": {
-     "piece": "bandolier",
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
+    },
+    "bandolier": {
+     "piece": "crossed",
      "fabric": "leather",
      "dye": "brown"
     }
@@ -986,6 +1091,11 @@
      "piece": "bandolier",
      "fabric": "leather",
      "dye": "brown"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "White cotton shamma and jodhpur-style trousers; nobles wore lion-mane capes and headdresses; cartridge belts with modern rifles at Adwa.",
@@ -1031,6 +1141,11 @@
      "piece": "belt_pouches",
      "fabric": "leather",
      "dye": "black"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Dark blue tunic, white trousers in hot weather, kepi. Details changed after the 1889 republic.",
@@ -1076,6 +1191,11 @@
      "piece": "belt_pouches",
      "fabric": "leather",
      "dye": "black"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "French-influenced dark blue and red. Chile moved to Prussian styles in the 1890s.",
@@ -1121,6 +1241,11 @@
      "piece": "none",
      "fabric": "canvas",
      "dye": "undyed"
+    },
+    "bandolier": {
+     "piece": "none",
+     "fabric": "leather",
+     "dye": "brown"
     }
    },
    "note": "Regimental dress of furs, feathers and cowhide; regiments told apart by the colour of their cowhide shields. Cloth items here only stand in.",

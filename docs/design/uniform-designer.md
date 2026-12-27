@@ -28,6 +28,13 @@ Every number is an estimate from general textile knowledge, not a measurement. T
 
 Sample results: Prussian blue wool scores heat 95 and 7.6 kg; British khaki drill scores 28; the House field order 34; the Mahdist jibba 14. That's the ordering the period would suggest.
 
+## Hussar dress and bandoliers
+
+- **Frogging:** rows of horizontal braid across the chest (Brandenburgs), each with end loops and a toggle, in any braid colour, 3 to 18 rows. One option adds Hungarian knots on the sleeves. Frogging adds a little weight and cost, more for gold or silver, and makes the man a little easier to see.
+- **Dolman:** a short, close-fitting hussar jacket with a standing collar (coat slot).
+- **Pelisse:** the fur-trimmed over-jacket slung from the left shoulder (rolled-coat slot). It's put on at night, so it counts toward night warmth.
+- **Bandolier slot:** worn over the webbing, so a man can have both. The options are a single bandolier (50 rounds), two crossed (100 rounds), a waist cartridge belt (40) and a cavalry pouch belt (20). Reloading from a bandolier costs no extra AP (assumed). The Boer preset now wears crossed bandoliers.
+
 ## Citation cords
 
 A shoulder cord choice (Samuel, 2026-12-27), with colours gold, silver, red, green and red, yellow and green, blue, white and black:

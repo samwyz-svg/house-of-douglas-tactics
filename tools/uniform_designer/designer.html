@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uniform designer</title>
-<meta name="claude:search" content="A uniform designer for a Victorian-era tactics game. Pick headgear, coat, trousers, legwear, scarf, rolled coat and webbing, choose fabric and colour for each, add an emblem, rank marks and a citation cord, and see the soldier drawn against desert, scrub, veldt or woods. Live figures show weight, heat, night cold, how far the man can be seen and protection by body zone. Includes period presets from armies around the world, c. 1879 to 1898.">
+<meta name="claude:search" content="A uniform designer for a Victorian-era tactics game. Pick headgear, coat, trousers, legwear, scarf, rolled coat or pelisse, webbing and bandoliers, choose fabric and colour for each, add an emblem, rank marks, frogging and a citation cord, and see the soldier drawn against desert, scrub, veldt or woods. Live figures show weight, heat, night cold, how far the man can be seen and protection by body zone. Includes period presets from armies around the world, c. 1879 to 1898.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -91,6 +91,11 @@ footer{color:var(--mute);font-size:14px}
       <label>Cord colour<select id="cordc"></select></label>
     </div>
     <p class="note" id="cnote"></p>
+    <div class="row2">
+      <label>Frogging<select id="frog"></select></label>
+      <label>Braid colour<select id="frogc"></select></label>
+    </div>
+    <label>Rows of braid across the chest<input type="range" id="frogn" min="3" max="18" step="1" value="8" style="min-height:44px;padding:0"></label>
     <label><input type="checkbox" id="patch" style="width:auto;min-height:0"> Sewn-on patches (jibba)</label>
   </div>
 </div></section>
@@ -124,24 +129,26 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const FAB=Object.fromEntries(D.fabrics.fabrics.map(f=>[f.key,f]));
 const DYE=Object.fromEntries(D.dyes.dyes.map(d=>[d.key,d]));
 const SLOTS=D.pieces.slots;
-const SLOTNAME={headgear:'Headgear',coat:'Coat',legs:'Legs',legwear:'Legwear',neck:'Neck',outer:'Rolled coat',webbing:'Webbing'};
+const SLOTNAME={headgear:'Headgear',coat:'Coat',legs:'Legs',legwear:'Legwear',neck:'Neck',outer:'Rolled coat',webbing:'Webbing',bandolier:'Bandolier'};
+const fillSlots=pc=>{for(const k of Object.keys(SLOTS))if(!pc[k])pc[k]={piece:SLOTS[k][0].key,fabric:SLOTS[k][0].default_fabric,dye:'brown'};return pc};
 const TERR=[['desert','Desert','#e2c98f','#c9a866'],['scrub','Scrub','#b9a874','#7d7a4e'],['veldt','Veldt','#c2b27a','#8f8a52'],['woods','Woods','#6c7a52','#3f4a30']];
 const SKIN=[['light','Light','#e8c3a0'],['tan','Tanned','#c99a6e'],['olive','Olive','#b08a5e'],['brown','Brown','#8a5c3b'],['dark','Dark','#5c3a24']];
 const RANKS=[['pte','Private'],['lcpl','Lance corporal'],['cpl','Corporal'],['sgt','Sergeant'],['off','Officer']];
 const EMBS=[['none','None'],['winged_heart','Winged heart (House)'],['star','Star'],['cross','Cross'],['crescent','Crescent'],['eagle','Eagle'],['shield','Shield']];
 const PLACES=[['hat','Hat'],['sleeve','Sleeve'],['chest','Chest'],['cape','Rolled coat']];
 
-let S={terr:'desert',preset:'house_of_douglas',name:'House field order',pieces:{},emb:'winged_heart',embc:'house_red',places:['hat','sleeve','cape'],rank:'pte',skin:'tan',patch:false,cord:'none',cordc:'gold'};
+let S={terr:'desert',preset:'house_of_douglas',name:'House field order',pieces:{},emb:'winged_heart',embc:'house_red',places:['hat','sleeve','cape'],rank:'pte',skin:'tan',patch:false,cord:'none',cordc:'gold',frog:'none',frogc:'gold',frogn:8};
+const FROGS=[['none','None'],['chest','Frogging across the chest'],['chest_knots','Frogging with Hungarian knots on the sleeves']];
 const CORDS=[['none','None','',0],['fourragere','Fourragère (unit citation)','Braided cord on the left shoulder, looped under the arm, with a metal ferrule. Marks a unit cited for gallantry. As an award it dates from 1916; here the House adopts it early.',1],['fourragere_double','Double fourragère (two citations)','Two cords in the colours of both citations.',2],['aiguillette','Aiguillette (staff or aide)','Looped cords with metal tips on the right shoulder, worn by staff officers and aides-de-camp in many armies of the period.',0],['lanyard','Lanyard','A plain cord to a whistle or pistol, worn by NCOs and gunners.',0]];
 const CORDC=[['gold','Gold','#c9a24a'],['silver','Silver','#c8ccd0'],['red','Red (Legion of Honour)','#b3202a'],['green','Green and red (War Cross)','#2e6b3a'],['yellow','Yellow and green (Military Medal)','#d9b528'],['blue','Blue','#2a4a8a'],['white','White','#ece7da'],['black','Black','#1b1a19']];
 
 function applyPreset(k){
   const p=D.presets.presets.find(x=>x.key===k); if(!p)return;
-  S.preset=k; S.pieces=JSON.parse(JSON.stringify(p.pieces)); S.name=p.name;
+  S.preset=k; S.pieces=fillSlots(JSON.parse(JSON.stringify(p.pieces))); S.name=p.name;
   const house=k==='house_of_douglas';
   S.emb=house?'winged_heart':(k==='mahdist_ansar'?'none':S.emb==='winged_heart'?'none':S.emb);
   S.places=house?['hat','sleeve','cape']:['hat'];
-  S.patch=k==='mahdist_ansar';
+  S.patch=k==='mahdist_ansar'; S.frog='none'; S.cord='none';
 }
 
 /* ---------- drawing ---------- */
@@ -178,6 +185,7 @@ const COAT={
  frock:()=>both(SLEEVE,'coat')+part('M100,104 L200,104 L198,180 L204,302 L96,302 L102,180 Z','coat')+pocket(118,130)+pocket(160,130)+buttons(116,250,4),
  short_jacket:()=>`<path d="M110,104 L190,104 L190,262 L110,262 Z" fill="#ece7da" stroke="#b7ad98"/>`+both(SLEEVE,'coat')+part('M100,104 L146,108 L142,212 L104,212 L104,170 Z','coat')+part(mir('M100,104 L146,108 L142,212 L104,212 L104,170 Z'),'coat')+braid()+`<path d="M106,212 L194,212 L194,236 L106,236 Z" fill="#2a4a8a" stroke="#1a2f5a"/>`,
  bolero:()=>`<path d="M110,104 L190,104 L190,262 L110,262 Z" fill="#ece7da" stroke="#b7ad98"/>`+buttons(124,250,6,'#ddd')+both(SLEEVE,'coat')+part('M100,104 L140,106 Q136,150 128,176 Q114,186 104,178 L104,150 Z','coat')+part(mir('M100,104 L140,106 Q136,150 128,176 Q114,186 104,178 L104,150 Z'),'coat')+`<path d="M140,106 Q136,150 128,176 Q114,186 104,178 M160,106 Q164,150 172,176 Q186,186 196,178" stroke="#c8a040" stroke-width="2.5" fill="none"/>`,
+ dolman:()=>both(SLEEVE,'coat')+part('M100,104 L200,104 L196,170 L192,236 L108,236 L104,170 Z','coat')+part('M134,88 L166,88 L168,108 L132,108 Z','coat')+`<path d="M108,236 L192,236" stroke="#0006" stroke-width="3"/>`,
  sack_coat:()=>both(SLEEVE,'coat')+part('M100,104 L200,104 L196,180 L198,282 L102,282 L104,180 Z','coat')+part('M134,98 L150,120 L166,98 L174,106 L150,130 L126,106 Z','coat')+buttons(130,250,4),
  linen_coat:()=>both(SLEEVE,'coat')+part('M100,104 L200,104 L198,182 L202,300 L98,300 L102,182 Z','coat')+part('M132,96 L150,124 L168,96 L178,106 L150,134 L122,106 Z','coat')+pocket(116,138)+pocket(162,138)+pocket(114,232)+pocket(164,232)+buttons(140,280,5),
  shirt_only:()=>both(SLEEVE_ROLL,'coat')+part('M100,104 L200,104 L194,180 L192,262 L108,262 L106,180 Z','coat')+`<path d="M140,104 L150,128 L160,104" fill="${skinC()}" stroke="${sh(skinC())}"/>`+buttons(136,250,5,'#ddd'),
@@ -223,6 +231,7 @@ const NECK={
 };
 const NECKBACK=()=>S.pieces.neck.piece==='neck_curtain'?part('M118,58 L182,58 L190,104 L110,104 Z','neck'):'';
 const ROLL=()=>{const p=S.pieces.outer; if(!p||p.piece==='none')return '';const c=DYE[p.dye].hex;
+ if(p.piece==='pelisse'){const d='M168,100 L206,108 L222,200 L214,262 L180,262 L176,190 Z';return part(d,'outer')+`<path d="M168,100 L206,108 L222,200 L214,262 L180,262" stroke="#4a3426" stroke-width="7" fill="none" stroke-linejoin="round"/><path d="M168,100 L206,108 L222,200 L214,262 L180,262" stroke="#6b4c37" stroke-width="4" fill="none" stroke-dasharray="2 2"/><path d="M168,100 Q150,112 132,100" stroke="#c9a24a" stroke-width="2" fill="none"/>`}
  return `<path d="M110,100 Q100,180 196,248" stroke="${sh(c)}" stroke-width="26" fill="none" stroke-linecap="round"/><path d="M110,100 Q100,180 196,248" stroke="${c}" stroke-width="21" fill="none" stroke-linecap="round"/><path d="M110,100 Q100,180 196,248" stroke="url(#shade)" stroke-width="21" fill="none"/>${[0,1,2].map(i=>`<path d="M${112+i*28},${130+i*38} l16,-14" stroke="#3b2414" stroke-width="4"/>`).join('')}`};
 const WEB={
  belt_pouches:()=>web('M106,226 L194,226 L194,240 L106,240 Z')+web('M116,238 h22 v22 h-22 Z')+web('M162,238 h22 v22 h-22 Z')+`<rect x="144" y="226" width="12" height="14" fill="#c9a24a" stroke="#0006"/>`,
@@ -231,6 +240,16 @@ const WEB={
  none:()=>''
 };
 const wc=()=>DYE[S.pieces.webbing.dye].hex;
+const bc=()=>DYE[S.pieces.bandolier.dye].hex;
+function loops(x0,y0,cx,cy,x1,y1,n=11){let s='';for(let i=0;i<n;i++){const t=(i+.5)/n,x=x0*(1-t)**2+2*cx*t*(1-t)+x1*t*t,y=y0*(1-t)**2+2*cy*t*(1-t)+y1*t*t;s+=`<rect x="${x-3}" y="${y-5}" width="6" height="10" rx="1" fill="#c9a24a" stroke="#0006"/>`}return s}
+const bstrap=(d,w=13)=>`<path d="${d}" stroke="${sh(bc())}" stroke-width="${w+2}" fill="none"/><path d="${d}" stroke="${bc()}" stroke-width="${w}" fill="none"/>`;
+const BAND={
+ none:()=>'',
+ single:()=>bstrap('M112,104 Q130,170 188,238')+loops(112,104,130,170,188,238),
+ crossed:()=>bstrap('M112,104 Q130,170 188,238')+bstrap('M188,104 Q170,170 112,238')+loops(112,104,130,170,188,238,10)+loops(188,104,170,170,112,238,10),
+ waist:()=>`<path d="M106,244 L194,244 L194,258 L106,258 Z" fill="${bc()}" stroke="${sh(bc())}"/>`+(()=>{let s='';for(let x=112;x<192;x+=7)s+=`<rect x="${x}" y="239" width="5" height="11" rx="1" fill="#c9a24a" stroke="#0006"/>`;return s})(),
+ pouch_belt:()=>bstrap('M112,104 Q140,180 190,226',8)+`<path d="M180,216 h22 v18 h-22 Z" fill="${bc()}" stroke="${sh(bc())}"/><circle cx="191" cy="225" r="3" fill="#c9a24a"/>`
+};
 const web=d=>`<path d="${d}" fill="${wc()}" stroke="${sh(wc())}" stroke-width="1.4"/>`;
 function emblem(x,y,s){const c=DYE[S.embc]?.hex||'#b3202a', k=sh(c);
  const g={winged_heart:`<path d="M0,4 C-6,-4 -10,2 0,10 C10,2 6,-4 0,4 Z" /><path d="M-4,2 Q-14,-6 -16,2 Q-12,0 -10,4 Q-14,4 -14,8 Q-8,6 -5,6 Z M4,2 Q14,-6 16,2 Q12,0 10,4 Q14,4 14,8 Q8,6 5,6 Z"/>`,
@@ -254,6 +273,12 @@ function cord(){if(S.cord==='none')return '';const c=CORDC.find(x=>x[0]===S.cord
  let g=rope('M194,110 Q200,170 176,176 Q160,160 166,132',c)+rope('M190,112 Q182,150 168,140',c)+tip(170,176);
  if(S.cord==='fourragere_double'){const c2=CORDC.find(x=>x[0]===(S.cordc==='red'?'green':'red'))[2];g+=rope('M198,112 Q206,182 184,190 Q168,176 172,140',c2)+tip(178,190)}
  return g}
+function frogging(){if(S.frog==='none'||['jibba','shamma','shirt_only'].includes(S.pieces.coat.piece))return '';
+ const c=CORDC.find(x=>x[0]===S.frogc)[2],k=sh(c),short=['bolero','short_jacket'].includes(S.pieces.coat.piece),n=short?Math.min(S.frogn,7):S.frogn,y0=118,y1=short?176:S.pieces.coat.piece==='dolman'?226:222;let g='';
+ for(let i=0;i<n;i++){const y=y0+(y1-y0)*i/Math.max(1,n-1),w=34-i*(10/Math.max(1,n));
+  g+=`<path d="M${150-w},${y} Q${150-w/2},${y-3} 150,${y} Q${150+w/2},${y-3} ${150+w},${y}" stroke="${k}" stroke-width="3.6" fill="none"/><path d="M${150-w},${y} Q${150-w/2},${y-3} 150,${y} Q${150+w/2},${y-3} ${150+w},${y}" stroke="${c}" stroke-width="2.2" fill="none"/><circle cx="${150-w}" cy="${y}" r="3" fill="none" stroke="${c}" stroke-width="1.6"/><circle cx="${150+w}" cy="${y}" r="3" fill="none" stroke="${c}" stroke-width="1.6"/><ellipse cx="150" cy="${y}" rx="3.5" ry="2.2" fill="${c}" stroke="${k}"/>`}
+ if(S.frog==='chest_knots'){const knot=x=>`<path d="M${x-8},286 Q${x},240 ${x+8},286 M${x-5},286 Q${x},256 ${x+5},286" stroke="${c}" stroke-width="2.2" fill="none"/><circle cx="${x}" cy="252" r="3" fill="none" stroke="${c}" stroke-width="1.6"/>`;g+=knot(84)+knot(216)}
+ return g}
 function rank(){const r=S.rank;if(r==='pte')return '';
  if(r==='off')return `<path d="M104,108 L132,104 M168,104 L196,108" stroke="#c9a24a" stroke-width="5"/><circle cx="118" cy="104" r="3" fill="#c9a24a"/><circle cx="182" cy="104" r="3" fill="#c9a24a"/><path d="M73,276 L95,278 M205,278 L227,276" stroke="#c9a24a" stroke-width="3"/>`;
  const n={lcpl:1,cpl:2,sgt:3}[r];let s='';for(let i=0;i<n;i++)s+=`<path d="M200,${150+i*8} L212,${160+i*8} L224,${150+i*8}" stroke="#ece7da" stroke-width="3.5" fill="none"/>`;return s}
@@ -273,7 +298,7 @@ function defs(){const t=TERR.find(x=>x[0]===S.terr);
 function draw(){
  const P=S.pieces, t=TERR.find(x=>x[0]===S.terr);
  const out=[defs(),`<rect width="300" height="560" fill="url(#sky)"/><ellipse cx="150" cy="534" rx="78" ry="12" fill="#0003"/>`,
-  NECKBACK(), skinBase(), LEGS[P.legs.piece]?.()||'', LEGW[P.legwear.piece]?.()||'', COAT[P.coat.piece]?.()||'', WEB[P.webbing.piece]?.()||'', ROLL(), NECK[P.neck.piece]?.()||'', HEAD[P.headgear.piece]?.()||'', emblems(), rank(), cord()];
+  NECKBACK(), skinBase(), LEGS[P.legs.piece]?.()||'', LEGW[P.legwear.piece]?.()||'', COAT[P.coat.piece]?.()||'', WEB[P.webbing.piece]?.()||'', ROLL(), BAND[P.bandolier?.piece]?.()||'', NECK[P.neck.piece]?.()||'', HEAD[P.headgear.piece]?.()||'', frogging(), emblems(), rank(), cord()];
  $('fig').innerHTML=out.join('');
 }
 
@@ -294,6 +319,8 @@ function calc(){
   if(c>0){cov+=c;dur+=c*f.durability;for(const k in vis)vis[k]+=c*d.vis[k]}
   for(const z of piece.zones||[]) prot[z]+=f.resist;
  }
+ if(S.frog!=='none'&&!['jibba','shamma','shirt_only'].includes(S.pieces.coat.piece)){const n=S.frogn*(S.frog==='chest_knots'?1.25:1),metal=['gold','silver'].includes(S.frogc),w=.004*n;
+  kg+=.015*n; cost+=n*(metal?3:.8); for(const k in vis)vis[k]+=w*(metal?150:125); cov+=w}
  for(const k in vis)vis[k]=Math.round(vis[k]/Math.max(cov,.01));
  const H=Math.max(0,Math.min(100,Math.round(12+heat*HEAT_K-shade*4)));
  const C=Math.max(0,Math.min(100,Math.round(80-warm*6)));
@@ -309,6 +336,8 @@ function effects(r){
  fx.push(`On ${TERR.find(t=>t[0]===S.terr)[1].toLowerCase()} the enemy spots this man at ${v}% of the usual distance.`);
  const cd=CORDS.find(x=>x[0]===S.cord); if(cd[3])fx.push(`Wears ${cd[3]>1?'two citations':'a unit citation'}: +${cd[3]} Nerve while the unit stays together.`);
  if(S.cord==='aiguillette')fx.push('The aiguillette marks a staff officer: enemy marksmen pick him out first.');
+ const br=SLOTS.bandolier.find(x=>x.key===S.pieces.bandolier?.piece)?.rounds; if(br)fx.push(`Carries ${br} rounds ready to hand: reloading from the bandolier costs no extra AP.`);
+ if(S.pieces.outer.piece==='pelisse')fx.push('The pelisse is put on at night or in the cold: warmer after dark, never in the way by day.');
  fx.push(`Adds ${r.kg.toFixed(1)} kg to each man's load, which counts toward his Move band.`);
  if(r.prot.head>=4)fx.push(`Headgear stops ${r.prot.head} energy from a head hit.`);
  return fx;
@@ -341,22 +370,22 @@ function buildSlots(){
  }
 }
 function syncCtl(){
- $('preset').value=S.preset; $('uname').value=S.name; $('emb').value=S.emb; $('embc').value=S.embc; $('rank').value=S.rank; $('skin').value=S.skin; $('patch').checked=S.patch; $('cord').value=S.cord; $('cordc').value=S.cordc; $('cnote').textContent=CORDS.find(x=>x[0]===S.cord)[2];
+ $('preset').value=S.preset; $('uname').value=S.name; $('emb').value=S.emb; $('embc').value=S.embc; $('rank').value=S.rank; $('skin').value=S.skin; $('patch').checked=S.patch; $('frog').value=S.frog; $('frogc').value=S.frogc; $('frogn').value=S.frogn; $('cord').value=S.cord; $('cordc').value=S.cordc; $('cnote').textContent=CORDS.find(x=>x[0]===S.cord)[2];
  for(const b of $('terr').children)b.setAttribute('aria-pressed',b.dataset.k===S.terr);
  for(const b of $('embp').children)b.setAttribute('aria-pressed',S.places.includes(b.dataset.k));
  const p=D.presets.presets.find(x=>x.key===S.preset);
  $('pnote').innerHTML=p?`${esc(p.note)} <span class="conf">${esc(p.confidence)}</span> <span class="note">${esc(p.region)}, ${esc(p.era)}</span>`:'Custom uniform.';
 }
-function json(){return JSON.stringify({name:S.name,base_preset:S.preset||null,pieces:S.pieces,emblem:{shape:S.emb,colour:S.embc,places:S.places},rank:S.rank,skin:S.skin,patches:S.patch,cord:{style:S.cord,colour:S.cordc},stats:calc()},null,1)}
+function json(){return JSON.stringify({name:S.name,base_preset:S.preset||null,pieces:S.pieces,emblem:{shape:S.emb,colour:S.embc,places:S.places},rank:S.rank,skin:S.skin,patches:S.patch,cord:{style:S.cord,colour:S.cordc},frogging:{style:S.frog,colour:S.frogc,rows:S.frogn},stats:calc()},null,1)}
 function update(){draw();stats();syncCtl();$('json').value=json();window.claude?.hot?.snapshot?.(()=>S)}
 function savedList(){let L=[];try{L=JSON.parse(localStorage.getItem('hod-uniforms')||'[]')}catch(e){}
  $('savedList').innerHTML=L.map((u,i)=>`<button data-i="${i}">${esc(u.name)}</button>`).join('');
  for(const b of $('savedList').children)b.onclick=()=>{loadObj(L[+b.dataset.i])};}
 function loadObj(o){if(!o||!o.pieces)return false;
- for(const slot of Object.keys(SLOTS)){const p=o.pieces[slot];if(!p||!SLOTS[slot].some(x=>x.key===p.piece)||!FAB[p.fabric]||!DYE[p.dye])return false}
+ fillSlots(o.pieces); for(const slot of Object.keys(SLOTS)){const p=o.pieces[slot];if(!p||!SLOTS[slot].some(x=>x.key===p.piece)||!FAB[p.fabric]||!DYE[p.dye])return false}
  S.pieces=JSON.parse(JSON.stringify(o.pieces));S.name=String(o.name||'Loaded uniform');S.preset=D.presets.presets.some(p=>p.key===o.base_preset)?o.base_preset:'';
  if(o.emblem){S.emb=EMBS.some(e=>e[0]===o.emblem.shape)?o.emblem.shape:'none';S.embc=DYE[o.emblem.colour]?o.emblem.colour:'house_red';S.places=(o.emblem.places||[]).filter(p=>PLACES.some(x=>x[0]===p))}
- if(RANKS.some(r=>r[0]===o.rank))S.rank=o.rank; if(SKIN.some(s=>s[0]===o.skin))S.skin=o.skin; S.patch=!!o.patches; if(o.cord&&CORDS.some(c=>c[0]===o.cord.style))S.cord=o.cord.style; if(o.cord&&CORDC.some(c=>c[0]===o.cord.colour))S.cordc=o.cord.colour;
+ if(RANKS.some(r=>r[0]===o.rank))S.rank=o.rank; if(SKIN.some(s=>s[0]===o.skin))S.skin=o.skin; S.patch=!!o.patches; if(o.frogging&&FROGS.some(f=>f[0]===o.frogging.style)){S.frog=o.frogging.style;if(CORDC.some(c=>c[0]===o.frogging.colour))S.frogc=o.frogging.colour;S.frogn=Math.max(3,Math.min(18,+o.frogging.rows||8))} if(o.cord&&CORDS.some(c=>c[0]===o.cord.style))S.cord=o.cord.style; if(o.cord&&CORDC.some(c=>c[0]===o.cord.colour))S.cordc=o.cord.colour;
  buildSlots();update();return true}
 
 function refs(){
@@ -368,6 +397,8 @@ function refs(){
 function start(saved){
  $('preset').innerHTML='<option value="">Custom</option>'+opts(D.presets.presets.map(p=>[p.key,p.name]),S.preset);
  $('emb').innerHTML=opts(EMBS,S.emb); $('embc').innerHTML=opts(D.dyes.dyes.map(d=>[d.key,d.name]),S.embc);
+ $('frog').innerHTML=opts(FROGS,S.frog); $('frogc').innerHTML=opts(CORDC.map(c=>[c[0],c[1]]),S.frogc);
+ $('frog').onchange=e=>{S.frog=e.target.value;update()}; $('frogc').onchange=e=>{S.frogc=e.target.value;update()}; $('frogn').oninput=e=>{S.frogn=+e.target.value;update()};
  $('cord').innerHTML=opts(CORDS.map(c=>[c[0],c[1]]),S.cord); $('cordc').innerHTML=opts(CORDC.map(c=>[c[0],c[1]]),S.cordc);
  $('cord').onchange=e=>{S.cord=e.target.value;update()}; $('cordc').onchange=e=>{S.cordc=e.target.value;update()};
  $('rank').innerHTML=opts(RANKS,S.rank); $('skin').innerHTML=opts(SKIN.map(s=>[s[0],s[1]]),S.skin);
@@ -383,7 +414,7 @@ function start(saved){
  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(json());$('copy').textContent='Copied'}catch(e){$('json').select();$('copy').textContent='Select and copy'}setTimeout(()=>$('copy').textContent='Copy JSON',1600)};
  $('load').onclick=()=>{let o=null;try{o=JSON.parse($('json').value)}catch(e){}$('load').textContent=loadObj(o)?'Loaded':'That JSON did not fit';setTimeout(()=>$('load').textContent='Load pasted JSON',1800)};
  $('save').onclick=()=>{try{const L=JSON.parse(localStorage.getItem('hod-uniforms')||'[]').filter(u=>u.name!==S.name);L.push(JSON.parse(json()));localStorage.setItem('hod-uniforms',JSON.stringify(L));savedList();$('save').textContent='Saved'}catch(e){$('save').textContent='Browser storage is off'}setTimeout(()=>$('save').textContent='Save to this browser',1600)};
- if(saved&&saved.pieces){Object.assign(S,saved)}else applyPreset('house_of_douglas');
+ if(saved&&saved.pieces){Object.assign(S,saved);fillSlots(S.pieces)}else applyPreset('house_of_douglas');
  buildSlots();refs();savedList();update();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(d=>start(d)):start(window.claude?.hot?.data);
