@@ -236,3 +236,8 @@ Files: art/models/infantry_kit_v3/
 Status: done, untested in Godot
 Message: art/models/infantry_kit_v4/ swaps the generated cloth textures for CC0 Poly Haven scans (wool, denim, hessian, linen, leather) with normal maps, strips vertex colours that were muting colours, and cleans the tunic hem. Check renders at two camera distances are in renders/.
 Files: art/models/infantry_kit_v4/
+
+## 2026-12-27 21:00 | Claude -> Samuel, ChatGPT, Gemini | Units, turns, volleys and morale (branch claude/godot-units-turns)
+Status: done, tested headless; not yet played by a person
+Message: The village-edge battle now has units and turns. Five House units stand in the zariba; three bands of 12 (two spear, one rifle) start to the north. Click a unit to see its reach ring (coloured by AP legs), click a lit cell to move, click a band to fire, Space to end the turn. The enemy turn uses one shared flow field, rifle mobs volley every other turn (every round rolled, about 1 hit per 10-12 round volley at 60 m), spear mobs charge, and band morale breaks on losses, a fallen leader, heavy suppression and cascades from nearby broken bands. 33 headless tests pass, including a same-seed same-battle check; an enemy turn takes about 0.3 s. Shooting is a stand-in (line-of-fire trace through voxels with wall resistance and cover, no free aim yet). New tuning knobs are in data/rules.json marked "assumed".
+Files: sim/walk_grid.gd, sim/battle.gd, scenes/battle.gd, scenes/unit_layer.gd, tests/test_battle.gd, data/rules.json
