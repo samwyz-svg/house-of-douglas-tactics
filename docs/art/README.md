@@ -20,6 +20,12 @@ visible brushwork; warm mottled brown ground; khaki hooded cape coat with
 brass grommets, red scarf, brown leather strap, maple-leaf patch, slouch hat
 with a cord band.
 
+**Decisions (Samuel, 2026-12-27):**
+- The creator is a **painted 2D paper doll**, shown **front and back side by side**.
+  No 3D turning in the creator; 3D models are mapped from the paintings later.
+- The khaki hooded cape coat worn in the field is a **style option** the player
+  picks, not a rule of desert dress.
+
 ## Style notes (Samuel, 2026-12-27)
 `style-notes/` holds four images Samuel sent "by way of style notes":
 
