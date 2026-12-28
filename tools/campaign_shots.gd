@@ -12,7 +12,7 @@ func _init() -> void:
 	BattleChoice.campaign = Campaign.start(GameData.load_all(), int(args[1]))
 	change_scene_to_file("res://scenes/camp.tscn")
 	await _shot(args[0] + "/0_camp.png")
-	for i in 3:
+	for i in BattleChoice.campaign.def["battles"].size():
 		current_scene._buy("stores")
 		current_scene._go()
 		await _wait(8)

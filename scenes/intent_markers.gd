@@ -13,6 +13,9 @@ const LOOKS := {
 	"regroup": ["Will come back", "e0a0ff"],
 	"waver": ["Wavering", "9fd0ff"],
 	"enter": ["Movement in the scrub", "f0e6d2"],
+	"hold": ["Holding", "d8c8a8"],
+	"asleep": ["Asleep", "9fd0ff"],
+	"bolt": ["GETTING AWAY", "ffc850"],
 }
 const SENTENCES := {
 	"charge": "will charge the %s",
@@ -23,6 +26,9 @@ const SENTENCES := {
 	"reform": "is broken, but the commander is about to rally it",
 	"regroup": "is broken, but is about to turn round and come on again",
 	"waver": "has lost its leader and will stand still",
+	"hold": "will hold its ground until somebody comes close",
+	"asleep": "is asleep until the alarm",
+	"bolt": "is making for the edge of the map",
 }
 const WIDTH_M := 0.34
 const HEAD_M := 1.5
@@ -54,7 +60,7 @@ func update(sim: BattleSim) -> void:
 	for b: BattleSim.Band in sim.bands:
 		var lbl := _labels[b.id]
 		var it := sim.intent(b)
-		lbl.visible = LOOKS.has(it["kind"])
+		lbl.visible = LOOKS.has(it["kind"]) and not b.orders.get("sneak", false)
 		if not lbl.visible:
 			continue
 		var look: Array = LOOKS[it["kind"]]

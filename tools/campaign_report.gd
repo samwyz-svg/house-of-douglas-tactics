@@ -7,6 +7,7 @@
 extends SceneTree
 
 const AutoPlayer := preload("res://tools/auto_player.gd")
+const MissionPlayer := preload("res://tools/mission_player.gd")
 
 
 func _init() -> void:
@@ -52,8 +53,13 @@ func _fight(c: Campaign, data: GameData, train: bool, arms: bool) -> void:
 	c.set_up(key)
 	var s := BattleSim.create(data, key, grid)
 	c.send(s)
+	MissionPlayer.man_guns(s)
 	s.start_battle()
 	while s.outcome == BattleSim.ONGOING and s.turn <= 25:
+		if s.goal != null:
+			MissionPlayer.play_turn(s)
+			s.end_turn()
+			continue
 		for u in s.living(BattleSim.HOUSE):
 			if key == "tofrek" and u.cell.x < 23:
 				AutoPlayer.run_in(s, u)

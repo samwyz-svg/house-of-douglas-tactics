@@ -137,6 +137,13 @@ func _play_chunk(chunk: Array) -> void:
 	var enters: Array = []
 	var ability := {}
 	var reacting := -1             # an overwatch shot is about to start
+	var shown := {}                # raiders who come into view before they move
+	for e in chunk:
+		if e["t"] == "blast":
+			battle.world.set_process(false)          # walls stand until it goes off
+		elif e["t"] == "reveal" and chunk.any(func(m): return m["t"] == "move" and m["id"] == e["id"]):
+			shown[e["id"]] = true
+			_reveal(e)
 	for e in chunk:
 		match e["t"]:
 			"move":
@@ -158,11 +165,17 @@ func _play_chunk(chunk: Array) -> void:
 					beats.append([[e], []])
 			"melee":
 				beats.append([[e], []])
+			"blast":
+				e["shell"] = not beats.is_empty() and beats[-1][0][0]["t"] == "shot"
+				beats.append([[e], []])
 			"hit", "death", "state":
 				if beats.is_empty():
 					after.append(e)
 				else:
 					beats[-1][1].append(e)
+			"reveal":
+				if not shown.has(e["id"]):
+					after.append(e)
 			_:
 				after.append(e)
 	_place_arrivals(enters, chunk)
@@ -250,7 +263,9 @@ func _place_arrivals(enters: Array, chunk: Array) -> void:
 				first = m["path"][0]
 				break
 		fig.position = sim.walk.world_pos(first)
-		fig.visible = true
+		fig.visible = not sim.bands[sim.units[e["id"]].band].orders.get("sneak", false)       # see _reveal
+	for gun in sim.guns:
+		battle._guns[gun.id].visible = gun.here
 
 
 ## A short headline for each enemy band's step, so the turn can be read without the log.
@@ -264,6 +279,8 @@ func _announce(moves: Array, beats: Array, enters: Array) -> void:
 	if id < 0:
 		return
 	var u: BattleSim.Unit = sim.units[id]
+	if u.side == BattleSim.ENEMY and not enters.is_empty() and sim.bands[u.band].orders.get("sneak", false):
+		return                         # nobody has noticed
 	if u.side == BattleSim.NEUTRAL:
 		banner("The horses bolt!")
 		return
@@ -358,8 +375,53 @@ func _speed_of(u: BattleSim.Unit) -> float:
 
 
 ## Events only some battles have.
-func _play_other(_e: Dictionary) -> void:
-	pass
+func _play_other(e: Dictionary) -> void:
+	match e["t"]:
+		"cut":
+			sound.at("hit_ground", _figure(e["id"]).position)
+			fx.puff(_figure(e["id"]).position)
+		"alarm":
+			banner("The alarm is up!", Color("ff6a50"), 1.2)
+			sound.flat("enemy_turn")
+			await _wait(0.8)
+		"wake":
+			for id in sim.bands[e["band"]].members:
+				if sim.units[id].active():
+					battle._pose(sim.units[id])
+			await _band_news(e["band"], "%s wakes!", Color("ffb040"), "charge")
+		"gun":
+			battle._guns[e["n"]].wreck()
+		"reveal":
+			_reveal(e)
+			sound.at("cry", _figure(e["id"]).position, -6.0)
+			fx.floating_text(_figure(e["id"]).position + Vector3(0, 2.4, 0), "Raider!", Color("ff6a50"))
+			await _wait(0.4)
+		"store":
+			_follow(sim.walk.world_pos(sim.goal.stores[e["n"]]), 0.4)
+			battle.burn_store(e["n"])
+			var ours: bool = sim.goal.kind == "guard"
+			banner("A store is burning!", Color("ff6a50") if ours else Color("ffd24a"), 1.2)
+			sound.flat("ui_refuse" if ours else "your_turn")
+			await _wait(1.0)
+		"freed":
+			battle._refresh()
+			fx.floating_text(_figure(e["id"]).position + Vector3(0, 2.4, 0), "Free!", Color("9fe08a"))
+			await _wait(0.3)
+		"seen", "taken":
+			battle._show_goal()
+			var names: Array = sim.goal.def.get("names", [])
+			banner("%s: %s" % [names[e["n"]] if e["n"] < names.size() else "The place", "seen" if e["t"] == "seen" else "taken"], Color("ffd24a"), 1.0)
+			sound.flat("your_turn")
+			await _wait(0.6)
+		"out":
+			_figure(e["id"]).visible = false
+
+
+## A raider who has been hidden steps into the light.
+func _reveal(e: Dictionary) -> void:
+	var fig := _figure(e["id"])
+	fig.position = sim.walk.world_pos(e["cell"])
+	fig.visible = true
 
 
 ## Everyone about to fire turns and brings his rifle up before the first round.
@@ -397,7 +459,9 @@ func _play_beats(beats: Array) -> void:
 		var lead: Array = beats[i][0]
 		if beats[i].size() > 2:
 			fx.floating_text(_figure(beats[i][2]).position + Vector3(0, 2.2, 0), "Overwatch", Color("9fd0ff"))
-		if lead[0]["t"] == "shot":
+		if lead[0]["t"] == "blast":
+			last = maxf(last - gap, _boom(lead[0], beats[i][1]))
+		elif lead[0]["t"] == "shot":
 			last = maxf(last - gap, _fire(lead, beats[i][1]))
 		else:
 			last = maxf(last - gap, _strike(lead[0], beats[i][1]))
@@ -419,9 +483,28 @@ func _gap_after(beats: Array, i: int) -> float:
 	var b: Dictionary = beats[i + 1][0][0]
 	if a["t"] == "melee" or b["t"] == "melee":
 		return STRIKE_GAP_S
+	if b["t"] == "blast":
+		return 0.02
 	if beats[i + 1].size() > 2:
 		return REACTION_GAP_S
 	return BURST_GAP_S if a["id"] == b["id"] else VOLLEY_GAP_S
+
+
+## A shell bursts, or a stick is thrown and goes off. Returns how long until it does.
+func _boom(e: Dictionary, results: Array) -> float:
+	var by := _figure(e["id"])
+	var delay := BattleFx.flight_time(by.position.distance_to(e["at"]))
+	if not e["shell"]:
+		delay = 0.75
+		by.face_dir(e["at"] - by.position)
+		fx.toss(by.position + Vector3(0, 1.5, 0), e["at"], delay)
+	_later(delay, func():
+		fx.blast(e["at"], e["radius"])
+		sound.at("blast", e["at"])
+		cam.shake(0.5 + float(e["radius"]) * 0.2)
+		battle.world.set_process(true))
+	_land_later(results, delay, e["at"] - by.position, true)
+	return delay
 
 
 ## Fires one round. Its hits land when the bullet arrives. Returns that delay.
@@ -433,6 +516,10 @@ func _fire(shots: Array, results: Array) -> float:
 	var man := fig.man(int(e.get("man", 0)))
 	var heavy: bool = e["weapon"] in HEAVY_WEAPONS
 	man.kick(heavy)
+	if shooter.weapons.any(func(w): return w.has("gun") and w["key"] == e["weapon"]):
+		var gun: GunModel = battle._guns[shooter.weapons.filter(func(w): return w.has("gun"))[0]["gun"]]
+		gun.face(e["to"] - e["from"])
+		gun.kick()
 	# The sim fires every round from the leader's place; draw it from the man's.
 	var shift := man.global_position - fig.global_position
 	fx.muzzle(e["from"] + shift, e["to"], shooter.side == BattleSim.ENEMY)
@@ -599,7 +686,7 @@ func _centre_of_beats(beats: Array) -> Vector3:
 	for beat in beats:
 		var e: Dictionary = beat[0][0]
 		var a := _figure(e["id"]).position
-		var b := a
+		var b: Vector3 = e.get("at", a)
 		if e["target"] >= 0:
 			b = _figure(e["target"]).position
 		c += a.lerp(b, 0.6)

@@ -95,6 +95,10 @@ func show_unit(sim: BattleSim, u: BattleSim.Unit, head: String, states: PackedSt
 		more.append("Strike %d AP" % int(u.melee.get("melee_ap", 1)))
 	if u.dressings > 0 or sim.data.units[u.key].has("dressings"):
 		more.append("Dressings %d/%d" % [u.dressings, int(sim.data.units[u.key]["dressings"])])
+	if not u.weapons.is_empty() and u.weapon().has("left"):
+		more.append("Shells %d" % (u.weapon()["left"] + u.weapon()["mag"]))
+	if sim.data.units[u.key].has("sticks"):
+		more.append("Dynamite %d   Grenades %d" % [u.sticks, u.grenades])
 	_weapon.text = "  +  ".join(arms)
 	_weapon.visible = _weapon.text != ""
 	_more.text = "   ".join(more)

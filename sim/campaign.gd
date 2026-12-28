@@ -13,12 +13,13 @@ extends RefCounted
 const SAVE := "user://campaign.json"
 const LEADER := "hero_marksman"
 const MEDIC := "medic"
+const ENGINEER := "engineer"
 const FIGHTER := "swordsman"      # can be hired, once
 
 var data: GameData
 var def: Dictionary
 ## {seed, battle, wins, money, surgeon, stores, broken, last, raid, people, upgrades}. battle = index of
-## the next one. people: [{id, name, trade: man, scout, nco, medic, fighter or officer, unit,
+## the next one. people: [{id, name, trade: man, scout, nco, medic, engineer, fighter or officer, unit,
 ## battles, xp, dead, back, job, stats, skills, spent, alone, step}]; unit is set for all but
 ## men and scouts; back = index of the first battle he is fit for; job = the unit he is trained
 ## to lead or be (a key of growth.trees); start = XP he had to spend from
@@ -46,7 +47,8 @@ static func start(d: GameData, seed_value: int, save_path := SAVE) -> Campaign:
 		c._add(c._new_name("man"), "man")
 	for i in int(c.def["start"]["scouts"]):
 		c._add(c._new_name("scout"), "scout")
-	c._add_medic()
+	for key in [MEDIC, ENGINEER]:
+		c._add_only(key)
 	c.save()
 	return c
 
@@ -80,8 +82,9 @@ static func load_saved(d: GameData, save_path := SAVE) -> Campaign:
 		p["xp"] = p.get("xp", p["battles"] * int(c.def["xp_per_battle"]))
 		for key in ["id", "battles", "xp", "back"]:
 			p[key] = int(p[key])
-	if c.people("medic").is_empty():                               # or a medic
-		c._add_medic()
+	for key in [MEDIC, ENGINEER]:                                  # or a medic or an engineer
+		if c.people(key).is_empty():
+			c._add_only(key)
 	c._add_growth()
 	for p in c.s["people"]:
 		for key in ["spent", "step", "start"]:
@@ -134,11 +137,11 @@ func _add(name: String, trade: String, unit := "") -> void:
 	_add_growth()
 
 
-## The one who serves now; a dead one before him no longer stands for the unit.
-func _add_medic() -> void:
-	for p in people("medic"):
+## The medic or engineer who serves now; a dead one before him no longer stands for the unit.
+func _add_only(key: String) -> void:
+	for p in people(key):
 		p["unit"] = ""
-	_add(data.units[MEDIC]["name"], "medic", MEDIC)
+	_add(data.units[key]["name"], key, key)
 
 
 func _new_name(trade: String) -> String:
@@ -359,8 +362,8 @@ func can_buy(what: String) -> bool:
 	match what:
 		"surgeon":
 			return not s["surgeon"]
-		"medic":
-			return people("medic").all(func(p): return p["dead"])
+		"medic", "engineer":
+			return people(what).all(func(p): return p["dead"])
 		"fighter":
 			return holder(FIGHTER).is_empty()
 		"stores":
@@ -372,7 +375,7 @@ func price(what: String) -> int:
 	return int(def[what]["cost"] if def.has(what) else def["recruit"][what])
 
 
-## what: man, scout, medic, fighter, surgeon or stores. The last two are for the next battle only.
+## what: man, scout, medic, engineer, fighter, surgeon or stores. The last two are for the next battle only.
 func buy(what: String) -> bool:
 	if not can_buy(what):
 		return false
@@ -382,8 +385,8 @@ func buy(what: String) -> bool:
 			s["surgeon"] = true
 		"stores":
 			s["stores"] += 1
-		"medic":
-			_add_medic()
+		"medic", "engineer":
+			_add_only(what)
 		"fighter":
 			_add(data.units[FIGHTER]["name"], "fighter", FIGHTER)
 		_:
@@ -432,7 +435,7 @@ func enemy_points() -> int:
 	var b := next_battle()
 	if b.has("battle"):
 		return Skirmish.battle_cost(data, {"bands": _bands(data.battles[b["battle"]]["bands"], b)})
-	return roundi(int(b["limit"]) * int(b["enemy_pct"]) / 100.0)
+	return Missions.points(data, options()) if b.has("mission") else roundi(int(b["limit"]) * int(b["enemy_pct"]) / 100.0)
 
 
 ## A hand-built battle's bands, at the size this campaign wants them.
@@ -448,7 +451,7 @@ func options() -> Dictionary:
 	var b := next_battle()
 	if b.has("battle"):
 		return {}
-	return {"seed": _battle_seed(), "limit": int(b["limit"]), "enemy_pct": int(b["enemy_pct"]), "site": b["site"]}
+	return {"seed": _battle_seed(), "limit": int(b["limit"]), "enemy_pct": int(b["enemy_pct"]), "site": b.get("site", ""), "mission": b.get("mission", "")}
 
 
 func _battle_seed() -> int:
@@ -470,14 +473,20 @@ func set_up(key: String) -> void:
 		for bd in b["bands"]:
 			if int(bd.get("enter_turn", 0)) > 1:
 				bd["enter_turn"] = int(bd["enter_turn"]) + raid_delay()
-		b["briefing"] += " Their ammunition is gone and nobody saw it coming: the reserves are %d turns behind." % raid_delay()
+		b["briefing"] += " Nobody saw the raid coming: their reserves are %d turns behind." % raid_delay()
+	if _raid_counts() and s["raid"].get("done", false):
+		for gun in b.get("guns", []):
+			if gun["key"] == "field_gun":
+				gun["rounds"] = int(def["raid"]["shells"])
+		b["briefing"] += " Their ammunition went up in the raid: %d rounds are left for each gun." % int(def["raid"]["shells"])
 	b["budget"] = limit()
 	b["pools"] = {"man": people("man", "fit").size(), "scout": people("scout", "fit").size()}
 	# Only the company's own: a fighter on the roster of the points battles stays there.
 	b["house"] = b["house"].filter(func(h): return data.units[h["unit"]]["kind"] == "team" \
 			or s["people"].any(func(p): return p["unit"] == h["unit"]))
-	if not holder(FIGHTER).is_empty() and not b["house"].any(func(h): return h["unit"] == FIGHTER):
-		b["house"].append({"unit": FIGHTER, "at": b["house"][0]["at"].duplicate()})      # he finds room next to the first
+	for key_of in [FIGHTER, ENGINEER]:
+		if not holder(key_of).is_empty() and not b["house"].any(func(h): return h["unit"] == key_of):
+			b["house"].append({"unit": key_of, "at": b["house"][0]["at"].duplicate()})      # he finds room next to the first
 	for h in b["house"]:
 		h["reserve"] = true
 		h.erase("men")
@@ -494,11 +503,11 @@ func set_up(key: String) -> void:
 	_default_lineup(b)
 
 
-## An officer, then NCOs each with a team of his own kind and a machine gun, all
+## An officer, the engineer where there is a wall to blow in, then NCOs each with a team of his own kind and a machine gun, all
 ## at their standard size; then more rifle teams, then more men, for as long as there
 ## are points and men.
 func _default_lineup(b: Dictionary) -> void:
-	var wants: Array = [LEADER]
+	var wants: Array = [LEADER, ENGINEER] if next_battle().get("mission", "") == "stronghold" else [LEADER]
 	for p in people("nco", "fit"):
 		wants.append_array([p["unit"], data.units[p["unit"]]["leads"]["units"][0], "fire_team"])
 	var kitty := {"points": int(b["budget"]), "pools": b["pools"].duplicate(), "room": 0}   # room: teams the NCOs so far can still take
@@ -693,7 +702,11 @@ func raid_options(size: int) -> Dictionary:
 
 ## Turns the enemy's later bands are held up in the next battle.
 func raid_delay() -> int:
-	return s["raid"].get("delay", 0) if def.has("raid") and s["battle"] == int(def["raid"]["before"]) else 0
+	return s["raid"].get("delay", 0) if _raid_counts() else 0
+
+
+func _raid_counts() -> bool:
+	return def.has("raid") and s["battle"] == int(def["raid"]["before"])
 
 
 ## Books a raid that is over, once. party: as raid_options gave it. Returns the

@@ -10,10 +10,13 @@ const COMPASS := {"n": "north", "e": "east", "s": "south", "w": "west"}
 const COLOURS := ["#c9452e", "#d9a22b", "#3f7fbf", "#e07b39", "#8b5a2b", "#7d4fa8", "#4f9d69", "#c75d8f", "#5bb5b0", "#a3a847", "#e8d9b0", "#777f8f", "#2f5d50", "#f0a6a0", "#5a3d7a", "#b5d36a"]
 
 
-## options: {seed, limit, enemy_pct, region, site}; region and site may be left out. Registers the battle as
+## options: {seed, limit, enemy_pct, region, site, mission}; the last three may be left out. mission: a key of
+## data/missions.json, see Missions. Registers the battle as
 ## data.battles["skirmish"] and returns {grid, layout, battle}.
 ## map: what RegionMap.build gave for this seed, if the caller still has it.
 static func make(data: GameData, options: Dictionary, map := {}) -> Dictionary:
+	if options.get("mission", "") != "":
+		return Missions.make(data, options, map)
 	var seed_value := int(options.get("seed", 1))
 	var region: String = options.get("region", "sudan")
 	var limit := int(options.get("limit", 240))
@@ -25,7 +28,7 @@ static func make(data: GameData, options: Dictionary, map := {}) -> Dictionary:
 	var enemy_limit := roundi(limit * int(options.get("enemy_pct", 100)) / 100.0)
 	var force := buy_force(data, region, enemy_limit, rng)
 	var site: Dictionary = {}
-	for s in data.skirmish["regions"][region]["sites"]:
+	for s in data.skirmish["regions"][region]["sites"] + data.missions["missions"].map(func(x): return {"key": x["site"], "name": x["name"], "text": x["text"]}):
 		if s["key"] == layout["site"]:
 			site = s
 	var b := {

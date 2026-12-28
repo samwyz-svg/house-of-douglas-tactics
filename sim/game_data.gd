@@ -16,6 +16,7 @@ var abilities: Dictionary = {}
 var sounds: Dictionary = {}
 var battles: Dictionary = {}     # key -> battle setup
 var skirmish: Dictionary = {}    # points battles on generated maps
+var missions: Dictionary = {}    # other kinds of battle on generated maps, see missions.gd
 var campaign: Dictionary = {}    # the linked battles, see campaign.gd
 var stealth: Dictionary = {}     # the night raid, see stealth_sim.gd
 var growth: Dictionary = {}      # stats and skills of the company
@@ -82,6 +83,7 @@ func _load() -> void:
 		abilities[a["key"]] = a
 	sounds = _read_json(DATA_DIR + "/sounds.json")
 	skirmish = _read_json(DATA_DIR + "/skirmish.json")
+	missions = _read_json(DATA_DIR + "/missions.json")
 	campaign = _read_json(DATA_DIR + "/campaign.json")
 	stealth = _read_json(DATA_DIR + "/stealth.json")
 	growth = _read_json(DATA_DIR + "/growth.json")

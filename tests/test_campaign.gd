@@ -22,7 +22,7 @@ func _sim(c: Campaign) -> BattleSim:
 		key = Skirmish.KEY
 		var made := Skirmish.make(data, o)
 		grid = made["grid"]
-		check_eq(made["layout"]["site"], c.next_battle()["site"], "the site asked for")
+		check_eq(made["battle"].get("mission", made["layout"]["site"]), c.next_battle().get("mission", c.next_battle().get("site", "")), "the site asked for")
 	c.set_up(key)
 	return BattleSim.create(data, key, grid)
 
@@ -53,17 +53,17 @@ func _fight(c: Campaign, outcome: int, downed: Array = []) -> Dictionary:
 	return c.finish(s)
 
 
-func test_three_wins() -> void:
+func test_four_wins() -> void:
 	var c := _new()
 	var money: int = c.s["money"]
-	for i in 3:
+	for i in 4:
 		check(not c.over(), "battle %d is on" % i)
 		var r := _fight(c, BattleSim.WON)
 		money += r["pay"] - r["wages"]
 		check_eq(c.s["money"], money, "paid")
 		check(r["dead"].is_empty() and r["wounded"].is_empty(), "nobody was hurt")
-	check(c.over() and c.s["wins"] == 3, "done")
-	check_eq(c.ending(), c.def["endings"][3])
+	check(c.over() and c.s["wins"] == 4, "done")
+	check_eq(c.ending(), c.def["endings"][4])
 
 
 func test_the_wounded_miss_one_battle_and_the_dead_all() -> void:

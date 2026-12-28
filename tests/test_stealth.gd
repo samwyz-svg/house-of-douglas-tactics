@@ -288,6 +288,8 @@ func test_what_the_campaign_makes_of_it() -> void:
 	var c := Campaign.start(data, 5, "")
 	check(not c.raid_open(), "not before the first battle")
 	c.s["battle"] = 2
+	check(not c.raid_open(), "nor before the wells")
+	c.s["battle"] = 3
 	check(c.raid_open(), "before the last")
 	var o := c.raid_options(4)
 	check_eq(o["party"].map(func(p): return p["unit"]), ["nco_ozaawindib", "raider", "raider", "raider"], "the Scouts first")
@@ -311,5 +313,6 @@ func test_what_the_campaign_makes_of_it() -> void:
 	check(usual.any(func(t): return t > 1), "there are reserves")
 	for i in usual.size():
 		check_eq(held[i], usual[i] + (3 if usual[i] > 1 else 0), "band %d" % i)
+	check(data.battles[Skirmish.KEY]["guns"].all(func(g): return g["rounds"] == 3), "and their guns are short of shells")
 	c.s["battle"] = 1
 	check_eq(c.raid_delay(), 0, "for that battle only")

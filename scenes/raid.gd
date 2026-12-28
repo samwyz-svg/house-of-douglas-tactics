@@ -18,7 +18,6 @@ var _next: Dictionary = {}          # and will see on their turn
 var _path_risk: Dictionary = {}     # cell index -> the worst level on the way there
 var _watch_mm: MultiMeshInstance3D
 var _round_line: MeshInstance3D     # where the guard under the pointer walks next
-var _fires: Array[OmniLight3D] = []
 var _carried: Dictionary = {}       # body's unit id -> carrier's
 var _goals: Label
 var _box_labels: Array[Label3D] = []
@@ -58,42 +57,7 @@ func _make_director() -> BattleDirector:
 # --- the night -------------------------------------------------------------------------
 
 func _build_environment() -> void:
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_top_color = Color("0b1424")
-	sm.sky_horizon_color = Color("26344d")
-	sm.ground_horizon_color = Color("1c2638")
-	sm.ground_bottom_color = Color("0b0f18")
-	sm.sun_angle_max = 4.0
-	sky.sky_material = sm
-	e.background_mode = Environment.BG_SKY
-	e.sky = sky
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("6f8fc8")
-	e.ambient_light_energy = 0.27
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.fog_enabled = true
-	e.fog_light_color = Color("1b2740")
-	e.fog_density = 0.004
-	e.fog_sky_affect = 0.3
-	e.adjustment_enabled = true
-	e.adjustment_saturation = 0.95
-	e.glow_enabled = true
-	e.glow_intensity = 0.5
-	e.glow_hdr_threshold = 1.1
-	env.environment = e
-	add_child(env)
-	var moon := DirectionalLight3D.new()
-	moon.rotation_degrees = Vector3(-48, -35, 0)
-	moon.light_color = Color("a9c2f0")
-	moon.light_energy = 0.36
-	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 120.0
-	moon.shadow_normal_bias = 2.0
-	moon.shadow_opacity = 0.8
-	add_child(moon)
+	Lighting.night(self)
 
 
 func _build_markers() -> void:
@@ -119,7 +83,7 @@ func _build_markers() -> void:
 	for b in layout["boxes"]:
 		_box((sim.walk.world_pos(b[0]) + sim.walk.world_pos(b[1])) * 0.5)
 	for f in layout["fires"]:
-		_fire(sim.walk.world_pos(f[0]), float(f[1]))
+		_fires.append(Lighting.fire(self, sim.walk.world_pos(f[0]), float(f[1])))
 
 
 ## A long chest with a lid, over the block that stands for it on the map.
@@ -155,51 +119,9 @@ func _box(at: Vector3) -> void:
 	_box_labels.append(l)
 
 
-func _fire(at: Vector3, reach: float) -> void:
-	var wood := _flat_mat(Color("2a1a10"))
-	for k in 5:
-		var logs := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.06
-		cm.bottom_radius = 0.08
-		cm.height = 0.9
-		cm.material = wood
-		logs.mesh = cm
-		logs.position = at + Vector3(0, 0.15, 0)
-		logs.rotation = Vector3(1.25, k * TAU / 5.0, 0)
-		add_child(logs)
-	var flames := CPUParticles3D.new()
-	flames.amount = 26
-	flames.lifetime = 0.7
-	flames.preprocess = 1.0
-	flames.mesh = BattleFx.soft_quad(0.6, true)
-	flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	flames.emission_sphere_radius = 0.2
-	flames.direction = Vector3.UP
-	flames.spread = 12.0
-	flames.gravity = Vector3(0, 1.5, 0)
-	flames.initial_velocity_min = 0.5
-	flames.initial_velocity_max = 1.1
-	flames.scale_amount_min = 0.5
-	flames.scale_amount_max = 1.2
-	flames.color_ramp = BattleFx.fade_ramp(Color(1.0, 0.5, 0.15, 0.7))
-	flames.position = at + Vector3(0, 0.2, 0)
-	add_child(flames)
-	var light := OmniLight3D.new()
-	light.light_color = Color("ff9a48")
-	light.light_energy = 2.6
-	light.omni_range = reach + 3.0
-	light.omni_attenuation = 1.2
-	light.position = at + Vector3(0, 1.3, 0)
-	add_child(light)
-	_fires.append(light)
-
-
 func _process(delta: float) -> void:
 	super(delta)
-	var t := Time.get_ticks_msec() / 1000.0
-	for i in _fires.size():
-		_fires[i].light_energy = 2.5 + 0.35 * sin(t * 9.0 + i * 2.1) + 0.2 * sin(t * 23.0 + i)
+	Lighting.flicker(_fires)
 	for body in _carried:
 		var man: Node3D = _figures[_carried[body]]
 		_figures[body].position = man.position - man.global_basis.z * 0.9
