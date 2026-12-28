@@ -47,7 +47,8 @@ it is still a gentle battle. A force never has more than 168 men.
 
 The campaign is set round Suakin on the Red Sea in 1885. The men facing you follow Osman Digna, who
 governed the east for the Mahdi, the leader of a religious uprising that threw out Sudan's Egyptian rulers. They
-called themselves the **Ansar**, the helpers. Heavy taxes, foreign rule and ten hard years drove many
+called themselves the **Ansar**, the helpers. They wanted independence: Sudan ruled by its own people,
+under a strict religious state. Heavy taxes, rule from Egypt and ten hard years drove many
 to join; so did anger at the ending of the slave trade, for some. In this region most were **Beja**,
 herding and caravan people fighting in their own country. They were organised in bands with leaders and
 banners. In 1884 they beat an Egyptian army at El Teb and broke into a British square at Tamai.
