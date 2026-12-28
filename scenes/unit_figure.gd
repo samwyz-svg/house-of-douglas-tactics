@@ -192,7 +192,7 @@ func setup(kind: String, mounted := false, head := "") -> void:
 		model.position = SEAT - Vector3(0, 0.93, 0)
 		skel.add_child(LegPose.new())
 	anim.play("Idle")
-	# Spread the idle cycles so a mob doesn't breathe in step.
+	# Spread the idle cycles so a band doesn't breathe in step.
 	anim.seek(randf() * anim.current_animation_length, true)
 
 
@@ -766,7 +766,7 @@ func fall(dir := Vector3.ZERO, heavy := false) -> float:
 			clips = ["fight/DieSink"]
 	var clip: String = clips[randi() % clips.size()]
 	var start: float = LOW_START[clip] if _crouched else 0.0
-	var rate := randf_range(0.92, 1.12)          # so a mob doesn't fall in step
+	var rate := randf_range(0.92, 1.12)          # so a band doesn't fall in step
 	if _pistol != null:                          # stays in his fist, arm down
 		_pistol.relax()
 	_drop_weapon()

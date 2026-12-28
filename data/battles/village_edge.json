@@ -1,5 +1,5 @@
 {
-  "_about": "First playable fight. Positions are in metres on the 96 m map (x east, z south). North (z = 0) is where the enemy forms up; the House holds the thorn hedge near the south edge. Enemy bands spawn as clumps around their centre. Spear mobs A and B start behind the dunes, mob C and the rifle mob hide in the dry stream bed (khor). House units start behind the sandbag rings.",
+  "_about": "First playable fight. Positions are in metres on the 96 m map (x east, z south). North (z = 0) is where the enemy forms up; the House holds the thorn hedge near the south edge. Enemy bands spawn as clumps around their centre. Spear bands A and B start behind the dunes, band C and the rifle band hide in the dry stream bed (khor). House units start behind the sandbag rings.",
   "key": "village_edge",
   "name": "Village edge",
   "seed": 1898,
@@ -44,7 +44,7 @@
   "bands": [
     {
       "unit": "mahdist_spear_mob",
-      "name": "Spear mob A",
+      "name": "Spear band A",
       "count": 12,
       "at": [
         14,
@@ -55,7 +55,7 @@
     },
     {
       "unit": "mahdist_spear_mob",
-      "name": "Spear mob B",
+      "name": "Spear band B",
       "count": 12,
       "at": [
         74,
@@ -65,7 +65,7 @@
     },
     {
       "unit": "mahdist_spear_mob",
-      "name": "Spear mob C",
+      "name": "Spear band C",
       "count": 10,
       "at": [
         58,
@@ -75,7 +75,7 @@
     },
     {
       "unit": "mahdist_rifle_mob",
-      "name": "Rifle mob",
+      "name": "Rifle band",
       "count": 10,
       "at": [
         26,
@@ -105,6 +105,6 @@
     }
   ],
   "sources": {
-    "positions": "game choice (approved plan: one fight, about 40 enemies in mobs)"
+    "positions": "game choice (approved plan: one fight, about 40 enemies in bands)"
   }
 }

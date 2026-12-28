@@ -1,0 +1,46 @@
+{
+  "_about": "The numbers of the contracts campaign (sim/contracts.gd). Every word the player reads is in contracts_text.json. Anything not set here (wages, prices, death chances, names) is as in campaign.json. sides: whose favor is kept, from -favor_max to favor_max. offers: what an employer may ask for; site or mission as in campaign.json, limit = points the player may field, enemy_pct, pay_won and pay_lost in pounds, favor = what a win does to each side, status = the rung of the ladder it takes. One offer from each employer at a time. An employer with a favor bar at shun_at or below offers nothing. ladder: renown needed for each rung; a win earns limit / renown_per. terms: how pay (percent) and the employer's favor (points) change when the player signs that way; pay_pct_per_favor comes on top for each point the employer already likes him. A lost contract costs lost_favor with the employer, but the other side holds the fight against him all the same. debt_limit: owing more than this ends the campaign. wait: sit out one contract at this percent of the wages. well: materials cost, the engineer misses the next battle, and each well adds points to what the player may field, up to most wells. board: how many people are for hire, plus one for each rung; local people come once the villages' favor reaches local_from; doctor and armorer are paid every battle like everyone else.",
+  "sides": ["villages", "british", "mahdists"],
+  "favor_max": 10,
+  "shun_at": -5,
+  "lost_favor": -1,
+  "back_out_favor": -2,
+  "harm": {"units": ["captive"], "side": "villages", "favor": -1, "pay": -20},
+  "hunted": {"side": "mahdists", "at": -6, "enemy_pct": 15},
+  "pay_pct_per_favor": 2,
+  "terms": {
+    "fair": {"pay_pct": 0, "favor": 0},
+    "money": {"pay_pct": 20, "favor": -1},
+    "goodwill": {"pay_pct": -25, "favor": 1}
+  },
+  "ladder": [0, 6, 14, 26],
+  "renown_per": 60,
+  "debt_limit": 100,
+  "wait_wages_pct": 50,
+  "well": {"cost": 40, "favor": 2, "renown": 1, "points": 5, "most": 4},
+  "board": {"size": 5, "local_from": 2, "local_pct": 50, "stay_pct": 50, "price_per_point": 1, "man_share_pct": 75},
+  "doctor": {"cost": 80, "wage": 12, "chance_pct": 40},
+  "armorer": {"cost": 60, "wage": 8, "chance_pct": 40, "discount_pct": 25},
+  "offers": [
+    {"key": "british_convoy", "employer": "british", "status": 0, "site": "convoy", "limit": 120, "enemy_pct": 80, "pay_won": 230, "pay_lost": 110, "favor": {"british": 1, "mahdists": -1}},
+    {"key": "british_zariba", "employer": "british", "status": 0, "site": "zariba", "limit": 140, "enemy_pct": 90, "pay_won": 260, "pay_lost": 130, "favor": {"british": 1, "mahdists": -1}},
+    {"key": "british_survey", "employer": "british", "status": 1, "mission": "rescue", "limit": 180, "enemy_pct": 90, "pay_won": 330, "pay_lost": 150, "favor": {"british": 2, "mahdists": -1}},
+    {"key": "british_hill", "employer": "british", "status": 1, "mission": "hill", "limit": 180, "enemy_pct": 100, "pay_won": 340, "pay_lost": 160, "favor": {"british": 2, "mahdists": -2}},
+    {"key": "british_stronghold", "employer": "british", "status": 2, "mission": "stronghold", "limit": 240, "enemy_pct": 120, "pay_won": 520, "pay_lost": 250, "favor": {"british": 3, "mahdists": -3, "villages": -1}},
+    {"key": "villages_farm", "employer": "villages", "status": 0, "site": "farm", "limit": 120, "enemy_pct": 80, "pay_won": 170, "pay_lost": 80, "favor": {"villages": 2, "mahdists": -1}},
+    {"key": "villages_wells", "employer": "villages", "status": 0, "site": "wells", "limit": 140, "enemy_pct": 90, "pay_won": 190, "pay_lost": 90, "favor": {"villages": 2, "british": -1}},
+    {"key": "villages_captives", "employer": "villages", "status": 1, "mission": "sack", "limit": 180, "enemy_pct": 90, "pay_won": 270, "pay_lost": 120, "favor": {"villages": 3, "mahdists": -2}},
+    {"key": "villages_houses", "employer": "villages", "status": 1, "mission": "village", "limit": 180, "enemy_pct": 90, "pay_won": 260, "pay_lost": 120, "favor": {"villages": 2, "mahdists": -1}},
+    {"key": "villages_fort", "employer": "villages", "status": 2, "mission": "fort", "limit": 240, "enemy_pct": 110, "pay_won": 400, "pay_lost": 190, "favor": {"villages": 3, "british": -1, "mahdists": -1}},
+    {"key": "merchant_rise", "employer": "merchant", "status": 0, "site": "rise", "limit": 120, "enemy_pct": 90, "pay_won": 230, "pay_lost": 90, "favor": {"mahdists": 1}},
+    {"key": "merchant_caravan", "employer": "merchant", "status": 0, "site": "convoy", "limit": 140, "enemy_pct": 95, "pay_won": 260, "pay_lost": 110, "favor": {"villages": 1}},
+    {"key": "merchant_hunt", "employer": "merchant", "status": 1, "mission": "hunt", "limit": 180, "enemy_pct": 95, "pay_won": 350, "pay_lost": 130, "favor": {"villages": 1, "mahdists": 1}},
+    {"key": "merchant_stores", "employer": "merchant", "status": 1, "mission": "raiders", "limit": 180, "enemy_pct": 90, "pay_won": 340, "pay_lost": 130, "favor": {"villages": 1}},
+    {"key": "merchant_relief", "employer": "merchant", "status": 2, "mission": "relief", "limit": 240, "enemy_pct": 100, "pay_won": 480, "pay_lost": 200, "favor": {"villages": 1, "british": 1}}
+  ],
+  "sources": {
+    "design": "Samuel, 27 and 28 Dec 2026: mercenaries taking contracts from each faction for wealth and status; a favor tracker for each; services such as wells; a personnel board with engineers, doctors, soldiers and armorers. See docs/design/sudan-contracts-plan.md",
+    "numbers": "all assumed, to tune in playtests",
+    "mahdists": "no contracts from them yet: there are no British troops in the game to fight"
+  }
+}

@@ -1,13 +1,14 @@
 ## The camp between campaign battles: what is next, what the last one cost, who
 ## is fit, and what the money can buy. Presentation only; the rules are in
-## sim/campaign.gd.
+## sim/campaign.gd. In the contracts campaign the player picks the next battle himself:
+## those pages are in contract_board.gd.
 extends Control
 
 const INK := Color("efe6d2")
 const DIM := Color("b9ad95")
 const GOLD := Color("ffd24a")
 const BAD := Color("ff9a80")
-const STATE_COLOURS := {"fit": Color("a9c98a"), "wounded": Color("e8b36a"), "dead": Color("8d7f6e")}
+const STATE_COLOURS := {"fit": Color("a9c98a"), "wounded": Color("e8b36a"), "away": Color("8fb4d9"), "dead": Color("8d7f6e")}
 const LEFT_W := 520.0
 const RIGHT_W := 880.0
 
@@ -17,6 +18,7 @@ var _page: VBoxContainer
 var _raiders := 0                  # how many men the raid takes
 var _training := -1                # id of the man whose sheet is open
 var _armoury := false              # the weapons page is open
+var _board := "contracts"         # the contracts campaign: which of its pages is open
 var _sure := false                 # "Start again" has been pressed once
 
 
@@ -25,9 +27,9 @@ func _ready() -> void:
 	data = GameData.load_all()
 	campaign = BattleChoice.campaign
 	if campaign == null:
-		campaign = Campaign.load_saved(data)
+		campaign = Contracts.load_contracts(data) if BattleChoice.contracts else Campaign.load_saved(data)
 	if campaign == null:
-		campaign = Campaign.start(data, _roll())
+		campaign = _new_campaign()
 	campaign.data = data
 	BattleChoice.campaign = campaign
 	var back := ColorRect.new()
@@ -43,15 +45,53 @@ func _ready() -> void:
 	_draw_page()
 
 
-func _roll() -> int:
-	return randi_range(1, 99999)
+func _new_campaign() -> Campaign:
+	var roll := randi_range(1, 99999)
+	return Contracts.fresh(data, roll) if BattleChoice.contracts else Campaign.start(data, roll)
 
 
 # --- actions -------------------------------------------------------------------------
 
 func _go() -> void:
-	if not campaign.over():
+	if _can_go():
 		get_tree().change_scene_to_file("res://scenes/battle.tscn")
+
+
+## In the contracts campaign there has to be a contract, and somebody fit to lead.
+func _can_go() -> bool:
+	return campaign.can_march() if campaign is Contracts else not campaign.over()
+
+
+func _open_page(page: String) -> void:
+	_board = page
+	_training = -1
+	_armoury = false
+	_draw_page()
+
+
+func _sign_for(offer: int, terms: String) -> void:
+	campaign.accept(offer, terms)
+	_draw_page()
+
+
+func _back_out() -> void:
+	campaign.back_out()
+	_draw_page()
+
+
+func _wait() -> void:
+	campaign.wait()
+	_draw_page()
+
+
+func _dig_well() -> void:
+	campaign.dig_well()
+	_draw_page()
+
+
+func _hire(who: int) -> void:
+	campaign.hire(who)
+	_draw_page()
 
 
 func _go_raiding() -> void:
@@ -115,7 +155,8 @@ func _start_again() -> void:
 		_sure = false
 		_training = -1
 		_armoury = false
-		campaign = Campaign.start(data, _roll())
+		_board = "contracts"
+		campaign = _new_campaign()
 		BattleChoice.campaign = campaign
 	_draw_page()
 
@@ -142,11 +183,14 @@ func _draw_page() -> void:
 	_text(top, "%s in the chest" % _pounds(campaign.s["money"]), 24, BAD if campaign.s["money"] < 0 else INK)
 	var cols := _row(_page, 40)
 	var left := _column(cols, LEFT_W)
-	_road(left)
+	if campaign is Contracts:
+		ContractBoard.standing(self, left)
+	else:
+		_road(left)
 	_last(left)
 	if campaign.over():
 		_para(left, campaign.ending(), 20, INK)
-	else:
+	elif not campaign.next_battle().is_empty():
 		_next(left)
 	var right := _column(cols, RIGHT_W)
 	if _training >= 0:
@@ -155,6 +199,14 @@ func _draw_page() -> void:
 	if _armoury:
 		Armoury.fill(self, right)
 		return
+	if campaign is Contracts and not campaign.over():
+		ContractBoard.tabs(self, right, _board)
+		if _board == "contracts":
+			ContractBoard.contracts(self, right)
+			return
+		if _board == "people":
+			ContractBoard.people(self, right)
+			return
 	_leaders(right)
 	_men(right)
 	if not campaign.over():
@@ -179,6 +231,10 @@ func _last(parent: Control) -> void:
 		_para(parent, "It does not count. The same battle is next.", 16, DIM)
 		return
 	_para(parent, "Pay %s, wages %s." % [_pounds(r["pay"]), _pounds(r["wages"])], 16, DIM)
+	var bonus: Dictionary = r.get("bonus", {})
+	if not bonus.get("names", []).is_empty():
+		_para(parent, "%s: %s of that pay, and %d XP for everyone who went." % [", ".join(bonus["names"]), _pounds(bonus["pay"]), bonus["xp"]], 16, STATE_COLOURS["fit"])
+	ContractBoard.pay_lines(self, parent)
 	for what in ["dead", "wounded"]:
 		if not r[what].is_empty():
 			_para(parent, "%s: %s" % [what.capitalize(), ", ".join(r[what])], 16, STATE_COLOURS["wounded"] if what == "wounded" else BAD)
@@ -201,6 +257,9 @@ func _next(parent: Control) -> void:
 	go.custom_minimum_size.y = 60
 	go.add_theme_font_size_override("font_size", 24)
 	go.add_theme_color_override("font_color", GOLD)
+	go.disabled = not _can_go()
+	if go.disabled:
+		_para(parent, "Nobody is fit to lead a squad. Give the contract back and sit this one out.", 16, BAD)
 
 
 ## The night raid that can go before this battle.
@@ -252,6 +311,8 @@ func _leaders(parent: Control) -> void:
 			_train_button(others, p, p["name"], 190)
 		else:
 			_text(others, "%s, %s" % [p["name"], _state_text(p)], 15, STATE_COLOURS[campaign.state(p)])
+	if campaign is Contracts:
+		ContractBoard.staff(self, others)
 
 
 func _face(parent: Control, unit_key: String, px: int) -> TextureRect:
@@ -437,6 +498,8 @@ func _stores(parent: Control) -> void:
 			["fighter", "Hire Big Tam", "Goes in alone with broadsword and pistol."],
 			["surgeon", "Field surgeon", "Next battle: half as many of those who go down will die."],
 			["stores", "Extra stores", "Next battle: %d more points to field. Bought %d of %d." % [int(def["stores"]["points"]), campaign.s["stores"], int(def["stores"]["max"])]]]:
+		if campaign is Contracts and item[0] not in ["surgeon", "stores"]:      # they are on the board
+			continue
 		if item[0] in ["medic", "engineer"] and not campaign.people(item[0])[-1]["dead"]:
 			continue
 		if item[0] == "fighter" and not campaign.holder(Campaign.FIGHTER).is_empty():
@@ -452,6 +515,8 @@ func _state_text(p: Dictionary) -> String:
 	match campaign.state(p):
 		"dead":
 			return "dead"
+		"away":
+			return "away, misses one"
 		"wounded":
 			return "wounded" if campaign.over() else "wounded, misses one"
 	return "%d XP" % p["xp"] if p["xp"] > 0 else "new"

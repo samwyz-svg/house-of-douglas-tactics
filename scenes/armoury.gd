@@ -48,7 +48,7 @@ static func _card(camp: Control, parent: Control, key: String) -> void:
 	else:
 		if why not in ["", "not now"]:
 			camp._text(head, why[0].to_upper() + why.substr(1), 13, camp.DIM)
-		var b: Button = camp._button(head, "Buy, %s" % camp._pounds(up["cost"]), camp._fit.bind(key), 96)
+		var b: Button = camp._button(head, "Buy, %s" % camp._pounds(camp.campaign.upgrade_cost(key)), camp._fit.bind(key), 96)
 		b.custom_minimum_size.y = 28
 		b.add_theme_font_size_override("font_size", 14)
 		b.disabled = why != ""

@@ -4,7 +4,7 @@
   "name": "Tofrek, 1885",
   "map": "tofrek",
   "seed": 1885,
-  "briefing": "Six miles out from the coast the column halted in a clearing in the thorn scrub to build a fortified camp. The House holds the south-west corner, still half built. Some of the men are out cutting scrub. Riders have just galloped in: the enemy is massing in the bush to the west and south. Get everyone inside the hedge and hold.",
+  "briefing": "Six miles out from the coast the column halted in a clearing in the thorn scrub to build a fortified camp. Osman Digna's men, most of them Beja from the hills round about, have come to stop it: this is their country. The House holds the south-west corner, still half built. Some of the men are out cutting scrub. The scouts have just galloped in: the attack is massing in the bush to the west and south. Get everyone inside the hedge and hold.",
   "house": [
     {
       "unit": "hero_marksman",

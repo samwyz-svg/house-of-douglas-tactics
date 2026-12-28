@@ -10,14 +10,14 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
 | Hero (officer), `hero_marksman` | `art/units/house_officer.glb` | stand-in rifle (Lee-Enfield model) for the Express Mk3 |
 | NCO, fire team, Spats team, scout pair | `art/units/house_rifleman.glb` | stand-in rifle: Lee-Enfield model for Express Mk1, LMG and Spats-25A; the scout pair's DSL-CX has its own model (`art/units/dsl_cx.glb`) |
 | Big Tam, `swordsman` | `art/units/house_big_man.glb`, 2.05 m | broadsword; .50 pistol in the left hand (`hold_pistol`, `OffHandArm` in unit_figure.gd) |
-| Spear mob | `art/units/enemy_spear.glb` | Beja thrusting spear, 2.2 m (historical, see docs/reference/research_notes/spear_lengths.md) |
-| Rifle mob, marksman pair | `art/units/enemy_rifle.glb` | Remington rolling-block (Martini-Henry for marksmen) |
-| Mob leader | `art/units/enemy_rider.glb` (on foot) | kaskara |
+| Spearmen | `art/units/enemy_spear.glb` | Beja thrusting spear, 2.2 m (historical, see docs/reference/research_notes/spear_lengths.md) |
+| Riflemen, marksman pair | `art/units/enemy_rifle.glb` | Remington rolling-block (Martini-Henry for marksmen) |
+| Band leader | `art/units/enemy_rider.glb` (on foot) | kaskara |
 | Riders (village edge map only) | `enemy_rider.glb` seated on `enemy_horse.glb` | Baggara spear (shalazieh), 2.9 m |
 | (art review only) mounted House rifleman | `house_rifleman.glb` on `enemy_horse.glb` (`setup(kind, true)`) | rifle at the ready |
 | Camp horses (the herd) | `art/units/enemy_horse.glb`, four coat shades | |
 
-- Clips: Idle when standing (each man starts at a random point so a mob does
+- Clips: Idle when standing (each man starts at a random point so a band does
   not breathe in step), Walk or Run while the move plays, sped up to match the
   ground speed of the playback (Walk covers 1.42 m/s and Run 2.6 m/s at speed 1;
   measured from foot travel). Figures turn to face each step, and face their
@@ -125,7 +125,7 @@ A new body needs its own Walk, Run and Idle, a line in `BODIES`, and a rerun.
   badge unreadable. Not visible at battle distance.
 - **Fingers do not close** round the rifle: the rig has no finger bones.
 - **Enemy spearman's shoulder cloth** came out orange, not off-white.
-- **Mob leader** has no model of his own (mail and helmet); he uses the rider
+- **Band leader** has no model of his own (mail and helmet); he uses the rider
   on foot with a kaskara.
 - **Horse** is not rigged (it bobs while it moves); rider and herd need a
   rigged horse (two CC BY candidates on Sketchfab are listed in the

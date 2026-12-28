@@ -20,7 +20,7 @@ Short form of what Samuel has decided. Detail lives in the scope and combat docs
   one turn is about 3 s of in-world time.
 - Some "heroes" are small teams (fire team, LMG pair, Spats team) that grow as
   they level.
-- Enemies fight as mobs (max mob size tunable, start at 12) raining
+- Enemies fight in bands (max size tunable, start at 12) raining
   low-accuracy volleys. Elite enemies: riders (skilled, strong melee, hard to
   suppress), champions, marksmen.
 - Move per turn is fixed by carried weight; teams move at the pace of their most
@@ -54,6 +54,26 @@ Short form of what Samuel has decided. Detail lives in the scope and combat docs
 - Uniform: cotton shirt, linen coat, slouch hat, red scarf; triaxially woven
   merino hooded cape coat carried rolled, doubles as a bedroll.
 - Emblem: red winged heart on hat, cape and sleeve.
+
+## Sudan campaign (December 2026)
+- The player leads a group of mercenaries taking contracts from each faction, to
+  gain wealth and status. Models: MechWarrior Mercenaries and BattleTech, Mount &
+  Blade, and other games about a rising mercenary lord.
+- Each faction has a favor tracker.
+- The villages' contract starts as a conversation: a request to limit collateral
+  damage. The villages take no part in slavery.
+- The Ottoman Sultan can be the mercenaries' patron. He gets no public credit, and
+  accepts peace as his victory.
+- Companies with the right skills can also offer services to the villages and other
+  employers, such as digging clean wells or filtering water.
+- Camp has a personnel board for hiring whoever is available: engineers, doctors,
+  extra soldiers, armorers.
+- Possibly: contracts with researchers back home.
+- Say the Mahdists wanted independence or self-rule.
+- Other factions become playable later, so design documents say "the player", not
+  "the House".
+- Sudan is one of several campaigns, and is treated with respect and accuracy.
+- The proposal built on this: [sudan-contracts-plan.md](sudan-contracts-plan.md).
 
 ## Later (post-launch or after the first playable)
 - Social system: meet people, trade knowledge, combine contacts for new tech.

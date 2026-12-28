@@ -7,9 +7,9 @@
     {"name": "The halted convoy", "site": "convoy", "limit": 120, "enemy_pct": 80, "pay_won": 220, "pay_lost": 110,
       "text": "The army is pushing inland from Suakin and its stores go by wagon. The House is hired to see one convoy through. It has stopped for the night, and there are men in the scrub."},
     {"name": "Tofrek, 1885", "battle": "tofrek", "limit": 160, "men_mult": 1.6, "pay_won": 280, "pay_lost": 140,
-      "text": "Six miles inland the column stops to build a fortified camp, and the House gets the half-finished corner. Some of the men are still out cutting thorn when the riders come in."},
+      "text": "Six miles inland the column stops to build a fortified camp, and the House gets the half-finished corner. Some of the men are still out cutting thorn when the scouts gallop in. The Beja beat an Egyptian army on this coast only last year, and they mean to stop this one too."},
     {"name": "The wells", "mission": "fort", "limit": 240, "enemy_pct": 120, "pay_won": 400, "pay_lost": 200,
-      "text": "The only water for a day's march, and a small walled fort round it with a machine gun on every corner. Whoever stands at one can fire it. The House holds the wells until the column comes up. The enemy needs them just as badly, and is bringing a gun."},
+      "text": "The only water for a day's march, and a small walled fort round it with a machine gun on every corner. Whoever stands at one can fire it. The House holds the wells until the column comes up. The people who live here need them more than either army does. The enemy is coming to take them back, and is bringing a gun."},
     {"name": "The stronghold", "mission": "stronghold", "limit": 240, "enemy_pct": 130, "pay_won": 500, "pay_lost": 250,
       "text": "Now they have the walls: a thorn fence, trenches, and a mud-brick fort with captured guns. Take the redoubt in the middle. The gate is the short way and the best covered. Your engineer can blow in the wall. The long way round is held by fewer men."}
   ],

@@ -109,9 +109,11 @@ func _build() -> void:
 	go.custom_minimum_size.y = 64
 	go.add_theme_font_size_override("font_size", 24)
 	go.add_theme_color_override("font_color", GOLD)
-	_button(left, "Play Tofrek, 1885 instead", _tofrek, 360)
 	_button(left, "Campaign: four linked battles", _campaign, 360).add_theme_color_override("font_color", GOLD)
-	_button(left, "Night raid (practice)", _raid, 360)
+	_button(left, "Contracts campaign (first draft)", _contracts, 360).add_theme_color_override("font_color", GOLD)
+	row = _row(left)
+	_button(row, "Tofrek, 1885", _tofrek, 174)
+	_button(row, "Night raid", _raid, 174)
 
 	var mid := _column(cols, MAP_PX)
 	_site = _text("", 24, INK)
@@ -224,6 +226,12 @@ func _raid() -> void:
 
 
 func _campaign() -> void:
+	BattleChoice.contracts = false
+	get_tree().change_scene_to_file("res://scenes/camp.tscn")
+
+
+func _contracts() -> void:
+	BattleChoice.contracts = true
 	get_tree().change_scene_to_file("res://scenes/camp.tscn")
 
 
@@ -250,7 +258,8 @@ func _remake() -> void:
 		_pct_buttons[pct].text = "%s: %d points" % [e["name"], roundi(_limit * pct / 100.0)] if _mission == "" else e["name"]
 		_mark(_pct_buttons[pct], pct == _pct)
 	_site.text = String(b["name"]).get_slice(",", 0)
-	_brief.text = b["briefing"]
+	var offer := Bonus.offer(data, b.get("stages", []))
+	_brief.text = b["briefing"] + ("\nSpeed bonus: %s." % offer if offer != "" else "")
 	_enemy_title.text = "%s, %d points" % [b["warband"], b["enemy_points"]]
 	for c in _enemy.get_children():
 		_enemy.remove_child(c)

@@ -309,13 +309,14 @@ func test_xp_is_earned_and_spent() -> void:
 		p["spent"] = 0
 	check(not c.raise_stat(bell, "stamina") and not c.learn(bell, "steady_shot"), "nothing to spend")
 	var s := _fight(c)
+	var earned: int = 10 + c.s["last"]["bonus"]["xp"]
 	var out: Array = s.living(BattleSim.HOUSE).map(func(u): return u.men.map(func(m): return m["name"])).reduce(func(a, b): return a + b)
 	for p in c.s["people"]:
-		check_eq(c.free_xp(p), 10 if out.has(p["name"]) else 0, "%s: only those who fought" % p["name"])
+		check_eq(c.free_xp(p), earned if out.has(p["name"]) else 0, "%s: only those who fought" % p["name"])
 	check(c.needs_orders(bell), "Bell waits to be told")
 	check_eq(c.skill_problem(bell, "standing_watch"), "needs one from the row above")
 	check(c.learn(bell, "steady_shot") and not c.learn(bell, "steady_shot"), "once")
-	check_eq([c.free_xp(bell), bell["xp"]], [0, 10], "spent, but he still has the experience")
+	check_eq([c.free_xp(bell), bell["xp"]], [earned - 10, earned], "spent, but he still has the experience")
 	bell["xp"] = 500
 	check(c.learn(bell, "drill_sergeant"), "now he can")
 	while c.raise_stat(bell, "stamina"):
@@ -386,7 +387,7 @@ func test_saved_and_loaded() -> void:
 	f.store_string(JSON.stringify(old))
 	f.close()
 	l = Campaign.load_saved(data, PATH)
-	check_eq(l.free_xp(l.holder("nco_bell")), 30, "an older save has its XP to spend")
+	check_eq(l.free_xp(l.holder("nco_bell")), 30 + c.s["last"]["bonus"]["xp"], "an older save has its XP to spend")
 	check(l.holder("nco_bell")["stats"]["awareness"] == 17 and l.people("man").all(func(p): return p["stats"].size() == 9), "and everyone his stats")
 	check(not l.s.has("teams"), "teams no longer learn")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))

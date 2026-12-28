@@ -153,7 +153,7 @@ func _make_director() -> BattleDirector:
 
 func _welcome() -> void:
 	var b: Dictionary = data.battles[battle_key]
-	_log_line("[b]%s.[/b] %s" % [b["name"], b.get("briefing", "Break the mobs before they reach you.")])
+	_log_line("[b]%s.[/b] %s" % [b["name"], b.get("briefing", "Hold them off until every band has broken.")])
 	if sim.deploying:
 		_log_line("[color=#ffe08a]Deployment.[/color] %sClick a soldier, then a highlighted cell to place him (Shift-click a comrade to swap, R to turn). Press Start battle when ready." % ("The enemy is not in sight yet. " if b.get("goal", {}).get("kind", "guard") == "guard" else ""))
 	else:
@@ -175,7 +175,7 @@ func _camp_middle() -> Vector3:
 ## Where this battle's line-up is remembered: one per points limit on generated maps.
 func _lineup_key() -> String:
 	if BattleChoice.campaign != null:
-		return "campaign4_%d" % BattleChoice.campaign.s["battle"]
+		return BattleChoice.campaign.lineup_key()
 	return battle_key if layout.is_empty() else "%s%s_%d" % [battle_key, data.battles[battle_key].get("mission", ""), sim.budget]
 
 
@@ -1119,9 +1119,10 @@ func _turn_text() -> String:
 		return "%s   |   Deployment\nPlace your soldiers in the blue area%s, then Start battle" % [where, "s" if layout.has("also") else ""]
 	var broken := sim.bands.filter(func(b): return b.broken).size()
 	var seen := sim.living(BattleSim.ENEMY).filter(func(u): return not u.hidden).size()
-	return "%s   |   Turn %d   |   %s\n%sEnemies %s%d   |   Mobs broken %d of %d" % [where, sim.turn,
+	var bonus := Bonus.status(sim)
+	return "%s   |   Turn %d   |   %s\n%sEnemies %s%d   |   Bands broken %d of %d" % [where, sim.turn,
 		"Your turn" if sim.side_to_move == BattleSim.HOUSE else "Enemy turn", sim.goal.status() + "\n" if sim.goal != null else "",
-		"seen " if not sim.night.is_empty() else "", seen, broken, sim.bands.size()]
+		"seen " if not sim.night.is_empty() else "", seen, broken, sim.bands.size()] + ("\n" + bonus if bonus != "" else "")
 
 
 func _update_status() -> void:
@@ -1871,6 +1872,9 @@ func _show_end() -> void:
 		_end_label.text = "Victory\n%s" % b.get("win", "The bands are broken and the camp holds.")
 	else:
 		_end_label.text = "Defeat\n%s" % b.get("lose", "The House is overrun in the half-built redoubt.")
+	if sim.outcome == BattleSim.WON:
+		for x in Bonus.all(sim):
+			_end_label.text += "\n%s %s" % ["✓" if x["earned"] else "✗", x["name"]]
 	var fates := sim.nco_fates()
 	if BattleChoice.campaign != null:
 		fates = {}
