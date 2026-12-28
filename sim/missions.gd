@@ -67,6 +67,8 @@ static func points(data: GameData, options: Dictionary) -> int:
 	if ms.has("list"):
 		return roundi(full)
 	var sum := 0
+	if ms.has("sneak"):
+		sum = _parties(ms, full / int(data.missions["base_limit"])) * Skirmish.band_cost(data, "mahdist_raider", int(ms["sneak"]["men"]), false)
 	for w in ms.get("bands", []):
 		sum += Skirmish.band_cost(data, w["unit"], _men(int(w["count"]), full / int(data.missions["base_limit"])), w.get("leader", false))
 	return sum
@@ -180,12 +182,16 @@ static func _bands(data: GameData, wanted: Array, layout: Dictionary, share: flo
 	return out
 
 
+static func _parties(ms: Dictionary, share: float) -> int:
+	return maxi(4, roundi(int(ms["sneak"]["parties"]) * share))
+
+
 ## Small parties that slip out of the scrub on every attacked side, a few each turn.
 static func _raiders(data: GameData, ms: Dictionary, layout: Dictionary, share: float, rng: SimRng) -> Array:
 	var sn: Dictionary = ms["sneak"]
 	var out: Array = []
 	var edges: Array = layout["edges"].keys()
-	var parties := maxi(4, roundi(int(sn["parties"]) * share))
+	var parties := _parties(ms, share)
 	for i in parties:
 		var edge: String = edges[i % edges.size()]
 		var spots: Array = layout["spawns"][edge]

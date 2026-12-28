@@ -34,64 +34,73 @@ var _sent: Dictionary = {}        # unit id -> [people]
 
 static func start(d: GameData, seed_value: int, save_path := SAVE) -> Campaign:
 	var c := Campaign.new()
-	c.data = d
-	c.def = d.campaign
-	c.path = save_path
-	c.s = {"seed": seed_value, "battle": 0, "wins": 0, "money": int(c.def["start"]["money"]),
-		"surgeon": false, "stores": 0, "broken": false, "last": {}, "raid": {}, "people": [], "upgrades": []}
-	c._add(d.units[LEADER]["name"], "officer", LEADER)
-	for u in d.units.values():
-		if u.get("nco", false):
-			c._add(u["name"], "nco", u["key"])
-	for i in int(c.def["start"]["men"]):
-		c._add(c._new_name("man"), "man")
-	for i in int(c.def["start"]["scouts"]):
-		c._add(c._new_name("scout"), "scout")
-	for key in [MEDIC, ENGINEER]:
-		c._add_only(key)
+	c._begin(d, d.campaign, seed_value, save_path)
 	c.save()
 	return c
 
 
+func _begin(d: GameData, settings: Dictionary, seed_value: int, save_path: String) -> void:
+	data = d
+	def = settings
+	path = save_path
+	s = {"seed": seed_value, "battle": 0, "wins": 0, "money": int(def["start"]["money"]),
+		"surgeon": false, "stores": 0, "broken": false, "last": {}, "raid": {}, "people": [], "upgrades": []}
+	_add(d.units[LEADER]["name"], "officer", LEADER)
+	for u in d.units.values():
+		if u.get("nco", false):
+			_add(u["name"], "nco", u["key"])
+	for i in int(def["start"]["men"]):
+		_add(_new_name("man"), "man")
+	for i in int(def["start"]["scouts"]):
+		_add(_new_name("scout"), "scout")
+	for key in [MEDIC, ENGINEER]:
+		_add_only(key)
+
+
 ## The saved campaign, or null if there is none that can be read.
 static func load_saved(d: GameData, save_path := SAVE) -> Campaign:
+	var c := Campaign.new()
+	return c if c._restore(d, d.campaign, save_path) else null
+
+
+## Reads the save at this path. False if there is none that can be read.
+func _restore(d: GameData, settings: Dictionary, save_path: String) -> bool:
 	if not FileAccess.file_exists(save_path):
-		return null
+		return false
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(save_path)) != OK or typeof(json.data) != TYPE_DICTIONARY:
-		return null
+		return false
 	for key in ["seed", "battle", "wins", "money", "surgeon", "stores", "broken", "last", "people"]:
 		if not json.data.has(key):
-			return null
-	var c := Campaign.new()
-	c.data = d
-	c.def = d.campaign
-	c.path = save_path
-	c.s = json.data
+			return false
+	data = d
+	def = settings
+	path = save_path
+	s = json.data
 	for key in ["seed", "battle", "wins", "money", "stores"]:      # JSON has no whole numbers
-		c.s[key] = int(c.s[key])
+		s[key] = int(s[key])
 	for key in ["pay", "wages"]:
-		if c.s["last"].has(key):
-			c.s["last"][key] = int(c.s["last"][key])
-	c.s["upgrades"] = c.s.get("upgrades", []).filter(func(k): return d.upgrades.has(k))
-	c.s["raid"] = c.s.get("raid", {})                              # saves from before there were raids and XP
+		if s["last"].has(key):
+			s["last"][key] = int(s["last"][key])
+	s["upgrades"] = s.get("upgrades", []).filter(func(k): return d.upgrades.has(k))
+	s["raid"] = s.get("raid", {})                              # saves from before there were raids and XP
 	for key in ["pay", "xp", "delay"]:
-		if c.s["raid"].has(key):
-			c.s["raid"][key] = int(c.s["raid"][key])
-	for p in c.s["people"]:
-		p["xp"] = p.get("xp", p["battles"] * int(c.def["xp_per_battle"]))
+		if s["raid"].has(key):
+			s["raid"][key] = int(s["raid"][key])
+	for p in s["people"]:
+		p["xp"] = p.get("xp", p["battles"] * int(def["xp_per_battle"]))
 		for key in ["id", "battles", "xp", "back"]:
 			p[key] = int(p[key])
 	for key in [MEDIC, ENGINEER]:                                  # or a medic or an engineer
-		if c.people(key).is_empty():
-			c._add_only(key)
-	c._add_growth()
-	for p in c.s["people"]:
+		if people(key).is_empty():
+			_add_only(key)
+	_add_growth()
+	for p in s["people"]:
 		for key in ["spent", "step", "start"]:
 			p[key] = int(p[key])
 		for key in p["stats"]:
 			p["stats"][key] = int(p["stats"][key])
-	return c
+	return true
 
 
 func save() -> void:
@@ -107,7 +116,17 @@ func save() -> void:
 # --- the company -------------------------------------------------------------------
 
 func over() -> bool:
-	return s["broken"] or s["battle"] >= def["battles"].size()
+	return s["broken"] or s["battle"] >= length()
+
+
+## How many battles there are; without a list, as many as the company lives through.
+func length() -> int:
+	return def["battles"].size() if def.has("battles") else 1 << 30
+
+
+## Where the battle screen remembers the line-up for the next battle.
+func lineup_key() -> String:
+	return "campaign4_%d" % s["battle"]
 
 
 func ending() -> String:
@@ -407,14 +426,18 @@ func upgrade_problem(key: String) -> String:
 	var wait: int = int(up.get("after", 0)) - s["battle"]
 	if wait > 0:
 		return "after the next battle" if wait == 1 else "after %d more battles" % wait
-	return "" if s["money"] >= int(up["cost"]) else "not enough money"
+	return "" if s["money"] >= upgrade_cost(key) else "not enough money"
+
+
+func upgrade_cost(key: String) -> int:
+	return int(data.upgrades[key]["cost"])
 
 
 ## Buys a weapon upgrade: every gun of its kind has it from now on.
 func fit(key: String) -> bool:
 	if upgrade_problem(key) != "":
 		return false
-	s["money"] -= int(data.upgrades[key]["cost"])
+	s["money"] -= upgrade_cost(key)
 	s["upgrades"].append(key)
 	save()
 	return true
@@ -580,10 +603,11 @@ func send(sim: BattleSim) -> Dictionary:
 	for t in ready:
 		ready[t].sort_custom(func(a, b): return a["id"] < b["id"] if a["xp"] == b["xp"] else a["xp"] > b["xp"])
 	var names := {}
-	for u in sim.living(BattleSim.HOUSE):                # who leads
+	var going := sim.living(BattleSim.HOUSE).filter(func(u): return sim.roster.has(u.id))      # not those who were there already
+	for u in going:                                      # who leads
 		var one: Array = s["people"].filter(func(p): return p["unit"] == u.key)
 		_sent[u.id] = [_take(ready[pool_of(data.units[u.key])], [u.key, "rifle_team"])] if u.kind == "team" else one
-	for u in sim.living(BattleSim.HOUSE):
+	for u in going:
 		var who: Array = _sent[u.id]
 		while who.size() < u.members:
 			who.append(_take(ready[pool_of(data.units[u.key])], ["rifle_team"]))
@@ -658,11 +682,11 @@ func finish(sim: BattleSim) -> Dictionary:
 	report["wages"] = wages()
 	s["money"] += report["pay"] - report["wages"]
 	s["wins"] += 1 if won else 0
-	s["battle"] = def["battles"].size() if not won and def["on_defeat"] == "end" else s["battle"] + 1
+	s["battle"] = length() if not won and def["on_defeat"] == "end" else s["battle"] + 1
 	s["surgeon"] = false
 	s["stores"] = 0
 	s["last"] = report
-	s["broken"] = s["battle"] < def["battles"].size() and people("nco", "fit").is_empty()
+	s["broken"] = s["battle"] < length() and people("nco", "fit").is_empty()
 	_sent.clear()
 	save()
 	return report
