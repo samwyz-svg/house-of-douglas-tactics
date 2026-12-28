@@ -598,7 +598,8 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 ## First sounds
 
 - Guns, bullets hitting men and ground, blades, footsteps, hooves, cries, a shout when a band charges or breaks, drums at each turn, button clicks, a horn at the end, and wind.
-- The guns are **real recordings** of modern rifles and shotguns, fitted to ours (the crossbow is not). Every other sound is a **stand-in made in code**. To replace one, save a recording under the same name in `audio/sfx/`. Loudness is set in `data/sounds.json`.
+- The guns are **real recordings** of modern rifles and shotguns, fitted to ours. Blades, parries, hits, falls, feet, hooves, cries, crowds, rifle bolts, bandages, explosions, the field gun, the crossbow and the wind are **real recordings** too, all free to use (`art/CREDITS.md`). The shouting crowds have no words in them. Only the buttons, drums and end-of-battle horns are still **made in code**.
+- To use a bought sound, save it under the same name in `audio/bought/` (OGG or WAV) and rebuild. The game plays it instead of the free one. Git ignores that folder, because the repository is public and shops do not allow sharing their files. Loudness is set in `data/sounds.json`.
 
 ## The feel pass
 

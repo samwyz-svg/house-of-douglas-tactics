@@ -74,8 +74,52 @@ and repitched by `tools/assets/cut_gun_sounds.py`.
 | spats | Mossberg and Charles Daly 12 gauge shotguns, pitched down | Spats-25A |
 | black_powder | Mosin Nagant, pitched down and muffled | enemy rifles |
 
-## Sounds (made in code for this project)
-`audio/sfx/`: everything except the guns below is synthesised by `tools/assets/make_sounds.py`.
+## Battle sounds: recordings from freesound.org (CC0, no attribution required; listed anyway)
+Downloaded 2026-12-27 as the site's high quality previews; each page showed Creative Commons 0.
+Cut, layered and repitched by `tools/assets/cut_battle_sounds.py`, which says which recording makes
+which sound: bullet and blade hits, parries, falls, feet, hooves, cries, crowds, bolts, bandages, blasts,
+the field gun, the crossbow and the wind.
+
+| Recording | By |
+|---|---|
+| [Crossbow Shot.wav](https://freesound.org/people/spookymodem/sounds/249810/) | spookymodem |
+| [Dynamite explosion in the mountain](https://freesound.org/people/felix.blume/sounds/251401/) | felix.blume |
+| [Male Grunts](https://freesound.org/people/Kodack/sounds/256603/) | Kodack |
+| [Sticks in dirt 2.wav](https://freesound.org/people/worthahep88/sounds/319214/) | worthahep88 |
+| [Single Rock hit dirt 2.wav](https://freesound.org/people/worthahep88/sounds/319229/) | worthahep88 |
+| [Sword_Clash (7).wav](https://freesound.org/people/JohnBuhr/sounds/326868/) | JohnBuhr |
+| [Sword Clash](https://freesound.org/people/loudernoises/sounds/334169/) | loudernoises |
+| [Body fall_02.wav](https://freesound.org/people/deleted_user_2104797/sounds/346694/) | deleted_user_2104797 |
+| [Mosin Nagant Bolt Action Cycle](https://freesound.org/people/Zott820/sounds/370345/) | Zott820 |
+| [Crossbow Firing and Hitting Target](https://freesound.org/people/Ali_6868/sounds/384919/) | Ali_6868 |
+| [Body falling on the ground 1](https://freesound.org/people/ihitokage/sounds/395331/) | ihitokage |
+| [male_hurt9.ogg](https://freesound.org/people/micahlg/sounds/413186/) | micahlg |
+| [VisceralBulletImpacts.wav](https://freesound.org/people/u1769092/sounds/423301/) | u1769092 |
+| [footsteps boots shoes dirt gravel walk short stop scuff.wav](https://freesound.org/people/kyles/sounds/452633/) | kyles |
+| [Male Grunting In Pain](https://freesound.org/people/elynch0901/sounds/464486/) | elynch0901 |
+| [Apple Hits](https://freesound.org/people/Sheyvan/sounds/470122/) | Sheyvan |
+| [Voice_Male_Attack_Mono.wav](https://freesound.org/people/Nox_Sound/sounds/474651/) | Nox_Sound |
+| [Crowd in panic](https://freesound.org/people/IENBA/sounds/491405/) | IENBA |
+| [BODY FALL - V HVY - DIRT](https://freesound.org/people/leonelmail/sounds/504626/) | leonelmail |
+| [Spade hacking sound, with gore effects](https://freesound.org/people/Mozfoo/sounds/506314/) | Mozfoo |
+| [Clean fast Swoosh.aiff](https://freesound.org/people/Danjocross/sounds/507466/) | Danjocross |
+| [Bolt Action Rifle Reload](https://freesound.org/people/AugustSandberg/sounds/508747/) | AugustSandberg |
+| [Headshot.wav](https://freesound.org/people/Pablobd/sounds/511194/) | Pablobd |
+| [SwordClash.wav](https://freesound.org/people/Amaiguri/sounds/518992/) | Amaiguri |
+| [Voice_AdultMale_PainGrunts_09.wav](https://freesound.org/people/MrFossy/sounds/547209/) | MrFossy |
+| [People screaming in agony when charging into battle](https://freesound.org/people/florianreichelt/sounds/563011/) | florianreichelt |
+| [Grenade Explosion SFX (medium-sized, meaty, realistic)](https://freesound.org/people/unfa/sounds/609587/) | unfa |
+| [Bodyfall](https://freesound.org/people/magnuswaker/sounds/614064/) | magnuswaker |
+| [desert_wind.wav](https://freesound.org/people/DarkShroom/sounds/645305/) | DarkShroom |
+| [S01-01_Horse trots in on hard dirt; stops; trotting out.wav](https://freesound.org/people/craigsmith/sounds/675422/) | craigsmith |
+| [Cloth Tearing and Ripping - Flannel, Cotton, Scraps - Close Mic - Long & Slow / Staccato](https://freesound.org/people/ChristopherJngs/sounds/719005/) | ChristopherJngs |
+| [Crossbow Fire XI](https://freesound.org/people/DUDE_X-SoundLab/sounds/752211/) | DUDE_X-SoundLab |
+| [Big Character Grunts](https://freesound.org/people/IENBA/sounds/770124/) | IENBA |
+| [Medium Crowd Yelling At Street Fight](https://freesound.org/people/IENBA/sounds/834338/) | IENBA |
+| [malegrunt03](https://freesound.org/people/samrad20/sounds/874593/) | samrad20 |
+
+## Buttons, drums and horns (made in code for this project)
+`audio/sfx/` `ui_*`, `order`, `enemy_turn`, `your_turn`, `victory` and `defeat`: synthesised by `tools/assets/make_sounds.py`.
 
 ## Swappable House heads and hat, Meshy (2026-12-22, paid plan)
 `art/units/house_head_01.glb` to `house_head_10.glb`: Meshy image to 3D from ten faces on
