@@ -393,7 +393,7 @@ func _play_other(e: Dictionary) -> void:
 			battle._guns[e["n"]].wreck()
 		"reveal":
 			_reveal(e)
-			sound.at("cry", _figure(e["id"]).position, -6.0)
+			sound.at("shout", _figure(e["id"]).position, -6.0)
 			fx.floating_text(_figure(e["id"]).position + Vector3(0, 2.4, 0), "Raider!", Color("ff6a50"))
 			await _wait(0.4)
 		"store":
@@ -545,7 +545,9 @@ func _strike(e: Dictionary, results: Array) -> float:
 		b.face_dir(-dir)
 	var delay := a.strike(dir)
 	if e.get("miss", false):
-		_later(delay, func(): fx.floating_text(b.position + Vector3(0, 2.0, 0), "Parried", Color("e8e0d0")))
+		_later(delay, func():
+			fx.floating_text(b.position + Vector3(0, 2.0, 0), "Parried", Color("e8e0d0"))
+			sound.at("parry", b.position))
 	else:
 		_later(delay, func(): sound.at("blade", b.position))
 	_land_later(results, delay, dir)
@@ -640,7 +642,7 @@ func _gets_up(e: Dictionary) -> void:
 	battle.raise_fallen(e["id"])
 	var fig := _figure(e["id"])
 	_follow(fig.position, 0.3)
-	sound.at("charge", fig.position)
+	sound.at("shout", fig.position)
 	banner("He was shamming!", Color("ff6a50"), 1.0)
 	await _wait(UnitFigure.LIE_DOWN_S + 0.3)
 
@@ -656,7 +658,8 @@ func _band_rallies(e: Dictionary) -> void:
 			n += 1
 	c /= maxi(n, 1)
 	_follow(chief.position.lerp(c, 0.5), 0.4)
-	sound.at("charge", chief.position)
+	sound.at("shout", chief.position)
+	_later(0.5, func(): sound.at("charge", c, -4.0))
 	fx.floating_text(chief.position + Vector3(0, 2.4, 0), "Rally!", Color("e0a0ff"))
 	banner("The commander rallies %s!" % b.name, Color("e0a0ff"), 1.4)
 	var toward: Vector3 = battle._camp_middle()

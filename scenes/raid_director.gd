@@ -46,7 +46,7 @@ func _play_other(e: Dictionary) -> void:
 			_follow(sim.feet(u), 0.35)
 			_figure(u.id).face_dir(Vector3(WalkGrid.DIRS[raid.guards[u.id]["dir"]].x, 0, WalkGrid.DIRS[raid.guards[u.id]["dir"]].y))
 			fx.floating_text(sim.feet(u) + Vector3(0, 2.6, 0), "Spotted!" if alert else "What was that?", Color("ff6a50") if alert else Color("ffd24a"))
-			sound.at("cry" if alert else "order", sim.feet(u), -8.0 if alert else -6.0)
+			sound.at("shout" if alert else "order", sim.feet(u), -8.0 if alert else -6.0)
 			await _wait(0.8 if alert else 0.45)
 		"noise":
 			battle.show_noise(sim.walk.world_pos(e["at"]), float(e["radius"]))
