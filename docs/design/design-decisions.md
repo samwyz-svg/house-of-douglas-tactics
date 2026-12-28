@@ -55,6 +55,21 @@ Short form of what Samuel has decided. Detail lives in the scope and combat docs
   merino hooded cape coat carried rolled, doubles as a bedroll.
 - Emblem: red winged heart on hat, cape and sleeve.
 
+## Sudan campaign (December 2026)
+- The player leads a group of mercenaries taking contracts from each faction, to
+  gain wealth and status. Models: MechWarrior Mercenaries and BattleTech, Mount &
+  Blade, and other games about a rising mercenary lord.
+- Each faction has a favor tracker.
+- The villages' contract starts as a conversation: a request to limit collateral
+  damage. The villages take no part in slavery.
+- The Ottoman Sultan can be the mercenaries' patron. He gets no public credit, and
+  accepts peace as his victory.
+- Say the Mahdists wanted independence or self-rule.
+- Other factions become playable later, so design documents say "the player", not
+  "the House".
+- Sudan is one of several campaigns, and is treated with respect and accuracy.
+- The proposal built on this: [sudan-contracts-plan.md](sudan-contracts-plan.md).
+
 ## Later (post-launch or after the first playable)
 - Social system: meet people, trade knowledge, combine contacts for new tech.
   Needs a House rep, a British Empire rep and local faction reps. Diplomatic

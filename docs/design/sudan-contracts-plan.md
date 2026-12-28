@@ -1,0 +1,83 @@
+# Sudan: the contracts plan
+
+*Proposal, 28 December 2026. Not built, and not yet approved except where [design-decisions.md](design-decisions.md) says so.*
+
+The player leads a mercenary company taking contracts from every faction in the Sudan war, to gain wealth and status. Each job pleases someone and angers someone else.
+
+## The loop
+
+1. **Read the offers in camp.** Two or three contracts at a time, each showing who is paying, the goal, and which sides will like or dislike it.
+2. **Bargain.** Trade cash against captured gear or favor.
+3. **Fight the battle.** Conditions matter: wells standing, villagers unharmed, road open.
+4. **Get paid and judged.** Money comes in, favor moves with the reason shown, and new offers appear.
+
+**Wealth** buys men, training and weapons, as it does today. **Status** is new: your name as a company. It opens bigger contracts and lets you ask for better terms.
+
+## Borrowed from the mercenary mech games
+
+| What they do | How the player would meet it here |
+| --- | --- |
+| [BattleTech](https://magicgameworld.com/?p=18125) uses sliders to trade pay against salvage, and you can [give up either for reputation](https://twinfinite.net/guides/battletech-how-to-earn-reputation/) | Three sliders: cash, captured gear, favor |
+| [MechWarrior 5](https://primagames.com/gaming/mechwarrior-5-mercenaries-how-to-run-your-company) gives more bargaining points as a faction likes you more | Favor and status set how hard you can bargain |
+| In BattleTech, [jobs against a side cost you with it](https://admin-forum.paradoxplaza.com/forum/threads/developer-diaries-5-reputation.1124961), and a full alliance makes its enemies yours | Each offer shows who it will anger. An alliance is a late, deliberate choice |
+| In BattleTech, [only bankruptcy ends the game](https://www.pcgamer.com/au/if-you-lose-battletechs-main-storyline-the-game-doesnt-end) | Wages, surgeon and supplies come due after each battle. A lost battle is a setback, not the end |
+
+**Our own twist:** how you fight counts too. Broken wells and dead villagers cut your pay and your name, even when you win.
+
+## The rise from hired gun to power
+
+Mount & Blade supplies the climb. In Bannerlord you need [standing to be hired, more to swear yourself to a ruler](https://primagames.com/gaming/mount-blade-ii-bannerlord-becoming-a-mercenary-or-a-vassal), and [land, troops and rank to found a kingdom](https://www.windowscentral.com/how-create-your-own-kingdom-mount-blade-ii-bannerlord).
+
+1. **Hired guns.** Small jobs, poor terms, nobody knows your name.
+2. **Known company.** Rival offers for the same battle, better terms, a retainer from one side if you want it.
+3. **Sworn partner.** You guard a stretch of road for one side, with your own camp and a share of its income.
+4. **A power in the land.** Both armies must bargain with you and your allies.
+
+**The top step needs care.** Foreign mercenaries crowning themselves lords of Sudan would be the colonial story this campaign is trying to avoid. So when playing as outsiders, the village council rules and your company is its sworn shield. When playing as the villages, the crown can be yours.
+
+## Borrowed from other mercenary games
+
+| What they do | How the player would meet it here |
+| --- | --- |
+| [Mount & Blade: Warband](https://www.alteredgamer.com/mount-and-blade-warband/69500-warband-rise-to-the-throne-guide-part-2) has a “right to rule”: too little, and every faction treats your new state as bandits | Recognition for the villages, won from each power by deals and kept promises |
+| [Battle Brothers](https://www.moddb.com/news/dev-blog-95-contract-changes) bargains over how you are paid: in advance, by results or a flat sum | Take some cash up front, or more on success |
+| In Battle Brothers, a finished job can fix a village’s trouble or cause a new one, which changes prices and recruits | A saved well brings guides and recruits. A burnt village brings neither |
+| Battle Brothers lets you [pick an ambition](https://gameplay.tips/guides/5034-battle-brothers.html) for the company, which earns renown and lifts morale | Choose a company goal, such as “hold the road for three battles” |
+| [Jagged Alliance 3](https://pcgamer.com/jagged-alliance-3-tips) ties mine income to local loyalty, and you train militia to hold what you took | Road income rises with the villages’ trust. Your sergeants train village fighters |
+
+## Who hires the player
+
+| Employer | Typical contract | Pays in | The catch |
+| --- | --- | --- | --- |
+| Villages | Protect wells, homes and caravans. The first is only a conversation: please limit the damage | Guides, water, fighters, a share of road tolls | Little cash |
+| British and Egyptians | Guard camps and convoys, attack strongholds | Good cash | Villages may suffer for it |
+| Mahdists | Drive off columns, raid supply camps | Captured guns, safe passage | Britain treats you as an enemy |
+| A Jeddah merchant, secretly for the Ottoman Sultan | Keep the peace and the road open | Steady cash | Dangerous if exposed |
+| King Leopold’s front company | Open a route to the Nile | Most cash, Belgian rifles | Cruel aims |
+
+No contract ever involves the slave trade. The player can take jobs to break it up.
+
+The Mahdists hiring outsiders, the Sultan’s secret payments and Leopold’s company are invented, based on what each really wanted.
+
+## How it can end
+
+- **Rich and unloved:** you took the best pay every time.
+- **Power behind the peace:** the villages hold the road and both armies leave them alone.
+- **Founders:** the villages become a small state, and a threat to both sides.
+- **Someone’s puppet:** one backer owns you.
+
+## What can be built, in order
+
+1. **Contract board, favor and status.** Choose between contracts instead of a fixed list of four battles. Employers are the British, the villages and the Jeddah merchant, because the game only has Mahdists and raiders to fight so far. Uses the 13 mission types already in the game.
+2. **The village.** The elder’s talk, a village on the map, villagers, and damage that counts.
+3. **The British as opponents.** New models, weapons and tactics. Mahdist contracts need this first.
+4. **Secret backers.** The Sultan’s go-between, then Leopold.
+5. **Other playable sides.** The villages first.
+
+## Decisions for you
+
+- [ ] Is step 1 the right place to start?
+- [ ] Can the player break a contract halfway through, for a price?
+- [ ] Should allying with one side make its enemies refuse you for good, as in BattleTech?
+
+History behind this: [Who was pulling on Sudan, 1881 to 1899](../reference/research_notes/who_was_pulling_on_sudan.md).
