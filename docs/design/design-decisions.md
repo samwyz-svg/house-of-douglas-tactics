@@ -64,6 +64,8 @@ Short form of what Samuel has decided. Detail lives in the scope and combat docs
   damage. The villages take no part in slavery.
 - The Ottoman Sultan can be the mercenaries' patron. He gets no public credit, and
   accepts peace as his victory.
+- Companies with the right skills can also offer services to the villages and other
+  employers, such as digging clean wells or filtering water.
 - Say the Mahdists wanted independence or self-rule.
 - Other factions become playable later, so design documents say "the player", not
   "the House".

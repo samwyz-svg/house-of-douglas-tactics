@@ -59,6 +59,24 @@ No contract ever involves the slave trade. The player can take jobs to break it 
 
 The Mahdists hiring outsiders, the Sultan’s secret payments and Leopold’s company are invented, based on what each really wanted.
 
+## Services: work that isn’t fighting
+
+A company with the right people can also sell skills, to the villages or to any other employer. Water comes first, because [Suakin relied on two or three salty wells about a mile from the town](https://ia800501.us.archive.org/7/items/suakin1885beings00parrrich/suakin1885beings00parrrich.pdf), plus stored rainwater.
+
+| Service | Who can do it | Period kit | What it earns |
+| --- | --- | --- | --- |
+| Sink a new well | Engineer | Driven tube well: an iron pipe with a steel point, hammered down to water. The British Army [took them to Abyssinia in 1868](https://dynamic-rsnz.natlib.govt.nz/newspapers/GRA18680702.2.14) | Villages’ favor, a water stop on the road |
+| Repair a blown well | Engineer | Timber, rope, pumps | Favor, and proof of who broke it |
+| Clean drinking water | Medic or engineer | [Chamberland porcelain filter](https://www.pasteur.fr/en/about-us/charles-chamberland-inventor-sterilization-tools), developed in 1884 to stop typhoid, so brand new | Fewer sick, better recruits |
+| Pipe water along a route | Engineer, big contract | Pumps and iron pipe. Britain [ordered both for the Berber road in 1885](https://api.parliament.uk/historic-hansard/commons/1885/mar/06/egypt-war-in-the-soudan-water-supply) | Good cash, and a target to defend |
+| Treat the sick, train village guards | Medic, sergeants | What they already carry | Favor, and allies in later battles |
+
+**How it plays:** you pick a service in camp. It costs materials, and the specialist misses the next battle. That makes it a real choice.
+
+**Limits that keep it honest:** a driven well needs soft ground, not rock. A filter removes germs, not salt. The villagers know where the water is, so they choose the site and own the well.
+
+**The long game:** build more water than a village needs. When an army comes demanding water, the village can sell or share the surplus instead of fighting over its only well.
+
 ## How it can end
 
 - **Rich and unloved:** you took the best pay every time.
@@ -68,7 +86,7 @@ The Mahdists hiring outsiders, the Sultan’s secret payments and Leopold’s co
 
 ## What can be built, in order
 
-1. **Contract board, favor and status.** Choose between contracts instead of a fixed list of four battles. Employers are the British, the villages and the Jeddah merchant, because the game only has Mahdists and raiders to fight so far. Uses the 13 mission types already in the game.
+1. **Contract board, favor and status.** Choose between contracts instead of a fixed list of four battles. Employers are the British, the villages and the Jeddah merchant, because the game only has Mahdists and raiders to fight so far. Uses the 13 mission types already in the game. A first service, sinking or repairing a well, fits here because the engineer already exists.
 2. **The village.** The elder’s talk, a village on the map, villagers, and damage that counts.
 3. **The British as opponents.** New models, weapons and tactics. Mahdist contracts need this first.
 4. **Secret backers.** The Sultan’s go-between, then Leopold.
