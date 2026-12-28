@@ -200,7 +200,9 @@ func test_saved_and_loaded() -> void:
 	check(l != null, "loads")
 	check_eq(JSON.stringify(l.s), JSON.stringify(c.s), "just as it was")
 	check_eq(l.options(), c.options(), "the same battle next")
-	check_eq(_fight(l, BattleSim.WON)["pay"], int(c.def["battles"][1]["pay_won"]), "and it plays on")
+	var r := _fight(l, BattleSim.WON)
+	check(r["bonus"]["pay"] > 0, "nobody was lost, and that pays")
+	check_eq(r["pay"], int(c.def["battles"][1]["pay_won"]) + r["bonus"]["pay"], "and it plays on")
 	var old: Dictionary = c.s.duplicate(true)
 	old.erase("raid")
 	for p in old["people"]:

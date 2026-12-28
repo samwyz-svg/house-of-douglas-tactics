@@ -5,7 +5,7 @@ class_name ContractBoard
 extends RefCounted
 
 const SIDE_COLOURS := {"villages": Color("a9c98a"), "british": Color("e08a7a"), "mahdists": Color("8fb4d9"), "merchant": Color("d9b36a")}
-const PAGE_H := 740.0             # taller pages scroll
+const PAGE_H := 690.0             # taller pages scroll
 const PAGE_W := 866.0             # leaves room for the scroll bar
 const PAGES := {"contracts": "Contracts", "people": "People for hire", "company": "Your company"}
 
@@ -81,7 +81,7 @@ static func contracts(camp: Control, column: VBoxContainer) -> void:
 		camp._button(camp._row(parent), "Give it back (%d favor)" % int(c.def["back_out_favor"]) if c.s["favor"].has(c.s["contract"]["employer"]) else "Give it back", camp._back_out, 240)
 	_well(camp, parent)
 	if c.s["contract"].is_empty():
-		var row: HBoxContainer = camp._row(parent)
+		var row: HBoxContainer = camp._row(column)
 		camp._button(row, "Sit this one out, %s" % camp._pounds(c.wait_cost()), camp._wait, 240)
 		camp._text(row, "The wounded heal and new work comes in. Everyone is on part pay.", 15, camp.DIM)
 

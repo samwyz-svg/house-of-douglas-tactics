@@ -74,7 +74,7 @@ it stands.
 | The survey party | Bringing at least three of five unarmed people back to your edge |
 | The relief | Getting a unit into a besieged farm while its garrison, which you command, still fights |
 | Eyes on the camp | Getting within sight of three things, then bringing somebody back |
-| The depot raid | Burning three of four stores and bringing three of five captives out by the end of turn 14 |
+| The depot raid | Burning three of four stores and bringing three of five captives out |
 | The hunt | Killing the leader before he reaches the far side of the map |
 
 - **Holding**, **Asleep** and the like over a band say what it is waiting for. Men in trenches hold their
@@ -85,6 +85,28 @@ it stands.
   has the gun in hand; walk away and the gun stays, with the rounds that are left. The enemy's field guns
   fire shells that knock holes in walls. Dynamite wrecks a gun.
 - **Cut the thorn** (**T**, 3 AP) hacks a gap in a hedge beside the unit. Anyone can; an engineer does it for 1 AP.
+
+### Bonus objectives
+
+A win is enough, but there is more to earn. What you can still get is shown at the top of the screen, and
+what you got on the result screen.
+
+- **Speed**, in three stages: Gold, Silver and Bronze, each worth less than the one before. The turns depend
+  on the mission. There is none where the enemy sets the pace, as in the walled fort.
+- **No losses**: not one of your fighters went down. Wounds that leave a man on his feet don't count, and
+  neither do the people you came to fetch. This one is there in every battle.
+
+| Mission | Gold by turn | Silver | Bronze |
+|---|---|---|---|
+| The stronghold | 12 | 15 | 18 |
+| The hill | 7 | 9 | 12 |
+| The village | 12 | 15 | 19 |
+| Surprise at dawn | 5 | 6 | 8 |
+| The survey party | 4 | 5 | 7 |
+| The relief | 3 | 4 | 6 |
+| Eyes on the camp | 5 | 6 | 8 |
+| The depot raid | 11 | 14 | 17 |
+| The hunt | 3 | 4 | 6 |
 
 ### The engineer
 
@@ -242,6 +264,29 @@ battles use the standard guns.
 | | Larger gas bottle | £35 | 3 bolts at a time, not 2 |
 
 Prices, effects and what needs what are in `data/upgrades.json`.
+
+## The contracts campaign (first draft)
+
+**Contracts campaign (first draft)** on the setup screen opens a second campaign with its own save. There is
+no fixed list of battles: you choose the work. All its story text is placeholder for now.
+
+- **Contracts.** The British, the villages and a Jeddah merchant each offer one job at a time. Each shows the
+  pay, the size of the fight and who will like or dislike it. You can take fair terms, push for more money
+  (20% more, but one point less favor) or ask for less to earn goodwill. You can give a signed contract back
+  for 2 favor.
+- **Favor** runs from -10 to +10 for the villages, the British and the Mahdists. Friends pay a little better.
+  An employer at -5 or below stops offering work, and Mahdists at -6 or below send more men against you.
+  Villagers killed while you are freeing them cost favor and pay.
+- **Renown** grows with every win and every well. It opens bigger contracts and brings more people to hire.
+- **People for hire** shows named people with their strong points, their price and their wages. Some move on
+  after each battle. A doctor halves the deaths in every battle, and an armorer makes weapon upgrades a
+  quarter cheaper. Local people join once the villages' favor reaches 2.
+- **Sink a well**: £40, and your engineer misses the next battle. The villages gain 2 favor, and you may field
+  5 more points from then on, for up to four wells.
+- **Sit this one out** lets the wounded heal for half the usual wages.
+- It ends when you owe more than £100, or when all your NCOs are dead. A lost battle does not end it.
+
+To change the words, edit `data/contracts_text.json`. The numbers are in `data/contracts.json`.
 
 ## The night raid
 

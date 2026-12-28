@@ -212,7 +212,7 @@ func set_up(key: String) -> void:
 
 
 ## As in Campaign, and then: who was pleased and who was not, and what comes next.
-## The report also has lines: [[what, pounds]], everything that changed the pay besides the contract.
+## The report also has lines: [[what, pounds]], everything that changed the pay besides the contract and its bonuses.
 func finish(sim: BattleSim) -> Dictionary:
 	if sim.outcome == BattleSim.ONGOING or _sent.is_empty():
 		return s["last"]

@@ -300,13 +300,49 @@ func test_burning_a_depot_and_freeing_the_captives() -> void:
 		s.goal.after_house(u)
 	s._check_outcome()
 	check_eq(s.outcome, BattleSim.WON, "stores burnt and three away")
-	s = _sim("sack")
-	_only(s, 6)
-	s.turn = int(s.goal.def["by"]) - 1
-	s.end_turn()
-	check_eq(s.outcome, BattleSim.ONGOING, "one turn left")
-	s.end_turn()
-	check_eq(s.outcome, BattleSim.LOST, "their main force is here")
+
+
+func test_a_quick_win_earns_a_bonus_in_three_stages() -> void:
+	var s := _sim("sack")
+	var stages: Array = data.battles[Skirmish.KEY]["stages"]
+	check_eq(stages.size(), 3)
+	var pays: Array = []
+	for n in 3:
+		s.turn = int(stages[n])
+		var b: Dictionary = Bonus.all(s)[0]
+		check(b["key"] == "speed" and b["stage"] == n and b["open"] and not b["earned"], "stage %d can still be had on its last turn" % n)
+		pays.append(b["pay_pct"])
+	check(pays[0] > pays[1] and pays[1] > pays[2] and pays[2] > 0, "each pays less than the one before")
+	s.turn = int(stages[1])
+	s.outcome = BattleSim.WON
+	check(Bonus.all(s)[0]["earned"] and Bonus.earned(s)["names"].has(data.missions["bonuses"]["speed"][1]["name"]), "the second stage")
+	s.turn = int(stages[2]) + 1
+	check(not Bonus.all(s)[0]["earned"] and not Bonus.earned(s)["names"].is_empty(), "too late, but nobody is down")
+	s.turn = 1
+	s.outcome = BattleSim.LOST
+	check_eq(Bonus.earned(s), {"pay_pct": 0, "xp": 0, "names": []}, "nothing for a defeat")
+
+
+func test_a_bonus_for_losing_nobody() -> void:
+	var s := _sim("sack")
+	var held: Array = s.units.filter(func(u): return u.bound)
+	held[0].alive = false
+	s.outcome = BattleSim.WON
+	check(Bonus.all(s)[1]["earned"], "captives are not the House's men")
+	s.outcome = BattleSim.ONGOING
+	var team := _one(s, "rifle_team")
+	s._wound(team, 20, s.units[s.bands[0].members[0]])
+	check_eq(Bonus.men_down(s), 0, "a scratch is no loss")
+	s._wound(team, 110, s.units[s.bands[0].members[0]])
+	s.outcome = BattleSim.WON
+	check(Bonus.men_down(s) > 0 and not Bonus.all(s)[1]["earned"], "a man down is")
+
+
+func test_stages_belong_to_missions_where_the_player_sets_the_pace() -> void:
+	for ms in GameData.load_all().missions["missions"]:
+		var stages: Array = ms.get("stages", [])
+		check_eq(stages.is_empty(), ms["key"] in ["fort", "raiders"], ms["key"])
+		check(stages.is_empty() or stages.size() == 3 and stages[0] < stages[1] and stages[1] < stages[2], ms["key"])
 
 
 func test_relief() -> void:

@@ -118,6 +118,8 @@ The player can also be the one offering a contract. From camp you hire a researc
 
 ## What can be built, in order
 
+**Status, 28 December 2026:** a first version of steps 1 and 2 is in the game as "Contracts campaign (first draft)". Not in it yet: captured gear as pay, broken buildings that count against you, and local people's own faces and models.
+
 1. **Contract board, favor and status.** Choose between contracts instead of a fixed list of four battles. Employers are the British, the villages and the Jeddah merchant, because the game only has Mahdists and raiders to fight so far. Uses the 13 mission types already in the game. A first service, sinking or repairing a well, fits here because the engineer already exists.
 2. **Personnel board.** Named candidates to choose from, grown out of today’s hiring buttons. Soldiers, scouts, engineers and doctors first, then armorers. Village fighters and guides need new faces and models.
 3. **Research contracts.** Existing weapon upgrades become orders that take time to arrive. Captured gear and field tests come after.

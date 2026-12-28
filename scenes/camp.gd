@@ -231,6 +231,9 @@ func _last(parent: Control) -> void:
 		_para(parent, "It does not count. The same battle is next.", 16, DIM)
 		return
 	_para(parent, "Pay %s, wages %s." % [_pounds(r["pay"]), _pounds(r["wages"])], 16, DIM)
+	var bonus: Dictionary = r.get("bonus", {})
+	if not bonus.get("names", []).is_empty():
+		_para(parent, "%s: %s of that pay, and %d XP for everyone who went." % [", ".join(bonus["names"]), _pounds(bonus["pay"]), bonus["xp"]], 16, STATE_COLOURS["fit"])
 	ContractBoard.pay_lines(self, parent)
 	for what in ["dead", "wounded"]:
 		if not r[what].is_empty():

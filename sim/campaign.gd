@@ -82,6 +82,9 @@ func _restore(d: GameData, settings: Dictionary, save_path: String) -> bool:
 	for key in ["pay", "wages"]:
 		if s["last"].has(key):
 			s["last"][key] = int(s["last"][key])
+	if s["last"].has("bonus"):
+		for key in ["pay", "xp"]:
+			s["last"]["bonus"][key] = int(s["last"]["bonus"][key])
 	s["upgrades"] = s.get("upgrades", []).filter(func(k): return d.upgrades.has(k))
 	s["raid"] = s.get("raid", {})                              # saves from before there were raids and XP
 	for key in ["pay", "xp", "delay"]:
@@ -634,20 +637,21 @@ func nerve_bonus(who: Array) -> int:
 
 
 ## Books a decided battle, once. Returns the report, also kept as s.last:
-## {name, won, pay, wages, dead: [names], wounded: [names], again}. again = the
+## {name, won, pay, wages, bonus: {pay, xp, names}, dead: [names], wounded: [names], again}. again = the
 ## defeat did not count and the same battle is next.
 func finish(sim: BattleSim) -> Dictionary:
 	if sim.outcome == BattleSim.ONGOING or _sent.is_empty():
 		return s["last"]
 	var won := sim.outcome == BattleSim.WON
 	var spec := next_battle()
-	var report := {"name": spec["name"], "won": won, "pay": 0, "wages": 0, "dead": [], "wounded": [], "again": false}
+	var report := {"name": spec["name"], "won": won, "pay": 0, "wages": 0, "bonus": {"pay": 0, "xp": 0, "names": []}, "dead": [], "wounded": [], "again": false}
 	if not won and def["on_defeat"] == "again":
 		report["again"] = true
 		s["last"] = report
 		_sent.clear()
 		save()
 		return report
+	var extra := Bonus.earned(sim)
 	var mult := float(def["surgeon"]["death_mult"]) if s["surgeon"] else 1.0
 	var rng := SimRng.new(SimRng.mix(sim.seed_value) ^ SimRng.mix(0xDEAD + sim.shot_counter))
 	var pct := int(def["man_death_pct_won" if won else "man_death_pct_lost"] * mult)
@@ -664,7 +668,7 @@ func finish(sim: BattleSim) -> Dictionary:
 				down.append(who.pop_back())
 		for p in _sent[id]:
 			p["battles"] += 1
-			p["xp"] += int(def["xp_per_battle"])
+			p["xp"] += int(def["xp_per_battle"]) + extra["xp"]
 		for i in down.size():
 			var p: Dictionary = down[i]
 			var dies: bool = fates.get(id, "") == "dead" if p["trade"] == "nco" else rng.range_int(100) < pct
@@ -678,7 +682,8 @@ func finish(sim: BattleSim) -> Dictionary:
 			else:
 				p["back"] = s["battle"] + 2
 				report["wounded"].append(p["name"])
-	report["pay"] = int(spec["pay_won" if won else "pay_lost"])
+	report["bonus"] = {"pay": int(spec["pay_won"]) * extra["pay_pct"] / 100, "xp": extra["xp"], "names": extra["names"]}
+	report["pay"] = int(spec["pay_won" if won else "pay_lost"]) + report["bonus"]["pay"]
 	report["wages"] = wages()
 	s["money"] += report["pay"] - report["wages"]
 	s["wins"] += 1 if won else 0

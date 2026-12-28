@@ -218,6 +218,7 @@ var commander := -1         # the enemy leader who can rally broken bands (unit 
 var rallies := 0            # made so far
 var open_battle := true     # not the night raid: the fallen may be shamming, and a last handful gives up
 var guns: Array = []        # FixedGun
+var stages: Array = []      # the last turn of each speed bonus, see bonus.gd; empty = none
 var goal: Goal = null       # what the mission asks for; null = break every band
 var alarm_turn := -1        # when a sleeping camp was woken, or -1
 var night: Dictionary = {}  # {sight_m, fires: [[cell, radius]]}; empty by day
@@ -261,6 +262,7 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 	ap_per_turn = int(data.rule("ap_per_turn"))
 	_spread_mult = float(data.rule("combat_spread_mult"))
 	var b: Dictionary = data.battles[battle_key]
+	stages = b.get("stages", [])
 	seed_value = int(b.get("seed", 1))
 	upgrades = b.get("upgrades", [])
 	for gd in b.get("guns", []):

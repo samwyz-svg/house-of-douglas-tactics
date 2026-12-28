@@ -1,6 +1,14 @@
 {
-  "_about": "The missions besides holding a camp. site: a map built only when asked for (mission_map.gd, or fort and depot in region_map.gd). bands: the enemy in a battle of 180 points at Even; the number of men grows and shrinks with the points. post = where on the map they stand, or edge (main or side) and enter_turn for those who come later. orders: see enemy_ai.gd. goal: see goal.gd. list: a bought force comes on in waves as in an ordinary battle, with extra on top. enemy_x: times as many enemies. captives: the people are bound until a fighter reaches them. house_pct: the share of the points the House gets. wants: who goes unless the player says otherwise, [roster number, men]. sneak: parties of raiders. engineer comes along by default where roster_first says so.",
+  "_about": "The missions besides holding a camp. site: a map built only when asked for (mission_map.gd, or fort and depot in region_map.gd). bands: the enemy in a battle of 180 points at Even; the number of men grows and shrinks with the points. post = where on the map they stand, or edge (main or side) and enter_turn for those who come later. orders: see enemy_ai.gd. goal: see goal.gd. list: a bought force comes on in waves as in an ordinary battle, with extra on top. enemy_x: times as many enemies. captives: the people are bound until a fighter reaches them. house_pct: the share of the points the House gets. wants: who goes unless the player says otherwise, [roster number, men]. sneak: parties of raiders. stages: a win by the end of these turns earns the first, second or third speed bonus (bonus.gd); not where the enemy sets the pace. bonuses: pay_pct = share of the pay for a win, xp = for everyone who fought. engineer comes along by default where roster_first says so.",
   "base_limit": 180,
+  "bonuses": {
+    "speed": [
+      {"name": "Gold", "pay_pct": 30, "xp": 6},
+      {"name": "Silver", "pay_pct": 20, "xp": 4},
+      {"name": "Bronze", "pay_pct": 10, "xp": 2}
+    ],
+    "no_losses": {"name": "No losses", "pay_pct": 20, "xp": 5}
+  },
   "missions": [
     {
       "key": "fort",
@@ -25,6 +33,7 @@
     },
     {
       "key": "stronghold",
+      "stages": [12, 15, 18],
       "enemy_x": 1.2,
       "name": "The stronghold",
       "site": "stronghold",
@@ -53,6 +62,7 @@
     },
     {
       "key": "hill",
+      "stages": [7, 9, 12],
       "enemy_x": 1.25,
       "name": "The hill",
       "site": "hill",
@@ -71,6 +81,7 @@
     },
     {
       "key": "village",
+      "stages": [12, 15, 19],
       "name": "The village",
       "site": "village",
       "text": "A burnt village. The families who lived here have fled, and armed men hold it house by house. Men with spears wait behind the walls and rifles fire from the windows. Clear every house. Grenades and shotguns are made for this.",
@@ -96,6 +107,7 @@
     },
     {
       "key": "dawn",
+      "stages": [5, 6, 8],
       "enemy_x": 1.4,
       "name": "Surprise at dawn",
       "site": "dawn_camp",
@@ -136,6 +148,7 @@
     },
     {
       "key": "rescue",
+      "stages": [4, 5, 7],
       "enemy_x": 1.2,
       "name": "The survey party",
       "site": "ruin",
@@ -155,6 +168,7 @@
     },
     {
       "key": "relief",
+      "stages": [3, 4, 6],
       "enemy_x": 1.6,
       "name": "The relief",
       "site": "besieged",
@@ -174,6 +188,7 @@
     },
     {
       "key": "scout",
+      "stages": [5, 6, 8],
       "name": "Eyes on the camp",
       "site": "outpost",
       "house_pct": 45,
@@ -205,14 +220,15 @@
     },
     {
       "key": "sack",
+      "stages": [11, 14, 17],
       "enemy_x": 1.6,
       "name": "The depot raid",
       "site": "supply",
       "roster_first": "engineer",
-      "text": "Their supply depot, in broad daylight. Burn three of the four stores: stand beside one and set fire to it, or use dynamite. Five villagers are held captive in the thorn pen. Reach them to free them, then bring at least three back to the edge you came from. Their main force arrives after turn 14, so shooting them all is not enough.",
+      "text": "Their supply depot, in broad daylight. Burn three of the four stores: stand beside one and set fire to it, or use dynamite. Five villagers are held captive in the thorn pen. Reach them to free them, then bring at least three back to the edge you came from. More of the enemy keep coming, and shooting them all is not enough.",
       "win": "The depot is burning and the captives are free.",
       "lose": "The raid has failed.",
-      "goal": {"kind": "sack", "text": "Burn the stores, free the captives", "burn": 3, "save": 3, "by": 14},
+      "goal": {"kind": "sack", "text": "Burn the stores, free the captives", "burn": 3, "save": 3},
       "people": "captive",
       "captives": true,
       "bands": [
@@ -229,6 +245,7 @@
     },
     {
       "key": "hunt",
+      "stages": [3, 4, 6],
       "enemy_x": 1.2,
       "name": "The hunt",
       "site": "hideout",
@@ -267,6 +284,7 @@
   ],
   "sources": {
     "missions": "Samuel, 25 Dec 2026: build all the kinds of mission found in the survey of the real campaigns",
+    "bonuses": "Samuel, 28 Dec 2026: three stages for winning quickly, each worth less, and one for no losses; the turns and rewards are assumed",
     "places": "invented, not real ones",
     "fort": "modelled on the redoubts round Suakin: ditch, wall and machine guns",
     "stronghold": "modelled on the enemy camps stormed in 1884 and 1898; the dynamite is ours",
