@@ -250,7 +250,8 @@ func _remake() -> void:
 		_pct_buttons[pct].text = "%s: %d points" % [e["name"], roundi(_limit * pct / 100.0)] if _mission == "" else e["name"]
 		_mark(_pct_buttons[pct], pct == _pct)
 	_site.text = String(b["name"]).get_slice(",", 0)
-	_brief.text = b["briefing"]
+	var offer := Bonus.offer(data, b.get("stages", []))
+	_brief.text = b["briefing"] + ("\nSpeed bonus: %s." % offer if offer != "" else "")
 	_enemy_title.text = "%s, %d points" % [b["warband"], b["enemy_points"]]
 	for c in _enemy.get_children():
 		_enemy.remove_child(c)

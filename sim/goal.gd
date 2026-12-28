@@ -10,7 +10,7 @@
 ##   kill    the leader of band "band" dies; lost if he gets away.
 ##   relieve a unit that came with the player reaches the zone; lost if the garrison falls.
 ##   sack    burn some of the enemy's stores ("burn" of them) and bring "save" captives out
-##           through the exit, by the end of turn "by". A captive follows orders once a fighter has reached him.
+##           through the exit. A captive follows orders once a fighter has reached him.
 ##   guard   the stores must not burn: lost once "lose" of them have. Won at dawn.
 class_name Goal
 extends RefCounted
@@ -165,8 +165,6 @@ func judge() -> int:
 			return BattleSim.LOST
 		if _burnt() >= int(def["burn"]) and out.size() >= int(def["save"]):
 			return BattleSim.WON
-		if sim.turn >= int(def["by"]) and sim.side_to_move == BattleSim.ENEMY:
-			return BattleSim.LOST
 	if _fighters().is_empty():
 		return BattleSim.LOST
 	match kind:
@@ -204,7 +202,7 @@ func status() -> String:
 			var people := _people()
 			return "%s: %d of %d out, %d needed" % [def["text"], out.size(), people.size(), int(def["save"])]
 		"sack":
-			return "Stores burnt: %d of %d. Captives out: %d of %d. Be done by turn %d" % [_burnt(), int(def["burn"]), out.size(), int(def["save"]), int(def["by"])]
+			return "Stores burnt: %d of %d. Captives out: %d of %d" % [_burnt(), int(def["burn"]), out.size(), int(def["save"])]
 		"relieve":
 			return "%s: %d garrison teams still fighting" % [def["text"], _guests().size()]
 		"guard":

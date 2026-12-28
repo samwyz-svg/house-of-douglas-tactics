@@ -39,7 +39,7 @@ static func make(data: GameData, options: Dictionary, map := {}) -> Dictionary:
 		"options": options.duplicate(), "seed": seed_value, "budget": budget,
 		"house": _house(data, ms, budget, limit, layout), "bands": bands, "warband": "The enemy",
 		"deploy": {"camp": layout["camp"], "zone": "the blue area"},
-		"goal": goal, "win": ms["win"], "lose": ms["lose"], "briefing": ms["text"], "light": ms.get("light", ""),
+		"goal": goal, "win": ms["win"], "lose": ms["lose"], "briefing": ms["text"], "light": ms.get("light", ""), "stages": ms.get("stages", []),
 	}
 	b["enemy_points"] = Skirmish.battle_cost(data, b)
 	if layout.has("also"):

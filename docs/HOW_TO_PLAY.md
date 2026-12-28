@@ -61,7 +61,7 @@ it stands.
 | The survey party | Bringing at least three of five unarmed people back to your edge |
 | The relief | Getting a unit into a besieged farm while its garrison, which you command, still fights |
 | Eyes on the camp | Getting within sight of three things, then bringing somebody back |
-| The depot raid | Burning three of four stores and bringing three of five captives out by the end of turn 14 |
+| The depot raid | Burning three of four stores and bringing three of five captives out |
 | The hunt | Killing the leader before he reaches the far side of the map |
 
 - **Holding**, **Asleep** and the like over a band say what it is waiting for. Men in trenches hold their
@@ -72,6 +72,28 @@ it stands.
   has the gun in hand; walk away and the gun stays, with the rounds that are left. The enemy's field guns
   fire shells that knock holes in walls. Dynamite wrecks a gun.
 - **Cut the thorn** (**T**, 3 AP) hacks a gap in a hedge beside the unit. Anyone can; an engineer does it for 1 AP.
+
+### Bonus objectives
+
+A win is enough, but there is more to earn. What you can still get is shown at the top of the screen, and
+what you got on the result screen.
+
+- **Speed**, in three stages: Gold, Silver and Bronze, each worth less than the one before. The turns depend
+  on the mission. There is none where the enemy sets the pace, as in the walled fort.
+- **No losses**: not one of your fighters went down. Wounds that leave a man on his feet don't count, and
+  neither do the people you came to fetch. This one is there in every battle.
+
+| Mission | Gold by turn | Silver | Bronze |
+|---|---|---|---|
+| The stronghold | 12 | 15 | 18 |
+| The hill | 7 | 9 | 12 |
+| The village | 12 | 15 | 19 |
+| Surprise at dawn | 5 | 6 | 8 |
+| The survey party | 4 | 5 | 7 |
+| The relief | 3 | 4 | 6 |
+| Eyes on the camp | 5 | 6 | 8 |
+| The depot raid | 11 | 14 | 17 |
+| The hunt | 3 | 4 | 6 |
 
 ### The engineer
 
