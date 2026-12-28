@@ -66,6 +66,8 @@ Short form of what Samuel has decided. Detail lives in the scope and combat docs
   accepts peace as his victory.
 - Companies with the right skills can also offer services to the villages and other
   employers, such as digging clean wells or filtering water.
+- Camp has a personnel board for hiring whoever is available: engineers, doctors,
+  extra soldiers, armorers.
 - Say the Mahdists wanted independence or self-rule.
 - Other factions become playable later, so design documents say "the player", not
   "the House".

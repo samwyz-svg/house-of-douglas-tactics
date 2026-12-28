@@ -77,6 +77,25 @@ A company with the right people can also sell skills, to the villages or to any 
 
 **The long game:** build more water than a village needs. When an army comes demanding water, the village can sell or share the surplus instead of fighting over its only well.
 
+## The personnel board
+
+Camp already hires soldiers, scouts, a medic, an engineer, a swordsman and a surgeon for one battle. They are plain buttons, always on offer, and you learn who you got only after paying. The board turns them into people you choose between.
+
+**How it plays:** a handful of named candidates after each battle, each with a face, trade, stats, asking price and a line about them. Some leave if you don’t hire them.
+
+| Who | What they do | Today |
+| --- | --- | --- |
+| Soldiers and scouts | Fill your teams | Hired blind, any number |
+| Engineers | Dynamite in battle, wells and repairs between battles | One at a time |
+| Doctors | Fewer deaths, faster recovery, clinics for villages | A surgeon for one battle, and one medic |
+| Armorers | Fit weapon upgrades cheaper or sooner, mend captured guns, later body armour | Not in the game. Upgrades are bought directly |
+| Guides and interpreters | Better starting positions, warning of ambushes, better terms with villages | Not in the game |
+| Village fighters | Join your teams as equals, with their own skills and leaders | Not in the game |
+
+**Who turns up depends on you.** Village favor brings guides and fighters. British favor brings discharged soldiers and doctors. Status brings the best specialists. Burn a village and its people stop coming.
+
+Local recruits earn the same wages as anyone in the same job, and can rise to lead a squad.
+
 ## How it can end
 
 - **Rich and unloved:** you took the best pay every time.
@@ -87,10 +106,11 @@ A company with the right people can also sell skills, to the villages or to any 
 ## What can be built, in order
 
 1. **Contract board, favor and status.** Choose between contracts instead of a fixed list of four battles. Employers are the British, the villages and the Jeddah merchant, because the game only has Mahdists and raiders to fight so far. Uses the 13 mission types already in the game. A first service, sinking or repairing a well, fits here because the engineer already exists.
-2. **The village.** The elder’s talk, a village on the map, villagers, and damage that counts.
-3. **The British as opponents.** New models, weapons and tactics. Mahdist contracts need this first.
-4. **Secret backers.** The Sultan’s go-between, then Leopold.
-5. **Other playable sides.** The villages first.
+2. **Personnel board.** Named candidates to choose from, grown out of today’s hiring buttons. Soldiers, scouts, engineers and doctors first, then armorers. Village fighters and guides need new faces and models.
+3. **The village.** The elder’s talk, a village on the map, villagers, and damage that counts.
+4. **The British as opponents.** New models, weapons and tactics. Mahdist contracts need this first.
+5. **Secret backers.** The Sultan’s go-between, then Leopold.
+6. **Other playable sides.** The villages first.
 
 ## Decisions for you
 
