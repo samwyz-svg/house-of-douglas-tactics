@@ -1339,7 +1339,7 @@ func _leader_falls(b: Band) -> Array:
 	if side_to_move == HOUSE:
 		EnemyAI.new(self).plan_band(b)
 	return [{"t": "mood", "band": b.id, "mood": b.mood},
-		{"t": "log", "text": ("%s has lost its leader and goes wild!" if wild else "%s has lost its leader and wavers.") % b.name}]
+		{"t": "log", "text": ("%s has lost its leader and charges to avenge him!" if wild else "%s has lost its leader and wavers.") % b.name}]
 
 
 ## Will this broken band turn round by itself on the enemy turn as things stand now?
@@ -2369,7 +2369,7 @@ func _spring_up(x: Unit, foe: Unit) -> Array:
 	x.ap = 0
 	_update_crouch(x)
 	var ev: Array = [{"t": "sham", "id": x.id, "at": x.cell},
-		{"t": "log", "text": "One of the fallen was shamming! He goes for %s." % foe.name}, {"t": "group"}]
+		{"t": "log", "text": "One of the fallen was only wounded! He gets up and goes for %s." % foe.name}, {"t": "group"}]
 	ev.append_array(melee_attack(x, foe))
 	x.ap = 0
 	ev.append_array(_check_morale())

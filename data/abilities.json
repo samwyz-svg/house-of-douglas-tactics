@@ -62,7 +62,7 @@
     {"key": "dynamite", "name": "Dynamite", "ap": 2, "nerve": 0, "target": "cell", "range_m": 14, "repeat": true, "sticks": 1, "blast": {"radius_m": 2.5, "wound": 90, "breach": 45, "breach_m": 1.5},
       "text": "Throws one stick up to 14 m. Hurts everyone within 2.5 m, yours too. Clears thorn, but does not bring down a wall."},
     {"key": "bundle", "name": "Three-stick bundle", "ap": 3, "nerve": 0, "target": "cell", "range_m": 9, "sticks": 3, "blast": {"radius_m": 4.5, "wound": 160, "breach": 260, "breach_m": 2.4},
-      "text": "Three sticks tied together, up to 9 m. Brings down a mud wall or scatters a mob. Hurts everyone within 4.5 m, yours too."},
+      "text": "Three sticks tied together, up to 9 m. Brings down a mud wall or scatters a band. Hurts everyone within 4.5 m, yours too."},
     {"key": "grenade", "name": "Grenade", "ap": 1, "nerve": 0, "target": "cell", "range_m": 16, "grenades": 1, "blast": {"radius_m": 2.0, "wound": 60, "breach": 10, "breach_m": 0.8},
       "text": "Up to 16 m. Hurts everyone within 2 m, yours too. Good for a room or a trench."},
     {"key": "fire_in_the_hole", "name": "Fire in the Hole", "heroic": true, "ap": 0, "nerve": 0, "target": "cell", "range_m": 14, "blast": {"radius_m": 5.0, "wound": 200, "breach": 320, "breach_m": 3.0},

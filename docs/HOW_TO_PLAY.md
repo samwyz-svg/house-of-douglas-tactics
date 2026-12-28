@@ -43,6 +43,18 @@ Rifles are cheap because they rarely hit men in cover. Old guns fire one volley 
 charge with spears. By this list Tofrek's enemy is worth 178 points against your 160, but
 it is still a gentle battle. A force never has more than 168 men.
 
+## Who you are fighting
+
+The campaign is set round Suakin on the Red Sea in 1885. The men facing you follow Osman Digna, who
+governed the east for the Mahdi, the leader of a religious uprising that threw out Sudan's Egyptian rulers. They
+called themselves the **Ansar**, the helpers. Heavy taxes, foreign rule and ten hard years drove many
+to join; so did anger at the ending of the slave trade, for some. In this region most were **Beja**,
+herding and caravan people fighting in their own country. They were organised in bands with leaders and
+banners. In 1884 they beat an Egyptian army at El Teb and broke into a British square at Tamai.
+
+Not everyone took their side. The Beja were divided, and others fought for the government or tried to
+stay out of it. Sources: `docs/reference/research_notes/eastern_sudan_communities.md`.
+
 ## Missions
 
 **Mission** at the top left of the setup screen picks what kind of fight it is. *Hold the camp* is the
@@ -81,7 +93,7 @@ the ability, then the ground. Everything he throws hurts **your own men too**, a
 | | Cost | Range | Hurts within | |
 |---|---|---|---|---|
 | Dynamite | 2 AP, 1 stick | 14 m | 2.5 m | Clears thorn, does not bring down a wall |
-| Three-stick bundle | 3 AP, 3 sticks | 9 m | 4.5 m | Brings down a mud wall, or scatters a mob |
+| Three-stick bundle | 3 AP, 3 sticks | 9 m | 4.5 m | Brings down a mud wall, or scatters a band |
 | Grenade | 1 AP | 16 m | 2 m | Good for a room or a trench |
 | Fire in the Hole (heroic) | Momentum | 14 m | 5 m | The biggest bundle he can lift. Uses up no sticks |
 
@@ -482,9 +494,9 @@ him home. Your own men can be suppressed too. It fades by half each turn. The si
   least two men are left. *Will come back* stands over them a turn ahead, so you can shoot them down
   first. This happens once for each band; it breaks for good after losing half the men who came back.
 - **Killing a leader** does not break his band. Half the time it **wavers** and stands still for a
-  turn. Otherwise it **goes wild** for two: it charges even when suppressed, and riflemen drop to
+  turn. Otherwise it fights to **avenge him** for two: it charges even when suppressed, and riflemen drop to
   the spear and sword. Pinning or pepper still stops them.
-- **Some of the fallen are shamming**, about 1 in 17. Pass within 1.5 m and he gets up and strikes once.
+- **Some of the fallen are only wounded**, about 1 in 17. Pass within 1.5 m and he gets up and strikes once.
   He is hurt already, and can only do it once.
 - When every band has come on and only a handful are left (1 man in 20), they give up.
 

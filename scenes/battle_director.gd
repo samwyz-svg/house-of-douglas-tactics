@@ -241,7 +241,7 @@ func _play_chunk(chunk: Array) -> void:
 				await _band_news(e["band"], "%s turns round!", Color("e0a0ff"), "charge")
 			"mood":
 				if e["mood"] == "fury":
-					await _band_news(e["band"], "%s goes wild!", Color("ff6a50"), "charge")
+					await _band_news(e["band"], "%s: avenge him!", Color("ff6a50"), "charge")
 				else:
 					await _band_news(e["band"], "%s wavers", Color("9fd0ff"), "")
 			"sham":
@@ -641,7 +641,7 @@ func _gets_up(e: Dictionary) -> void:
 	var fig := _figure(e["id"])
 	_follow(fig.position, 0.3)
 	sound.at("charge", fig.position)
-	banner("He was shamming!", Color("ff6a50"), 1.0)
+	banner("He was only wounded!", Color("ff6a50"), 1.0)
 	await _wait(UnitFigure.LIE_DOWN_S + 0.3)
 
 

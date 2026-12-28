@@ -20,7 +20,7 @@ Short form of what Samuel has decided. Detail lives in the scope and combat docs
   one turn is about 3 s of in-world time.
 - Some "heroes" are small teams (fire team, LMG pair, Spats team) that grow as
   they level.
-- Enemies fight as mobs (max mob size tunable, start at 12) raining
+- Enemies fight in bands (max size tunable, start at 12) raining
   low-accuracy volleys. Elite enemies: riders (skilled, strong melee, hard to
   suppress), champions, marksmen.
 - Move per turn is fixed by carried weight; teams move at the pace of their most

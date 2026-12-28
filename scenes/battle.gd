@@ -153,7 +153,7 @@ func _make_director() -> BattleDirector:
 
 func _welcome() -> void:
 	var b: Dictionary = data.battles[battle_key]
-	_log_line("[b]%s.[/b] %s" % [b["name"], b.get("briefing", "Break the mobs before they reach you.")])
+	_log_line("[b]%s.[/b] %s" % [b["name"], b.get("briefing", "Hold them off until every band has broken.")])
 	if sim.deploying:
 		_log_line("[color=#ffe08a]Deployment.[/color] %sClick a soldier, then a highlighted cell to place him (Shift-click a comrade to swap, R to turn). Press Start battle when ready." % ("The enemy is not in sight yet. " if b.get("goal", {}).get("kind", "guard") == "guard" else ""))
 	else:
@@ -1119,7 +1119,7 @@ func _turn_text() -> String:
 		return "%s   |   Deployment\nPlace your soldiers in the blue area%s, then Start battle" % [where, "s" if layout.has("also") else ""]
 	var broken := sim.bands.filter(func(b): return b.broken).size()
 	var seen := sim.living(BattleSim.ENEMY).filter(func(u): return not u.hidden).size()
-	return "%s   |   Turn %d   |   %s\n%sEnemies %s%d   |   Mobs broken %d of %d" % [where, sim.turn,
+	return "%s   |   Turn %d   |   %s\n%sEnemies %s%d   |   Bands broken %d of %d" % [where, sim.turn,
 		"Your turn" if sim.side_to_move == BattleSim.HOUSE else "Enemy turn", sim.goal.status() + "\n" if sim.goal != null else "",
 		"seen " if not sim.night.is_empty() else "", seen, broken, sim.bands.size()]
 
