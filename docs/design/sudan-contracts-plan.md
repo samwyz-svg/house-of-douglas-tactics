@@ -96,6 +96,19 @@ Camp already hires soldiers, scouts, a medic, an engineer, a swordsman and a sur
 
 Local recruits earn the same wages as anyone in the same job, and can rise to lead a squad.
 
+## Researchers back home
+
+The player can also be the one offering a contract. From camp you hire a researcher at home to work on a problem, pay up front, and the answer arrives a battle or two later.
+
+- **Weapons and alloys:** a better barrel, a stronger spring, a new alloy to test. Today’s weapon upgrades become the first results you can order.
+- **Water and medicine:** a filter for the villages, or a better treatment for wounds.
+- **Captured gear:** send a captured gun home to be studied, instead of selling it or using it.
+- **Maps and languages:** a survey or an interpreter’s phrasebook that improves your dealings on the ground.
+
+**What makes it a choice:** the money is gone before you see a result, you can fund only one or two at a time, and a researcher may ask for something first, such as a sample or a field test. A field test gives a battle an extra goal.
+
+**Later:** these researchers are the way in for the planned foundry and social system, where people you know can be brought together for new ideas. Real historical figures keep to the existing rule: portrayed as they really were, and never used as product names.
+
 ## How it can end
 
 - **Rich and unloved:** you took the best pay every time.
@@ -107,10 +120,11 @@ Local recruits earn the same wages as anyone in the same job, and can rise to le
 
 1. **Contract board, favor and status.** Choose between contracts instead of a fixed list of four battles. Employers are the British, the villages and the Jeddah merchant, because the game only has Mahdists and raiders to fight so far. Uses the 13 mission types already in the game. A first service, sinking or repairing a well, fits here because the engineer already exists.
 2. **Personnel board.** Named candidates to choose from, grown out of today’s hiring buttons. Soldiers, scouts, engineers and doctors first, then armorers. Village fighters and guides need new faces and models.
-3. **The village.** The elder’s talk, a village on the map, villagers, and damage that counts.
-4. **The British as opponents.** New models, weapons and tactics. Mahdist contracts need this first.
-5. **Secret backers.** The Sultan’s go-between, then Leopold.
-6. **Other playable sides.** The villages first.
+3. **Research contracts.** Existing weapon upgrades become orders that take time to arrive. Captured gear and field tests come after.
+4. **The village.** The elder’s talk, a village on the map, villagers, and damage that counts.
+5. **The British as opponents.** New models, weapons and tactics. Mahdist contracts need this first.
+6. **Secret backers.** The Sultan’s go-between, then Leopold.
+7. **Other playable sides.** The villages first.
 
 ## Decisions for you
 
