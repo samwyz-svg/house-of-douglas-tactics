@@ -9,6 +9,7 @@ const GOLD := Color("ffd24a")
 const BAD := Color("ff9a80")
 const PANEL := Color(0.114, 0.094, 0.07, 0.9)
 const FAR := 70.0                 # miles from the camera
+const OPTIONS := "user://options.cfg"
 const WALK_S := 1.6                # seconds a day's march takes on screen
 
 var data: GameData
@@ -16,6 +17,7 @@ var journey: Journey
 var ground: WorldGround
 var camera: OrbitCamera
 var piece: Node3D
+var sea: MapSea
 var _marks: Node3D                 # route, camps and tonight's reach: redrawn after every order
 var _places := {}                  # key -> {node, label}
 var _top: HBoxContainer
@@ -51,8 +53,67 @@ func _ready() -> void:
 	camera.pan_speed = 45
 	camera.target = ground.on(_spot(journey.at()))
 	add_child(camera)
+	_grow()
 	_build_ui()
 	_refresh()
+
+
+## The sea, the boats on it and what grows on the land.
+func _grow() -> void:
+	var cover: Texture2D = load("res://art/map/%s_cover.png" % journey.def["map"])
+	sea = MapSea.new()
+	add_child(sea)
+	sea.build(journey.def["map"], cover, ground, camera)
+	sea.set_mirror(_mirror_wanted())
+	var growth := MapGrowth.new()
+	add_child(growth)
+	var spots: Array[Vector2] = []
+	for key in journey.def["places"]:
+		spots.append(_spot(journey.place_at(key)))
+	growth.build(cover.get_image(), ground, spots)
+	var turn := 35.0
+	for key in journey.def["places"]:
+		if journey.def["places"][key]["looks"] in ["port", "landing"]:
+			var c := _open_water(journey.place_at(key))
+			if c.x < 0:
+				continue
+			var boat := MapPieces.boat()
+			boat.position = Vector3(_spot(c).x, MapSea.LEVEL, _spot(c).y)
+			boat.rotation_degrees.y = turn
+			add_child(boat)
+			turn += 70.0
+
+
+## The nearest square with nothing but sea round it.
+func _open_water(from: Vector2i) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	for dy in range(-16, 17):
+		for dx in range(-16, 17):
+			var c := from + Vector2i(dx, dy)
+			if best.x >= 0 and c.distance_squared_to(from) >= best.distance_squared_to(from):
+				continue
+			var clear := true
+			for n in 25:
+				clear = clear and journey.letter(c + Vector2i(n % 5 - 2, n / 5 - 2)) == "s"
+			if clear:
+				best = c
+	return best
+
+
+func _mirror_wanted() -> bool:
+	var f := ConfigFile.new()
+	f.load(OPTIONS)
+	return f.get_value("campaign_map", "reflections", true)
+
+
+func _switch_mirror() -> void:
+	var on := not _mirror_wanted()
+	var f := ConfigFile.new()
+	f.load(OPTIONS)
+	f.set_value("campaign_map", "reflections", on)
+	f.save(OPTIONS)
+	sea.set_mirror(on)
+	(find_child("Mirror", true, false) as Button).text = "Reflections: %s" % ("on" if on else "off")
 
 
 func _light() -> void:
@@ -62,14 +123,18 @@ func _light() -> void:
 	e.background_color = Color("2b2118")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("cfd3de")
-	e.ambient_light_energy = 0.3
+	e.ambient_light_energy = 0.22
+	e.ssao_enabled = true
+	e.ssao_radius = 1.2
+	e.ssao_intensity = 3.0
+	e.ssao_light_affect = 0.35
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-44, -58, 0)
-	sun.light_color = Color("ffe2b8")
-	sun.light_energy = 0.5
+	sun.light_color = Color("ffeed8")
+	sun.light_energy = 0.32
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 130.0
 	add_child(sun)
@@ -78,7 +143,7 @@ func _light() -> void:
 ## Where the company's figure stands: beside a place rather than on top of it.
 func _stand() -> Vector2:
 	var here := journey.here()
-	return _spot(journey.at()) if here == "" else _spot(journey.place_at(here)) + Vector2(-2.3, 1.5)
+	return _spot(journey.at()) if here == "" else _spot(journey.place_at(here)) + Vector2(-3.6, 1.9)
 
 
 ## Up on the highest ground under its base, so no hillside pokes through it.
@@ -103,6 +168,10 @@ func _set_places() -> void:
 		node.position = ground.on(_spot(journey.place_at(key)))
 		node.scale = Vector3.ONE * 1.4
 		add_child(node)
+		for h in node.get_children():
+			if h.is_in_group("map_house"):
+				var p := node.to_global(h.position)
+				h.position.y = (ground.height(p.x, p.z) - node.position.y) / node.scale.y - 0.02
 		var big: bool = journey.def["places"][key].get("market", false)
 		var label := Label3D.new()
 		label.text = journey.name_of(key)
@@ -116,6 +185,9 @@ func _set_places() -> void:
 		label.outline_modulate = Color("2b1f12")
 		label.position = Vector3(0, 2.0 if big else 1.0, 0)
 		label.offset = Vector2(0, 14)
+		label.layers = MapSea.LAYER
+		label.render_priority = 11                # over the sea
+		label.outline_render_priority = 10
 		node.add_child(label)
 		_places[key] = {"node": node, "label": label}
 
@@ -319,7 +391,7 @@ func _draw_marks() -> void:
 	if route.is_empty():
 		return
 	var f := journey.forecast()
-	var line := PackedVector2Array([_spot(journey.at())])
+	var line := PackedVector2Array([_stand()])
 	var tonight := 0
 	for c in route:
 		line.append(_spot(c))
@@ -354,6 +426,7 @@ func _build_ui() -> void:
 	menu.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 14)
 	menu.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	root.add_child(menu)
+	_button(menu, "Reflections: %s" % ("on" if _mirror_wanted() else "off"), _switch_mirror, 180).name = "Mirror"
 	_button(menu, "Start again", _press_again, 160).name = "Again"
 	_button(menu, "Main screen", _leave, 150)
 	var side := _panel(root)

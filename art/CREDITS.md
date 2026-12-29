@@ -140,4 +140,15 @@ above (CC0) by `tools/assets/make_pistol_sounds.py`.
 [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, hosted by Mapzen, whose data here comes from SRTM,
 GMTED2010 (courtesy of the U.S. Geological Survey) and ETOPO1 (U.S. National Oceanic and Atmospheric Administration).
 Watercourses are worked out from the slope of the ground. The caravan road's wells and distances follow *The
-Anglo-Egyptian Sudan*, vol. 2 (survey of 1897-98). The figures and buildings on the map are the battle's own or made in code.
+Anglo-Egyptian Sudan*, vol. 2 (survey of 1897-98). `art/map/suakin_cover.png` (what grows where) is made the same way. The figures, trees and quay are the battle's own or made in code.
+
+`art/map/pieces/`: models shared by their makers on Meshy as CC0, cut down here to a few thousand triangles each:
+
+| File | Title on Meshy | Maker | Page |
+|---|---|---|---|
+| `courtyard_quarter.glb` | Souq Waqif Buildings | ammad.mustafa | https://www.meshy.ai/posts/souq-waqif-buildings-01a10c27-b114-727f-a040-77c771515c88 |
+| `mosque.glb` | Domed Hammam & Mosque | AmFil | https://www.meshy.ai/posts/domed-hammam-mosque-01a25882-44b5-7157-8e9a-75ddaf068e86 |
+| `dhow.glb` | white sails | numaan.k99 | https://www.meshy.ai/posts/white-sails-01a1907d-afb7-7020-977f-616b7477b03a |
+| `terraced_house.glb` | Terraced Adobe House | togaykurtulus | https://www.meshy.ai/posts/019ec7a5-98c6-7d1f-a282-51496ed64b45 |
+| `adobe_house.glb` | Rustic Adobe House Facade (flat roof added in code) | Maya Hobbs | https://www.meshy.ai/posts/rustic-adobe-house-facade-01a1fa84-2f3f-7214-99f0-2a5ac3e73163 |
+| `stone_well.glb` | circular grey stone well base | see page | https://www.meshy.ai/posts/circular-grey-stone-well-base-01a20d1e-4e80-72ce-8cfd-8cfafab85c4b |

@@ -23,6 +23,16 @@ func _init() -> void:
 	await _shot("3_close")
 	map.camera.distance = 38.0
 	map.camera.pitch_deg = 50.0
+	map.camera.pitch_deg = 24.0
+	map.camera.distance = 16.0
+	map.camera.target = map._places["suakin"]["node"].position + Vector3(2, 0, 0)
+	await _shot("3b_harbour")
+	map.camera.pitch_deg = 38.0
+	map.camera.distance = 20.0
+	map.camera.target = map._places["tokar"]["node"].position
+	await _shot("3c_tokar")
+	map.camera.distance = 38.0
+	map.camera.pitch_deg = 50.0
 	for i in 3:
 		await map._end_day()
 	await _shot("4_march")
