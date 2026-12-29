@@ -88,5 +88,8 @@
   "melee_hit_pct": {"value": 90, "source": "assumed", "note": "Chance that a blow lands between two average men; Melee accuracy and Melee defense change it (growth.json)."},
   "melee_hit_min_pct": {"value": 40, "source": "assumed", "note": "However well a man defends himself."},
   "butt_damage": {"value": 40, "source": "assumed", "note": "A rifle butt, for men without a blade. They only use it to answer a blow that missed."},
-  "wound_per_pellet": {"value": 20, "source": "assumed", "note": "Canister pellets carry little energy but still wound (doc: wound damage is set apart from penetration)."}
+  "wound_per_pellet": {"value": 20, "source": "assumed", "note": "Canister pellets carry little energy but still wound (doc: wound damage is set apart from penetration)."},
+  "body_build_scale": {"value": {"slim": 0.85, "average": 1.0, "broad": 1.2}, "source": "assumed", "note": "Scales the width of the target a man makes. Set \"build\" on a unit definition, or men of a band vary."},
+  "morale_cascade_radius_m": {"value": 30, "source": "assumed", "note": "A band breaking shakes other bands whose centre is within this distance."},
+  "morale_nearby_broken_pm": {"value": 100, "source": "assumed", "note": "Each nearby band that breaks counts this much (per mille) of a band as already lost."}
 }

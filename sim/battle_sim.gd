@@ -132,6 +132,7 @@ class Unit:
 	var bound := false          # a captive: he can do nothing until someone of the House reaches him
 	var shamming := false       # an enemy who fell but is not dead: he gets up when passed
 	var radius := 0.3
+	var build := "average"      # slim, average or broad: scales how wide a target he makes
 	var height := 1.8           # right now, see _update_crouch
 	var stand_height := 1.8     # on his feet; a big man is easier to hit and sees further
 
@@ -200,6 +201,7 @@ class Band:
 	var spawn := Vector2i.ZERO
 	var exit := "n"             # map edge a broken band runs for: n, e, s or w
 	var plan: Dictionary = {}   # {kind, target} for the coming enemy turn, see enemy_ai.gd
+	var shaken := 0.0           # share of the band counted as lost because bands nearby broke
 	var orders: Dictionary = {} # in a mission: how it holds its ground, see enemy_ai.gd
 	var asleep := false         # until the alarm reaches it
 
@@ -572,6 +574,8 @@ func _make_enemy_unit(def: Dictionary, band: Band, i: int) -> Unit:
 	u.nerve_max = int(def.get("nerve", 12))
 	u.nerve = u.nerve_max
 	u.steadiness = float(def.get("suppression_threshold_mult", 1.0))
+	# Men of a band vary in build, spread evenly through it.
+	u.build = def.get("build", ["slim", "average", "average", "broad"][(i * 7 + band.id * 3) % 4])
 	if def.get("armour") != null:
 		_put_on(u, def["armour"])
 	if def.has("shield") and i * int(def["shield_pct"]) % 100 < int(def["shield_pct"]):      # spread evenly through the band
@@ -1727,7 +1731,7 @@ func _bodies(shooter: Unit, caught: Dictionary, rng: SimRng) -> Array:
 		if x != shooter and x.active() and (x.side != shooter.side or caught.has(x.id)):
 			if covered_from(x, shooter) and rng.range_int(100) < int(data.abilities["take_cover"]["dodge_pct"]):
 				continue
-			out.append([x.id, feet(x), x.radius * (1.0 if pellets else 1.0 - stat_bonus(x, "ranged_defense") / 100.0), x.height, _outline(x), x.facing, x.shield])
+			out.append([x.id, feet(x), x.radius * _build_scale(x) * (1.0 if pellets else 1.0 - stat_bonus(x, "ranged_defense") / 100.0), x.height, _outline(x), x.facing, x.shield])
 	return out
 
 
@@ -2598,7 +2602,7 @@ func _check_morale() -> Array:
 		if b.broken:
 			continue
 		var alive := band_alive(b)
-		var willing := alive - _choking(b) * float(data.abilities["pepper_balls"]["break_weight"]) - _crippled(b) * float(data.rule("limb_wound_break_weight"))
+		var willing: float = alive - _choking(b) * float(data.abilities["pepper_balls"]["break_weight"]) - _crippled(b) * float(data.rule("limb_wound_break_weight")) - b.shaken * b.start_count
 		if alive > 0 and (last and not b.orders.get("stand", false) or willing <= breaks_at(b)):
 			b.broken = true
 			b.broke_turn = turn
@@ -2610,9 +2614,39 @@ func _check_morale() -> Array:
 			ev.append({"t": "broken", "band": b.id})
 			ev.append_array(_gain_momentum(int(data.rule("momentum_per_band_break"))))
 			ev.append({"t": "log", "text": "%s breaks and runs!" % b.name})
+			ev.append_array(_shake_neighbours(b))
 		elif alive > 0 and b.leader >= 0 and not b.leader_lost and not units[b.leader].alive:
 			ev.append_array(_leader_falls(b))
 	return ev
+
+
+## A band breaking within reach of others shakes them: each counts a share of its men as
+## already lost, so it breaks sooner. Seeing a band run is what spreads a rout.
+func _shake_neighbours(broken: Band) -> Array:
+	var ev: Array = []
+	var c := _band_centre(broken)
+	var radius := float(data.rule("morale_cascade_radius_m"))
+	for o in bands:
+		if o == broken or o.broken or band_alive(o) == 0 or o.orders.get("stand", false):
+			continue
+		if _band_centre(o).distance_to(c) <= radius:
+			o.shaken += float(data.rule("morale_nearby_broken_pm")) / 1000.0
+			ev.append({"t": "log", "text": "%s wavers as %s runs." % [o.name, broken.name]})
+	return ev
+
+
+func _band_centre(b: Band) -> Vector3:
+	var sum := Vector3.ZERO
+	var n := 0
+	for id in b.members:
+		if units[id].alive and not units[id].waiting:
+			sum += feet(units[id])
+			n += 1
+	return sum / maxf(1, n)
+
+
+func _build_scale(u: Unit) -> float:
+	return float(data.rule("body_build_scale").get(u.build, 1.0))
 
 
 ## Is there only a handful still fighting, with no more to come? They see that it is

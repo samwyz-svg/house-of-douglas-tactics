@@ -1354,6 +1354,7 @@ func _aim_duel(key: String, gap: int) -> Array:
 		d[0]._fit_out(u, 3)
 	u.ap = d[0].ap_per_turn
 	var foe: BattleSim.Unit = d[2]            # no scrub between them, so they see each other from afar
+	foe.build = "average"                     # aim is measured on an ordinary man
 	d[0].grid.fill_box(u.cell.x * 2, d[0].walk.floor_y[d[0].walk.idx(u.cell)], u.cell.y * 2 - 1, foe.cell.x * 2 + 1, 15, u.cell.y * 2 + 2, VoxelGrid.AIR)
 	d[0]._update_crouch(u)
 	return [d[0], u, foe]
@@ -1429,3 +1430,53 @@ func test_aim_and_stance_do_not_add_up() -> void:
 	_down(s, u, BattleSim.PRONE)
 	check(absf(standing - plain * 0.6) < plain * 0.02, "four tenths less spread")
 	check(is_equal_approx(off.call(3), standing), "the steadier of the two counts")
+
+
+func test_broad_men_make_bigger_targets() -> void:
+	var s := _sim()
+	var man: BattleSim.Unit = s.units[s.bands[3].members[0]]
+	man.build = "slim"
+	var slim := s._build_scale(man)
+	man.build = "broad"
+	check(s._build_scale(man) > slim, "a broad man is a wider target than a slim one")
+	var builds := {}
+	for id in s.bands[3].members:
+		builds[s.units[id].build] = true
+	check(builds.size() >= 2, "the men of a band vary in build")
+
+
+func test_a_breaking_band_shakes_its_neighbours() -> void:
+	var s := _sim()
+	var a: BattleSim.Band = s.bands[3]
+	var r := float(_data().rule("morale_cascade_radius_m"))
+	var near: BattleSim.Band = null
+	var far: BattleSim.Band = null
+	for b in s.bands:
+		if b != a and s.band_alive(b) > 0 and not b.orders.get("stand", false):
+			if near == null:
+				near = b
+			elif far == null:
+				far = b
+	check(near != null and far != null, "the map has two other bands")
+	# Stand one band right beside the first, and keep the other well away.
+	for k in near.members.size():
+		s.units[near.members[k]].cell = s.units[a.members[k % a.members.size()]].cell + Vector2i(3, 0)
+	for k in far.members.size():
+		s.units[far.members[k]].cell = s.units[a.members[0]].cell + Vector2i(int(r) + 40, k)
+	var lose := a.start_count - s.breaks_at(a)
+	for i in lose:
+		s.units[a.members[i]].alive = false
+	s._check_morale()
+	check(a.broken, "the first band breaks")
+	check(near.shaken > 0.0, "a band beside it is shaken")
+	check_eq(far.shaken, 0.0, "a band more than %d m away is not" % int(r))
+	# Shaken, it breaks with fewer men lost than it otherwise would.
+	var fresh := near.start_count - s.breaks_at(near)
+	near.shaken = 0.3
+	var killed := 0
+	for id in near.members:
+		if killed < fresh - 2 and s.units[id].alive:
+			s.units[id].alive = false
+			killed += 1
+	s._check_morale()
+	check(near.broken, "a badly shaken band breaks before its usual losses")

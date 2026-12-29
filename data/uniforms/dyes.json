@@ -1,0 +1,200 @@
+{
+ "_about": "Colours with solar absorption (0-100: how much sunlight the cloth turns into heat; dark absorbs more) and visibility by terrain (100 = baseline; lower is harder to spot). Estimates. A colour's 'dye_cost' multiplies fabric cost.",
+ "dyes": [
+  {
+   "key": "scarlet",
+   "name": "Scarlet (cochineal)",
+   "hex": "#b5222a",
+   "absorb": 60,
+   "vis": {
+    "desert": 145,
+    "scrub": 140,
+    "veldt": 140,
+    "woods": 135
+   },
+   "dye_cost": 1.6
+  },
+  {
+   "key": "madder_red",
+   "name": "Madder red (garance)",
+   "hex": "#a8312c",
+   "absorb": 62,
+   "vis": {
+    "desert": 140,
+    "scrub": 135,
+    "veldt": 135,
+    "woods": 130
+   },
+   "dye_cost": 1.2
+  },
+  {
+   "key": "prussian_blue",
+   "name": "Prussian dark blue",
+   "hex": "#1f2c48",
+   "absorb": 88,
+   "vis": {
+    "desert": 130,
+    "scrub": 115,
+    "veldt": 115,
+    "woods": 100
+   },
+   "dye_cost": 1.3
+  },
+  {
+   "key": "navy",
+   "name": "Navy or indigo",
+   "hex": "#22304d",
+   "absorb": 86,
+   "vis": {
+    "desert": 128,
+    "scrub": 115,
+    "veldt": 112,
+    "woods": 100
+   },
+   "dye_cost": 1.2
+  },
+  {
+   "key": "sky_blue",
+   "name": "Sky blue",
+   "hex": "#7d9cc4",
+   "absorb": 45,
+   "vis": {
+    "desert": 115,
+    "scrub": 115,
+    "veldt": 112,
+    "woods": 110
+   },
+   "dye_cost": 1.1
+  },
+  {
+   "key": "rifle_green",
+   "name": "Rifle green",
+   "hex": "#24392c",
+   "absorb": 85,
+   "vis": {
+    "desert": 120,
+    "scrub": 100,
+    "veldt": 95,
+    "woods": 85
+   },
+   "dye_cost": 1.2
+  },
+  {
+   "key": "dark_green",
+   "name": "Dark green (Russian)",
+   "hex": "#2e3d2b",
+   "absorb": 82,
+   "vis": {
+    "desert": 118,
+    "scrub": 100,
+    "veldt": 95,
+    "woods": 88
+   },
+   "dye_cost": 1.1
+  },
+  {
+   "key": "khaki",
+   "name": "Khaki (drab)",
+   "hex": "#b49e74",
+   "absorb": 40,
+   "vis": {
+    "desert": 78,
+    "scrub": 88,
+    "veldt": 85,
+    "woods": 100
+   },
+   "dye_cost": 1.0
+  },
+  {
+   "key": "field_grey",
+   "name": "Field grey (House)",
+   "hex": "#8a8a7c",
+   "absorb": 55,
+   "vis": {
+    "desert": 90,
+    "scrub": 88,
+    "veldt": 88,
+    "woods": 92
+   },
+   "dye_cost": 1.0
+  },
+  {
+   "key": "stone",
+   "name": "Stone or sand",
+   "hex": "#cdbb92",
+   "absorb": 30,
+   "vis": {
+    "desert": 72,
+    "scrub": 90,
+    "veldt": 92,
+    "woods": 108
+   },
+   "dye_cost": 1.0
+  },
+  {
+   "key": "white",
+   "name": "White",
+   "hex": "#ece7da",
+   "absorb": 18,
+   "vis": {
+    "desert": 112,
+    "scrub": 125,
+    "veldt": 125,
+    "woods": 135
+   },
+   "dye_cost": 1.0
+  },
+  {
+   "key": "black",
+   "name": "Black",
+   "hex": "#1b1a19",
+   "absorb": 95,
+   "vis": {
+    "desert": 132,
+    "scrub": 118,
+    "veldt": 115,
+    "woods": 102
+   },
+   "dye_cost": 1.1
+  },
+  {
+   "key": "brown",
+   "name": "Brown",
+   "hex": "#5e4330",
+   "absorb": 78,
+   "vis": {
+    "desert": 105,
+    "scrub": 92,
+    "veldt": 90,
+    "woods": 90
+   },
+   "dye_cost": 1.0
+  },
+  {
+   "key": "undyed",
+   "name": "Undyed natural",
+   "hex": "#d8ccb2",
+   "absorb": 28,
+   "vis": {
+    "desert": 80,
+    "scrub": 95,
+    "veldt": 96,
+    "woods": 110
+   },
+   "dye_cost": 0.8
+  },
+  {
+   "key": "house_red",
+   "name": "House red (scarf, emblem)",
+   "hex": "#b3202a",
+   "absorb": 60,
+   "vis": {
+    "desert": 140,
+    "scrub": 135,
+    "veldt": 135,
+    "woods": 130
+   },
+   "dye_cost": 1.4
+  }
+ ]
+}
