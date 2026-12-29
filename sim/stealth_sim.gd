@@ -77,6 +77,8 @@ static func open(d: GameData, map: VoxelGrid, lay: Dictionary) -> StealthSim:
 	s._setup(d, KEY, map)
 	s.open_battle = false
 	s.boxes = lay["boxes"].map(func(_b): return -1)
+	for u in s.units:
+		u.shield = {}             # sentries and sleepers leave them by the fire
 	s._light()
 	s._post_guards()
 	for u in s.living(HOUSE):
@@ -633,8 +635,8 @@ func kill_chance(u: Unit, target: Unit) -> float:
 			var rng := SimRng.new(0x51A7 + s * 131 + shot["r"] * 7 + u.id * 1009 + target.id * 17)
 			for res in _fire_round(u, target, shot["r"], rng, false, caught, shot["man"]):
 				for h in res["hits"]:
-					if h[0] == target.id:
-						hp -= _bullet_wound(u.weapon(), h[1], target)
+					if h[0] == target.id and h[2] != "shield":
+						hp -= _bullet_wound(u.weapon(), h, target)
 		kills += 1 if hp <= 0 else 0
 	return float(kills) / HIT_SAMPLES
 

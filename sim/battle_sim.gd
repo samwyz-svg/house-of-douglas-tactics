@@ -7,7 +7,9 @@
 ##   {t: "shot", id, target, round, from: Vector3, to: Vector3}
 ##                                                       one per bullet or pellet; pellets of one
 ##                                                       trigger pull share a round number
-##   {t: "hit", id, by, dmg, hp}                         a figure takes a wound
+##   {t: "hit", id, by, dmg, hp, part}                   a figure takes a wound; part: a key of body_parts in
+##                                                       rules.json, or "" (a blast, pepper)
+##   {t: "block", id}                                    his shield stopped a round
 ##   {t: "death", id}
 ##   {t: "melee", id, target, dmg, miss, back}          back: a blow in answer to one that missed
 ##   {t: "reload", id}
@@ -90,7 +92,11 @@ class Unit:
 	var veteran := 0            # Nerve from the men's experience
 	var skills: Array = []      # learned in the campaign (keys)
 	var perks: Dictionary = {}  # what those skills do, all in one
-	var armour_res := 0
+	var armour: Dictionary = {}  # part of the body -> what the armour there takes off a wound
+	var shield: Dictionary = {}  # an entry of data/armour, or empty
+	var facing := Vector2.ZERO   # the way he last moved, fired or struck; zero = toward whoever shoots
+	var hurt_arms := 0           # men on their feet with an arm wound
+	var hurt_legs := 0           # and with a leg wound; for a rider, his horse
 	var shots_this_turn := 0
 	var alive := true
 	var fled := false
@@ -161,6 +167,10 @@ class Unit:
 	## Men who are down and whom nobody has seen to.
 	func men_down() -> int:
 		return members - standing() - saved
+
+	## The share (0 to 1) of the men still up who have this wound.
+	func share(hurt: int) -> float:
+		return clampf(float(hurt) / maxi(1, standing()), 0.0, 1.0)
 
 	func active() -> bool:
 		return alive and not fled and not waiting
@@ -488,6 +498,7 @@ func _fit_out(u: Unit, men: int) -> void:
 	u.hp_max = u.hp_per_man * men
 	u.hp = u.hp_max
 	u.weapons.clear()
+	u.armour = {}
 	u.wi = 0
 	_update_radius(u)
 	var slowest := 999.0
@@ -504,7 +515,7 @@ func _fit_out(u: Unit, men: int) -> void:
 			kg += _kg(u.melee.get("weight_kg"))
 		if m.has("armour"):
 			kg += _kg(data.armour[m["armour"]].get("weight_kg"))
-			u.armour_res = maxi(u.armour_res, int(data.armour[m["armour"]]["resistance"]))
+			_put_on(u, m["armour"])
 		if m.has("sidearm"):
 			kg += _kg(gear(m["sidearm"]).get("weight_kg"))
 		slowest = minf(slowest, _move_for_load(kg))
@@ -522,6 +533,12 @@ func _fit_out(u: Unit, men: int) -> void:
 		u.weapons.append(_weapon_entry(team[0]["sidearm"], ""))
 	u.move_m = slowest
 	_apply_stats(u)
+
+
+## Armour protects only the parts it covers. A team counts the best it has.
+func _put_on(u: Unit, key: String) -> void:
+	for zone in data.armour[key]["zones"]:
+		u.armour[zone] = maxi(u.armour.get(zone, 0), int(data.armour[key]["resistance"]))
 
 
 func min_men(u: Unit) -> int:
@@ -556,7 +573,9 @@ func _make_enemy_unit(def: Dictionary, band: Band, i: int) -> Unit:
 	u.nerve = u.nerve_max
 	u.steadiness = float(def.get("suppression_threshold_mult", 1.0))
 	if def.get("armour") != null:
-		u.armour_res = int(data.armour[def["armour"]]["resistance"])
+		_put_on(u, def["armour"])
+	if def.has("shield") and i * int(def["shield_pct"]) % 100 < int(def["shield_pct"]):      # spread evenly through the band
+		u.shield = data.armour[def["shield"]]
 	for wk in def["weapons"]:
 		var wd: Dictionary = data.weapons[wk]
 		if wd.get("melee", false):
@@ -624,7 +643,13 @@ func distance_m(a: Unit, b: Unit) -> float:
 
 
 func leg_cost(u: Unit) -> int:
-	return maxi(1, int(u.move_m * 10.0 / 4.0 * float(stance_rule(u.stance)["move_pct"]) / 100.0))
+	return maxi(1, int(move_now(u) * 10.0 / 4.0))
+
+
+## Metres in a full turn of moving, in his stance and with the wounds he has. A team
+## helps its lame along, so each of them slows it by his share.
+func move_now(u: Unit) -> float:
+	return u.move_m * float(stance_rule(u.stance)["move_pct"]) / 100.0 * (1.0 - u.share(u.hurt_legs) * (1.0 - float(data.rule("leg_wound_move_pct")) / 100.0))
 
 
 ## What a stance does: see "stances" in rules.json.
@@ -997,6 +1022,7 @@ func move_to(u: Unit, c: Vector2i) -> Array:
 		if not u.active() or outcome != ONGOING:
 			return ev
 	u.cell = c
+	turn_to(u, path[-2])
 	_update_crouch(u)
 	if u.nco:
 		_squad_changed(u)
@@ -1004,6 +1030,12 @@ func move_to(u: Unit, c: Vector2i) -> Array:
 		ev.append({"t": "move", "id": u.id, "path": path.slice(from)})
 	ev.append_array(_after_step(u))
 	return ev
+
+
+## He has come from this cell, and faces the way he went.
+func turn_to(u: Unit, from: Vector2i) -> void:
+	if from != u.cell:
+		u.facing = Vector2(u.cell - from).normalized()
 
 
 ## What a House unit's new place brings: someone in the dark is seen, a place is looked
@@ -1101,6 +1133,7 @@ func shoot(u: Unit, target: Unit) -> Array:
 ## points: suppression each round puts on enemies it passes close to.
 ## each: rounds from every rifle (more than one only for Burst).
 func _fire(u: Unit, target: Unit, aims: Array, points: int, each := 1) -> Array:
+	turn_to_foe(u, target)
 	var lead := u.wi
 	var name_fired: String = u.weapon()["w"]["name"]
 	var events: Array = []
@@ -1144,6 +1177,9 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int, each := 1) -> Array:
 			destroyed.append_array(res["voxels"])
 			for h in res["hits"]:
 				var victim: Unit = units[h[0]]
+				if h[2] == "shield":
+					events.append({"t": "block", "id": victim.id})
+					continue
 				if victim.side == NEUTRAL:
 					horse_hit = true
 				elif victim.side == u.side:
@@ -1152,7 +1188,7 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int, each := 1) -> Array:
 					events.append({"t": "log", "text": "%s is hit by %s's fire!" % [victim.name, u.name]})
 				if victim == target:
 					hits_on_target += 1
-				events.append_array(_wound(victim, _bullet_wound(e, h[1], victim), u))
+				events.append_array(_wound(victim, _bullet_wound(e, h, victim), u, h[2]))
 			if not e["w"].get("silent", false):
 				events.append_array(_suppress_along(u.side, res["from"], res["end"], points))
 			if e["w"].has("blast"):
@@ -1171,6 +1207,11 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int, each := 1) -> Array:
 	events.append_array(_panic_from_shot(u, ends, horse_hit))
 	_check_outcome()
 	return events
+
+
+func turn_to_foe(u: Unit, foe: Unit) -> void:
+	if foe.cell != u.cell:
+		u.facing = Vector2(foe.cell - u.cell).normalized()
 
 
 ## The rounds one trigger pull of the weapon in hand sends: a burst from one
@@ -1225,8 +1266,8 @@ func _panic_from_enemies() -> Array:
 	return []
 
 
-## Chance (0..1) that the next action hits the target at least once, and the
-## expected number of hits. Uses the same trace as a real shot, damaging nothing.
+## Chance (0..1) that the next action hits the target at least once, the chance that it
+## kills, and the expected number of hits. Uses the same trace as a real shot, damaging nothing.
 func hit_estimate(u: Unit, target: Unit, aimed := u.aimed) -> Dictionary:
 	var was := u.aimed
 	u.aimed = aimed                 # to show what Aim would do before it is paid for
@@ -1237,26 +1278,32 @@ func hit_estimate(u: Unit, target: Unit, aimed := u.aimed) -> Dictionary:
 
 func _estimate(u: Unit, target: Unit) -> Dictionary:
 	if u.weapons.is_empty():
-		return {"chance": 0.0, "expected": 0.0, "rounds": 0}
+		return {"chance": 0.0, "kill": 0.0, "expected": 0.0, "rounds": 0}
 	var burst: bool = u.weapon()["w"].has("rounds_per_burst")
 	var shots := _shots_for(u)
 	var rounds := shots.size()
 	var samples := HIT_SAMPLES if rounds < 10 else BURST_SAMPLES
 	var any := 0
+	var kills := 0
 	var total := 0
+	var aim := _aim_at(u, target)
 	for s in samples:
 		var hit_this := false
+		var hp := target.hp
 		var caught := _comrades_caught(u, target, SimRng.new(COMRADE_SALT + s * 131 + u.id * 1009 + target.id * 17))
 		for r in rounds:
 			var rng := SimRng.new(0x51A7 + s * 131 + r * 7 + u.id * 1009 + target.id * 17)
-			for res in _fire_round(u, target, r if burst else 0, rng, false, caught, shots[r]["man"]):
+			for res in _fire_round(u, target, r if burst else 0, rng, false, caught, shots[r]["man"], aim):
 				for h in res["hits"]:
-					if h[0] == target.id:
+					if h[0] == target.id and h[2] != "shield":
 						total += 1
+						hp -= _bullet_wound(u.weapon(), h, target)
 						hit_this = true
 		if hit_this:
 			any += 1
-	return {"chance": float(any) / samples, "expected": float(total) / samples, "rounds": rounds}
+		if hp <= 0:
+			kills += 1
+	return {"chance": float(any) / samples, "kill": float(kills) / samples, "expected": float(total) / samples, "rounds": rounds}
 
 
 func end_turn() -> Array:
@@ -1560,14 +1607,22 @@ func _occupied_except(u: Unit) -> Dictionary:
 	return out
 
 
+## Where this shooter aims at him: the chest of a man who is down low, if it shows
+## over the cover, or else the head and shoulders.
+func _aim_at(u: Unit, target: Unit) -> Vector3:
+	var chest := feet(target) + Vector3(0, target.height * 0.75, 0)
+	return chest if target.posture() != STAND and bal.clear_line(eye(u), chest) else aim_point(target)
+
+
 ## One bullet (or one load of pellets). Returns trace results.
 ## caught: the comrades this fire can hit (see _comrades_caught); the rest are missed.
-## man: which of the unit fires.
-func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bool, caught := {}, man := 0) -> Array:
+## man: which of the unit fires. aim: from _aim_at, to save working it out for every round.
+func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bool, caught := {}, man := 0, aim := Vector3.INF) -> Array:
 	var e: Dictionary = u.weapon()
 	var w: Dictionary = e["w"]
 	var origin := eye(u)
-	var aim := aim_point(target)
+	if aim == Vector3.INF:
+		aim = _aim_at(u, target)
 	var to := aim - origin
 	var dist := to.length()
 	var dir := to / dist
@@ -1608,6 +1663,7 @@ func scatter(u: Unit, dir: Vector3, round_index: int, rng: SimRng, man := 0) -> 
 	else:
 		spread *= 1.0 + float(data.abilities["burst"]["climb"]) * recoil * round_index
 	spread *= float(_specialty(u).get("spread_mult", 1.0)) * (1.0 - stat_bonus(u, "ranged_accuracy", man) / 100.0)
+	spread *= 1.0 + u.share(u.hurt_arms) * (float(data.rule("arm_wound_spread_pct")) / 100.0 - 1.0)
 	if side_to_move != u.side:
 		spread *= float(data.rule("overwatch_spread_mult")) * (1.0 - stat_bonus(u, "awareness") / 100.0)
 	var steady := float(low["spread_pct"])
@@ -1671,21 +1727,35 @@ func _bodies(shooter: Unit, caught: Dictionary, rng: SimRng) -> Array:
 		if x != shooter and x.active() and (x.side != shooter.side or caught.has(x.id)):
 			if covered_from(x, shooter) and rng.range_int(100) < int(data.abilities["take_cover"]["dodge_pct"]):
 				continue
-			out.append([x.id, feet(x), x.radius * (1.0 if pellets else 1.0 - stat_bonus(x, "ranged_defense") / 100.0), x.height])
+			out.append([x.id, feet(x), x.radius * (1.0 if pellets else 1.0 - stat_bonus(x, "ranged_defense") / 100.0), x.height, _outline(x), x.facing, x.shield])
 	return out
 
 
-func _bullet_wound(e: Dictionary, energy: int, victim: Unit) -> int:
+func _outline(x: Unit) -> String:
+	if x.side == NEUTRAL:
+		return "beast"
+	return "rider" if x.kind == "riders" else STANCES[x.posture()]
+
+
+## What a hit (see Ballistics.trace) from this weapon takes off him, armour allowed for.
+func _bullet_wound(e: Dictionary, hit: Array, victim: Unit) -> int:
 	var w: Dictionary = e["w"]
 	var ammo: Dictionary = e["ammo"]
 	var dmg: int
 	if int(ammo.get("projectiles", 1)) > 1:
 		if ammo.has("wound_per_pellet"):          # too light for the usual least wound
-			return maxi(1, int(ammo["wound_per_pellet"]) - victim.armour_res)
-		dmg = int(data.rule("wound_per_pellet"))
+			return part_wound(victim, int(ammo["wound_per_pellet"] * hit[3]), hit[2], 1)
+		dmg = int(data.rule("wound_per_pellet") * hit[3])
 	else:
-		dmg = int(minf(energy, 150) * float(data.rule("wound_energy_factor"))) + int(w.get("wound_bonus", 0))
-	return maxi(int(data.rule("min_wound")), dmg - victim.armour_res)
+		dmg = int(minf(hit[1], 150) * float(data.rule("wound_energy_factor"))) + int(w.get("wound_bonus", 0) * hit[3])
+	return part_wound(victim, dmg, hit[2], int(data.rule("min_wound")))
+
+
+## A wound of this much to one part of him: more to the head, less to a limb, and less
+## whatever he wears there. Never under least. limb_pct: for a blade that cuts deep.
+func part_wound(victim: Unit, dmg: int, part: String, least: int, limb_pct := 0) -> int:
+	var pct := limb_pct if limb_pct > 0 and part in ["arm", "leg"] else int(data.rule("body_parts")[part]["wound_pct"])
+	return maxi(least, dmg * pct / 100 - int(victim.armour.get(part, 0)))
 
 
 ## Took cover, and the cover is on the side another unit would shoot from.
@@ -1770,7 +1840,7 @@ func _explode(at: Vector3, blast: Dictionary, by: Unit) -> Array:
 				if off.length() <= wide and grid.damage(x, y, z, int(float(blast["breach"]) * (1.0 - 0.4 * off.length() / wide))):
 					gone.append(Vector3i(x, y, z))
 	for s in struck:
-		ev.append_array(_wound(s[0], maxi(1, int(float(blast["wound"]) * s[1]) - s[0].armour_res), by))
+		ev.append_array(_wound(s[0], maxi(1, int(float(blast["wound"]) * s[1]) - int(s[0].armour.get("body", 0))), by))
 		if s[0].active():
 			ev.append_array(add_suppression(s[0], ceili(s[0].nerve_max * 0.6)))
 	for gun in guns:
@@ -2009,7 +2079,7 @@ func ability_target_problem(u: Unit, key: String, target: Unit) -> String:
 		return "too far (%d m at most)" % int(ability_range(u, key))
 	if a.get("squad", false) and target.squad != u.id:
 		return "pick a team of his own squad"
-	if key == "patch_up" and _mendable(target) == 0:
+	if key == "patch_up" and not needs_care(target):
 		return "nobody on his feet is hurt"
 	if key == "save_life" and target.men_down() <= 0:
 		return "nobody there needs saving"
@@ -2046,7 +2116,7 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 			for x in units:
 				if x.side != u.side or x.waiting or distance_m(u, x) > float(a["range_m"]):
 					continue
-				if _mendable(x) > 0:
+				if needs_care(x):
 					ev.append_array(_patch(u, x, x.hp_max))
 				while x.men_down() > 0:
 					ev.append_array(_save_man(u, x))
@@ -2161,6 +2231,11 @@ func is_down(u: Unit) -> bool:
 	return u.side == HOUSE and not u.alive and not u.waiting
 
 
+## Is anyone on his feet hurt?
+func needs_care(u: Unit) -> bool:
+	return u.active() and (_mendable(u) > 0 or u.hurt_arms + u.hurt_legs > 0)
+
+
 ## HP the men still on their feet have lost. Dressings do not raise the fallen.
 func _mendable(u: Unit) -> int:
 	return u.standing() * u.hp_per_man - u.hp if u.active() else 0
@@ -2169,6 +2244,12 @@ func _mendable(u: Unit) -> int:
 func _patch(by: Unit, x: Unit, most: int) -> Array:
 	var gain := mini(most, _mendable(x))
 	x.hp += gain
+	if x.hp_max == x.hp_per_man or most >= x.hp_max:      # a man by himself, or everyone
+		x.hurt_arms = 0
+		x.hurt_legs = 0
+	else:                                               # one man's wounds bound up
+		x.hurt_arms = maxi(0, x.hurt_arms - 1)
+		x.hurt_legs = maxi(0, x.hurt_legs - 1)
 	return [{"t": "heal", "id": x.id, "by": by.id, "hp": x.hp, "gain": gain},
 		{"t": "log", "text": "%s patches up %s: +%d HP." % [by.name, "himself" if x == by else x.name, gain]}]
 
@@ -2238,11 +2319,18 @@ func _in_front(u: Unit, target: Unit, range_m: float, half_deg: float) -> Array:
 		return distance_m(u, x) <= range_m and absf(aim.angle_to(Vector2(x.cell - u.cell))) <= deg_to_rad(half_deg) and can_see(u, x))
 
 
-## A friend of the shooter who stands in or just beside the line of fire, up to
-## a few metres past the target; null if the line is clear. Men right beside the
+## The first friend in the line of fire, or null if it is clear.
+func friend_in_line(u: Unit, target: Unit) -> Unit:
+	var all := friends_in_line(u, target)
+	return null if all.is_empty() else all[0]
+
+
+## Friends of the shooter who stand in or just beside the line of fire, up to
+## a few metres past the target. Men right beside the
 ## shooter are never in the way, nor are men lying down or kneeling below the line,
 ## nor is anyone behind the target of a pistol.
-func friend_in_line(u: Unit, target: Unit) -> Unit:
+func friends_in_line(u: Unit, target: Unit) -> Array[Unit]:
+	var out: Array[Unit] = []
 	var from := Vector2(feet(u).x, feet(u).z)
 	var dir := Vector2(feet(target).x, feet(target).z) - from
 	var reach := dir.length() + (0.0 if stops_in_first(u) else 6.0)
@@ -2256,8 +2344,8 @@ func friend_in_line(u: Unit, target: Unit) -> Unit:
 			var line_y := lerpf(eye(u).y, aim_point(target).y, along / distance_m(u, target))
 			if x.posture() == KNEEL and line_y - along * 0.02 > feet(x).y + x.height + 0.15:   # his hat, and stray rounds
 				continue
-			return x
-	return null
+			out.append(x)
+	return out
 
 
 ## Reaction fire at an enemy who has just stepped to where he now stands.
@@ -2320,15 +2408,26 @@ func _reaction_weapon(u: Unit, foe: Unit, ap: int) -> int:
 	return found
 
 
-func _wound(victim: Unit, dmg: int, by: Unit) -> Array:
+## part: where he is hit, a key of body_parts in rules.json, or "" for all over. An arm
+## wound spoils his aim and his blows, a leg wound slows him (a rider's horse likewise).
+func _wound(victim: Unit, dmg: int, by: Unit, part := "") -> Array:
 	if not victim.active():
 		return []
+	var up := victim.standing()
 	victim.hp = maxi(0, victim.hp - dmg)
+	var fell := up - victim.standing()
+	if fell > 0:                             # the man who fell is the one who was hurt already
+		victim.hurt_arms = maxi(0, victim.hurt_arms - fell)
+		victim.hurt_legs = maxi(0, victim.hurt_legs - fell)
+	elif part == "arm":
+		victim.hurt_arms = mini(up, victim.hurt_arms + 1)
+	elif part in ["leg", "horse"]:
+		victim.hurt_legs = mini(up, victim.hurt_legs + 1)
 	victim.aimed = false
 	if victim.side == HOUSE:
 		_update_radius(victim)
 		victim.nerve = maxi(0, victim.nerve - int(data.rule("nerve_loss_per_wound")))
-	var ev: Array = [{"t": "hit", "id": victim.id, "by": by.id, "dmg": dmg, "hp": victim.hp}]
+	var ev: Array = [{"t": "hit", "id": victim.id, "by": by.id, "dmg": dmg, "hp": victim.hp, "part": part}]
 	if victim.hp == 0:
 		victim.alive = false
 		victim.shamming = _shams(victim, by)
@@ -2345,6 +2444,15 @@ func _wound(victim: Unit, dmg: int, by: Unit) -> Array:
 		if victim.side == ENEMY and by.side == HOUSE:
 			ev.append_array(_gain_momentum(int(data.rule("momentum_per_big_kill" if victim.kind in ["leader", "riders"] else "momentum_per_kill"))))
 	return ev
+
+
+## His lasting wounds in a few words: "leg hurt", or "2 arms hurt" in a team.
+func wound_words(u: Unit) -> PackedStringArray:
+	var out: PackedStringArray = []
+	for w in [[u.hurt_arms, "arm"], [u.hurt_legs, "horse" if u.kind == "riders" else "leg"]]:
+		if w[0] > 0:
+			out.append("%s hurt" % w[1] if u.members == 1 else "%d %s%s hurt" % [w[0], w[1], "" if w[0] == 1 else "s"])
+	return out
 
 
 ## Did he only pretend? Each man on foot can do it once.
@@ -2368,6 +2476,8 @@ func _spring_up(x: Unit, foe: Unit) -> Array:
 	x.alive = true
 	x.hp = ceili(x.hp_max * float(data.rule("sham_hp_pct")) / 100.0)
 	x.suppression = 0
+	x.hurt_arms = 0
+	x.hurt_legs = 0
 	x.ap = 0
 	_update_crouch(x)
 	var ev: Array = [{"t": "sham", "id": x.id, "at": x.cell},
@@ -2423,12 +2533,13 @@ func _after_blows(u: Unit, struck: Array) -> Array:
 func melee_chance(u: Unit, target: Unit) -> int:
 	if target.asleep:
 		return 100
-	return clampi(roundi(int(data.rule("melee_hit_pct")) + stat_bonus(u, "melee_accuracy") - stat_bonus(target, "melee_defense")), int(data.rule("melee_hit_min_pct")), 100)
+	return clampi(roundi(int(data.rule("melee_hit_pct")) + stat_bonus(u, "melee_accuracy") - stat_bonus(target, "melee_defense")
+			- u.share(u.hurt_arms) * float(data.rule("arm_wound_melee_pct")) - (float(target.shield["melee_pct"]) if not target.shield.is_empty() and target.posture() != PRONE else 0.0)), int(data.rule("melee_hit_min_pct")), 100)
 
 
-## What one blow takes off this man. Without a blade it is a rifle butt.
-func melee_damage(u: Unit, target: Unit) -> int:
-	var dmg := maxi(int(data.rule("min_wound")), int(u.melee.get("melee_damage", data.rule("butt_damage"))) - target.armour_res)
+## What one blow to this part takes off this man. Without a blade it is a rifle butt.
+func melee_damage(u: Unit, target: Unit, part := "body") -> int:
+	var dmg := part_wound(target, int(u.melee.get("melee_damage", data.rule("butt_damage"))), part, int(data.rule("min_wound")), int(u.melee.get("limb_wound_pct", 0)))
 	dmg = ceili(dmg * float(_specialty(target).get("melee_mult", 1.0)) \
 			* float(target.perks.get("melee_mult", 1.0)) * float(target.melee.get("parry_mult", 1.0) if target.posture() != PRONE else 1.0) * float(stance_rule(target.posture())["melee_pct"]) / 100.0)
 	return ceili(dmg / 2.0) if target.guarded else dmg
@@ -2448,13 +2559,30 @@ func melee_attack(u: Unit, target: Unit) -> Array:
 
 
 func _blow(u: Unit, target: Unit, back := false) -> Array:
-	var miss := SimRng.for_shot(seed_value ^ MELEE_SALT, shot_counter).range_int(100) >= melee_chance(u, target)
+	var rng := SimRng.for_shot(seed_value ^ MELEE_SALT, shot_counter)
+	var miss := rng.range_int(100) >= melee_chance(u, target)
+	var part := _blow_lands(target, rng)
+	turn_to_foe(u, target)
+	turn_to_foe(target, u)
 	shot_counter += 1
-	var dmg := 0 if miss else melee_damage(u, target)
+	var dmg := 0 if miss else melee_damage(u, target, part)
 	var ev: Array = [{"t": "melee", "id": u.id, "target": target.id, "dmg": dmg, "miss": miss, "back": back}]
 	if not miss:
-		ev.append_array(_wound(target, dmg, u))
+		ev.append_array(_wound(target, dmg, u, part))
 	return ev
+
+
+## Which part of him a blow finds.
+func _blow_lands(target: Unit, rng: SimRng) -> String:
+	if target.asleep:
+		return "body"
+	var roll := rng.range_int(100)
+	var parts: Dictionary = data.rule("body_parts")
+	for part in parts:
+		roll -= int(parts[part].get("blow_pct", 0))
+		if roll < 0:
+			return "horse" if part == "leg" and target.kind == "riders" else part
+	return "body"
 
 
 func in_reach(u: Unit, target: Unit) -> bool:
@@ -2477,7 +2605,7 @@ func _check_morale() -> Array:
 		if b.broken:
 			continue
 		var alive := band_alive(b)
-		var willing := alive - _choking(b) * float(data.abilities["pepper_balls"]["break_weight"])
+		var willing := alive - _choking(b) * float(data.abilities["pepper_balls"]["break_weight"]) - _crippled(b) * float(data.rule("limb_wound_break_weight"))
 		if alive > 0 and (last and not b.orders.get("stand", false) or willing <= breaks_at(b)):
 			b.broken = true
 			b.broke_turn = turn
@@ -2510,6 +2638,14 @@ func _last_handful() -> bool:
 ## Men of a band with a face full of pepper this turn.
 func _choking(b: Band) -> int:
 	return b.members.filter(func(id): return units[id].active() and units[id].peppered == turn).size()
+
+
+## Men of a band with an arm or leg wound. Once it has come back from running it takes
+## them as they are.
+func _crippled(b: Band) -> int:
+	if b.regrouped or b.rallied:
+		return 0
+	return b.members.filter(func(id): return units[id].active() and units[id].peppered != turn and units[id].hurt_arms + units[id].hurt_legs > 0).size()
 
 
 ## Members still in the fight, including any not yet on the map.

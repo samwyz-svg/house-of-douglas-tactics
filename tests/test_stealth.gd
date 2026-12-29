@@ -208,6 +208,7 @@ func test_the_crossbow_is_quiet_and_the_rifle_is_not() -> void:
 	var g := _one_guard(s)
 	var u := _man(s)
 	u.cell = Vector2i(66, 66)
+	check(s.units.all(func(x): return x.shield.is_empty()), "no shields on sentry duty")
 	check(s.kill_chance(u, s.units[g]) > 0.6, "a likely kill at 6 m: %.2f" % s.kill_chance(u, s.units[g]))
 	s.shoot(u, s.units[g])
 	check(not s.alarm and s.attacks == 1, "no alarm")

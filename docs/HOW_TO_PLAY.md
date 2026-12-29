@@ -433,12 +433,38 @@ it together, and keeps the stance until you change it.
 
 The numbers are under `stances` and `stance_ap` in `data/rules.json`.
 
+## Where a man is hit
+
+Every bullet, pellet and blow hits one part of a man, and the part matters. The number that rises from him
+says where: *24 leg*, *82 head*. No word means the body.
+
+| Part | Harm | And then | Protected by |
+|---|---|---|---|
+| Head | double | | a helmet |
+| Body | normal | | a buff coat, mail, a shield |
+| Arm | 60% | his shots spread 60% wider and his blows land less often | a buff coat, a shield |
+| Leg | 60% | he moves at 60% of his pace | |
+| Horse | 80% | the rider is slowed in the same way | |
+
+- **Your men** show it on their card and over their heads: *arm hurt*, *2 legs hurt*. In a team it counts by share:
+  one lame man in five slows the team a little, and he is the next to fall. **Patch Up** binds one man's
+  wounds. They heal after the battle.
+- **The enemy** limps and misses in the same way, and each man with an arm or leg wound counts as half a man
+  lost when his band decides whether to run.
+- **Half the spearmen carry hide shields.** A shield stops birdshot, weakens canister and crossbow bolts, and hardly
+  slows a pistol or rifle bullet. It covers only his front, so shoot him from the side or behind. It also turns some blows.
+- **Behind cover** mostly heads and shoulders show: fewer hits, but bad ones.
+- Ask your man whether a hit would finish the enemy (**Z**). See *Asking the soldier*. You can't choose the part to
+  aim at yet.
+
+The numbers are under `body_parts` and `arm_wound_spread_pct` onward in `data/rules.json`, and in `data/armour/`.
+
 ## Comrades in the line of fire
 
 Your men look out for each other, so a round normally passes a comrade by. Each time
 a weapon fires, a comrade in the way has at most a **10%** chance of being hit, and then by one
-round, never a whole burst. A man within 2 m of the shooter is never hit. You get a
-**Careful** warning before you click if someone is in the way. Lying down takes a man out of it. The enemy follows the same rule.
+round, never a whole burst. A man within 2 m of the shooter is never hit. If someone is in the
+way, the shooter says who before you click, the text turns amber and an amber ring shows under each of them. Lying down takes a man out of it. The enemy follows the same rule.
 (`friendly_fire_pct` in `data/rules.json`: 0 turns it off.)
 
 ## Pistols
@@ -451,7 +477,7 @@ The first man of these units also carries a pistol. **X** (Switch weapon) draws 
 | .50 pistol, 12 rounds | Officer, Hesketh | 1 AP a shot | One hit stops anyone, even a rider, up close |
 
 - **A pistol round stops in the first man it hits.** An Express round goes on through him. So a
-  pistol never endangers comrades standing behind the target, and there is no **Careful**
+  pistol never endangers comrades standing behind the target, and there is no
   warning for them. One of your men between you and the target is still in the way.
 - Pistols are for close work, inside about 10 m. At 15 m even the .50 misses a third of the time.
 - For an LMG or Spats gunner it is a use for the last AP of a turn. It also saves you when
@@ -464,8 +490,8 @@ The first man of these units also carries a pistol. **X** (Switch weapon) draws 
 The **Medic** (15 points) is picked on the squad screen, under the Officer. He needs no NCO and
 carries a pistol and **4 dressings** for the battle.
 
-- **Patch Up** (2 AP, one dressing): a unit next to him, or he himself, gets back up to 60 HP.
-  Men who are down stay down.
+- **Patch Up** (2 AP, one dressing): a unit next to him, or he himself, gets back up to 60 HP, and one
+  man's arm and leg wounds are bound up. Men who are down stay down.
 - **Save a Life** (2 AP, one dressing): bandages one fallen man of a unit next to him, or of
   a unit that is all down (click where it lies). He is out of the fight but **will not die**: in the
   campaign he is only wounded. Everyone within 10 m gets 2 Nerve.
@@ -480,8 +506,8 @@ the medic did not reach.
 A giant with a basket-hilted broadsword in one hand and a .50 pistol in the other. He
 needs no NCO, and you can bring him to any **points battle** (he is not in the campaign yet).
 
-- **The sword** costs 1 AP a blow and always lands. It kills a spearman or a rifleman outright
-  and takes two blows for a horseman. He has to be right beside the man: click an enemy in the
+- **The sword** costs 1 AP a blow. It kills a spearman or a rifleman outright, wherever it lands,
+  and takes two blows for a horseman. A man with a shield turns more of them. He has to be right beside the man: click an enemy in the
   next square to strike, or anyone further off to shoot.
 - **He takes a lot of killing**: 260 HP, and his sword turns 40% of the harm done to him hand to
   hand. It does nothing against bullets, and at 2.05 m he is a bigger target than the others.
@@ -515,10 +541,26 @@ turn with 2 or more AP unspent and no enemy in sight gets 1 back.
 | Big Tam | Point Blank | 1 Nerve | As Bell and Pike, with his pistol |
 | Scout pair, Ozaawindib | Slip Away | 2 Nerve | The next moves this turn, up to half a full move, are free |
 
+**Asking the soldier.** The game never shows a percentage. Select a unit, point at an enemy and press **Z**, or click
+**Ask** and then the enemy, and he tells you how he feels about the shot, the blow or the quiet kill. It is free.
+He also says how much of a burst should land, whether a hit would finish the man, and if aiming first would help.
+His answer stays on the enemy until something changes. It is always honest:
+
+| Circles filled | He says something like | In ten tries it works about |
+|---|---|---|
+| 5 | "I've got him." | 9 times or more. Even then he can miss |
+| 4 | "I like my chances." | 7 or 8 |
+| 3 | "I might get him, I might not." | 5 or 6 |
+| 2 | "I don't much like it." | 3 or 4 |
+| 1 | "I'd need some luck." | 1 or 2 |
+| 0 | "Not a hope from here." | hardly ever |
+
+The answers are in `data/speech.json`.
+
 **Taking aim.** **Aim** (**G**, 1 AP) makes a unit's next shot, burst or volley spread 40% less.
 
-- Point at an enemy and the text says what the shot would be with and without aiming first.
-  If it says nothing about aiming, aiming would not help, or there is no AP for both.
+- Ask your man about a shot (**Z**) and he says if aiming first would help. If he says nothing about aiming, it
+  would not, or there is no AP for both.
 - The unit keeps its aim until it fires, even into your next turn, so it is a use for a last
   spare AP. It loses it by moving, changing stance or weapon, reloading, being hit or
   being pinned. It says "aiming" under its name. The first shot on overwatch uses it too.
@@ -631,7 +673,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 |---|---|
 | Select a House unit | Left-click it, or **Tab** for the next unit with AP left |
 | Move | Left-click the ground. The coloured squares show how far: green 1 AP, yellow 2 AP, orange 3 to 4 AP. A line shows the path |
-| Shoot | Hover an enemy to see the hit chance (or expected hits for the machine gun burst), then left-click it |
+| Shoot | Left-click an enemy. **Z** while pointing at him, or the **Ask** button, asks your man how he feels about the shot first |
 | Strike with the sword (Big Tam) | Left-click an enemy in the next square, corners included. Hover him first to see what the blow will do |
 | Reload | **F** or the Reload button |
 | Use an ability | **1** to **4**, or its button at the bottom of the screen. Hover a button to read what it does. For abilities with a target, click the target next; **Esc** cancels |
@@ -648,6 +690,9 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 
 ## New in this build
 
+- **Ask your man how he feels about a shot** instead of reading percentages, and he warns you of friends in the way.
+  See *Asking the soldier*, under *Abilities and Nerve*, and *Comrades in the line of fire*.
+- **Hits on the head, body, arms, legs and shield**, and wounds that matter. See *Where a man is hit*.
 - **Aim**: spend 1 AP to steady the next shot. See *Taking aim*, under *Abilities and Nerve*.
 - **Stances**: stand, kneel or lie down for 1 AP. See *Stances*.
 - **The medic** patches men up and saves the fallen. See *The medic*.
@@ -717,7 +762,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 
 1. Is it clear what to click, and what each unit can do?
 2. Does moving feel right (distances, the coloured squares, the path line)?
-3. Do the hit chances feel believable at short and long range?
+3. Do your men's answers match how their shots turn out, at short and long range?
 4. Is the fight too easy or too hard? Do the charges feel dangerous?
 5. Anything that breaks, gets stuck, or is confusing.
 

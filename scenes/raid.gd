@@ -392,14 +392,12 @@ func _night_shot(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 		return "Crossbow empty: one cassette each" if bolts else "Rifle empty: reload [F]"
 	if not sim.can_see(u, target):
 		return "No clear shot"
-	var key := "night/%d/%d/%d/%s" % [u.id, target.id, e["mag"], u.aimed]
-	if key != _estimate_key:
-		_estimate_key = key
-		_estimate_text = "Crossbow, %d m: %d%% to kill quietly%s   (%d AP, %d bolts left)" % [roundi(sim.distance_m(u, target)), roundi(raid.kill_chance(u, target) * 100.0), ", aimed" if u.aimed else "", sim.shot_ap(u), e["mag"]]
-		var friend := sim.friend_in_line(u, target)
-		if friend != null:
-			_estimate_text += _friend_warning(friend)
-	return _estimate_text
+	return "Crossbow, %d m%s   (%d AP, %d bolts left)" % [roundi(sim.distance_m(u, target)), ", aimed" if u.aimed else "", sim.shot_ap(u), e["mag"]] + _friend_warning(u, target) + _asked_text(u, target)
+
+
+## Before the alarm what counts is a quiet kill.
+func _odds(u: BattleSim.Unit, target: BattleSim.Unit) -> Dictionary:
+	return super(u, target) if raid.alarm or not raid.is_quiet(u) else {"chance": raid.kill_chance(u, target)}
 
 
 func _draw_round(u: BattleSim.Unit) -> void:

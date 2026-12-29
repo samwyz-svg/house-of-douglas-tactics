@@ -47,12 +47,14 @@ var _cover_marks: MultiMeshInstance3D   # bars on the sides of a cell that have 
 var _states: Dictionary = {}       # unit id -> Label3D: "!" suppressed, "!!" pinned
 var _busy := false
 var _aiming := ""                  # ability waiting for a target
-var _estimate_key := ""
-var _estimate_text := ""
 
 var _status: Label                  # turn and enemy count, top centre
 var _card: UnitCard                 # the selected unit, top left
 var _tip: Label
+var _asking := false               # the Ask button waits for an enemy to be clicked
+var _answer := {}                  # his last answer: Confidence.answer, and the key it is good for
+const IN_THE_WAY := Color("ffb43c")        # comrades in the line of fire
+var _way_rings: Array[MeshInstance3D] = []
 var _log: RichTextLabel
 var _end_panel: PanelContainer
 var _end_label: Label
@@ -485,6 +487,8 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	fig.setup(_model_for(u), u.kind == "riders", faces[0] if not faces.is_empty() else "")
 	if data.units[u.key].has("dressings"):
 		fig.add_medic_kit()
+	if not u.shield.is_empty():
+		fig.carry_shield()
 	for i in range(1, u.members):
 		var own := u.weapons.filter(func(e): return not e.has("gun"))
 		var gun: Dictionary = own[1 if own.size() > 1 and not own[1]["w"].get("sidearm", false) else 0]
@@ -629,6 +633,7 @@ func _state_words(u: BattleSim.Unit) -> PackedStringArray:
 		out.append("in cover")
 	if u.aimed:
 		out.append("aiming")
+	out.append_array(sim.wound_words(u))
 	if u.stance != BattleSim.STAND:
 		out.append(data.rule("stances")[BattleSim.STANCES[u.stance]]["name"].to_lower())
 	match sim.suppression_level(u):
@@ -783,6 +788,7 @@ func _build_ui() -> void:
 	_ability_bar.add_theme_constant_override("separation", 6)
 	_unit_bar.add_child(_ability_bar)
 	_bar_button(_unit_bar, "reload", "Reload", ACTION_SIZE, 15)
+	_bar_button(_unit_bar, "ask", "Ask\n[Z]  free", ACTION_SIZE, 15)
 	_bar_button(_unit_bar, "switch", "Switch\n[X]", ACTION_SIZE, 15)
 	_hint = Label.new()
 	_hint.anchor_right = 1.0
@@ -995,11 +1001,11 @@ func _select(u: BattleSim.Unit) -> void:
 		return
 	_selected = u
 	_aiming = ""
+	_asking = false
 	_refresh()
 
 
 func _refresh() -> void:
-	_estimate_key = ""
 	if _selected != null and not _selected.active():
 		_selected = null
 	if _selected == null:
@@ -1138,6 +1144,8 @@ func _update_status() -> void:
 		_buttons[k].disabled = not can_act and k not in ["camera", "sound"]
 	if _selected != null:
 		_buttons["switch"].visible = _selected.weapons.size() > 1
+		_buttons["ask"].visible = not sim.deploying and not (_selected.weapons.is_empty() and _selected.melee.is_empty())
+		_buttons["ask"].modulate = Color("ffe08a") if _asking else Color.WHITE
 		_buttons["reload"].visible = not _selected.weapons.is_empty()
 		if _buttons["reload"].visible:
 			_buttons["reload"].text = "Reload\n[F]  %d AP" % sim.reload_ap(_selected)
@@ -1283,6 +1291,9 @@ func _ability_cost(a: Dictionary) -> String:
 
 ## The hovered ability's description; with nothing hovered, the one being aimed.
 func _show_hint(key: String) -> void:
+	if key == "" and _asking:
+		_hint.text = "Ask: click an enemy to hear how he feels about the shot, or Esc to cancel."
+		return
 	if key == "" and _aiming != "":
 		_hint.text = "%s: click %s, or Esc to cancel." % [data.abilities[_aiming]["name"],
 			{"ally": "one of your units", "enemy": "an enemy", "cell": "a spot on the ground"}[data.abilities[_aiming]["target"]]]
@@ -1347,6 +1358,7 @@ func _choose_ability(key: String) -> void:
 		_use_ability(key, null)
 		return
 	sound.flat("ui_click")
+	_asking = false
 	_aiming = "" if _aiming == key else key
 	_update_status()
 
@@ -1407,6 +1419,9 @@ func _pick() -> Dictionary:
 
 
 func _update_hover() -> void:
+	for r in _way_rings:
+		r.visible = false
+	_tip.add_theme_color_override("font_color", Color.WHITE)
 	if _blast_ring != null:
 		_blast_ring.visible = false
 	if _roster_panel != null and _roster_panel.visible:
@@ -1439,9 +1454,7 @@ func _update_hover() -> void:
 			var down: int = pick["unit"].men_down() if data.abilities[_aiming].get("downed", false) else 0
 			text = "%s\n%s" % [pick["unit"].name + ("  (%d down)" % down if down > 0 else ""), "Click to use %s" % data.abilities[_aiming]["name"] if why == "" else why.capitalize()]
 			if why == "" and data.abilities[_aiming]["target"] == "enemy":
-				var friend := sim.friend_in_line(_selected, pick["unit"])
-				if friend != null:
-					text += _friend_warning(friend)
+				text += _friend_warning(_selected, pick["unit"])
 	elif pick.has("unit"):
 		var u: BattleSim.Unit = pick["unit"]
 		if u.side == BattleSim.HOUSE:
@@ -1465,7 +1478,14 @@ func _update_hover() -> void:
 			else:
 				text = "Too far to walk"
 	_tip.text = text
-	_tip.position = get_viewport().get_mouse_position() + Vector2(18, 14)
+	_place_tip()
+
+
+## Beside the pointer, but never off the screen.
+func _place_tip() -> void:
+	_tip.reset_size()
+	var room := get_viewport().get_visible_rect().size - _tip.get_minimum_size() - Vector2(8, 8)
+	_tip.position = (get_viewport().get_mouse_position() + Vector2(18, 14)).min(room).max(Vector2(8, 8))
 
 
 ## What the pointer says about an enemy.
@@ -1476,6 +1496,12 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 			text += "  (suppressed: slower, will not charge)"
 		BattleSim.PINNED:
 			text += "  (pinned: loses his next turn)"
+	if not u.shield.is_empty():
+		text += "\nHide shield: weakens shot and bolts from the front"
+	if u.hurt_arms > 0:
+		text += "\nArm wound: shoots and strikes worse"
+	if u.hurt_legs > 0:
+		text += "\n%s: slowed" % ("Horse hurt" if u.kind == "riders" else "Leg wound")
 	var plan := IntentMarkers.sentence(sim, sim.bands[u.band])
 	if plan != "":
 		text += "\n" + plan
@@ -1486,9 +1512,9 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 	if command != "":
 		text += "\n" + command
 	if _selected != null and sim.uses_blade(_selected, u):
-		text += "\n" + _blow_text(_selected, u)
+		text += "\n" + _blow_text(_selected, u) + _asked_text(_selected, u)
 	elif _selected != null and not _selected.weapons.is_empty():
-		text += "\n" + _shot_text(_selected, u)
+		text += _friend_warning(_selected, u) + "\n" + _shot_text(_selected, u) + _asked_text(_selected, u)
 	return text
 
 
@@ -1496,8 +1522,8 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 func _blow_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	var dmg := sim.melee_damage(u, target)
 	var why := sim.strike_problem(u, target)
-	return "%s: %d%% to hit, %s   (%d AP)\n%s" % [u.melee["name"], sim.melee_chance(u, target), "kills him" if dmg >= target.hp else "takes %d of his %d HP" % [dmg, target.hp],
-		int(u.melee.get("melee_ap", 1)), "Click to strike" if why == "" else why.capitalize()]
+	return "%s   (%d AP): a blow to the body %s\n%s" % [u.melee["name"], int(u.melee.get("melee_ap", 1)), "kills him" if dmg >= target.hp else "takes %d of his %d HP" % [dmg, target.hp],
+		"Click to strike" if why == "" else why.capitalize()]
 
 
 ## And about a cell the selected unit can walk to.
@@ -1537,7 +1563,7 @@ func _deploy_hover(pick: Dictionary) -> void:
 			else:
 				text = "Outside this team's deployment area"
 	_tip.text = text
-	_tip.position = get_viewport().get_mouse_position() + Vector2(18, 14)
+	_place_tip()
 
 
 func _deploy_click(pick: Dictionary) -> void:
@@ -1565,24 +1591,41 @@ func _deploy_click(pick: Dictionary) -> void:
 		_refresh()
 
 
-func _friend_warning(friend: BattleSim.Unit) -> String:
-	return "\nCareful: %s is in the line of fire (up to %d%% risk per shot)" % [friend.name, int(data.rule("friendly_fire_pct"))]
+## What the shooter says if comrades stand in his line of fire, or "". It also marks them:
+## a ring under each, and the pointer's text turns amber (_update_hover).
+func _friend_warning(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
+	var friends := sim.friends_in_line(u, target)
+	if friends.is_empty():
+		return ""
+	for i in friends.size():
+		if i >= _way_rings.size():
+			_way_rings.append(_new_way_ring())
+		_way_rings[i].visible = true
+		_way_rings[i].position = _figures[friends[i].id].position + Vector3(0, 0.08, 0)
+	_tip.add_theme_color_override("font_color", IN_THE_WAY)
+	return "\n%s: \"%s in %s way!\"" % [u.name, " and ".join(friends.map(func(x): return x.name)) + (" is" if friends.size() == 1 else " are"), "my" if u.standing() == 1 else "our"]
+
+
+func _new_way_ring() -> MeshInstance3D:
+	var ring := MeshInstance3D.new()
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = 0.95
+	mesh.outer_radius = 1.1
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = IN_THE_WAY
+	mesh.material = m
+	ring.mesh = mesh
+	ring.scale.y = 0.2
+	add_child(ring)
+	return ring
 
 
 func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	var e: Dictionary = u.weapon()
-	var key := "%d/%d/%d/%d/%d/%d/%s" % [u.id, target.id, u.ap, e["mag"], u.shots_this_turn, u.wi, u.aimed]
-	if key == _estimate_key:
-		return _estimate_text
 	var cost := sim.shot_ap(u)
-	var est := sim.hit_estimate(u, target)
-	var dist := sim.distance_m(u, target)
-	var t := ""
-	if est["rounds"] > 1:
-		t = ("Burst" if e["w"].has("rounds_per_burst") else "Volley") + " of %d: about %.1f hits   (%d AP)" % [est["rounds"], est["expected"], cost]
-	else:
-		t = "Hit chance %d%%   (%d AP)" % [roundi(est["chance"] * 100.0), cost]
-	t += "   %d m" % roundi(dist)
+	var t: String = e["w"]["name"] + "   (%d AP)" % cost
+	t += "   %d m" % roundi(sim.distance_m(u, target))
 	if u.aimed:
 		t += "   aimed"
 	if sim.covered_from(u, target):
@@ -1591,9 +1634,6 @@ func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 		t += "   " + sim.stance_rule(u.stance)["name"].to_lower()
 	if not sim.can_see(u, target):
 		t += "   no clear sight"
-	var friend := sim.friend_in_line(u, target)
-	if friend != null:
-		t += _friend_warning(friend)
 	if e["mag"] <= 0:
 		t += "\nEmpty: reload first [F]"
 	elif cost > u.ap:
@@ -1601,20 +1641,61 @@ func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	elif sim.shot_problem(u, target) != "":
 		t += "\n" + sim.shot_problem(u, target).capitalize()
 	else:
-		t += "\nClick to fire" + _aim_offer(u, target, est, cost)
-	_estimate_key = key
-	_estimate_text = t
+		t += "\nClick to fire"
 	return t
 
 
-## What the shot would be if he took aim first, when he has the AP for both and it helps.
-func _aim_offer(u: BattleSim.Unit, target: BattleSim.Unit, now: Dictionary, cost: int) -> String:
-	if sim.ability_problem(u, "aim") != "" or u.ap < cost + int(data.abilities["aim"]["ap"]):
-		return ""
-	var then := sim.hit_estimate(u, target, true)
-	if now["rounds"] > 1:
-		return "\nAim first [G]: about %.1f hits" % then["expected"] if then["expected"] >= now["expected"] + 0.1 else ""
-	return "\nAim first [G]: %d%%" % roundi(then["chance"] * 100.0) if then["chance"] >= now["chance"] + 0.03 else ""
+# --- asking the soldier ------------------------------------------------------------------
+
+## The answer he gave about this enemy, as long as nothing has changed since; before that,
+## how to ask.
+func _asked_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
+	if not _answer.is_empty() and _answer["key"] == _ask_key(u, target):
+		return "\n%s  %s\n\"%s\"" % [u.name, Confidence.pips(_answer["pips"]), _answer["text"]]
+	return "\nClick to ask about the shot" if _asking else "\nAsk how it looks [Z]"
+
+
+## Everything his answer depends on.
+func _ask_key(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
+	return str([u.id, u.cell, u.wi, u.weapon()["mag"] if not u.weapons.is_empty() else 0, u.ap, u.aimed, u.stance, u.in_cover, u.shots_this_turn, u.hurt_arms, u.standing(), u.suppression,
+		target.id, target.cell, target.hp, target.posture(), sim.turn])
+
+
+## The true odds of what a click would do.
+func _odds(u: BattleSim.Unit, target: BattleSim.Unit) -> Dictionary:
+	if sim.uses_blade(u, target):
+		var chance := sim.melee_chance(u, target) / 100.0
+		return {"chance": chance, "kill": chance if sim.melee_damage(u, target) >= target.hp else 0.0}
+	return sim.hit_estimate(u, target)
+
+
+func _ask(target: BattleSim.Unit) -> void:
+	_asking = false
+	if _selected == null or (_selected.weapons.is_empty() and not sim.uses_blade(_selected, target)):
+		return
+	var u := _selected
+	var est := _odds(u, target)
+	var aimed := {}
+	if est.has("rounds") and sim.ability_problem(u, "aim") == "" and u.ap >= sim.shot_ap(u) + int(data.abilities["aim"]["ap"]):
+		aimed = sim.hit_estimate(u, target, true)
+	_answer = Confidence.answer(data.speech, est, aimed, u.standing() > 1, u.id + target.id + sim.turn)
+	_answer["key"] = _ask_key(u, target)
+	sound.flat("ui_select")
+	_update_status()
+
+
+## The Ask button waits for a click on an enemy; the key asks about the one pointed at.
+func _on_ask(at_pointer: bool) -> void:
+	if _busy or sim.deploying or _selected == null or sim.outcome != BattleSim.ONGOING or sim.side_to_move != BattleSim.HOUSE:
+		return
+	var pick := _pick() if at_pointer else {}
+	_aiming = ""
+	if pick.has("unit") and pick["unit"].side == BattleSim.ENEMY:
+		_ask(pick["unit"])
+		return
+	_asking = not _asking
+	sound.flat("ui_click")
+	_update_status()
 
 
 func _draw_path(path: Array) -> void:
@@ -1658,6 +1739,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_H:
 				if _selected != null and _choices().has("set_fire"):
 					_choose_ability("set_fire")
+			KEY_Z:
+				_on_ask(true)
 			KEY_X:
 				_on_button("switch")
 			KEY_C:
@@ -1672,8 +1755,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				if _selected != null and event.keycode - KEY_2 < _selected.abilities.size():
 					_on_ability(event.keycode - KEY_2)
 			KEY_ESCAPE:
-				if _aiming != "":
+				if _aiming != "" or _asking:
 					_aiming = ""
+					_asking = false
 					_update_status()
 			KEY_V, KEY_B, KEY_N:
 				_on_stance([KEY_V, KEY_B, KEY_N].find(event.keycode))
@@ -1697,6 +1781,10 @@ func _click() -> void:
 	if _aiming != "":
 		if pick.has("unit"):
 			_use_ability(_aiming, pick["unit"])
+		return
+	if _asking and not (pick.has("unit") and pick["unit"].side == BattleSim.HOUSE):
+		if pick.has("unit") and pick["unit"].side == BattleSim.ENEMY:
+			_ask(pick["unit"])
 		return
 	if pick.has("unit"):
 		var u: BattleSim.Unit = pick["unit"]
@@ -1777,6 +1865,8 @@ func _on_button(which: String) -> void:
 				if ev.is_empty():
 					_refuse("Can't reload: already full or not enough AP.")
 				_play(ev)
+		"ask":
+			_on_ask(false)
 		"switch":
 			if _selected != null:
 				sim.switch_weapon(_selected)
@@ -1786,6 +1876,7 @@ func _on_button(which: String) -> void:
 # --- playback ----------------------------------------------------------------------------------
 
 func _play(events: Array) -> void:
+	_asking = false
 	_busy = true
 	_reach_mm.visible = false
 	_path_line.visible = false

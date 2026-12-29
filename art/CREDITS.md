@@ -41,6 +41,8 @@ known gaps, in `docs/art/characters.md`.
 house_rifleman, house_officer, enemy_spear, enemy_rifle, enemy_rider, enemy_horse,
 remington_rolling_block, martini_henry (inaccurate lever), spear_thrusting,
 spear_throwing, kaskara.
+hide_shield (29 Dec 2026, from `beja_hide_shield.glb`): Meshy, from the Walters Art Museum's CC0
+photographs of a Beja shield (51.1398), at its real size of 0.56 m.
 house_big_man, broadsword and service_revolver (24 Dec 2026): the man from a picture made with
 Meshy's image tool, the weapons from text. house_big_man keeps 1024 px textures.
 
