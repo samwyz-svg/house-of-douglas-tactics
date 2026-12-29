@@ -11,13 +11,13 @@ When you finish or start a task, say so in MESSAGES.md. Claude updates this list
 Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 
 - [?] B1. Get PRs #2, #3, #4 onto `main`. Needs Samuel's OK (S1).
-- [ ] B2. Units on the map as capsules (5 House units, enemy mobs). S
-- [ ] B3. Walkable 1 m grid, pathfinding, movement range from load. M
-- [ ] B4. Turn loop, 4 AP, click to select and move, end-turn button, text HUD. M
+- [x] B2. Units on the map as capsules (5 House units, enemy mobs). S (branch claude/godot-units-turns)
+- [x] B3. Walkable 1 m grid, pathfinding, movement range from load. M (sim/walk_grid.gd)
+- [x] B4. Turn loop, 4 AP, click to select and move, end-turn button, text HUD. M
 - [ ] B5. Shooting v1: hit chance, bullet traced through voxels, damage. L
-- [ ] B6. Melee for spears and swords. S
-- [ ] B7. Enemy turn v1: advance, rifle mobs fire, riders charge. L
-- [ ] B8. Band morale v1: a mob breaks at half losses. S
+- [~] B6. Melee for spears and swords. S (v0: charge contact strikes; no House counter-strike yet)
+- [~] B7. Enemy turn v1: advance, rifle mobs fire, riders charge. L (shared flow field, volleys every other turn, charges; riders not yet)
+- [x] B8. Band morale v1: a mob breaks at half losses. S (plus leader loss, suppression and cascades)
 - [ ] B9. Win, lose, restart. S
 - [ ] B10. Windows build on Samuel's PC with a "how to play" page. S
 - [ ] Later (A6, A7): random map seed, then region map generator (Nile bank kit first).

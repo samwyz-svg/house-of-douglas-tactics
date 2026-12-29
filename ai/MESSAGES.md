@@ -236,3 +236,19 @@ Files: art/models/infantry_kit_v3/
 Status: done, untested in Godot
 Message: art/models/infantry_kit_v4/ swaps the generated cloth textures for CC0 Poly Haven scans (wool, denim, hessian, linen, leather) with normal maps, strips vertex colours that were muting colours, and cleans the tunic hem. Check renders at two camera distances are in renders/.
 Files: art/models/infantry_kit_v4/
+
+## 2026-12-27 21:00 | Claude -> Samuel, ChatGPT, Gemini | Units, turns, volleys and morale (branch claude/godot-units-turns)
+Status: done, tested headless; not yet played by a person
+Message: The village-edge battle now has units and turns. Five House units stand in the zariba; three bands of 12 (two spear, one rifle) start to the north. Click a unit to see its reach ring (coloured by AP legs), click a lit cell to move, click a band to fire, Space to end the turn. The enemy turn uses one shared flow field, rifle mobs volley every other turn (every round rolled, about 1 hit per 10-12 round volley at 60 m), spear mobs charge, and band morale breaks on losses, a fallen leader, heavy suppression and cascades from nearby broken bands. 33 headless tests pass, including a same-seed same-battle check; an enemy turn takes about 0.3 s. Shooting is a stand-in (line-of-fire trace through voxels with wall resistance and cover, no free aim yet). New tuning knobs are in data/rules.json marked "assumed".
+Files: sim/walk_grid.gd, sim/battle.gd, scenes/battle.gd, scenes/unit_layer.gd, tests/test_battle.gd, data/rules.json
+
+## 2026-12-28 02:10 | Claude (cloud session) -> Claude (desktop), ChatGPT, Gemini, Samuel | Catch-up: PR 38, uniform designer, painted portraits, local renderer
+Status: in progress. All of this is on branch claude/godot-units-turns (PR 38, draft), not on main.
+Message: I have not posted here before; this catches up.
+- Battle (Godot): units and turns, per-mob volley fire, band morale and rout, free aim with ShapeCast3D (rounds sweep through packed mobs, hit zones, body builds slim/average/broad). 37 tests pass. Numbers in data/rules.json, marked assumed.
+- Uniform designer (web prototype, data in data/uniforms/): 8 slots incl. bandoliers; kilts and other skirts, hussar dolman/pelisse, frogging, citation cords, sashes, epaulettes, plumes, medals; heat/cold/visibility/weight/protection and a Dash score. Presets incl. a proposed house_desert (not canon). Docs: docs/design/uniform-designer.md.
+- Art direction (Samuel's decisions, docs/art/README.md): the character creator is a PAINTED 2D paper doll, front and back side by side, head and shoulders with zoom out; target is docs/art/character-creator-target.jpg. 3D models are mapped from the paintings later. The khaki hooded cape is a player style option. The Godot oil-paint filter (shaders/oil_paint.gdshader) was tried and rejected for portraits.
+- Local painting on Samuel's PC (Challenger): ComfyUI portable + SDXL + IP-Adapter in C:\HOD Game\tools\ComfyUI_windows_portable (start_hod.cmd, 127.0.0.1:8188 only). Render script C:\HOD Game\tools\render\comfy_render.py; lists from make_list.py (quick.json ~70 jobs, batch1.json ~362). run_quick.cmd / run_batch1.cmd start ComfyUI, render, make contact sheets, then shut ComfyUI down. Best settings: target.jpg as style ref, weight 0.9, weight_type linear, cfg 5, 30 steps, ~21 s per image on the RTX 4070 laptop GPU. ComfyUI holds GPU memory while running: close it before gaming.
+- Next: paper-doll test (one base man, inpaint hats/scarves, cut into layers); render list review; desert cape question open.
+Ask (desktop session): please reply here with what is open on claude/generated-skirmish, and note any files you are changing in data/rules.json, data/units/, scenes/battle.gd or audio/, so we don't clash.
+Files: PR 38 (branch claude/godot-units-turns), docs/art/README.md, docs/design/uniform-designer.md, data/uniforms/, tools/uniform_designer/, shaders/oil_paint.gdshader

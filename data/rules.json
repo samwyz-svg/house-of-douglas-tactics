@@ -1,25 +1,218 @@
 {
   "_about": "Global combat settings. Every value here is a single tuning knob. 'source' says where a value comes from: doc = combat design doc v0.1, canon = Samuel's files, assumed = placeholder until playtested.",
-  "seconds_per_turn": {"value": 3, "source": "doc"},
-  "ap_per_turn": {"value": 4, "source": "doc"},
-  "energy_scale_ftlb_per_point": {"value": 19.1, "source": "doc", "note": "Game energy = ft-lb / 19.1, so the Lee-Enfield is 100."},
-  "voxel_size_mm": {"value": 500, "source": "plan", "note": "0.5 m voxels (approved plan, question 2)."},
-  "map_size_voxels": {"value": [192, 32, 192], "source": "plan", "note": "x, y (height), z. 96 m x 16 m x 96 m."},
-  "chunk_size_voxels": {"value": 16, "source": "doc"},
-  "max_mob_size": {"value": 12, "source": "doc", "note": "Fallback for playtesting: 8."},
-  "mob_shaken_loss_fraction": {"value": 0.25, "source": "doc"},
-  "mob_broken_loss_fraction": {"value": 0.5, "source": "doc"},
+  "seconds_per_turn": {
+    "value": 3,
+    "source": "doc"
+  },
+  "ap_per_turn": {
+    "value": 4,
+    "source": "doc"
+  },
+  "energy_scale_ftlb_per_point": {
+    "value": 19.1,
+    "source": "doc",
+    "note": "Game energy = ft-lb / 19.1, so the Lee-Enfield is 100."
+  },
+  "voxel_size_mm": {
+    "value": 500,
+    "source": "plan",
+    "note": "0.5 m voxels (approved plan, question 2)."
+  },
+  "map_size_voxels": {
+    "value": [
+      192,
+      32,
+      192
+    ],
+    "source": "plan",
+    "note": "x, y (height), z. 96 m x 16 m x 96 m."
+  },
+  "chunk_size_voxels": {
+    "value": 16,
+    "source": "doc"
+  },
+  "max_mob_size": {
+    "value": 12,
+    "source": "doc",
+    "note": "Fallback for playtesting: 8."
+  },
+  "mob_shaken_loss_fraction": {
+    "value": 0.25,
+    "source": "doc"
+  },
+  "mob_broken_loss_fraction": {
+    "value": 0.5,
+    "source": "doc"
+  },
   "move_bands": {
     "source": "doc",
     "note": "Move per full turn of moving, by carried load. Each AP spent on something else removes a quarter of Move.",
     "value": [
-      {"name": "Light", "max_kg": 15, "move_m": 18},
-      {"name": "Medium", "max_kg": 25, "move_m": 16},
-      {"name": "Heavy", "max_kg": 35, "move_m": 12},
-      {"name": "Very heavy", "max_kg": 45, "move_m": 8},
-      {"name": "Overloaded", "max_kg": 9999, "move_m": 4}
+      {
+        "name": "Light",
+        "max_kg": 15,
+        "move_m": 18
+      },
+      {
+        "name": "Medium",
+        "max_kg": 25,
+        "move_m": 16
+      },
+      {
+        "name": "Heavy",
+        "max_kg": 35,
+        "move_m": 12
+      },
+      {
+        "name": "Very heavy",
+        "max_kg": 45,
+        "move_m": 8
+      },
+      {
+        "name": "Overloaded",
+        "max_kg": 9999,
+        "move_m": 4
+      }
     ]
   },
-  "suppression_radius_m": {"value": 1.5, "source": "doc"},
-  "nerve_rest_recovery": {"value": 1, "source": "doc", "note": "End a turn with 2+ AP unspent and no enemy in sight."}
+  "suppression_radius_m": {
+    "value": 1.5,
+    "source": "doc"
+  },
+  "nerve_rest_recovery": {
+    "value": 1,
+    "source": "doc",
+    "note": "End a turn with 2+ AP unspent and no enemy in sight."
+  },
+  "base_kit_kg": {
+    "value": 10,
+    "source": "assumed",
+    "note": "Water, ammunition and field kit carried by every person on top of weapon and armour. Weapons with no weight in data count 5 kg."
+  },
+  "member_hp": {
+    "value": 100,
+    "source": "assumed",
+    "note": "Health per body until hit zones arrive with free aim."
+  },
+  "hit_scale_pm_m": {
+    "value": 36000,
+    "source": "assumed",
+    "note": "Hit chance per shot in per mille = this / (distance in m x weapon spread), capped. Gives a Remington (spread 4) 15% at 60 m and an Express (spread 1) 60%: about 1 to 3 hits from a volley of 12, the doc's playtest target."
+  },
+  "hit_cap_pm": {
+    "value": 900,
+    "source": "assumed"
+  },
+  "cover_hit_pm": {
+    "value": 300,
+    "source": "assumed",
+    "note": "Hit chance is multiplied by this per mille when the line of fire passes through cover in the last 3 m before the target."
+  },
+  "suppression_per_miss": {
+    "value": 1,
+    "source": "assumed"
+  },
+  "suppression_per_hit": {
+    "value": 2,
+    "source": "assumed"
+  },
+  "charge_move_mult": {
+    "value": 2,
+    "source": "doc",
+    "note": "A charging band runs up to double move and does not fire."
+  },
+  "melee_hit_pm": {
+    "value": 500,
+    "source": "assumed"
+  },
+  "nerve_loss_per_casualty": {
+    "value": 3,
+    "source": "assumed"
+  },
+  "nerve_loss_charged": {
+    "value": 4,
+    "source": "assumed",
+    "note": "Each member of a team charged in melee."
+  },
+  "morale_leader_lost_pm": {
+    "value": 150,
+    "source": "assumed",
+    "note": "Losing the leader or standard counts as this much extra loss (per mille of the band)."
+  },
+  "morale_nearby_broken_pm": {
+    "value": 100,
+    "source": "assumed",
+    "note": "Cascade: each band that breaks within the radius adds this to every other band's loss."
+  },
+  "morale_cascade_radius_m": {
+    "value": 30,
+    "source": "assumed"
+  },
+  "morale_suppressed_pm": {
+    "value": 100,
+    "source": "assumed",
+    "note": "Added while a band's suppression exceeds twice its headcount."
+  },
+  "mob_volley_every_turns": {
+    "value": 2,
+    "source": "doc",
+    "note": "Unskilled riflemen with single-shot rifles fire every other turn."
+  },
+  "arrow_damage": {
+    "value": 60,
+    "source": "assumed",
+    "note": "DSL-CX broadhead damage; energy alone undervalues a cutting head."
+  },
+  "canister_pellet_rolls": {
+    "value": 4,
+    "source": "assumed",
+    "note": "Spats canister rolls this many hits at up to 30 m."
+  },
+  "spread_m_per_100m": {
+    "value": 0.5,
+    "source": "assumed",
+    "note": "Radius of a weapon's spread circle at 100 m for spread 1.0 (the Lee-Enfield). Rounds land uniformly inside it; the inner ring on screen holds about half of them."
+  },
+  "bullet_radius_m": {
+    "value": 0.04,
+    "source": "assumed",
+    "note": "Radius of the swept sphere for one rifle or pistol round (ShapeCast3D)."
+  },
+  "pellet_radius_m": {
+    "value": 0.15,
+    "source": "assumed",
+    "note": "Swept sphere for one canister roll from the Spats; wider so the load clips several men in a crowd."
+  },
+  "body_energy_cost": {
+    "value": 60,
+    "source": "assumed",
+    "note": "Energy a round loses passing through one body (about 0.3 m of flesh at resistance 30 per 0.15 m). Over-penetration goes on to the next body while energy remains."
+  },
+  "zone_damage_pm": {
+    "value": {
+      "head": 1600,
+      "torso": 1000,
+      "legs": 600
+    },
+    "source": "assumed",
+    "note": "Damage multiplier per mille by hit zone, from where the sweep meets the body capsule."
+  },
+  "body_builds": {
+    "value": {
+      "slim": {
+        "radius_m": 0.18,
+        "height_m": 1.7
+      },
+      "average": {
+        "radius_m": 0.22,
+        "height_m": 1.74
+      },
+      "broad": {
+        "radius_m": 0.27,
+        "height_m": 1.78
+      }
+    },
+    "source": "assumed",
+    "note": "Collision capsule per body type. A broader man is easier to hit with free aim. House members can set 'build' in data/units; enemy warriors get one from the battle seed."
+  }
 }
