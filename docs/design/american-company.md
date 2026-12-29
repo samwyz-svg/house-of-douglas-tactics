@@ -1,19 +1,22 @@
-# Alternative start: the American oil company
+# Origin: American oil security
 
 Decisions (Samuel, 2026-12-29):
-- **An alternative start:** a second playable company, chosen at the start of a campaign instead of
-  the House of Douglas. It also appears as an AI rival in the Douglas campaign.
+- **A lore start, not a named company:** "American oil security" is an **origin** in the company
+  creator (`factions-characters-research.md`, section 2). The player names the company, designs its
+  emblem and uniform, and picks its doctrine as usual; the origin sets the story, the first region,
+  the first contracts, the sponsors and the starting kit. Rival companies can be generated with the
+  same origin for the Douglas campaign.
 - **Oil is mostly rumour:** wildcatters chase seeps and rumours and most wells come up dry, but real
   strikes are possible, often enough to justify the effort.
 - **Real company names:** Colt, Winchester, Remington, Browning and the rest are named as themselves.
   **The trademark question needs a lawyer before release.** Several of these names are live trademarks
   today, and gun makers have objected to their use in games before.
 
-Name: **to be chosen.** Working title "the Company".
-
 ## The premise
 
-An American private company protects oil wildcatters exploring the Red Sea coast, the Sudan and
+("The Company" below means any company started with this origin.)
+
+A private company protects oil wildcatters exploring the Red Sea coast, the Sudan and
 other frontiers, backed by American gun makers who want new markets and want to undercut the
 House of Douglas. Where Douglas is a few men with superb, unique kit, the Company is more men with
 good commercial arms bought off the shelf, paid by the job.
@@ -86,7 +89,6 @@ Real strikes are possible but rare, so most of the money comes from keeping spon
 
 ## Open questions
 
-1. The Company's name, its founder and his story.
-2. Where its campaign starts: the Red Sea coast (Gemsa, Suakin), or elsewhere first.
-3. Whether a strike changes history (a Sudan oil boom decades early), or stays small.
-4. How far the Company and Douglas can work together before one betrays the other.
+1. Where its campaign starts: the Red Sea coast (Gemsa, Suakin), or elsewhere first.
+2. Whether a strike changes history (a Sudan oil boom decades early), or stays small.
+3. How far the Company and Douglas can work together before one betrays the other.

@@ -37,6 +37,7 @@ New companies like the House, formed by the player or generated as rivals.
 | Backer | One nation or interest (see section 3). Sets money, recruits, materials and which contracts are on offer. |
 | Home base | A port, a railhead or a mining town, which sets the first region and supply routes. |
 | Reputation | Starts neutral with each backer; changes with every contract. |
+| Origin | The company's starting story, which sets its first region, first contracts and starting kit. *House of Douglas* (the main campaign) or *American oil security* (wildcatters backed by American gun makers; see `american-company.md`). More origins can be added the same way. |
 
 Rival factions made the same way give the campaign other mercenary companies to compete or ally with, which supports
 the later social system and co-op.
