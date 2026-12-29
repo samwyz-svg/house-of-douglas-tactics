@@ -412,6 +412,7 @@ func stampede() -> Array:
 func _summary(b: BattleSim.Band, ev: Array) -> Array:
 	var shots := 0
 	var hits := 0
+	var where := {}           # part hit -> how often
 	var strikes := 0
 	var answers := 0          # blows that missed and were paid back
 	var downs := 0
@@ -435,6 +436,8 @@ func _summary(b: BattleSim.Band, ev: Array) -> Array:
 			"hit":
 				if sim.units[e["id"]].side == BattleSim.HOUSE:
 					hits += 1
+					if e["part"] != "":
+						where[e["part"]] = where.get(e["part"], 0) + 1
 			"death":
 				if sim.units[e["id"]].side == BattleSim.HOUSE:
 					downs += 1
@@ -450,7 +453,8 @@ func _summary(b: BattleSim.Band, ev: Array) -> Array:
 	if answers > 0:
 		out.append({"t": "log", "text": "The House strikes back %d time%s." % [answers, "" if answers == 1 else "s"]})
 	if hits > 0:
-		out.append({"t": "log", "text": "The House takes %d wound%s." % [hits, "" if hits == 1 else "s"]})
+		out.append({"t": "log", "text": "The House takes %d wound%s%s." % [hits, "" if hits == 1 else "s",
+			"" if where.is_empty() else ": " + ", ".join(where.keys().map(func(p): return p if hits == 1 else "%s %d" % [p, where[p]]))]})
 	return out
 
 
@@ -480,7 +484,9 @@ func _flee(u: BattleSim.Unit, edge: String, budget := -1.0) -> Array:
 
 func _move(u: BattleSim.Unit, path: Array) -> void:
 	_occupied.erase(sim.walk.idx(u.cell))
+	var from: Vector2i = path[-2] if path.size() > 1 else u.cell
 	u.cell = path[-1]
+	sim.turn_to(u, from)
 	_occupied[sim.walk.idx(u.cell)] = u.id
 	sim._update_crouch(u)
 

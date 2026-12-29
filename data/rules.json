@@ -69,6 +69,21 @@
   "house_hp_per_body": {"value": 100, "source": "assumed"},
   "base_kit_kg": {"value": 12, "source": "assumed", "note": "Water, food, cape coat, tools. Weapons with weight TBD count as 4 kg."},
   "wound_energy_factor": {"value": 0.5, "source": "assumed", "note": "Wound = energy on arrival (capped at 150) x this + weapon wound_bonus - armour."},
+  "body_parts": {
+    "source": "assumed",
+    "note": "Samuel, 29 Dec 2026: hits on the head, body, arms and legs, and wounds that matter. wound_pct: of the usual wound. stops: energy a bullet loses going through. blow_pct: how often a blow hand to hand lands there. The size of each part is in sim/ballistics.gd. A rider's horse is a part of him; hurt, it slows him as a leg wound slows a man.",
+    "value": {
+      "head": {"name": "head", "wound_pct": 200, "stops": 40, "blow_pct": 10},
+      "body": {"name": "body", "wound_pct": 100, "stops": 60, "blow_pct": 50},
+      "arm": {"name": "arm", "wound_pct": 60, "stops": 20, "blow_pct": 25},
+      "leg": {"name": "leg", "wound_pct": 60, "stops": 30, "blow_pct": 15},
+      "horse": {"name": "horse", "wound_pct": 80, "stops": 60}
+    }
+  },
+  "arm_wound_spread_pct": {"value": 160, "source": "assumed", "note": "Spread of a man with an arm wound. A team: by the share of its men who have one."},
+  "arm_wound_melee_pct": {"value": 25, "source": "assumed", "note": "Points off his chance to land a blow."},
+  "leg_wound_move_pct": {"value": 60, "source": "assumed", "note": "Move left to a man with a leg wound. A team: by the share of its men who have one."},
+  "limb_wound_break_weight": {"value": 0.5, "source": "assumed", "note": "How much of a man lost each enemy with an arm or leg wound counts for when his band decides whether to run."},
   "min_wound": {"value": 12, "source": "assumed"},
   "melee_hit_pct": {"value": 90, "source": "assumed", "note": "Chance that a blow lands between two average men; Melee accuracy and Melee defense change it (growth.json)."},
   "melee_hit_min_pct": {"value": 40, "source": "assumed", "note": "However well a man defends himself."},

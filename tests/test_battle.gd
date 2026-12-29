@@ -518,17 +518,22 @@ func test_house_rifle_accuracy() -> void:
 	nco.crouched = false
 	nco.stats = {}                    # the rifle in average hands
 	var pct := {}
+	var where := {}
 	for d in [40, 90]:
 		var hits := 0
 		for i in 2000:
 			var dir := s.scatter(nco, Vector3.RIGHT, 0, SimRng.new(i * 7919 + d))
 			# A man 1.8 m tall, aimed at 65% of his height.
-			if Ballistics.cylinder_hit(Vector3.ZERO, dir, Vector3(d, -1.17, 0), 0.3, 1.8) >= 0.0:
+			var hit := Ballistics.part_hit(Vector3.ZERO, dir, [0, Vector3(d, -1.17, 0), 0.3, 1.8])
+			if not hit.is_empty():
 				hits += 1
+				where[hit[1]] = where.get(hit[1], 0) + 1
 		pct[d] = hits / 20.0
-	print("    Express Mk1 hits: %.0f%% at 40 m, %.0f%% at 90 m" % [pct[40], pct[90]])
+	print("    Express Mk1 hits: %.0f%% at 40 m, %.0f%% at 90 m, %s" % [pct[40], pct[90], where])
 	check(pct[40] >= 86.0 and pct[40] <= 95.0, "about 90% at 40 m")
 	check(pct[90] >= 64.0 and pct[90] <= 76.0, "about 70% at 90 m")
+	var all: int = where.values().reduce(func(a, b): return a + b)
+	check(where["body"] > all * 0.4 and where["head"] < all * 0.15, "mostly in the body, seldom in the head")
 
 
 ## The battle scene groups pellets by round and needs to know who was aimed at.
@@ -1100,16 +1105,27 @@ func test_cover_halves_hits_from_its_own_side_only() -> void:
 
 
 func test_bracing_takes_the_recoil() -> void:
-	var d := _cover_duel("fire_team", 40)
+	var d := _cover_duel("fire_team", 60)
 	var s: BattleSim = d[0]
 	var u: BattleSim.Unit = d[1]
 	var foe: BattleSim.Unit = d[2]
-	var loose: float = s.hit_estimate(u, foe)["expected"]
+	var loose := _hits_per_burst(s, u, foe)
 	u.in_cover = true
-	var braced: float = s.hit_estimate(u, foe)["expected"]
-	print("    burst at 40 m: %.2f hits, braced %.2f" % [loose, braced])
+	var braced := _hits_per_burst(s, u, foe)
+	print("    burst at 60 m: %.2f hits, braced %.2f" % [loose, braced])
 	check(braced > loose * 1.1, "a braced burst is tighter")
 	check(not s.covered_toward(u, Vector2(-1, 0)), "but not when firing away from the cover")
+
+
+## Over far more bursts than hit_estimate samples: a difference of a tenth is lost in 50.
+func _hits_per_burst(s: BattleSim, u: BattleSim.Unit, foe: BattleSim.Unit) -> float:
+	var shots := s._shots_for(u)
+	var hits := 0
+	for i in 1500:
+		for r in shots.size():
+			for res in s._fire_round(u, foe, r, SimRng.new(i * 7919 + r * 104729 + 5), false, {}, shots[r]["man"]):
+				hits += res["hits"].filter(func(h): return h[0] == foe.id and h[2] != "shield").size()
+	return hits / 1500.0
 
 
 func test_enemy_rifles_prefer_a_man_in_the_open() -> void:

@@ -35,6 +35,8 @@ func _init() -> void:
 		f.position = Vector3(x, 0, 0)
 		f.setup(e[0], e[1] == "rider_spear")
 		f.hold(e[1])
+		if e[0] == "enemy_spear":
+			f.carry_shield()
 		if e[0] == "house_rifleman" and e[2]:
 			f.set_crouch(true)
 		f.face_now(Vector3(0.6, 0, 1))

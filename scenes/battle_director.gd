@@ -168,7 +168,7 @@ func _play_chunk(chunk: Array) -> void:
 			"blast":
 				e["shell"] = not beats.is_empty() and beats[-1][0][0]["t"] == "shot"
 				beats.append([[e], []])
-			"hit", "death", "state":
+			"hit", "block", "death", "state":
 				if beats.is_empty():
 					after.append(e)
 				else:
@@ -564,13 +564,19 @@ func _land_later(results: Array, delay: float, dir: Vector3, heavy := false) -> 
 	await _wait(delay)
 	# Several pellets in one man read as one number.
 	var totals := {}
+	var parts := {}               # where the worst of them hit
 	for e in results:
 		if e["t"] == "hit":
 			totals[e["id"]] = totals.get(e["id"], 0) + e["dmg"]
+			if not parts.has(e["id"]) or e["dmg"] > parts[e["id"]][0]:
+				parts[e["id"]] = [e["dmg"], e["part"]]
 	for e in results:
 		if e["t"] == "hit" and totals.has(e["id"]):
-			_land_hit(e, totals[e["id"]], dir)
+			_land_hit(e, totals[e["id"]], dir, parts[e["id"]][1])
 			totals.erase(e["id"])
+		elif e["t"] == "block" and not totals.has(e["id"]) and not parts.has(e["id"]):
+			_land_block(e)
+			parts[e["id"]] = []
 		elif e["t"] == "death":
 			_land_death(e, dir, heavy)
 		elif e["t"] == "state":
@@ -580,7 +586,14 @@ func _land_later(results: Array, delay: float, dir: Vector3, heavy := false) -> 
 			battle._set_label(sim.units[e["id"]], e["hp"], dir)
 
 
-func _land_hit(e: Dictionary, dmg := -1, dir := Vector3.ZERO) -> void:
+func _land_block(e: Dictionary) -> void:
+	_shot_volley = true
+	var fig := _figure(e["id"])
+	fx.floating_text(fig.position + Vector3(0, sim.units[e["id"]].height + 0.3, 0), "Shield", Color("e8e0d0"))
+	sound.at("parry", fig.position)
+
+
+func _land_hit(e: Dictionary, dmg := -1, dir := Vector3.ZERO, part: String = "") -> void:
 	_shot_volley = true
 	var u: BattleSim.Unit = sim.units[e["id"]]
 	var fig := _figure(u.id)
@@ -588,7 +601,7 @@ func _land_hit(e: Dictionary, dmg := -1, dir := Vector3.ZERO) -> void:
 	fig.flinch(dir)
 	sound.at("hit_body", fig.position)
 	var ours := u.side == BattleSim.HOUSE
-	fx.floating_text(fig.position + Vector3(0, u.height + 0.3, 0), str(dmg if dmg >= 0 else e["dmg"]),
+	fx.floating_text(fig.position + Vector3(0, u.height + 0.3, 0), str(dmg if dmg >= 0 else e["dmg"]) + (" " + part if part not in ["", "body"] else ""),
 		Color("ff6a50") if ours else Color("ffe9b0"))
 	if ours:
 		cam.shake(0.4)

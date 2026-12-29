@@ -50,7 +50,7 @@
     {"key": "clear_a_space", "name": "Clear a Space", "heroic": true, "ap": 0, "nerve": 0, "target": "none",
       "text": "Strikes every enemy within the sword's reach once, for no AP. Those left standing are pinned."},
     {"key": "patch_up", "name": "Patch Up", "ap": 2, "nerve": 0, "target": "ally", "range_m": 1.5, "self": true, "dressings": 1, "heals": 60,
-      "text": "Uses a dressing. A unit beside him, or he himself, gets back up to 60 HP. It does not put a fallen man back on his feet."},
+      "text": "Uses a dressing. A unit beside him, or he himself, gets back up to 60 HP, and one man's arm and leg wounds are bound up. It does not put a fallen man back on his feet."},
     {"key": "save_life", "name": "Save a Life", "ap": 2, "nerve": 0, "target": "ally", "range_m": 1.5, "downed": true, "dressings": 1, "cheers_m": 10, "gives_nerve": 2,
       "text": "Uses a dressing. Bandages a fallen man beside him: out of the fight, but he will not die. Everyone within 10 m who sees it gets 2 Nerve."},
     {"key": "no_man_left", "name": "No Man Left Behind", "heroic": true, "ap": 0, "nerve": 0, "target": "none", "range_m": 10,

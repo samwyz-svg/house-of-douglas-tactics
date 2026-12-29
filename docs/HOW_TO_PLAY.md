@@ -430,6 +430,31 @@ it together, and keeps the stance until you change it.
 
 The numbers are under `stances` and `stance_ap` in `data/rules.json`.
 
+## Where a man is hit
+
+Every bullet, pellet and blow hits one part of a man, and the part matters. The number that rises from him
+says where: *24 leg*, *82 head*. No word means the body.
+
+| Part | Harm | And then | Protected by |
+|---|---|---|---|
+| Head | double | | a helmet |
+| Body | normal | | a buff coat, mail, a shield |
+| Arm | 60% | his shots spread 60% wider and his blows land less often | a buff coat, a shield |
+| Leg | 60% | he moves at 60% of his pace | |
+| Horse | 80% | the rider is slowed in the same way | |
+
+- **Your men** show it on their card and over their heads: *arm hurt*, *2 legs hurt*. In a team it counts by share:
+  one lame man in five slows the team a little, and he is the next to fall. **Patch Up** binds one man's
+  wounds. They heal after the battle.
+- **The enemy** limps and misses in the same way, and each man with an arm or leg wound counts as half a man
+  lost when his band decides whether to run.
+- **Half the spearmen carry hide shields.** A shield stops birdshot, weakens canister and crossbow bolts, and hardly
+  slows a pistol or rifle bullet. It covers only his front, so shoot him from the side or behind. It also turns some blows.
+- **Behind cover** mostly heads and shoulders show: fewer hits, but bad ones.
+- Pointing at an enemy shows the chance to **hit** and the chance to **kill**. You can't choose the part to aim at yet.
+
+The numbers are under `body_parts` and `arm_wound_spread_pct` onward in `data/rules.json`, and in `data/armour/`.
+
 ## Comrades in the line of fire
 
 Your men look out for each other, so a round normally passes a comrade by. Each time
@@ -461,8 +486,8 @@ The first man of these units also carries a pistol. **X** (Switch weapon) draws 
 The **Medic** (15 points) is picked on the squad screen, under the Officer. He needs no NCO and
 carries a pistol and **4 dressings** for the battle.
 
-- **Patch Up** (2 AP, one dressing): a unit next to him, or he himself, gets back up to 60 HP.
-  Men who are down stay down.
+- **Patch Up** (2 AP, one dressing): a unit next to him, or he himself, gets back up to 60 HP, and one
+  man's arm and leg wounds are bound up. Men who are down stay down.
 - **Save a Life** (2 AP, one dressing): bandages one fallen man of a unit next to him, or of
   a unit that is all down (click where it lies). He is out of the fight but **will not die**: in the
   campaign he is only wounded. Everyone within 10 m gets 2 Nerve.
@@ -477,8 +502,8 @@ the medic did not reach.
 A giant with a basket-hilted broadsword in one hand and a .50 pistol in the other. He
 needs no NCO, and you can bring him to any **points battle** (he is not in the campaign yet).
 
-- **The sword** costs 1 AP a blow and always lands. It kills a spearman or a rifleman outright
-  and takes two blows for a horseman. He has to be right beside the man: click an enemy in the
+- **The sword** costs 1 AP a blow. It kills a spearman or a rifleman outright, wherever it lands,
+  and takes two blows for a horseman. A man with a shield turns more of them. He has to be right beside the man: click an enemy in the
   next square to strike, or anyone further off to shoot.
 - **He takes a lot of killing**: 260 HP, and his sword turns 40% of the harm done to him hand to
   hand. It does nothing against bullets, and at 2.05 m he is a bigger target than the others.
@@ -645,6 +670,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 
 ## New in this build
 
+- **Hits on the head, body, arms, legs and shield**, and wounds that matter. See *Where a man is hit*.
 - **Aim**: spend 1 AP to steady the next shot. See *Taking aim*, under *Abilities and Nerve*.
 - **Stances**: stand, kneel or lie down for 1 AP. See *Stances*.
 - **The medic** patches men up and saves the fallen. See *The medic*.

@@ -485,6 +485,8 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	fig.setup(_model_for(u), u.kind == "riders", faces[0] if not faces.is_empty() else "")
 	if data.units[u.key].has("dressings"):
 		fig.add_medic_kit()
+	if not u.shield.is_empty():
+		fig.carry_shield()
 	for i in range(1, u.members):
 		var own := u.weapons.filter(func(e): return not e.has("gun"))
 		var gun: Dictionary = own[1 if own.size() > 1 and not own[1]["w"].get("sidearm", false) else 0]
@@ -629,6 +631,7 @@ func _state_words(u: BattleSim.Unit) -> PackedStringArray:
 		out.append("in cover")
 	if u.aimed:
 		out.append("aiming")
+	out.append_array(sim.wound_words(u))
 	if u.stance != BattleSim.STAND:
 		out.append(data.rule("stances")[BattleSim.STANCES[u.stance]]["name"].to_lower())
 	match sim.suppression_level(u):
@@ -1476,6 +1479,12 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 			text += "  (suppressed: slower, will not charge)"
 		BattleSim.PINNED:
 			text += "  (pinned: loses his next turn)"
+	if not u.shield.is_empty():
+		text += "\nHide shield: weakens shot and bolts from the front"
+	if u.hurt_arms > 0:
+		text += "\nArm wound: shoots and strikes worse"
+	if u.hurt_legs > 0:
+		text += "\n%s: slowed" % ("Horse hurt" if u.kind == "riders" else "Leg wound")
 	var plan := IntentMarkers.sentence(sim, sim.bands[u.band])
 	if plan != "":
 		text += "\n" + plan
@@ -1496,7 +1505,7 @@ func _enemy_text(u: BattleSim.Unit) -> String:
 func _blow_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	var dmg := sim.melee_damage(u, target)
 	var why := sim.strike_problem(u, target)
-	return "%s: %d%% to hit, %s   (%d AP)\n%s" % [u.melee["name"], sim.melee_chance(u, target), "kills him" if dmg >= target.hp else "takes %d of his %d HP" % [dmg, target.hp],
+	return "%s: %d%% to hit, a blow to the body %s   (%d AP)\n%s" % [u.melee["name"], sim.melee_chance(u, target), "kills him" if dmg >= target.hp else "takes %d of his %d HP" % [dmg, target.hp],
 		int(u.melee.get("melee_ap", 1)), "Click to strike" if why == "" else why.capitalize()]
 
 
@@ -1571,7 +1580,7 @@ func _friend_warning(friend: BattleSim.Unit) -> String:
 
 func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	var e: Dictionary = u.weapon()
-	var key := "%d/%d/%d/%d/%d/%d/%s" % [u.id, target.id, u.ap, e["mag"], u.shots_this_turn, u.wi, u.aimed]
+	var key := "%d/%d/%d/%d/%d/%d/%d/%s" % [u.id, target.id, target.hp, u.ap, e["mag"], u.shots_this_turn, u.wi, u.aimed]
 	if key == _estimate_key:
 		return _estimate_text
 	var cost := sim.shot_ap(u)
@@ -1581,7 +1590,7 @@ func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 	if est["rounds"] > 1:
 		t = ("Burst" if e["w"].has("rounds_per_burst") else "Volley") + " of %d: about %.1f hits   (%d AP)" % [est["rounds"], est["expected"], cost]
 	else:
-		t = "Hit chance %d%%   (%d AP)" % [roundi(est["chance"] * 100.0), cost]
+		t = "Hit %d%%, kill %d%%   (%d AP)" % [roundi(est["chance"] * 100.0), roundi(est["kill"] * 100.0), cost]
 	t += "   %d m" % roundi(dist)
 	if u.aimed:
 		t += "   aimed"
