@@ -1,0 +1,35 @@
+{
+  "_about": "What a soldier answers when the player asks how he feels about a shot, a blow or a quiet kill (Samuel, 29 Dec 2026: words from the character, never a percentage). me: one man speaks. us: he speaks for his team. Each line has its own id, so that a voice recording can be added for it later, one per speaker and form (me, us). feel: from this chance (0 to 1) up; pips = out of five. The answer is always honest.",
+  "feel": [
+    {"from": 0.9, "pips": 5, "lines": [
+      {"id": "feel_5a", "me": "I've got him.", "us": "We've got him."},
+      {"id": "feel_5b", "me": "I won't get a better chance.", "us": "We won't get a better chance."}]},
+    {"from": 0.7, "pips": 4, "lines": [
+      {"id": "feel_4a", "me": "I like my chances.", "us": "We like our chances."},
+      {"id": "feel_4b", "me": "I should get him.", "us": "We should get him."}]},
+    {"from": 0.5, "pips": 3, "lines": [
+      {"id": "feel_3a", "me": "I might get him, I might not.", "us": "We might get him, we might not."},
+      {"id": "feel_3b", "me": "A bit better than even, I'd say.", "us": "A bit better than even, we'd say."}]},
+    {"from": 0.3, "pips": 2, "lines": [
+      {"id": "feel_2a", "me": "I don't much like it.", "us": "We don't much like it."},
+      {"id": "feel_2b", "me": "I'd more likely miss.", "us": "We'd more likely miss."}]},
+    {"from": 0.1, "pips": 1, "lines": [
+      {"id": "feel_1a", "me": "I'd need some luck.", "us": "We'd need some luck."},
+      {"id": "feel_1b", "me": "It's a long chance.", "us": "It's a long chance."}]},
+    {"from": 0.0, "pips": 0, "lines": [
+      {"id": "feel_0a", "me": "Not a hope from here.", "us": "Not a hope from here."}]}
+  ],
+  "rounds": [
+    {"from": 0.6, "id": "rounds_most", "me": "Most of it should land.", "us": "Most of it should land."},
+    {"from": 0.4, "id": "rounds_half", "me": "About half of it should land.", "us": "About half of it should land."},
+    {"from": 0.15, "id": "rounds_some", "me": "Some of it should land.", "us": "Some of it should land."},
+    {"from": 0.0, "id": "rounds_few", "me": "Not much of it will land.", "us": "Not much of it will land."}
+  ],
+  "kill": [
+    {"from": 0.7, "id": "kill_should", "me": "If I hit, he's done.", "us": "If we hit, he's done."},
+    {"from": 0.25, "id": "kill_may", "me": "A hit might finish him.", "us": "A hit might finish him."},
+    {"from": 0.0, "id": "kill_not", "me": "A hit won't finish him.", "us": "A hit won't finish him."}
+  ],
+  "aim": {"id": "aim_better", "me": "Let me take aim and I'll do better.", "us": "Let us take aim and we'll do better."},
+  "aim_burst": {"id": "aim_burst", "me": "Let me take aim and more of it will land.", "us": "Let us take aim and more of it will land."}
+}

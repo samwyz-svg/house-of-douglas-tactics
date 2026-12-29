@@ -2319,11 +2319,18 @@ func _in_front(u: Unit, target: Unit, range_m: float, half_deg: float) -> Array:
 		return distance_m(u, x) <= range_m and absf(aim.angle_to(Vector2(x.cell - u.cell))) <= deg_to_rad(half_deg) and can_see(u, x))
 
 
-## A friend of the shooter who stands in or just beside the line of fire, up to
-## a few metres past the target; null if the line is clear. Men right beside the
+## The first friend in the line of fire, or null if it is clear.
+func friend_in_line(u: Unit, target: Unit) -> Unit:
+	var all := friends_in_line(u, target)
+	return null if all.is_empty() else all[0]
+
+
+## Friends of the shooter who stand in or just beside the line of fire, up to
+## a few metres past the target. Men right beside the
 ## shooter are never in the way, nor are men lying down or kneeling below the line,
 ## nor is anyone behind the target of a pistol.
-func friend_in_line(u: Unit, target: Unit) -> Unit:
+func friends_in_line(u: Unit, target: Unit) -> Array[Unit]:
+	var out: Array[Unit] = []
 	var from := Vector2(feet(u).x, feet(u).z)
 	var dir := Vector2(feet(target).x, feet(target).z) - from
 	var reach := dir.length() + (0.0 if stops_in_first(u) else 6.0)
@@ -2337,8 +2344,8 @@ func friend_in_line(u: Unit, target: Unit) -> Unit:
 			var line_y := lerpf(eye(u).y, aim_point(target).y, along / distance_m(u, target))
 			if x.posture() == KNEEL and line_y - along * 0.02 > feet(x).y + x.height + 0.15:   # his hat, and stray rounds
 				continue
-			return x
-	return null
+			out.append(x)
+	return out
 
 
 ## Reaction fire at an enemy who has just stepped to where he now stands.

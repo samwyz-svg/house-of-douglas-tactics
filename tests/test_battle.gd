@@ -1429,3 +1429,16 @@ func test_aim_and_stance_do_not_add_up() -> void:
 	_down(s, u, BattleSim.PRONE)
 	check(absf(standing - plain * 0.6) < plain * 0.02, "four tenths less spread")
 	check(is_equal_approx(off.call(3), standing), "the steadier of the two counts")
+
+
+func test_every_friend_in_the_way_is_named() -> void:
+	var d := _duel("fire_team", 20)
+	var s: BattleSim = d[0]
+	var u: BattleSim.Unit = d[1]
+	var foe: BattleSim.Unit = d[2]
+	check_eq(s.friends_in_line(u, foe).size(), 0, "a clear line")
+	var mates: Array = s.units.filter(func(x): return x != u and x.side == BattleSim.HOUSE).slice(0, 2)
+	for i in 2:
+		mates[i].waiting = false
+		mates[i].cell = u.cell + Vector2i(8 + 5 * i, 0)
+	check_eq(s.friends_in_line(u, foe), mates, "both of them")
