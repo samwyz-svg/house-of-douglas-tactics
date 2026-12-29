@@ -305,6 +305,9 @@ other campaigns.
   water. Nobody is sure of the yellow ones until the company has been there: they may be
   good, poor or dry, so the warnings count them as dry.
 - Food is sold at **Suakin**, for £5 a day.
+- Green on the map means water is near: thorn scrub and acacia follow the dry watercourses, and palms
+  stand round the good wells and at Tokar.
+- **Reflections** at the top right turns the mirror in the sea off, if the map runs slowly.
 - Without water or food the men tire and march slower. After two days without water they start to die,
   though the last five always hold on. A day's rest with water and food helps.
 - **WASD** moves the view, **Q** and **E** or a right drag turn it, the **wheel** zooms, **Home** goes

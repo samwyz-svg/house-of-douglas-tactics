@@ -107,5 +107,6 @@ func _flat(st: SurfaceTool, colour: Color) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = m
+	mi.layers = MapSea.LAYER                      # a mark on the map, not a thing that mirrors
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi

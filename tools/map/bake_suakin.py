@@ -3,7 +3,8 @@ and the travel grid the rules use. Run fetch_heights.py and watercourses.py firs
 scratch folder; then from there:
     python bake_suakin.py <repo folder>
 Writes art/map/suakin_ground.jpg, art/map/suakin_heights.png (metres, high byte in red,
-low byte in green) and data/map/suakin.json."""
+low byte in green), art/map/suakin_cover.png (sea in red, thorn scrub in green, palms and
+gardens in blue) and data/map/suakin.json."""
 import collections, heapq, json, math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
@@ -117,6 +118,7 @@ zp = map_coordinates(gaussian_filter(A, .7), [yy, xx], order=3, mode='nearest');
 land = LinearSegmentedColormap.from_list('l', [(0, '#d9c79c'), (.12, '#d0b987'), (.35, '#b99a68'), (.6, '#9a7a52'), (.85, '#7f6446'), (1, '#a08a70')])
 rgb = land(np.clip(zp / 1500, 0, 1) ** .7)[..., :3]
 rgb = rgb * (.66 + .46 * LightSource(315, 50).hillshade(zp, vert_exag=2.6, dx=k * 1000 / KM, dy=k * 1000 / KM)[..., None])
+sx_, sy_ = w / ww, h / hh
 g = np.random.default_rng(3)
 for size, much in ((.8, .05), (6, .16), (40, .5)):
     rgb = rgb * (1 + gaussian_filter(g.normal(size=(PH, PIC)), size)[..., None] * much)
@@ -124,6 +126,24 @@ sea = oc > .5
 ds = distance_transform_edt(sea)
 deep = LinearSegmentedColormap.from_list('s', ['#a5b79f', '#6f938d', '#4c7476'])(np.clip(ds / 150, 0, 1))[..., :3]
 rgb = np.where(sea[..., None], deep, rgb)
+
+# --- what grows: scrub along the watercourses, thinning to bare ground, and gardens where there is sweet water
+wet = np.where((H['acc'] > 700) & ~H['ocean'], np.minimum(1, np.log10(np.maximum(H['acc'], 1)) / 3.6 - .45), 0)
+wet = gaussian_filter(np.maximum(wet, 0), 1.3) * 3 + gaussian_filter(np.maximum(wet, 0), 5) * 6
+scrub = map_coordinates(wet, [yy / sy_, xx / sx_], order=1, mode='nearest')
+patchy = lambda size: gaussian_filter(g.normal(size=(PH, PIC)), size) * size * 3.5      # about -1 to 1
+scrub = np.clip(scrub * (1 + .8 * patchy(9)) + .03 + .07 * patchy(26), 0, 1)
+garden = np.zeros((PH, PIC))
+for p, miles, much in ((tok, 3.2, 1.), (sin, 1.5, .8), (han, 1., .7), (ota, .9, .7), (tmb, .9, .7), (dis, .8, .6), (tam, 1., .7), (erk, 1.6, .5), (sua, 1.1, .25)):
+    far = np.hypot(xx - p[0], yy - p[1]) / MI / miles
+    garden = np.maximum(garden, much * np.exp(-far ** 2 * 1.3) * np.clip(.75 + .8 * patchy(7), 0, 1.2))
+steep = np.clip(1.5 - np.hypot(*np.gradient(zp, k * 1000 / KM)) / .12, 0, 1)
+dryland = np.clip(1 - oc * 2.5, 0, 1)
+scrub, garden = scrub * dryland * steep, np.clip(garden * dryland * steep, 0, 1)
+rgb = rgb * (1 - .45 * scrub[..., None]) + np.array([.42, .43, .25]) * .45 * scrub[..., None]
+rgb = rgb * (1 - .6 * garden[..., None]) + np.array([.30, .38, .17]) * .6 * garden[..., None]
+small = lambda a: np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255).astype('uint8')).resize((PIC // 2, PH // 2), Image.BOX))
+Image.fromarray(np.dstack([small(oc), small(scrub), small(garden)])).save(os.path.join(REPO, 'art/map/suakin_cover.png'))
 im = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype('uint8'))
 big = Image.new('RGBA', (im.width * 2, im.height * 2), (0, 0, 0, 0)); d = ImageDraw.Draw(big)
 xy = lambda X, Y: [(2 * x / k, 2 * (y - ytop) / k) for x, y in zip(X, Y)]

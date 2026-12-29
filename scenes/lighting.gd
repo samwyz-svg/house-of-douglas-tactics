@@ -32,6 +32,10 @@ static func _sky(parent: Node, colours: Array, ambient: String, strength: float,
 	e.ambient_light_color = Color(ambient)
 	e.ambient_light_energy = strength
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.ssao_enabled = true              # soft shadow where things meet the ground
+	e.ssao_radius = 2.5
+	e.ssao_intensity = 6.0
+	e.ssao_light_affect = 0.8
 	e.fog_enabled = true
 	e.fog_light_color = Color(haze)
 	e.fog_density = density
