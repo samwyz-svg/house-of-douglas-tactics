@@ -288,6 +288,48 @@ no fixed list of battles: you choose the work. All its story text is placeholder
 
 To change the words, edit `data/contracts_text.json`. The numbers are in `data/contracts.json`.
 
+## The campaign map
+
+**Campaign map** on the main screen opens the country around Suakin in 3D, made from real
+elevation data. It is a full contracts campaign with its own save: take work, march to it, fight
+it, and come back to the map with what is left of the company. The Egyptians hire here too.
+
+- **Work on offer** is listed on the right, and each job has a flag where it is, in its employer's
+  color. Click one to read it and sign on one of three terms. A signed job has a gold ring.
+- Every job is **open until a certain day**. Sign and arrive too late, and it costs 2 favor.
+- When the company is there, press **To battle**. Afterwards you are back on the map.
+- **Wages** are paid every 5 days, not after each battle. The next pay day is at the top.
+- **Wounds** take 9 days to heal, or 6 with a doctor.
+- **Your company** opens the training, weapons and favor pages. Hiring and buying only work in a
+  town: Suakin, Sinkat, Tokar or Erkowit.
+- **Caravans** go to and fro on the roads. Within 3 miles of one you can buy food for £7 a day, and
+  once a trip it may know whether a doubtful well is any good.
+- **Sink a well** where the water is bad or missing: £40, and your engineer stays behind for 4 days.
+  The well is good from then on, and the villages gain 2 favor.
+- Other armies, camps of your own and weather are not in yet. The wording is placeholder text.
+
+Getting about:
+
+- **Click** a place or any spot on the ground to choose where to go. The gold line is today's
+  march, the pale line the days after, with a disc for each night's camp. A red disc means no
+  water that night. The pale ground around the company is how far it can get today.
+- **End day** (**Enter** or **Space**) marches, or rests if you have chosen nowhere to go.
+- The company covers about 10 miles a day on the caravan road, less on tracks and in open
+  country, much less in hills and mountains.
+- It carries **water** for 4 days and **supplies** for up to 14. Wells with a blue middle fill the
+  water. Nobody is sure of the yellow ones until the company has been there: they may be
+  good, poor or dry, so the warnings count them as dry.
+- Food is sold at **Suakin**, for £5 a day.
+- Green on the map means water is near: thorn scrub and acacia follow the dry watercourses, and palms
+  stand round the good wells and at Tokar.
+- **Reflections** at the top right turns the mirror in the sea off, if the map runs slowly.
+- Without water or food the men tire and march slower. After two days without water they start to die,
+  though the last five always hold on. A day's rest with water and food helps.
+- **WASD** moves the view, **Q** and **E** or a right drag turn it, the **wheel** zooms, **Home** goes
+  back to where you started. **Esc** returns to the main screen. The journey is saved after every order.
+
+Every number is a first guess, in `data/campaign_map.json`.
+
 ## The night raid
 
 A stealth mission: 3 to 5 men slip into an enemy camp at night, set a charge on the

@@ -32,6 +32,8 @@ func _ready() -> void:
 		campaign = _new_campaign()
 	campaign.data = data
 	BattleChoice.campaign = campaign
+	if campaign is WorldCampaign:
+		_board = "company"
 	var back := ColorRect.new()
 	back.color = Color("1d1812")
 	back.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -105,7 +107,7 @@ func _set_raiders(n: int) -> void:
 
 
 func _leave() -> void:
-	get_tree().change_scene_to_file("res://scenes/muster.tscn")
+	get_tree().change_scene_to_file("res://scenes/world_map.tscn" if campaign is WorldCampaign else "res://scenes/muster.tscn")
 
 
 func _buy(what: String) -> void:
@@ -168,6 +170,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open_sheet(-1)
 	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and _armoury:
 		_open_armoury(false)
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE and campaign is WorldCampaign:
+		_leave()
 
 
 # --- the page --------------------------------------------------------------------------
@@ -178,8 +182,9 @@ func _draw_page() -> void:
 		c.queue_free()
 	var top := _row(_page)
 	_text(top, campaign.def["name"], 36, GOLD).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(top, "Main screen", _leave, 150)
-	_button(top, "New campaign" if campaign.over() or not _sure else "Really start again?", _start_again, 200)
+	_button(top, "Back to the map" if campaign is WorldCampaign else "Main screen", _leave, 180)
+	if not campaign is WorldCampaign:
+		_button(top, "New campaign" if campaign.over() or not _sure else "Really start again?", _start_again, 200)
 	_text(top, "%s in the chest" % _pounds(campaign.s["money"]), 24, BAD if campaign.s["money"] < 0 else INK)
 	var cols := _row(_page, 40)
 	var left := _column(cols, LEFT_W)
@@ -190,6 +195,8 @@ func _draw_page() -> void:
 	_last(left)
 	if campaign.over():
 		_para(left, campaign.ending(), 20, INK)
+	elif campaign is WorldCampaign:
+		_para(left, "Wages of %s are due on day %d. Today is day %d." % [_pounds(campaign.wages()), campaign.pay_day(), campaign.day()], 16, INK)
 	elif not campaign.next_battle().is_empty():
 		_next(left)
 	var right := _column(cols, RIGHT_W)
@@ -230,7 +237,7 @@ func _last(parent: Control) -> void:
 	if r["again"]:
 		_para(parent, "It does not count. The same battle is next.", 16, DIM)
 		return
-	_para(parent, "Pay %s, wages %s." % [_pounds(r["pay"]), _pounds(r["wages"])], 16, DIM)
+	_para(parent, "Pay %s." % _pounds(r["pay"]) if campaign is WorldCampaign else "Pay %s, wages %s." % [_pounds(r["pay"]), _pounds(r["wages"])], 16, DIM)
 	var bonus: Dictionary = r.get("bonus", {})
 	if not bonus.get("names", []).is_empty():
 		_para(parent, "%s: %s of that pay, and %d XP for everyone who went." % [", ".join(bonus["names"]), _pounds(bonus["pay"]), bonus["xp"]], 16, STATE_COLOURS["fit"])
@@ -480,7 +487,7 @@ func _men(parent: Control) -> void:
 func _stores(parent: Control) -> void:
 	parent.add_child(HSeparator.new())
 	var head := _row(parent)
-	_text(head, "Spend", 24, INK).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_text(head, "Spend" if not campaign is WorldCampaign or campaign.in_town() else "Spend (only in a town)", 24, INK).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var guns := _button(head, "Weapon upgrades: %d of %d" % [campaign.s["upgrades"].size(), data.upgrades.size()], _open_armoury.bind(true), 280)
 	if data.upgrades.keys().any(func(k): return campaign.upgrade_problem(k) == ""):
 		guns.add_theme_color_override("font_color", GOLD)
@@ -512,6 +519,9 @@ func _stores(parent: Control) -> void:
 
 
 func _state_text(p: Dictionary) -> String:
+	if campaign is WorldCampaign and campaign.state(p) in ["away", "wounded"]:
+		var days: int = p["back"] - campaign.day()
+		return "%s, %d %s" % [campaign.state(p), days, "day" if days == 1 else "days"]
 	match campaign.state(p):
 		"dead":
 			return "dead"

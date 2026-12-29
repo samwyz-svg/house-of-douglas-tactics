@@ -4,7 +4,7 @@
   "sides": {
     "villages": "The villages",
     "british": "The British",
-    "mahdists": "The Mahdists",
+    "egyptians": "The Egyptians", "mahdists": "The Mahdists",
     "merchant": "A Jeddah merchant"
   },
   "ladder": ["Hired guns", "Known company", "Sworn partner", "A power in the land"],
@@ -14,6 +14,10 @@
     "goodwill": "Goodwill"
   },
   "offers": {
+    "egyptian_grain": {"name": "Bring the grain through", "text": "[Placeholder] Grain for an Egyptian garrison has stopped on the road. See it through the night."},
+    "egyptian_post": {"name": "Hold the post", "text": "[Placeholder] Cairo wants this post held. The British would sooner give it up."},
+    "egyptian_families": {"name": "Bring the families out", "text": "[Placeholder] Families of the garrison are shut in at a ruin. Bring at least three people out."},
+    "egyptian_garrison": {"name": "Reach the garrison", "text": "[Placeholder] An Egyptian garrison is cut off. Break through to it."},
     "british_convoy": {"name": "Guard the convoy", "text": "[Placeholder] The army's wagons have halted for the night. Keep them safe until morning."},
     "british_zariba": {"name": "Hold the thorn fence", "text": "[Placeholder] A column has stopped behind a half-built thorn fence. Hold it with them."},
     "british_survey": {"name": "Bring back the survey party", "text": "[Placeholder] Five surveyors are trapped in a ruin. Bring at least three of them out."},
@@ -38,6 +42,7 @@
     "won": "you did what you signed for: %s",
     "against": "you signed for: %s",
     "lost": "you failed them: %s",
+    "late": "you came too late: %s",
     "backed_out": "you gave back a contract: %s",
     "well": "there is a new well",
     "harm": "villagers in your care were killed: %d"

@@ -96,6 +96,10 @@ static func make_environment(parent: Node) -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.tonemap_exposure = 0.95
 	e.tonemap_white = 4.0
+	e.ssao_enabled = true              # soft shadow where things meet the ground
+	e.ssao_radius = 2.5
+	e.ssao_intensity = 6.0
+	e.ssao_light_affect = 0.8
 	e.fog_enabled = true
 	e.fog_light_color = Color("dccbaa")
 	e.fog_light_energy = 1.0
