@@ -288,6 +288,30 @@ no fixed list of battles: you choose the work. All its story text is placeholder
 
 To change the words, edit `data/contracts_text.json`. The numbers are in `data/contracts.json`.
 
+## The campaign map (first look: travel only)
+
+**Campaign map** on the main screen opens the country around Suakin in 3D, made from real
+elevation data. This is the first step of the campaign map: the company can travel, but there
+are no contracts, battles, caravans or other forces on it yet, and it is not joined to the
+other campaigns.
+
+- **Click** a place or any spot on the ground to choose where to go. The gold line is today's
+  march, the pale line the days after, with a disc for each night's camp. A red disc means no
+  water that night. The pale ground around the company is how far it can get today.
+- **End day** (**Enter** or **Space**) marches, or rests if you have chosen nowhere to go.
+- The company covers about 10 miles a day on the caravan road, less on tracks and in open
+  country, much less in hills and mountains.
+- It carries **water** for 4 days and **supplies** for up to 14. Wells with a blue middle fill the
+  water. Nobody is sure of the yellow ones until the company has been there: they may be
+  good, poor or dry, so the warnings count them as dry.
+- Food is sold at **Suakin**, for £5 a day.
+- Without water or food the men tire and march slower. After two days without water they start to die,
+  though the last five always hold on. A day's rest with water and food helps.
+- **WASD** moves the view, **Q** and **E** or a right drag turn it, the **wheel** zooms, **Home** goes
+  back to where you started. **Esc** returns to the main screen. The journey is saved after every order.
+
+Every number is a first guess, in `data/campaign_map.json`.
+
 ## The night raid
 
 A stealth mission: 3 to 5 men slip into an enemy camp at night, set a charge on the

@@ -1,0 +1,32 @@
+{
+  "_about": "The numbers and words of the campaign map (sim/journey.gd). The ground itself is data/map/suakin.json, made by tools/map/bake_suakin.py. march: miles a day on the caravan road; push_on: how much further they go to finish a march. ground: how much longer a mile takes than on the road, by letter (. plain, h hills, m mountains, r road, t track). water_days and supply_days: the most the company can carry. well: good always has water; doubtful is rolled once per campaign, in percent: sweet fills up, poor gives poor_days, otherwise dry; none = no water there. strain: rises by thirst for each day without water and by hunger for each day without food, falls by rest for each day in camp with both; at slow_at the company marches at slow_pct, and at die_at one man is lost a day, but never the last few (keep).",
+  "map": "suakin",
+  "start": {"place": "suakin", "men": 14, "money": 200, "supplies": 8},
+  "march": 10,
+  "push_on": 1.0,
+  "ground": {"r": 1.0, "t": 1.25, ".": 1.5, "h": 2.5, "m": 5.0},
+  "water_days": 4,
+  "supply_days": 14,
+  "supply_price": 5,
+  "doubtful": {"sweet_pct": 40, "poor_pct": 35, "poor_days": 2},
+  "strain": {"thirst": 2, "hunger": 1, "rest": 2, "most": 8, "slow_at": 2, "slow_pct": 60, "die_at": 4, "keep": 5},
+  "places": {
+    "suakin": {"name": "Suakin", "looks": "port", "well": "good", "market": true},
+    "handub": {"name": "Handub", "looks": "well", "well": "good"},
+    "otao": {"name": "Otao", "looks": "well", "well": "good"},
+    "tambuk": {"name": "Tambuk", "looks": "well", "well": "good"},
+    "dissibil": {"name": "Dissibil", "looks": "well", "well": "good"},
+    "hashin": {"name": "Hashin", "looks": "well", "well": "doubtful"},
+    "tamai": {"name": "Tamai", "looks": "well", "well": "good"},
+    "el_teb": {"name": "El Teb", "looks": "well", "well": "doubtful"},
+    "sinkat": {"name": "Sinkat", "looks": "town", "well": "good"},
+    "tokar": {"name": "Tokar", "looks": "town", "well": "good"},
+    "trinkitat": {"name": "Trinkitat", "looks": "landing", "well": "none"},
+    "erkowit": {"name": "Erkowit", "looks": "town", "well": "doubtful"}
+  },
+  "sources": {
+    "numbers": "all assumed, to tune in playtests",
+    "march": "about 10 miles a day, Samuel's plan of 29 Dec 2026",
+    "road": "wells on the caravan road and their distances from Suakin: The Anglo-Egyptian Sudan, vol. 2 (survey of 1897-98). Which wells are doubtful is made up"
+  }
+}

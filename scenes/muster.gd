@@ -112,8 +112,9 @@ func _build() -> void:
 	_button(left, "Campaign: four linked battles", _campaign, 360).add_theme_color_override("font_color", GOLD)
 	_button(left, "Contracts campaign (first draft)", _contracts, 360).add_theme_color_override("font_color", GOLD)
 	row = _row(left)
-	_button(row, "Tofrek, 1885", _tofrek, 174)
-	_button(row, "Night raid", _raid, 174)
+	_button(row, "Tofrek", _tofrek, 92)
+	_button(row, "Night raid", _raid, 108)
+	_button(row, "Campaign map", _world_map, 136)
 
 	var mid := _column(cols, MAP_PX)
 	_site = _text("", 24, INK)
@@ -228,6 +229,10 @@ func _raid() -> void:
 func _campaign() -> void:
 	BattleChoice.contracts = false
 	get_tree().change_scene_to_file("res://scenes/camp.tscn")
+
+
+func _world_map() -> void:
+	get_tree().change_scene_to_file("res://scenes/world_map.tscn")
 
 
 func _contracts() -> void:

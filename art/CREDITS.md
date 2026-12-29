@@ -132,3 +132,10 @@ modelled in code. `house_officer_headless.glb` is cut from `house_officer.glb`.
 `art/units/helical_pistol.glb`, `pistol_50.glb`, `medic_satchel.glb`, `medic_armband.glb`: built by
 `tools/make_sidearms.gd`. `audio/sfx/pistol_*.ogg` and `pistol_50_*.ogg` are cut from the SKS shots
 above (CC0) by `tools/assets/make_pistol_sounds.py`.
+
+## Campaign map (2026-12-29)
+`art/map/suakin_heights.png`, `art/map/suakin_ground.jpg` and `data/map/suakin.json`: made by `tools/map/` from
+[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS, hosted by Mapzen, whose data here comes from SRTM,
+GMTED2010 (courtesy of the U.S. Geological Survey) and ETOPO1 (U.S. National Oceanic and Atmospheric Administration).
+Watercourses are worked out from the slope of the ground. The caravan road's wells and distances follow *The
+Anglo-Egyptian Sudan*, vol. 2 (survey of 1897-98). The figures and buildings on the map are the battle's own or made in code.
