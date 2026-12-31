@@ -7,7 +7,7 @@
 ##   [tofrek]                             plays Tofrek with these shot seeds instead
 extends SceneTree
 
-const AutoPlayer := preload("res://tools/auto_player.gd")
+const AutoPlayer := preload("res://sim/auto_player.gd")
 
 
 func _init() -> void:

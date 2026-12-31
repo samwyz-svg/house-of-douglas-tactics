@@ -382,6 +382,11 @@ func _fight() -> void:
 		get_tree().change_scene_to_file("res://scenes/battle.tscn")
 
 
+func _auto() -> void:
+	if not _busy and campaign.can_march():
+		add_child(AutoBattleScreen.new())
+
+
 func _company() -> void:
 	if not _busy:
 		get_tree().change_scene_to_file("res://scenes/camp.tscn")
@@ -502,6 +507,7 @@ func _fill_jobs() -> void:
 			b.add_theme_font_size_override("font_size", 22)
 			b.add_theme_color_override("font_color", GOLD)
 			b.disabled = not c.can_march()
+			_button(_jobs, "Auto battle: leave it to your men", _auto, JOBS_W).disabled = b.disabled
 			if b.disabled:
 				_say("Nobody is fit to lead a squad.", 15, BAD, _jobs)
 		elif journey.goal() != journey.place_at(signed["at"]):
@@ -537,7 +543,7 @@ func _offer(i: int) -> void:
 
 
 func _report(r: Dictionary) -> void:
-	_say("%s: %s" % [r["name"], "won" if r["won"] else "lost"], 21, GOLD if r["won"] else BAD, _jobs)
+	_say("%s: %s" % [r["name"], ("won" if r["won"] else "lost") + (", auto battle" if r.get("auto", false) else "")], 21, GOLD if r["won"] else BAD, _jobs)
 	_say("Pay %s." % _pounds(r["pay"]), 16, INK, _jobs)
 	for line in r["lines"]:
 		_say("%s: %s" % [_pounds(line[1]), line[0]], 15, DIM, _jobs)

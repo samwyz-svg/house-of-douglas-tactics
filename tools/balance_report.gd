@@ -2,7 +2,7 @@
 ## Usage: godot --headless --path . --script res://tools/balance_report.gd [-- tofrek smart "Officer=3,Sgt Bell=1,Rifle team=5" seed7]
 extends SceneTree
 
-const AutoPlayer := preload("res://tools/auto_player.gd")
+const AutoPlayer := preload("res://sim/auto_player.gd")
 
 
 func _init() -> void:

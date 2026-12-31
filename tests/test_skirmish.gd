@@ -178,7 +178,7 @@ func test_old_guns_do_not_wait_on_an_empty_gun() -> void:
 
 
 func test_points_battle_plays_to_an_end() -> void:
-	var player := preload("res://tools/auto_player.gd")
+	var player := preload("res://sim/auto_player.gd")
 	var s := BattleSim.create(_data(), Skirmish.KEY, _make(9, 120)["grid"])
 	s.start_battle()
 	while s.outcome == BattleSim.ONGOING and s.turn < 25:

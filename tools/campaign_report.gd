@@ -6,8 +6,8 @@
 ## Usage: godot --headless --path . --script res://tools/campaign_report.gd -- from=1 to=4
 extends SceneTree
 
-const AutoPlayer := preload("res://tools/auto_player.gd")
-const MissionPlayer := preload("res://tools/mission_player.gd")
+const AutoPlayer := preload("res://sim/auto_player.gd")
+const MissionPlayer := preload("res://sim/mission_player.gd")
 
 
 func _init() -> void:

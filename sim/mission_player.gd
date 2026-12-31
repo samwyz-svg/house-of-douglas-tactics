@@ -1,9 +1,9 @@
-## A simple computer player that goes after what a mission asks for, for test battles.
+## A simple computer player that goes after what a mission asks for, for test battles and auto battles.
 ## It shoots at what it can see and walks toward the goal when it sees nothing worth it.
 ## It uses no feints and no ground, so a person should do rather better.
 extends RefCounted
 
-const AutoPlayer := preload("res://tools/auto_player.gd")
+const AutoPlayer := preload("res://sim/auto_player.gd")
 
 
 ## Plays one House turn.
@@ -78,7 +78,7 @@ static func _wanted(s: BattleSim, u: BattleSim.Unit, kind: String) -> Array:
 static func _go(s: BattleSim, u: BattleSim.Unit, to: Array, ap: int, shy := 0.0) -> bool:
 	if to.is_empty() or ap <= 0:
 		return false
-	var dist: PackedInt32Array = s.walk.search(to, WalkGrid.INF - 1, {})["dist"]
+	var dist: PackedInt32Array = s.walk.distances_to(to)
 	var r := s.reachable(u)
 	var best := u.cell
 	var foes := s.living(BattleSim.ENEMY)

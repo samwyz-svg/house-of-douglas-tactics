@@ -3,7 +3,7 @@
 ##   godot --path . --script res://tools/mission_shots.gd -- out_dir turns mission [mission ...]
 extends SceneTree
 
-const MissionPlayer := preload("res://tools/mission_player.gd")
+const MissionPlayer := preload("res://sim/mission_player.gd")
 
 
 func _init() -> void:

@@ -1,4 +1,4 @@
-## A simple computer player for the House, for test battles. It stands its
+## A simple computer player for the House, for test battles and auto battles. It stands its
 ## ground: shoots the nearest enemy it can see, reloads, and (smart) uses
 ## abilities, heroic moves and overwatch.
 extends RefCounted

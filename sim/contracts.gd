@@ -219,7 +219,7 @@ func set_up(key: String) -> void:
 
 ## As in Campaign, and then: who was pleased and who was not, and what comes next.
 ## The report also has lines: [[what, pounds]], everything that changed the pay besides the contract and its bonuses.
-func finish(sim: BattleSim) -> Dictionary:
+func finish(sim: BattleSim, auto := false) -> Dictionary:
 	if sim.outcome == BattleSim.ONGOING or _sent.is_empty():
 		return s["last"]
 	var c: Dictionary = s["contract"]
@@ -227,7 +227,7 @@ func finish(sim: BattleSim) -> Dictionary:
 		if p["back"] <= now() + 1:            # whoever was away for this one is back
 			p.erase("away")
 	s["surgeon"] = s["surgeon"] or s["staff"].has("doctor")
-	var report := super(sim)
+	var report := super(sim, auto)
 	s["news"] = []
 	report["lines"] = []
 	var why: Dictionary = text["reasons"]

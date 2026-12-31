@@ -59,6 +59,11 @@ func _go() -> void:
 		get_tree().change_scene_to_file("res://scenes/battle.tscn")
 
 
+func _auto() -> void:
+	if _can_go():
+		add_child(AutoBattleScreen.new())
+
+
 ## In the contracts campaign there has to be a contract, and somebody fit to lead.
 func _can_go() -> bool:
 	return campaign.can_march() if campaign is Contracts else not campaign.over()
@@ -233,7 +238,7 @@ func _last(parent: Control) -> void:
 	if r.is_empty():
 		return
 	parent.add_child(HSeparator.new())
-	_text(parent, "%s: %s" % [r["name"], "won" if r["won"] else "lost"], 20, INK if r["won"] else BAD)
+	_text(parent, "%s: %s" % [r["name"], ("won" if r["won"] else "lost") + (", auto battle" if r.get("auto", false) else "")], 20, INK if r["won"] else BAD)
 	if r["again"]:
 		_para(parent, "It does not count. The same battle is next.", 16, DIM)
 		return
@@ -265,6 +270,7 @@ func _next(parent: Control) -> void:
 	go.add_theme_font_size_override("font_size", 24)
 	go.add_theme_color_override("font_color", GOLD)
 	go.disabled = not _can_go()
+	_button(parent, "Auto battle: leave it to your men", _auto, LEFT_W).disabled = go.disabled
 	if go.disabled:
 		_para(parent, "Nobody is fit to lead a squad. Give the contract back and sit this one out.", 16, BAD)
 

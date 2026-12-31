@@ -652,21 +652,22 @@ func nerve_bonus(who: Array) -> int:
 
 
 ## Books a decided battle, once. Returns the report, also kept as s.last:
-## {name, won, pay, wages, bonus: {pay, xp, names}, dead: [names], wounded: [names], again}. again = the
-## defeat did not count and the same battle is next.
-func finish(sim: BattleSim) -> Dictionary:
+## {name, won, pay, wages, bonus: {pay, xp, names}, dead: [names], wounded: [names], again, auto}. again = the
+## defeat did not count and the same battle is next. auto = the player left it to his men,
+## see auto_battle.gd.
+func finish(sim: BattleSim, auto := false) -> Dictionary:
 	if sim.outcome == BattleSim.ONGOING or _sent.is_empty():
 		return s["last"]
 	var won := sim.outcome == BattleSim.WON
 	var spec := next_battle()
-	var report := {"name": spec["name"], "won": won, "pay": 0, "wages": 0, "bonus": {"pay": 0, "xp": 0, "names": []}, "dead": [], "wounded": [], "again": false}
+	var report := {"name": spec["name"], "won": won, "pay": 0, "wages": 0, "bonus": {"pay": 0, "xp": 0, "names": []}, "dead": [], "wounded": [], "again": false, "auto": auto}
 	if not won and def["on_defeat"] == "again":
 		report["again"] = true
 		s["last"] = report
 		_sent.clear()
 		save()
 		return report
-	var extra := Bonus.earned(sim)
+	var extra := Bonus.earned(sim) if not auto or def["auto_battle"]["bonuses"] else {"pay_pct": 0, "xp": 0, "names": []}
 	var mult := float(def["surgeon"]["death_mult"]) if s["surgeon"] else 1.0
 	var rng := SimRng.new(SimRng.mix(sim.seed_value) ^ SimRng.mix(0xDEAD + sim.shot_counter))
 	var pct := int(def["man_death_pct_won" if won else "man_death_pct_lost"] * mult)
