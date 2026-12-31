@@ -1,0 +1,7 @@
+{
+  "key": "helical_pistol", "name": "Helical-magazine pistol", "users": ["house"], "sidearm": true,
+  "energy": 18, "energy_ftlb": 344, "ap_per_burst": 1, "rounds_per_burst": 2, "magazine": 40,
+  "reload": {"swap_magazine_ap": 2}, "follow_up_spread": [1.0, 1.1, 1.25, 1.4], "spread": 9.0, "combat_spread_mult": 2.4,
+  "weight_kg": 1.3, "effective_range_m": 25, "projectiles": 1, "wound_bonus": 31,
+  "sources": {"magazine": "canon: 40-round helical magazine (HOD_ARMOURY.md)", "sidearm": "Samuel, 24 Dec 2026: pistols do not overpenetrate. The round stops in the first man, and nobody behind the target is at risk", "rounds_per_burst": "assumed: two quick shots for 1 AP", "energy": "assumed: a service pistol round, about 350 ft-lb", "wound_bonus": "assumed (doc: wound damage set separately from penetration): both rounds together put a spearman down", "spread": "assumed: sure to about 8 m, then falls off fast", "weight_kg": "assumed", "effective_range_m": "assumed"}
+}

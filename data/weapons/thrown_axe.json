@@ -1,0 +1,6 @@
+{
+  "key": "thrown_axe", "name": "Hand axe", "users": ["scout_pair", "nco_lavalley"], "sidearm": true,
+  "energy": 4, "ap_per_shot": 1, "magazine": 1, "spread": 3.0, "effective_range_m": 10, "silent": true,
+  "wound_bonus": 45, "weight_kg": 0.8, "projectiles": 1,
+  "sources": {"key": "the hand axe in the air, see hand_axe.json", "energy": "assumed, as the throwing spear", "spread": "assumed, as the throwing spear", "effective_range_m": "assumed (combat doc: about 10 m)", "wound_bonus": "assumed: more than a throwing spear (35), less than a blow in the hand", "sidearm": "it stops in the first man and is thrown by the leader"}
+}

@@ -1,0 +1,71 @@
+{
+  "_about": "Every word of the contracts campaign that the player reads as part of the story. All of it is PLACEHOLDER, waiting for the author's own text. Change what stands after each colon, between the quotes; keep the names before the colons. %d and %s are filled in by the game, so keep those too.",
+  "name": "Contracts (first draft)",
+  "sides": {
+    "villages": "The villages",
+    "british": "The British",
+    "egyptians": "The Egyptians", "mahdists": "The Mahdists",
+    "merchant": "A Jeddah merchant"
+  },
+  "ladder": ["Hired guns", "Known company", "Sworn partner", "A power in the land"],
+  "terms": {
+    "fair": "Fair terms",
+    "money": "More money",
+    "goodwill": "Goodwill"
+  },
+  "offers": {
+    "egyptian_grain": {"name": "Bring the grain through", "text": "[Placeholder] Grain for an Egyptian garrison has stopped on the road. See it through the night."},
+    "egyptian_post": {"name": "Hold the post", "text": "[Placeholder] Cairo wants this post held. The British would sooner give it up."},
+    "egyptian_families": {"name": "Bring the families out", "text": "[Placeholder] Families of the garrison are shut in at a ruin. Bring at least three people out."},
+    "egyptian_garrison": {"name": "Reach the garrison", "text": "[Placeholder] An Egyptian garrison is cut off. Break through to it."},
+    "british_convoy": {"name": "Guard the convoy", "text": "[Placeholder] The army's wagons have halted for the night. Keep them safe until morning."},
+    "british_zariba": {"name": "Hold the thorn fence", "text": "[Placeholder] A column has stopped behind a half-built thorn fence. Hold it with them."},
+    "british_survey": {"name": "Bring back the survey party", "text": "[Placeholder] Five surveyors are trapped in a ruin. Bring at least three of them out."},
+    "british_hill": {"name": "Take the hill", "text": "[Placeholder] The Ansar hold the hill over the road. The army wants it."},
+    "british_stronghold": {"name": "Storm the stronghold", "text": "[Placeholder] The army wants the Ansar out of their fort in the hills. The villages near it do not want the fight."},
+    "villages_farm": {"name": "Stand by the farm", "text": "[Placeholder] An armed band is coming for the grain. The families ask you to hold the farm."},
+    "villages_wells": {"name": "Keep the wells open", "text": "[Placeholder] The wells belong to the people who live here, and both armies want them. Hold them for the village."},
+    "villages_captives": {"name": "Bring our people home", "text": "[Placeholder] Five villagers are held at a supply depot. Burn the stores and bring at least three home."},
+    "villages_houses": {"name": "Clear the houses", "text": "[Placeholder] Armed men have taken the village and its families have fled. Get the houses back."},
+    "villages_fort": {"name": "Hold the walled well", "text": "[Placeholder] The village has walled in its well. Somebody is bringing a gun to open it again."},
+    "merchant_rise": {"name": "Watch the road", "text": "[Placeholder] Robbers wait along the caravan road. Hold the rise until the caravan is past."},
+    "merchant_caravan": {"name": "Guard the caravan", "text": "[Placeholder] A caravan has halted short of the wells. See that nothing happens to it."},
+    "merchant_hunt": {"name": "Find the robber chief", "text": "[Placeholder] One man is behind the robberies on the road. Find him before he gets away."},
+    "merchant_stores": {"name": "Guard the stores", "text": "[Placeholder] Somebody means to burn the merchant's goods tonight. Two of the four stacks must last until dawn."},
+    "merchant_relief": {"name": "Reach the farm", "text": "[Placeholder] Friends of the merchant are shut in at a farm. Break through to them."}
+  },
+  "well": {
+    "name": "Sink a well",
+    "text": "[Placeholder] A village asks for clean water. Its people choose the place and own the well."
+  },
+  "reasons": {
+    "won": "you did what you signed for: %s",
+    "against": "you signed for: %s",
+    "lost": "you failed them: %s",
+    "late": "you came too late: %s",
+    "backed_out": "you gave back a contract: %s",
+    "well": "there is a new well",
+    "harm": "villagers in your care were killed: %d"
+  },
+  "endings": {
+    "debt": "[Placeholder] The company owes more than anyone will lend it. The men are paid off, and the campaign is over.",
+    "leaders": "[Placeholder] There is nobody left who can lead a squad. The campaign is over."
+  },
+  "people": {
+    "man": "Will carry a rifle or a machine gun.",
+    "scout": "Knows how to move unseen.",
+    "local": "From a village nearby. Same pay as everyone else.",
+    "medic": "Goes into battle. Whoever he saves there does not die.",
+    "engineer": "Dynamite, grenades and wells.",
+    "fighter": "Goes in alone with broadsword and pistol.",
+    "doctor": "Stays in camp. Half as many of those who go down will die, in every battle.",
+    "armorer": "Stays in camp. Weapon upgrades cost a quarter less."
+  },
+  "names": {
+    "local": ["Hamid", "Idris", "Musa", "Tahir", "Adam", "Isa", "Yusuf", "Bashir", "Hashim", "Salih", "Omar", "Ibrahim"],
+    "medic": ["Orderly Finch", "Orderly Marsh", "Orderly Teague"],
+    "engineer": ["Sapper Lyle", "Sapper Voss", "Sapper Dunn"],
+    "doctor": ["Dr Ashby", "Dr Rennie", "Dr Moreau"],
+    "armorer": ["Mr Pell", "Mr Stroud", "Mr Keane"]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "_notes": "Loudness in dB for each sound in audio/sfx/, and which sound each weapon makes. Files are <name>.ogg, or <name>_1.ogg, <name>_2.ogg... for versions picked at random. The guns are recordings cut by tools/assets/cut_gun_sounds.py, the rest of the battle by tools/assets/cut_battle_sounds.py; the buttons, drums and horns are stand-ins made by tools/assets/make_sounds.py. To use a bought sound, save it under the same name in audio/bought/ (OGG or WAV), which is played first and which git ignores, because a shop licence does not allow sharing the files. The levels are first guesses.",
+  "weapons": {
+    "express_mk1": "rifle", "express_mk3": "rifle_quiet", "lee_enfield": "rifle", "enfield_revolver": "pistol_50",
+    "express_lmg": "lmg", "spats_25a": "spats", "dsl_cx": "crossbow", "helical_pistol": "pistol", "pistol_50": "pistol_50",
+    "remington_rolling_block": "black_powder", "martini_henry": "black_powder", "muzzle_loader": "black_powder", "corner_mg": "lmg", "field_gun": "cannon", "thrown_axe": "crossbow"
+  },
+  "levels": {
+    "rifle": 0, "rifle_quiet": -7, "lmg": -3, "cannon": 5, "blast": 5, "spats": 4, "pistol": -5, "pistol_50": -3, "bandage": -9, "black_powder": -1, "crossbow": -10,
+    "hit_body": -7, "hit_ground": -14, "blade": -7, "parry": -9, "body_fall": -8, "cry": -11, "shout": -7,
+    "step": -17, "hoof": -9, "charge": -4, "rout": -7, "reload": -9,
+    "ui_click": -16, "ui_select": -16, "ui_refuse": -13,
+    "order": -11, "enemy_turn": -9, "your_turn": -11, "victory": -9, "defeat": -9, "wind": -27
+  }
+}

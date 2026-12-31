@@ -12,6 +12,22 @@ var weapons: Dictionary = {}       # key -> dict
 var ammo: Dictionary = {}
 var armour: Dictionary = {}
 var units: Dictionary = {}
+var abilities: Dictionary = {}
+var sounds: Dictionary = {}
+var speech: Dictionary = {}      # what soldiers answer when asked about a shot
+var battles: Dictionary = {}     # key -> battle setup
+var skirmish: Dictionary = {}    # points battles on generated maps
+var missions: Dictionary = {}    # other kinds of battle on generated maps, see missions.gd
+var campaign: Dictionary = {}    # the linked battles, see campaign.gd
+var contracts: Dictionary = {}   # the contracts campaign: numbers, see contracts.gd
+var contracts_text: Dictionary = {}   # and every word of it
+var campaign_map: Dictionary = {}    # travel between places, see journey.gd
+var stealth: Dictionary = {}     # the night raid, see stealth_sim.gd
+var growth: Dictionary = {}      # stats and skills of the company
+var stats: Dictionary = {}       # key -> one entry of growth.stats
+var skills: Dictionary = {}      # key -> one entry of growth.skills
+var upgrades: Dictionary = {}    # key -> one weapon upgrade, in the order of upgrades.json
+var guns: Array = []             # the headings they are sold under: {key, name}
 var errors: PackedStringArray = []
 
 
@@ -29,6 +45,31 @@ func rule(key: String):
 	return rules.get(key, {}).get("value")
 
 
+## The stats a unit starts out with (stat -> int): its own, else the average.
+## Leadership only for those who have it.
+func base_stats(unit_key: String) -> Dictionary:
+	var own: Dictionary = units[unit_key].get("stats", {})
+	var out := {}
+	for st in growth["stats"]:
+		if own.has(st["key"]) or not st.get("leader", false):
+			out[st["key"]] = int(own.get(st["key"], growth["average"]))
+	return out
+
+
+## A weapon as it is with these upgrades (keys of upgrades.json) fitted.
+func weapon_with(key: String, fitted: Array) -> Dictionary:
+	var w: Dictionary = weapons[key]
+	for k in fitted:
+		if upgrades.has(k) and upgrades[k]["weapons"].has(key):
+			w = w.merged(upgrades[k]["set"], true)
+	return w
+
+
+## The entry of growth.json for one stat.
+func stat(key: String) -> Dictionary:
+	return stats[key]
+
+
 func _load() -> void:
 	rules = _read_json(DATA_DIR + "/rules.json")
 	var mats: Dictionary = _read_json(DATA_DIR + "/materials.json")
@@ -41,6 +82,27 @@ func _load() -> void:
 	weapons = _read_dir(DATA_DIR + "/weapons")
 	ammo = _read_dir(DATA_DIR + "/ammo")
 	armour = _read_dir(DATA_DIR + "/armour")
+	battles = _read_dir(DATA_DIR + "/battles")
+	for a in _read_json(DATA_DIR + "/abilities.json").get("abilities", []):
+		abilities[a["key"]] = a
+	sounds = _read_json(DATA_DIR + "/sounds.json")
+	speech = _read_json(DATA_DIR + "/speech.json")
+	skirmish = _read_json(DATA_DIR + "/skirmish.json")
+	missions = _read_json(DATA_DIR + "/missions.json")
+	campaign = _read_json(DATA_DIR + "/campaign.json")
+	contracts = _read_json(DATA_DIR + "/contracts.json")
+	contracts_text = _read_json(DATA_DIR + "/contracts_text.json")
+	campaign_map = _read_json(DATA_DIR + "/campaign_map.json")
+	stealth = _read_json(DATA_DIR + "/stealth.json")
+	growth = _read_json(DATA_DIR + "/growth.json")
+	for k in growth.get("skills", []):
+		skills[k["key"]] = k
+	for st in growth.get("stats", []):
+		stats[st["key"]] = st
+	var arms := _read_json(DATA_DIR + "/upgrades.json")
+	guns = arms.get("guns", [])
+	for up in arms.get("upgrades", []):
+		upgrades[up["key"]] = up
 	for f in _list_json(DATA_DIR + "/units"):
 		var u: Dictionary = _read_json(f)
 		for entry in u.get("units", []):

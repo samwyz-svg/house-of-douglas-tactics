@@ -1,0 +1,7 @@
+{
+  "key": "pistol_50", "name": ".50 pistol", "users": ["house"], "sidearm": true,
+  "energy": 21, "energy_ftlb": 400, "ap_per_shot": 1, "magazine": 12,
+  "reload": {"swap_magazine_ap": 2}, "follow_up_spread": [1.0, 1.5, 2.0, 2.5], "spread": 8.0, "combat_spread_mult": 2.4,
+  "weight_kg": 1.6, "effective_range_m": 20, "projectiles": 1, "wound_bonus": 85,
+  "sources": {"magazine": "canon: 12 rounds (HOD_ARMOURY.md)", "sidearm": "Samuel, 24 Dec 2026: pistols do not overpenetrate. The round stops in the first man, and nobody behind the target is at risk", "wound_bonus": "from 'not a magnum, but slow and deadly at close range' (OLD_TS_PROTOTYPE_DESIGN.md): one hit stops even a rider; the number is assumed", "energy": "assumed: a big, slow bullet, about 400 ft-lb", "follow_up_spread": "assumed: hard to hold on target when fired fast", "spread": "assumed: sure to about 8 m, then falls off fast", "weight_kg": "assumed", "effective_range_m": "assumed"}
+}

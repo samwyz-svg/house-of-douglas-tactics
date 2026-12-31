@@ -2,8 +2,8 @@
   "key": "express_mk3", "name": ".45 Douglas Express Mk3 (suppressed)", "users": ["house"],
   "energy": 209, "energy_ftlb": 4000, "ap_per_shot": 1, "shots_per_turn": 3, "magazine": 11, "chamber": 1,
   "burst": {"ap": 1, "rounds": [2, 3]}, "reload": {"swap_magazine_ap": 2, "clip_rounds": 6, "clip_ap": 2, "by_hand_rounds_per_ap": 2},
-  "follow_up_spread": [1.0, 1.25, 1.5, 2.0], "spread": 0.6, "recoil": 1.0, "weight_kg": null,
+  "follow_up_spread": [1.0, 1.25, 1.5, 2.0], "spread": 0.6, "combat_spread_mult": 2.4, "pulled_shot_pct": 5, "recoil": 1.0, "weight_kg": null,
   "suppressed": true, "optic": "3-10x with 2x magnifier", "jam_chance_per_10000": 5,
   "effective_range_m": 1100, "projectiles": 1, "ammo": ["express_type_a", "express_type_b"],
-  "sources": {"energy": "estimate [E]", "burst": "assumed (doc)", "spread": "assumed (tightest long-range spread in the game)", "effective_range_m": "canon (1,200+ yd)", "weight_kg": "TBD"}
+  "sources": {"energy": "estimate [E]", "burst": "assumed (doc)", "spread": "assumed (tightest long-range spread in the game)", "effective_range_m": "canon (1,200+ yd)", "combat_spread_mult": "Samuel, 22 Dec 2026: rifles accurate across the whole map (target about 90% at 40 m and 70% at 90 m on a standing man); overrides the rule of the same name for trained House riflemen", "pulled_shot_pct": "assumed: shots pulled wide under stress, halved when braced on cover", "weight_kg": "TBD"}
 }

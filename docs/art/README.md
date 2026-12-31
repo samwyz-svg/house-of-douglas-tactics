@@ -17,6 +17,9 @@ destruction stages for a wall piece.
 
 ## Other images
 - `builds/`: screenshots from the current game builds (milestones 1 and 1b).
+- `builds/tofrek-environment/`: before/after of the Tofrek environment pass
+  (target: at least Command & Conquer Generals level, not its look).
+- Sources and licences of every asset the game loads: `art/CREDITS.md`.
 - `engine-comparison/`: Godot vs Wicked Engine renders of the same scene.
 - `rejected/`: an early flat-colour attempt that Samuel rejected ("looks like
   Roblox"). Don't do this.

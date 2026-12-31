@@ -2,3 +2,6 @@
 build/
 *.tmp
 /screenshots/
+tools/assets/node_modules/
+# Bought sounds: a shop licence does not allow sharing them in a public repository.
+/audio/bought/

@@ -1,0 +1,5 @@
+{
+  "key": "hand_axe", "name": "Hand axe", "users": ["scout_pair", "nco_lavalley"],
+  "melee": true, "melee_damage": 60, "limb_wound_pct": 70, "melee_ap": 1, "reach_m": 1.0, "weight_kg": 0.8, "length_m": 0.45,
+  "sources": {"key": "Samuel: the Ottawa Scouts carry a leather shield, a hand axe and the DSL-CX, with Vanadium Steel blades", "melee_damage": "assumed: 50, and a fifth more for Vanadium Steel (docs/COMBAT_DESIGN_v0.1.md). Kills a spearman with a blow to the body", "limb_wound_pct": "assumed: between the sword (80) and the usual 60", "reach_m": "assumed", "weight_kg": "assumed: a belt axe", "length_m": "assumed, about 18 in"}
+}

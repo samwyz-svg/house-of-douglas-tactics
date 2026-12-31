@@ -61,7 +61,8 @@ flat "Roblox" look). Cleaner than dense: no hidden or interior geometry.
   DSL-CX, TriMetal, Vanadium Steel. "Repeater" is a description, not a name.
 - No John Browning, Tesla or Carnegie names on any product or marking.
 - Enemies approximate real kit. No named historical units, no real unit marks.
-  The unit pack 2 called "First Ontario" is retired: no maple leaf, no name.
+  The name pack 2 gave the scouts is retired, because a real unit had it. They are the
+  Ottawa Scouts, in House uniform with an orange maple leaf on the sleeve (Samuel, 30 Dec 2026).
 - The red winged heart appears only on House of Douglas items.
 - Martini-Henry, Remington rolling-block and captured arms are enemy
   weapons in the first battle. They need correct proportions from reference

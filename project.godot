@@ -5,13 +5,15 @@ config_version=5
 
 config/name="House of Douglas"
 config/description="Turn-based squad tactics: the House of Douglas mercenary company, Sudan 1898."
-run/main_scene="res://scenes/battle.tscn"
+run/main_scene="res://scenes/muster.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
 
 [display]
 
 window/size/viewport_width=1600
 window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 
 [rendering]
 

@@ -72,6 +72,8 @@ func fill_box(x0: int, y0: int, z0: int, x1: int, y1: int, z1: int, id: int) -> 
 
 ## Highest solid voxel in a column, or -1.
 func column_top(x: int, z: int) -> int:
+	if x < 0 or z < 0 or x >= sx or z >= sz:
+		return -1
 	for y in range(sy - 1, -1, -1):
 		if mat[idx(x, y, z)] != AIR:
 			return y

@@ -1,6 +1,6 @@
 # Infantryman v3: built to match the regulation uniform sheet
 
-Same Quaternius CC0 body, face and 22 animations as `../infantry_kit_v2/`, with the clothing rebuilt to follow `art/characters/pack2/reference_sheets/regulation_uniform_sheet.png` (field grey, no unit patch, so nothing needs redoing after the First Ontario rename).
+Same Quaternius CC0 body, face and 22 animations as `../infantry_kit_v2/`, with the clothing rebuilt to follow `art/characters/pack2/reference_sheets/regulation_uniform_sheet.png` (field grey, no unit patch, so nothing needs redoing after the rename to Ottawa Scouts).
 
 Files: `House_Douglas_Infantryman_v3.glb` (T-pose) and `..._v3_Anim.glb` (22 clips). 11.9k triangles. Same rig and orientation as v2. Scripts in `scripts/` (paths at the top need editing; rebuild with `run_build3.py`, then `retarget2.py`). `renders/vs_reference_regulation_sheet.png` shows the sheet beside the model.
 
