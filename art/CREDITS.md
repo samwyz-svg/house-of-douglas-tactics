@@ -152,3 +152,4 @@ Anglo-Egyptian Sudan*, vol. 2 (survey of 1897-98). `art/map/suakin_cover.png` (w
 | `terraced_house.glb` | Terraced Adobe House | togaykurtulus | https://www.meshy.ai/posts/019ec7a5-98c6-7d1f-a282-51496ed64b45 |
 | `adobe_house.glb` | Rustic Adobe House Facade (flat roof added in code) | Maya Hobbs | https://www.meshy.ai/posts/rustic-adobe-house-facade-01a1fa84-2f3f-7214-99f0-2a5ac3e73163 |
 | `stone_well.glb` | circular grey stone well base | see page | https://www.meshy.ai/posts/circular-grey-stone-well-base-01a20d1e-4e80-72ce-8cfd-8cfafab85c4b |
+| `pack_camel.glb` | Desert nomad camel with bag | see page | https://www.meshy.ai/posts/desert-nomad-camel-with-bag-01a25a2b-9168-7129-9596-b4e70d79a55f |

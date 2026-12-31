@@ -288,12 +288,27 @@ no fixed list of battles: you choose the work. All its story text is placeholder
 
 To change the words, edit `data/contracts_text.json`. The numbers are in `data/contracts.json`.
 
-## The campaign map (first look: travel only)
+## The campaign map
 
 **Campaign map** on the main screen opens the country around Suakin in 3D, made from real
-elevation data. This is the first step of the campaign map: the company can travel, but there
-are no contracts, battles, caravans or other forces on it yet, and it is not joined to the
-other campaigns.
+elevation data. It is a full contracts campaign with its own save: take work, march to it, fight
+it, and come back to the map with what is left of the company. The Egyptians hire here too.
+
+- **Work on offer** is listed on the right, and each job has a flag where it is, in its employer's
+  color. Click one to read it and sign on one of three terms. A signed job has a gold ring.
+- Every job is **open until a certain day**. Sign and arrive too late, and it costs 2 favor.
+- When the company is there, press **To battle**. Afterwards you are back on the map.
+- **Wages** are paid every 5 days, not after each battle. The next pay day is at the top.
+- **Wounds** take 9 days to heal, or 6 with a doctor.
+- **Your company** opens the training, weapons and favor pages. Hiring and buying only work in a
+  town: Suakin, Sinkat, Tokar or Erkowit.
+- **Caravans** go to and fro on the roads. Within 3 miles of one you can buy food for £7 a day, and
+  once a trip it may know whether a doubtful well is any good.
+- **Sink a well** where the water is bad or missing: £40, and your engineer stays behind for 4 days.
+  The well is good from then on, and the villages gain 2 favor.
+- Other armies, camps of your own and weather are not in yet. The wording is placeholder text.
+
+Getting about:
 
 - **Click** a place or any spot on the ground to choose where to go. The gold line is today's
   march, the pale line the days after, with a disc for each night's camp. A red disc means no

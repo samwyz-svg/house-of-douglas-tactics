@@ -4,10 +4,10 @@
 class_name ContractBoard
 extends RefCounted
 
-const SIDE_COLOURS := {"villages": Color("a9c98a"), "british": Color("e08a7a"), "mahdists": Color("8fb4d9"), "merchant": Color("d9b36a")}
+const SIDE_COLOURS := {"villages": Color("a9c98a"), "british": Color("e08a7a"), "egyptians": Color("c9a0d8"), "mahdists": Color("8fb4d9"), "merchant": Color("d9b36a")}
 const PAGE_H := 690.0             # taller pages scroll
 const PAGE_W := 866.0             # leaves room for the scroll bar
-const PAGES := {"contracts": "Contracts", "people": "People for hire", "company": "Your company"}
+const PAGES := {"contracts": "Contracts", "people": "People for hire", "company": "Your company"}      # on the map the contracts are on the map
 
 
 # --- the left column ------------------------------------------------------------------------
@@ -21,7 +21,7 @@ static func standing(camp: Control, parent: VBoxContainer) -> void:
 		camp._text(parent, "Renown %d. Next at %d: %s" % [c.s["renown"], int(ladder[rung + 1]), c.text["ladder"][rung + 1]], 15, camp.DIM)
 	for side in c.def["sides"]:
 		_favor_bar(camp, parent, side)
-	if c.s["wells"] > 0:
+	if c.s["wells"] > 0 and not c is WorldCampaign:
 		camp._text(parent, "Wells sunk: %d. You may field %d more points." % [c.s["wells"], c.s["wells"] * int(c.def["well"]["points"])], 15, camp.DIM)
 	for n in c.s["news"]:
 		camp._para(parent, "%s %+d: %s" % [c.text["sides"][n["side"]], n["by"], n["why"]], 15, camp.STATE_COLOURS["fit"] if n["by"] > 0 else camp.BAD)
@@ -57,6 +57,8 @@ static func pay_lines(camp: Control, parent: Control) -> void:
 static func tabs(camp: Control, parent: VBoxContainer, page: String) -> void:
 	var row: HBoxContainer = camp._row(parent)
 	for key in PAGES:
+		if key == "contracts" and camp.campaign is WorldCampaign:
+			continue
 		var b: Button = camp._button(row, PAGES[key], camp._open_page.bind(key), 200)
 		if key == page:
 			b.add_theme_color_override("font_color", camp.GOLD)
@@ -154,7 +156,13 @@ static func _well(camp: Control, parent: Control) -> void:
 static func people(camp: Control, column: VBoxContainer) -> void:
 	var c: Contracts = camp.campaign
 	var parent := _scroll(camp, column)
-	camp._text(parent, "Some of them will have moved on after your next battle. Wages are paid after every battle.", 15, camp.DIM)
+	if not c is WorldCampaign:
+		camp._text(parent, "Some of them will have moved on after your next battle. Wages are paid after every battle.", 15, camp.DIM)
+	elif c.in_town():
+		camp._text(parent, "Others turn up every few days. Wages are paid every %d days." % int(c.work["pay_day"]), 15, camp.DIM)
+	else:
+		camp._text(parent, "There is nobody to hire out here. Go to a town: Suakin, Sinkat, Tokar or Erkowit.", 17, camp.INK)
+		return
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
@@ -200,7 +208,7 @@ static func _person(camp: Control, parent: Control, i: int) -> void:
 		l.custom_minimum_size.x = 296
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
 		l.tooltip_text = "\n".join(who["stats"].keys().map(func(k): return "%s %d" % [c.data.stat(k)["name"], who["stats"][k]]))
-	var b: Button = camp._button(col, "Hire, %s and %s a battle" % [camp._pounds(who["price"]), camp._pounds(c.wage_of(who["trade"]))], camp._hire.bind(i), 296)
+	var b: Button = camp._button(col, "Hire, %s and %s %s" % [camp._pounds(who["price"]), camp._pounds(c.wage_of(who["trade"])), "every %d days" % int(c.work["pay_day"]) if c is WorldCampaign else "a battle"], camp._hire.bind(i), 296)
 	b.custom_minimum_size.y = 32
 	b.add_theme_font_size_override("font_size", 15)
 	b.disabled = c.hire_problem(i) != ""

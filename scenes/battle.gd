@@ -834,7 +834,7 @@ func _build_ui() -> void:
 	_deploy_bar.offset_bottom = -16
 	_deploy_bar.add_theme_constant_override("separation", 10)
 	layer.add_child(_deploy_bar)
-	for spec in [["menu", "Other battle" if BattleChoice.campaign == null else "Back to camp"], ["units", "Choose squads"], ["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
+	for spec in [["menu", "Other battle" if BattleChoice.campaign == null else _back_text()], ["units", "Choose squads"], ["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
 		var b := Button.new()
 		b.text = spec[1]
 		b.custom_minimum_size = Vector2(160, 44)
@@ -882,7 +882,7 @@ func _build_ui() -> void:
 	again.visible = BattleChoice.campaign == null
 	eb.add_child(again)
 	var other := Button.new()
-	other.text = "Set up another battle" if BattleChoice.campaign == null else "Back to camp"
+	other.text = "Set up another battle" if BattleChoice.campaign == null else _back_text()
 	other.custom_minimum_size = Vector2(0, 44)
 	other.pressed.connect(_to_muster)
 	eb.add_child(other)
@@ -919,7 +919,12 @@ func _bar_button(parent: Control, key: String, text: String, size: Vector2, font
 
 
 func _to_muster() -> void:
-	get_tree().change_scene_to_file("res://scenes/muster.tscn" if BattleChoice.campaign == null else "res://scenes/camp.tscn")
+	var to := "muster" if BattleChoice.campaign == null else ("world_map" if BattleChoice.campaign is WorldCampaign else "camp")
+	get_tree().change_scene_to_file("res://scenes/%s.tscn" % to)
+
+
+func _back_text() -> String:
+	return "Back to the map" if BattleChoice.campaign is WorldCampaign else "Back to camp"
 
 
 func _panel() -> PanelContainer:
