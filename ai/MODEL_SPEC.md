@@ -31,16 +31,27 @@ fixes conventions once so every model drops into the game without rework.
   `docs/art/style-reference-portrait.png`.
 - Do not bake lighting, shadows or a ground plane into the model.
 
-## Budgets **[proposed]**
+## Budgets **[proposed, except where marked approved]**
 The battle shows about 5 House units against about 40 enemies, seen from a
 tactics camera, so props stay cheap.
 
 | Asset | Triangles (max) | Texture |
 |---|---|---|
 | Weapon, in hand | 3,000 | one 1024 px set, or flat materials |
-| Infantryman, full kit | 12,000 | one 2048 px set |
+| Soldier (House or hired), full kit, no gun | 30,000 **[approved]** | 1024 px set per part |
+| Enemy band soldier, full kit | 12,000 | one 1024 px set |
 | Rider and horse | 25,000 | one 2048 px set |
 | Small prop | 1,500 | flat materials |
+
+**Soldier size, approved by Samuel, 31 Dec 2026:** 1.75 m from boot soles to the
+top of the head (the hat is extra), and at most 30,000 triangles without the
+gun. Not yet tested for frame rate: measure it with the first model that goes
+in, before more are made to this limit.
+
+Suggested split of the 30,000 **[proposed]**: body with clothes 16,000 (or body
+10,000 and a separate tunic 6,000), head 7,000, hat 1,600, cloak 3,000, pack and
+bedroll 2,000, bandolier or gunbelt 1,600 each. Not every soldier wears it all.
+Head, hat, cloak and pack are separate meshes. A-pose, face forward, no weapon.
 
 Smooth curves with enough segments, not faceted blocks (Samuel rejected the
 flat "Roblox" look). Cleaner than dense: no hidden or interior geometry.
