@@ -46,7 +46,7 @@ If successive wells fail to produce commercially viable oil and nothing else wor
 
 This creates a distinct starting pressure. The company may need to diversify into ordinary contracts, secure another investor, preserve cash or become independent before its initial funding runs out.
 
-**Open:** whether American gun makers join later as sponsors. An earlier draft (`docs/design/american-company.md` on branch `claude/godot-units-turns`) has them backing this origin from the start.
+The American gun makers are not backers of this origin. They are providers: see section 5. This replaces the earlier draft (`docs/design/american-company.md` on branch `claude/godot-units-turns`), which had them paying for the company from the start.
 
 ## 3. Example patron: grandson of a dispossessed French aristocrat
 
@@ -117,7 +117,7 @@ These are a pool of actors and possible relationships, not a requirement that ev
 
 The Ottoman Empire is specifically included as an interested power. One possible Ottoman-linked patron's aim is to maintain stability and peace, protect commerce and prevent the conflict from spreading or destabilizing neighbouring interests. This is a character or patron concept, not a claim that the Ottoman state could directly control events in Sudan.
 
-## 5. Three different kinds of relationship
+## 5. Four different kinds of relationship
 
 Do not make every interested power a patron. The system should distinguish:
 
@@ -131,6 +131,17 @@ Contracts should be much more numerous than patrons. A company may have one prin
 
 ### Interested parties
 Actors whose ambitions or actions affect the campaign even if they never hire the company. They may compete with a patron, obstruct a contract, provide intelligence, impose restrictions, become hostile or offer opportunities.
+
+### Providers
+**Direction from Samuel, 30 December 2026,** on the American gun makers: "they are added as assets, research, and material providers." Read here as firms that supply equipment, research and materials. They are not patrons and do not fund the company.
+
+Proposals by Claude, not approved:
+- **Equipment:** a provider's weapons and parts become available to buy, and connect to the weapon upgrades bought in camp.
+- **Research:** working with a provider opens its line of research.
+- **Materials:** a provider sells metals and parts for the Foundry, the planned system for mixing and testing alloys.
+- A company can deal with several providers at once, whatever its origin or patron.
+
+Using real makers' names needs a legal check before release.
 
 A power can move between these roles over time, but the roles should not be conflated.
 
