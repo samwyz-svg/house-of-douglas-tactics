@@ -40,7 +40,7 @@ var _village: VillageEdgeMap     # lends its houses, wells and sandbags
 ##   herd       cell for the horses, or absent
 ##   tracks, stacks, wagons, trucks, parapets, clusters: for the dressing
 ##              (stacks, wagons, trucks and parapets in voxels)
-##   houses, water, household: may be absent; for the plants and the dressing
+##   houses, water, household, huts, shelters: may be absent; for the plants and the dressing
 ## site: the kind of place wanted; "" = whichever of the region's own the seed gives.
 ## "fort" and "depot" are only built when asked for; MissionMap.SITES are maps on which
 ## the House attacks.
@@ -501,9 +501,23 @@ func _household(kinds: Array) -> void:
 				continue
 			r = Rect2i(r.position * 2, r.size * 2)
 			g.fill_box(r.position.x, floor_y + 1, r.position.y, r.end.x - 1, floor_y + 2, r.end.y - 1, m["household"])
+			if kind == "market_stall" or k % 2 == 0:
+				_shelter(h)
 			layout["household"].append({"kind": kind, "at": r, "floor": floor_y, "tall": 2, "turn": [2, 0, 3, 1][side]})
 			kinds = kinds.slice(1)
 			break
+
+
+## A mat roof on four poles in front of a house. Nothing to the rules: a man walks under it
+## and a bullet goes through.
+func _shelter(h: Rect2i) -> void:
+	for at in [Vector2i(0, h.size.y + 1), Vector2i(0, -3), Vector2i(h.size.x + 1, 1), Vector2i(-4, 1),
+			Vector2i(h.size.x - 3, h.size.y + 1), Vector2i(h.size.x - 3, -3)]:
+		var r := Rect2i(h.position + at, Vector2i(3, 2))
+		var floor_y := _bare(r)
+		if floor_y >= 0:
+			layout.get_or_add("shelters", []).append({"at": r, "floor": floor_y})
+			return
 
 
 ## The top voxel of a patch of level, bare earth (in metres) that nobody stands on and no

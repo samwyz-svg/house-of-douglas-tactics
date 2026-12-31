@@ -172,4 +172,9 @@ and onions are made in code by `tools/assets/market_stall.py`, in place of radis
 | `wheat` | Golden Wheat Against Night | zhaojianxu2001 | https://www.meshy.ai/posts/019d6bec-a827-74cb-804e-a29c25127f21 |
 | `sedge` | Wild Sedge Cluster | shinaberycrippin1151 | https://www.meshy.ai/posts/01a14930-19d0-748f-9369-6f8fe9310b84 |
 | `loom.glb` | Rustic Loom at Rest | RaBBiT_Studios | https://www.meshy.ai/posts/01a0da73-b494-73d7-bc1e-8a4ce94cf916 |
+| `woven_mat.png` | Jute Doormat | thearpitgupta99 | https://www.meshy.ai/posts/019e6932-5ad3-71d8-9283-f560174ec1a5 |
 | `market_stall.glb` | Rustic Harvest Stall | interestingservice | https://www.meshy.ai/posts/01a2607f-cbca-7064-99bf-feca309751c6 |
+
+`camelthorn`, `acacia`, `straw_tussock`, `bunchgrass` and `reed` in `art/plants/` were made for this project with Meshy
+(2026-12-31) and cut down the same way. `woven_mat.png` is the mat seen from the front (`tools/assets/flatten_mat.py`);
+the huts and shade shelters under it are built in code.

@@ -168,6 +168,7 @@ func _fence(u: int, v: int, w: int, d: int) -> void:
 func _hut(u: int, v: int) -> void:
 	_level(u - 1, v - 1, 5, 5)
 	_block(u, v, 3, 3, 4, m["matting"])
+	layout["huts"].append(_r(Rect2i(u, v, 3, 3)))
 	_claim_frame(u, v, 3, 3)
 
 

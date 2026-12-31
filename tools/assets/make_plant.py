@@ -1,5 +1,5 @@
 """Turns a downloaded plant of a million faces or more into one light enough to draw thousands
-of times. The plants come from the Meshy community, all CC0; see art/CREDITS.md.
+of times. The plants come from Meshy, from its community (CC0) or made by Samuel; see art/CREDITS.md.
 
 Plain simplifying fails here: under about 50,000 faces twigs and blades break up into loose
 triangles. Instead the plant is cut into pieces, each piece is flattened onto one textured card,
@@ -9,6 +9,8 @@ Two ways to cut:
            For whatever grows outward from one root: bushes and grass tufts.
   crossed  upright cards that cross in the middle, each with the blades in a slab around it.
            For a stand of single stalks or broad leaves.
+  clumps   on top of the crossed cards, cards that face outward all round, each with the
+           leaves on that side. For a round leafy bush.
 
 Usage: make_plant.py kind source.glb art/plants   (needs numpy, scipy and pillow)
 Writes kind_a.glb (thornbush also _b lopsided and _c low) and the picture they share, kind.png.
@@ -37,6 +39,12 @@ KINDS = {
         "bands": [(0, 35, 6), (35, 62, 5), (62, 90, 4)]},
     "tussock": {"ground": -0.86, "cell": 256, "cols": 5, "dull": 0.25, "dark": 0.6, "depth": 0.5,
         "bands": [(0, 35, 6), (35, 62, 5), (62, 90, 4)]},
+    "camelthorn": {"ground": -0.93, "cell": 320, "cols": 5, "dull": 0.1, "dark": 0.6, "depth": 0.5, "crossed": 3, "slab": 0.3, "clumps": 22},
+    # The model is as flat as a hedge; crossed with itself it becomes a round bush.
+    "acacia": {"ground": -0.87, "cell": 320, "cols": 5, "dull": 0.0, "dark": 0.55, "depth": 0.4, "twice": True, "crossed": 4, "slab": 0.3, "clumps": 12},
+    "straw_tussock": {"ground": -0.93, "cell": 384, "cols": 5, "dull": 0.25, "dark": 0.75, "crossed": 5, "slab": 0.13, "depth": 0.5},
+    "bunchgrass": {"ground": -0.93, "cell": 384, "cols": 5, "dull": 0.25, "dark": 0.75, "crossed": 5, "slab": 0.11, "depth": 0.5},
+    "reed": {"ground": -0.93, "cell": 384, "cols": 5, "dull": 0.25, "dark": 0.75, "crossed": 5, "slab": 0.12, "depth": 0.5},
     "wheat": {"ground": -0.94, "cell": 384, "cols": 3, "dull": 0.25, "dark": 0.9, "crossed": 3, "slab": 0.2, "depth": 0.45},
 }
 
@@ -110,6 +118,23 @@ def pieces(k, pos):
             a = np.pi * c / n
             face = np.array([-np.sin(a), 0, np.cos(a)])
             yield 0, np.abs(pos @ face) < k["slab"], np.array([np.cos(a), 0, np.sin(a)]), np.array([0, 1.0, 0]), face
+        n = k.get("clumps", 0)
+        if n:
+            mid = np.array([0, pos[:, 1].max() * 0.52, 0])
+            off = pos - mid
+            far = np.linalg.norm(off, axis=1)
+            way = off / np.maximum(far, 1e-6)[:, None]
+            for c in range(n):                              # directions spread evenly over a ball, less the very bottom
+                y = 0.95 - 1.5 * (c + 0.5) / n
+                turn = c * 2.39996
+                face = np.array([np.cos(turn) * np.sqrt(1 - y * y), y, np.sin(turn) * np.sqrt(1 - y * y)])
+                pick = way @ face > np.cos(2.5 / np.sqrt(n))
+                if pick.sum() < 200:
+                    continue
+                pick &= far > 0.6 * np.percentile(far[pick], 95)
+                side = np.cross([0, 1.0, 0], face)
+                side /= np.linalg.norm(side)
+                yield 1, pick, side, np.cross(face, side), face
         return
     steep = np.degrees(np.arctan2(pos[:, 1], flat))
     for bi, (lo, hi, n) in enumerate(k["bands"]):
@@ -131,6 +156,9 @@ def main(kind, src, out):
     pos[:, 1] -= k["ground"]
     low = pos[pos[:, 1] < 0.08]
     pos[:, [0, 2]] -= np.median(low[:, [0, 2]], 0)
+    if k.get("twice"):
+        pos = np.vstack([pos, pos[:, [2, 1, 0]] * [0.95, 0.93, -0.95]])
+        col = np.vstack([col, col])
     # Branches deep inside get less light.
     out_from = np.linalg.norm(pos * [1, 1.5 if "bands" in k else 0.8, 1], axis=1)
     col = col * np.clip(k["dark"] + 0.55 * out_from, k["dark"], 1.1)[:, None]
@@ -138,7 +166,7 @@ def main(kind, src, out):
 
     cards = []
     cell, cols = k["cell"], k["cols"]
-    count = k["crossed"] if "crossed" in k else sum(b[2] for b in k["bands"])
+    count = k["crossed"] + k.get("clumps", 0) if "crossed" in k else sum(b[2] for b in k["bands"])
     rows = -(-count // cols)
     size = cell * SS
     atlas = np.zeros((rows * cell, cols * cell, 4), "f4")

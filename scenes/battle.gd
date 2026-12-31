@@ -279,7 +279,7 @@ func _build_scatter() -> void:
 	print("scatter: %d sprites, %d plants" % [total, bushes.count()])
 
 
-## Grass for one 1 m cell of bare earth, or none: dry kinds in patches in the open, sedge by
+## Grass for one 1 m cell of bare earth, or none: dry kinds in patches in the open, sedge and reeds by
 ## wells and along stream beds, and a little wheat gone wild near houses. h: three hashes.
 func _grass(plants: Plants, patchy: FastNoiseLite, x: int, top: int, z: int, h: Array) -> void:
 	var c := Vector2(x + 1, z + 1) * world.voxel_m
@@ -291,7 +291,7 @@ func _grass(plants: Plants, patchy: FastNoiseLite, x: int, top: int, z: int, h: 
 	var chance := 0.02 + 0.55 * clampf(patchy.get_noise_2d(c.x, c.y) * 2.2, 0.0, 1.0)
 	for w: Rect2i in layout.get("water", []):
 		if Rect2(w).grow(1.5).has_point(c):
-			kind = "sedge"
+			kind = "wet"
 			chance = 0.3
 	if kind == "dry":
 		for r: Rect2i in layout.get("houses", []):
