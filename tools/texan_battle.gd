@@ -23,7 +23,7 @@ func _init() -> void:
 	RenderingServer.render_loop_enabled = false
 	var n := 0
 	for u in b.sim.units:
-		if b._model_for(u) == "texan" and n < 2:
+		if b._model_for(u) == "texan" and n < 3:
 			b.cam.target = b.sim.feet(u) + Vector3(0, 0.9, 0)
 			b.cam.distance = 7.0
 			b.cam.pitch_deg = 16.0
