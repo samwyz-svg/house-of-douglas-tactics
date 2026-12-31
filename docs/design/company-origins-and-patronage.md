@@ -1,0 +1,155 @@
+# Company origins, patrons and the Sudanese contract economy
+
+**Status:** Design direction captured from discussion with Samuel, 30 December 2026. This is a working design brief, not a complete historical or mechanical specification. Specific bonuses, starting resources, event chains and patron availability remain to be designed.
+
+## 1. Core direction: the player creates the company
+
+The game is moving away from identifying one fixed unit or formation as the heroes. The player creates and develops their own mercenary company.
+
+Company creation should establish more than a name and appearance. A company's origin should give it:
+- A plausible history and reason for existing.
+- A distinctive initial pool of people and skills.
+- Starting equipment, contacts and resources.
+- Opportunities and limitations that influence early play.
+- Economic and social vulnerabilities that can develop into campaign events.
+
+These origins are not rigid classes. A company can change, recruit beyond its original circle and develop capabilities that were not part of its beginnings.
+
+The House of Douglas is part of the setting and its industrial, commercial and political world; it is not automatically the identity, badge or chain of command of every player company. Keep player-company identity separate from House identity.
+
+## 2. Example company origin: Southwestern oilfield guards
+
+One proposed origin is a group of Southwesterners, particularly men from Texas and Louisiana, who worked protecting wildcat oil prospectors, drilling crews, camps, equipment and supply movements.
+
+A substantial portion of the group could be former American Civil War soldiers from both Union and Confederate sides. These are men whose lives did not settle into a stable peacetime pattern after the war. They drifted through frontier security, cattle work, prospecting, transport, railroad or industrial work, and eventually found employment together.
+
+This is not a claim that all members share the same politics or that every veteran is psychologically damaged. Their shared experience is a varied mix of military service, hard civilian work, mobility and an occupational culture built around isolated jobs.
+
+Possible personnel backgrounds include:
+- Former Union and Confederate veterans, including former officers and NCOs.
+- Guards, scouts, hunters and teamsters.
+- Mechanics, drill hands and other oilfield workers.
+- Men experienced in camp security, convoy escort and frontier logistics.
+
+Possible gameplay expression (ideas, not approved numerical modifiers):
+- Familiarity with defending isolated camps and equipment.
+- Practical field repairs and machinery handling.
+- Experience escorting supply movements.
+- Strong small-team independence and frontier fieldcraft.
+- Less formal military cohesion at the outset, depending on the company's actual personnel.
+
+### Economic vulnerability
+
+The original backer could be a consortium of wildcat oil investors. Their funding depends on the commercial venture, not on an enduring political or personal attachment to the company.
+
+If successive wells fail to produce commercially viable oil, drilling costs mount, equipment is lost, or investors lose confidence, the money can simply stop. The patron need not become an enemy or blame the company: the underlying business has failed.
+
+This creates a distinct starting pressure. The company may need to diversify into ordinary contracts, secure another investor, preserve cash or become independent before its initial funding runs out.
+
+## 3. Example patron: dispossessed French aristocrat
+
+Another proposed patron is a French aristocrat with family wealth and property in Paris who was away visiting or managing family interests in Saint-Domingue when events in France and the Caribbean transformed his position.
+
+His Parisian accounts and French assets are lost, but funds held in Haiti remain available to him. He is therefore not simply a penniless exile: he retains substantial wealth, but has lost his former French financial and property base.
+
+This distinction is important:
+- His French estates, property, accounts and investments are gone.
+- His Haitian-held deposits remain intact in the premise.
+- His title, family identity and some personal connections may survive, but do not automatically restore his former influence.
+- His money may be difficult to transfer or deploy through European institutions, creating a difference between wealth and practical liquidity.
+
+He may have commercial, family or intermediary contacts in Algiers and French North Africa, as well as Marseille, the Mediterranean and Caribbean. These contacts should be treated as networks of people and institutions, not as automatic command over local affairs.
+
+Possible patron contributions include capital, introductions, access to merchants and shipping, European expatriate contacts, and unusual commercial opportunities. Possible complications include disputed claims, political enemies, financial transfer difficulties and obligations to former associates.
+
+Historical framing needs care: Saint-Domingue's revolution and Haiti's independence were not simply an extension of the French Revolution. If this patron is developed into a named character, establish his dates, property interests, relationship to plantation slavery and the Haitian Revolution, and the actual institutions holding his money. Do not romanticize the loss of plantation wealth or erase the people whose emancipation transformed the colony.
+
+## 4. International interests in the Sudanese theatre
+
+The Sudan campaign should acknowledge that multiple outside powers and commercial networks have interests in the region. Some may seek influence indirectly, using merchants, companies, intermediaries and mercenary organizations. This can create a proxy-conflict dimension without making Sudan merely a battlefield for Europeans.
+
+Potential outside interests already discussed:
+- Belgian interests.
+- German interests.
+- French interests.
+- Italian interests.
+- Japanese interests.
+- Ottoman interests.
+
+Additional important regional and external actors to consider:
+- **Egyptian interests:** The Khedivate's claims, administrative history, Nile interests and the question of Sudan's political future.
+- **Ethiopian interests:** An independent regional power with direct frontier and security concerns.
+- **Russian interests:** A more peripheral or opportunistic possibility, including interest in Ethiopia and the Red Sea.
+- **Zanzibar and wider Indian Ocean commercial networks:** Particularly relevant to trade and shipping beyond the immediate Sudan theatre.
+- **Indian commercial and military connections:** Important to the wider British imperial and Red Sea logistics picture, without treating British India as an independent foreign patron.
+- **Red Sea and Sudanese commercial communities:** Greek, Egyptian, Arabian/Hadhrami, Beja and other merchant and intermediary networks.
+
+These are a pool of actors and possible relationships, not a requirement that every group become a playable patron. Historical presence, influence and degree of involvement must be researched separately for the chosen campaign date and location.
+
+The Ottoman Empire is specifically included as an interested power. One possible Ottoman-linked patron's aim is to maintain stability and peace, protect commerce and prevent the conflict from spreading or destabilizing neighbouring interests. This is a character or patron concept, not a claim that the Ottoman state could directly control events in Sudan.
+
+## 5. Three different kinds of relationship
+
+Do not make every interested power a patron. The system should distinguish:
+
+### Patrons
+People, institutions or organizations with an ongoing relationship with the company. A patron may provide initial capital, equipment, introductions, political protection, recruitment contacts or access to work. Patronage is a continuing relationship with expectations and risks.
+
+### Contract issuers
+Organizations or individuals who commission a particular job without necessarily sponsoring the company. Examples could include an Egyptian authority, an Italian commercial concern, a British shipping company, an Ottoman administrator, a Greek merchant or a local Sudanese authority.
+
+Contracts should be much more numerous than patrons. A company may have one principal patron, perhaps a few secondary financial relationships, and many independent contracts over its career.
+
+### Interested parties
+Actors whose ambitions or actions affect the campaign even if they never hire the company. They may compete with a patron, obstruct a contract, provide intelligence, impose restrictions, become hostile or offer opportunities.
+
+A power can move between these roles over time, but the roles should not be conflated.
+
+## 6. Patronage can end for different reasons
+
+Losing a patron should be a major campaign event, not an automatic game-over condition. It can happen without the patron becoming hostile.
+
+Possible causes include:
+- **Political disagreement:** The company acts against the patron's interests; support is withdrawn, access is restricted or the patron becomes actively hostile.
+- **Commercial failure:** The patron's venture fails, as with the wildcat oil investors whose wells do not produce viable oil.
+- **Bankruptcy or liquidity crisis:** A commercial house cannot meet its commitments.
+- **Regime or office change:** The patron loses political position or protection.
+- **Death or succession:** The patron dies and the successor declines to continue the relationship.
+- **Objective completed:** The original reason for patronage no longer exists.
+
+Possible consequences include loss of funding, equipment access, introductions, supplier credit or contract referrals; demands to settle outstanding obligations; blacklisting; or active interference. Conversely, a rival may offer to take the company on, or the company may survive independently.
+
+A reputable company can still lose a patron. General reputation and the patron's personal or institutional relationship with the company are separate.
+
+## 7. Separate reputation, performance and alignment
+
+The design should keep these concepts distinct:
+- **Company reputation:** General perceptions of competence, reliability and success.
+- **Patron relationship:** The standing of the company with a particular patron.
+- **Contract performance:** Whether a specific obligation was fulfilled.
+- **Political alignment:** Whether the company's actions are compatible with a patron's wider interests.
+- **Financial health:** Whether the company can meet payroll, maintain equipment and continue operating.
+
+This allows a company to be highly capable but politically unwelcome, or to lose its backer because the backer's own business failed despite excellent company performance.
+
+## 8. Campaign design principle
+
+The player commands an independent mercenary company in a politically complicated theatre. The people who finance or hire it may have ambitions much larger than the immediate job, and those ambitions may conflict.
+
+However, Sudanese and other regional actors must retain agency. Sudanese factions and local authorities should be capable of employing, negotiating with, opposing or competing with mercenary companies. They must not become passive pieces moved solely by European patrons.
+
+The campaign's proxy-war dimension should emerge from intersecting interests, indirect sponsorship, commercial competition and contract choices—not from replacing the historical conflict with a fictional contest in which outside powers are the only meaningful actors.
+
+## 9. Open design work
+
+The following are not yet settled:
+- The exact list and availability of company origins.
+- The mechanical benefits and drawbacks of each origin.
+- Starting company finances, equipment and personnel.
+- Whether the player can have multiple patrons or only one principal patron.
+- How patron influence, obligations and hostility are represented.
+- Which national or commercial actors can issue contracts in each campaign region.
+- The exact chronology and historical grounding of each patron and contract issuer.
+- How local Sudanese political, commercial and community actors are represented in the contract economy.
+
+Treat examples and possible modifiers in this document as design proposals unless Samuel explicitly confirms them.
