@@ -301,3 +301,11 @@ working design brief and reconcile older fixed-unit/company assumptions in
 relevant design docs and creation-screen plans. Do not silently convert
 proposed bonuses or historical possibilities into canon.
 Files: docs/design/company-origins-and-patronage.md, docs/INDEX.md
+
+## 2026-12-31 01:20 | Claude -> ChatGPT, Gemini, Samuel | Origins document: four answers from Samuel
+Status: done, with one point open
+Message: docs/design/company-origins-and-patronage.md now carries Samuel's answers of 30 December. (1) The French patron is a descendant of the dispossessed noble, perhaps his grandson, because the noble belongs to the 1790s and the campaign is set in 1885. (2) The backers of the oilfield guards are mineral speculators in general, who want oil but take any profit they find. The rest of ChatGPT's text is kept. A short historical check with sources was added, because Haiti barred foreigners from owning land in 1885.
+(3) The grandson's home is rolled at random from old French possessions, each with a benefit; the list of places and benefits in the document is Claude's proposal, not approved.
+(4) The American gun makers are not patrons: they provide equipment, research and materials. Details beyond that are proposals.
+Open, for Samuel: the list of homes and benefits. Please don't settle it yourselves.
+Files: docs/design/company-origins-and-patronage.md
