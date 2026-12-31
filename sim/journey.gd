@@ -17,6 +17,7 @@ var ground: Dictionary
 ## spare = marching left over from yesterday, too little for the next square.
 var s: Dictionary
 var path := SAVE                   # "" = never written (tests, tools and forecasts)
+var company: WeakRef = null        # to the WorldCampaign whose money and people these are, if any
 var _star: AStarGrid2D
 var _route: Array[Vector2i] = []   # squares still to walk
 var _careful := false              # a forecast: count no well that might be dry
@@ -44,15 +45,20 @@ static func load_saved(d: GameData, save_path := SAVE) -> Journey:
 		return null
 	var j := Journey.new()
 	j._open(d, save_path)
-	j.s = json.data
+	return j if j._resume(json.data) else null
+
+
+## Goes on from this state, as it came out of a file. False if it makes no sense on this map.
+func _resume(state: Dictionary) -> bool:
+	s = state
 	for key in ["seed", "day", "water", "supplies", "money", "men", "strain"]:     # JSON has no whole numbers
-		j.s[key] = int(j.s[key])
+		s[key] = int(s[key])
 	for key in ["at", "goal"]:
-		j.s[key] = j.s[key].map(func(v): return int(v))
-	if not j.can_stand(j.at()) or not (j.s["goal"].is_empty() or j.can_stand(j.goal())):
-		return null
-	j._plan()
-	return j
+		s[key] = s[key].map(func(v): return int(v))
+	if not can_stand(at()) or not (s["goal"].is_empty() or can_stand(goal())):
+		return false
+	_plan()
+	return true
 
 
 func _open(d: GameData, save_path: String) -> void:
@@ -76,7 +82,18 @@ static func _ground(key: String) -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string("%s/map/%s.json" % [GameData.DATA_DIR, key]))
 
 
+func _owner() -> WorldCampaign:
+	return null if company == null else company.get_ref()
+
+
+func money() -> int:
+	return s["money"] if _owner() == null else _owner().s["money"]
+
+
 func save() -> void:
+	if _owner() != null:
+		_owner().save()
+		return
 	if path == "":
 		return
 	var f := FileAccess.open(path, FileAccess.WRITE)
@@ -255,13 +272,13 @@ func market() -> bool:
 
 ## How many of these days of food the company can pay for and carry.
 func can_buy(days: int) -> int:
-	return maxi(0, mini(mini(days, int(def["supply_days"]) - s["supplies"]), s["money"] / int(def["supply_price"]))) if market() else 0
+	return maxi(0, mini(mini(days, int(def["supply_days"]) - s["supplies"]), money() / int(def["supply_price"]))) if market() else 0
 
 
 func buy(days: int) -> int:
 	var n := can_buy(days)
 	s["supplies"] += n
-	s["money"] -= n * int(def["supply_price"])
+	(s if _owner() == null else _owner().s)["money"] -= n * int(def["supply_price"])
 	save()
 	return n
 
@@ -331,7 +348,7 @@ func _wear(thirsty: bool, hungry: bool, resting: bool) -> void:
 	s["strain"] = clampi(s["strain"], 0, int(st["most"]))
 	if (thirsty or hungry) and s["strain"] >= int(st["die_at"]) and s["men"] > int(st["keep"]):
 		s["men"] -= 1
-		s["news"].append("A man has died on the march.")
+		s["news"].append("%s has died on the march." % ("A man" if _owner() == null else _owner().lose_man()))
 
 
 ## fit, worn (slower) or dying.
@@ -363,6 +380,28 @@ func forecast() -> Dictionary:
 		if out["hungry_day"] == 0 and j.s["news"].has("There was no food today."):
 			out["hungry_day"] = out["days"]
 	return out
+
+
+## The shortest way between two squares, without the first.
+func path_between(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	return _star.get_id_path(from, to).slice(1)
+
+
+## About how many days the company needs to get there, 0 if it is there.
+func days_to(key: String) -> int:
+	if here() == key:
+		return 0
+	var sum := 0.0
+	var from := at()
+	for c in path_between(at(), place_at(key)):
+		sum += _step_cost(from, c)
+		from = c
+	return maxi(1, ceili((sum - float(def["push_on"])) / march()))
+
+
+## Finds out about a doubtful well without going there.
+func reveal(key: String) -> void:
+	s["tested"][key] = _test(key)
 
 
 ## The nearest place, by days on foot, where there is certain to be water: "" if none.

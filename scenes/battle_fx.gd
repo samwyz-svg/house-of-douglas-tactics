@@ -231,8 +231,9 @@ func blast(at: Vector3, radius: float) -> void:
 	_burst(at, 30, 3.6, Color(0.55, 0.5, 0.44, 0.75), 1.6 * big, 3.6 * big, Vector3.UP, 70.0, 0.8 * big, 2.6 * big, Vector3(0.3, 0.5, 0.1), 1.5)
 
 
-func toss(from: Vector3, to: Vector3, seconds: float) -> void:
-	var stick := MeshInstance3D.new()
+## model: what flies, if not a stick of dynamite. arc: how high, as a share of the usual.
+func toss(from: Vector3, to: Vector3, seconds: float, model: PackedScene = null, arc := 1.0) -> void:
+	var stick: Node3D = MeshInstance3D.new() if model == null else model.instantiate()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.04
 	cm.bottom_radius = 0.04
@@ -240,9 +241,11 @@ func toss(from: Vector3, to: Vector3, seconds: float) -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color("a03a28")
 	cm.material = m
-	stick.mesh = cm
+	if model == null:
+		(stick as MeshInstance3D).mesh = cm
 	add_child(stick)
-	var high := 1.0 + from.distance_to(to) * 0.18
+	stick.rotation.y = atan2(to.x - from.x, to.z - from.z)
+	var high := (1.0 + from.distance_to(to) * 0.18) * arc
 	var tw := create_tween()
 	tw.tween_method(func(k: float):
 		stick.position = from.lerp(to, k) + Vector3(0, high * 4.0 * k * (1.0 - k), 0)

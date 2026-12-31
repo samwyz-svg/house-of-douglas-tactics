@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2bqmvrdc3sng"
-path="res://.godot/imported/nco_ozaawindib.png-bc2afb3040290e8e8a816b1b982ff8fc.ctex"
+uid="uid://ctylhi3mi6bvp"
+path="res://.godot/imported/pack_camel_2.png-872bc53dcb40596aceb70179224837dc.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "b470626c8264e7709202c39421fd1782"
 }
 
 [deps]
 
-source_file="res://art/portraits/nco_ozaawindib.png"
-dest_files=["res://.godot/imported/nco_ozaawindib.png-bc2afb3040290e8e8a816b1b982ff8fc.ctex"]
+source_file="res://art/map/pieces/pack_camel_2.png"
+dest_files=["res://.godot/imported/pack_camel_2.png-872bc53dcb40596aceb70179224837dc.ctex"]
 
 [params]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

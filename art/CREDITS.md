@@ -56,6 +56,9 @@ docs/reference/research_notes/spear_lengths.md (thrusting 2.2 m, rider 2.9 m).
 ## Characters (earlier kit work, not loaded by the battle)
 See the README in each `art/models/*` folder (Quaternius CC0 base, Poly Haven CC0 fabrics).
 
+`hand_axe.glb`, `leather_shield.glb` and `maple_patch.glb` in `art/units`: made by Claude in code
+(tools/make_scout_kit.gd, 30 Dec 2026), no outside material.
+
 `art/units/dsl_cx.glb`: made by Claude in code (tools/make_dsl_cx.gd), no
 third-party source. Provisional look for the Ottawa Scouts' DSL-CX repeating
 pneumatic crossbow (no canon drawing exists), about 0.94 m long, about 1.2k
@@ -152,3 +155,4 @@ Anglo-Egyptian Sudan*, vol. 2 (survey of 1897-98). `art/map/suakin_cover.png` (w
 | `terraced_house.glb` | Terraced Adobe House | togaykurtulus | https://www.meshy.ai/posts/019ec7a5-98c6-7d1f-a282-51496ed64b45 |
 | `adobe_house.glb` | Rustic Adobe House Facade (flat roof added in code) | Maya Hobbs | https://www.meshy.ai/posts/rustic-adobe-house-facade-01a1fa84-2f3f-7214-99f0-2a5ac3e73163 |
 | `stone_well.glb` | circular grey stone well base | see page | https://www.meshy.ai/posts/circular-grey-stone-well-base-01a20d1e-4e80-72ce-8cfd-8cfafab85c4b |
+| `pack_camel.glb` | Desert nomad camel with bag | see page | https://www.meshy.ai/posts/desert-nomad-camel-with-bag-01a25a2b-9168-7129-9596-b4e70d79a55f |

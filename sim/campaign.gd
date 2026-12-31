@@ -68,7 +68,7 @@ func _restore(d: GameData, settings: Dictionary, save_path: String) -> bool:
 	if not FileAccess.file_exists(save_path):
 		return false
 	var json := JSON.new()
-	if json.parse(FileAccess.get_file_as_string(save_path)) != OK or typeof(json.data) != TYPE_DICTIONARY:
+	if json.parse(_renamed(FileAccess.get_file_as_string(save_path))) != OK or typeof(json.data) != TYPE_DICTIONARY:
 		return false
 	for key in ["seed", "battle", "wins", "money", "surgeon", "stores", "broken", "last", "people"]:
 		if not json.data.has(key):
@@ -106,6 +106,11 @@ func _restore(d: GameData, settings: Dictionary, save_path: String) -> bool:
 	return true
 
 
+## Saves from before 30 Dec 2026 have the scouts' sergeant under his old name.
+static func _renamed(text: String) -> String:
+	return text.replace("nco_ozaawindib", "nco_lavalley").replace("Ozaawindib", "Lavalley")
+
+
 func save() -> void:
 	if path == "":
 		return
@@ -136,9 +141,24 @@ func ending() -> String:
 	return def["broken"] if s["broken"] else def["endings"][s["wins"]]
 
 
+## What wounds are counted in: here, battles.
+func now() -> int:
+	return s["battle"]
+
+
+## When someone wounded today is fit again, by the count of now(): he misses the next battle.
+func _healed() -> int:
+	return now() + 2
+
+
+## What is paid out right after a battle.
+func _wages_due() -> int:
+	return wages()
+
+
 ## "fit", "wounded" or "dead", as things stand before the next battle.
 func state(p: Dictionary) -> String:
-	return "dead" if p["dead"] else ("wounded" if p["back"] > s["battle"] else "fit")
+	return "dead" if p["dead"] else ("wounded" if p["back"] > now() else "fit")
 
 
 func people(trade: String, wanted_state := "") -> Array:
@@ -680,11 +700,11 @@ func finish(sim: BattleSim) -> Dictionary:
 				p["dead"] = true
 				report["dead"].append(p["name"])
 			else:
-				p["back"] = s["battle"] + 2
+				p["back"] = _healed()
 				report["wounded"].append(p["name"])
 	report["bonus"] = {"pay": int(spec["pay_won"]) * extra["pay_pct"] / 100, "xp": extra["xp"], "names": extra["names"]}
 	report["pay"] = int(spec["pay_won" if won else "pay_lost"]) + report["bonus"]["pay"]
-	report["wages"] = wages()
+	report["wages"] = _wages_due()
 	s["money"] += report["pay"] - report["wages"]
 	s["wins"] += 1 if won else 0
 	s["battle"] = length() if not won and def["on_defeat"] == "end" else s["battle"] + 1

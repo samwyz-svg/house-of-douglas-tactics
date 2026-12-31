@@ -25,7 +25,7 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 
 ## ChatGPT (concept art)
 
-- [?] G1. (Delivered 2026-12-19 in `art/characters/pack2/`; waiting on Samuel: First Ontario vs House look, scout's name.) Portraits of the two House heroes, matching
+- [?] G1. (Delivered 2026-12-19 in `art/characters/pack2/`; waiting on Samuel: Ottawa Scouts vs House look, scout's name.) Portraits of the two House heroes, matching
       `docs/art/style-reference-portrait.png`.
       Square PNG, 1024 px, plain background. Suggest a name and role for each.
 - [x] G2. (Delivered, `art/characters/pack2/reference_sheets/uniform_reference_g2.png` and `field_art/rifleman_field_pose.png`.) Uniform reference sheet: front, side and back of one House rifleman
@@ -33,8 +33,8 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 - [?] G3. (Delivered 2026-12-19 to Samuel, not yet in the repo. Redo: pack 2 has a maple-leaf insignia sheet, no winged-heart sheet.) House emblem sheet: red winged heart, flat colour, on transparent or
       plain background, plus a patch and a painted-on version.
       Samuel, 2026-12-19: the winged heart is the House of Douglas emblem only.
-      It is not the emblem of the unit pack 2 calls "First Ontario".
-- [?] G6. (Delivered 2026-12-19: Flintward, Brackenwatch, Greyfen, Thornwake, Ashenford. Samuel picks.) Replacement identity for the "First Ontario" unit. A real unit has that
+      It is not the emblem of the scouts.
+- [?] G6. (Delivered 2026-12-19: Flintward, Brackenwatch, Greyfen, Thornwake, Ashenford. Samuel picks.) (Settled 2026-12-30: they are the Ottawa Scouts.) Replacement identity for the scouts. A real unit has the
       name and history, so the name and the maple-leaf-and-field-grey look are
       retired as canon. Propose five original unit names (no real regiment,
       no real place-name pairing with a regiment number) and one distinct unit

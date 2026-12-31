@@ -68,7 +68,7 @@ static func _whole(v: Variant) -> Variant:
 
 
 func _rng(salt: int) -> SimRng:
-	return SimRng.new(SimRng.mix(s["seed"]) ^ SimRng.mix(s["battle"] * 7919 + salt))
+	return SimRng.new(SimRng.mix(s["seed"]) ^ SimRng.mix(now() * 7919 + salt))
 
 
 func ending() -> String:
@@ -118,12 +118,18 @@ func _new_offers() -> void:
 	s["offers"] = []
 	var rng := _rng(0x0FFE)
 	for side in ["british", "villages", "merchant"]:
-		if s["favor"].get(side, 0) <= int(def["shun_at"]):
-			continue
-		var could: Array = def["offers"].filter(func(o): return o["employer"] == side and int(o["status"]) <= status())
-		# Work that suits the company's name, and not what was on the table last time.
-		var best: Array = could.filter(func(o): return int(o["status"]) >= status() - 1 and not before.has(o["key"]))
-		s["offers"].append(_whole((could if best.is_empty() else best)[rng.range_int((could if best.is_empty() else best).size())].duplicate(true)))
+		if s["favor"].get(side, 0) > int(def["shun_at"]):
+			s["offers"].append(_pick(side, before, rng))
+
+
+## Something this employer might ask for: work that suits the company's name, and not
+## what was on the table last time.
+func _pick(side: String, before: Array, rng: SimRng) -> Dictionary:
+	var could: Array = def["offers"].filter(func(o): return o["employer"] == side and int(o["status"]) <= status())
+	var best: Array = could.filter(func(o): return int(o["status"]) >= status() - 1 and not before.has(o["key"]))
+	if best.is_empty():
+		best = could
+	return _whole(best[rng.range_int(best.size())].duplicate(true))
 
 
 ## What signing on these terms would mean: {pay_won, pay_lost, favor: {side: by}}.
@@ -217,8 +223,9 @@ func finish(sim: BattleSim) -> Dictionary:
 	if sim.outcome == BattleSim.ONGOING or _sent.is_empty():
 		return s["last"]
 	var c: Dictionary = s["contract"]
-	for p in s["people"]:                     # whoever was away is back
-		p.erase("away")
+	for p in s["people"]:
+		if p["back"] <= now() + 1:            # whoever was away for this one is back
+			p.erase("away")
 	s["surgeon"] = s["surgeon"] or s["staff"].has("doctor")
 	var report := super(sim)
 	s["news"] = []

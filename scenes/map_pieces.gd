@@ -27,6 +27,27 @@ static func company() -> Node3D:
 	return piece
 
 
+## Three loaded camels nose to tail and the man who leads them.
+static func caravan() -> Node3D:
+	var piece := Node3D.new()
+	for i in 3:
+		var camel := _house(piece, "pack_camel", Vector3(0.08 * (i % 2), 0, 0.2 - i * 1.15), 1.05, 0)
+		camel.remove_from_group("map_house")
+	return piece
+
+
+## A flag at a place where there is work, in the employer's colour. Signed: with a gold ring.
+static func flag(colour: Color, signed: bool) -> Node3D:
+	var piece := Node3D.new()
+	_part(piece, _disc(0.42, 0.1), Vector3(0, 0.05, 0), Color("ffd24a") if signed else Color("2a211a"), signed)
+	_part(piece, _box(0.07, 2.6, 0.07), Vector3(0, 1.3, 0), Color("4a3422"))
+	var cloth := PrismMesh.new()
+	cloth.size = Vector3(0.75, 1.15, 0.04)
+	var c := _part(piece, cloth, Vector3(0.6, 2.2, 0), Color.from_hsv(colour.h, minf(1.0, colour.s * 1.9), colour.v * 0.85), true)
+	c.rotation_degrees.z = -90
+	return piece
+
+
 const MODELS := "res://art/map/pieces/%s.glb"
 ## Buildings of each kind of place: model, across, down, width in miles, turn in degrees.
 const HOUSES := {

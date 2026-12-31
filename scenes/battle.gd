@@ -487,12 +487,15 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	fig.setup(_model_for(u), u.kind == "riders", faces[0] if not faces.is_empty() else "")
 	if data.units[u.key].has("dressings"):
 		fig.add_medic_kit()
-	if not u.shield.is_empty():
+	if u.slung.is_empty() and not u.shield.is_empty():
 		fig.carry_shield()
 	for i in range(1, u.members):
 		var own := u.weapons.filter(func(e): return not e.has("gun"))
 		var gun: Dictionary = own[1 if own.size() > 1 and not own[1]["w"].get("sidearm", false) else 0]
 		fig.add_mate("house_rifleman", gun["key"], faces[i] if i < faces.size() else "")
+	if not u.slung.is_empty():
+		for f in [fig] + fig.mates:
+			f.add_scout_kit()
 	_arm(fig, u)
 	# Start facing the fight: the House looks west and south, enemies east and north.
 	if u.kind == "horse":
@@ -533,6 +536,12 @@ func _make_figure(u: BattleSim.Unit) -> void:
 
 ## What he carries: a gun in both hands, or a sword with a pistol in the other hand.
 func _arm(fig: UnitFigure, u: BattleSim.Unit) -> void:
+	if not u.slung.is_empty():
+		var thrown := u.standing() - u.axes               # the leader throws first
+		fig.scout_arms(u.weapon()["key"], not u.shield.is_empty(), thrown <= 0)
+		for i in fig.mates.size():
+			fig.mates[i].scout_arms(fig.mates[i].gun_key, not u.shield.is_empty(), thrown <= i + 1)
+		return
 	if u.weapons.is_empty() or (u.side == BattleSim.HOUSE and not u.melee.is_empty()):
 		fig.hold(u.melee.get("key", ""))
 		if not u.weapons.is_empty():
@@ -629,6 +638,10 @@ func _state_words(u: BattleSim.Unit) -> PackedStringArray:
 		out.append("on watch")
 	if u.guarded:
 		out.append("holding")
+	if u.unseen:
+		out.append("unseen")
+	if not u.slung.is_empty() and not u.shield.is_empty():
+		out.append("shield up")
 	if u.in_cover:
 		out.append("in cover")
 	if u.aimed:
@@ -834,7 +847,7 @@ func _build_ui() -> void:
 	_deploy_bar.offset_bottom = -16
 	_deploy_bar.add_theme_constant_override("separation", 10)
 	layer.add_child(_deploy_bar)
-	for spec in [["menu", "Other battle" if BattleChoice.campaign == null else "Back to camp"], ["units", "Choose squads"], ["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
+	for spec in [["menu", "Other battle" if BattleChoice.campaign == null else _back_text()], ["units", "Choose squads"], ["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
 		var b := Button.new()
 		b.text = spec[1]
 		b.custom_minimum_size = Vector2(160, 44)
@@ -882,7 +895,7 @@ func _build_ui() -> void:
 	again.visible = BattleChoice.campaign == null
 	eb.add_child(again)
 	var other := Button.new()
-	other.text = "Set up another battle" if BattleChoice.campaign == null else "Back to camp"
+	other.text = "Set up another battle" if BattleChoice.campaign == null else _back_text()
 	other.custom_minimum_size = Vector2(0, 44)
 	other.pressed.connect(_to_muster)
 	eb.add_child(other)
@@ -919,7 +932,12 @@ func _bar_button(parent: Control, key: String, text: String, size: Vector2, font
 
 
 func _to_muster() -> void:
-	get_tree().change_scene_to_file("res://scenes/muster.tscn" if BattleChoice.campaign == null else "res://scenes/camp.tscn")
+	var to := "muster" if BattleChoice.campaign == null else ("world_map" if BattleChoice.campaign is WorldCampaign else "camp")
+	get_tree().change_scene_to_file("res://scenes/%s.tscn" % to)
+
+
+func _back_text() -> String:
+	return "Back to the map" if BattleChoice.campaign is WorldCampaign else "Back to camp"
 
 
 func _panel() -> PanelContainer:
@@ -1210,7 +1228,7 @@ func _update_abilities(can_act: bool) -> void:
 		var a: Dictionary = data.abilities[key]
 		var heroic: bool = a.get("heroic", false)
 		var b := Button.new()
-		b.text = "%s\n[%s]  %s" % [a["name"], "G" if i < 0 else "5" if heroic else {"cut_thorn": "T", "set_fire": "H"}[key] if a.get("when_possible", false) else str(i + 1 if i < 4 else i + 2), _ability_cost(a)]
+		b.text = "%s\n[%s]  %s" % [a["name"] if key != "shield" else "Shield up" if _selected.shield.is_empty() else "Sling shield", "G" if i < 0 else "5" if heroic else {"cut_thorn": "T", "set_fire": "H"}[key] if a.get("when_possible", false) else str(i + 1 if i < 4 else i + 2), _ability_cost(a)]
 		if heroic:
 			b.add_theme_color_override("font_color", Color("ffd24a"))
 		var many := choices.size() > 6                       # a tight fit between the corner buttons
@@ -1634,6 +1652,8 @@ func _shot_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 		t += "   " + sim.stance_rule(u.stance)["name"].to_lower()
 	if not sim.can_see(u, target):
 		t += "   no clear sight"
+	if u.unseen:
+		t += "\nUnseen: this shot is an ambush"
 	if e["mag"] <= 0:
 		t += "\nEmpty: reload first [F]"
 	elif cost > u.ap:
@@ -1657,7 +1677,7 @@ func _asked_text(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
 
 ## Everything his answer depends on.
 func _ask_key(u: BattleSim.Unit, target: BattleSim.Unit) -> String:
-	return str([u.id, u.cell, u.wi, u.weapon()["mag"] if not u.weapons.is_empty() else 0, u.ap, u.aimed, u.stance, u.in_cover, u.shots_this_turn, u.hurt_arms, u.standing(), u.suppression,
+	return str([u.id, u.cell, u.wi, u.weapon()["mag"] if not u.weapons.is_empty() else 0, u.ap, u.aimed, u.stance, u.in_cover, u.shots_this_turn, u.hurt_arms, u.standing(), u.suppression, u.unseen,
 		target.id, target.cell, target.hp, target.posture(), sim.turn])
 
 
