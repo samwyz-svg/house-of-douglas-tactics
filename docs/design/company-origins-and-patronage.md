@@ -40,29 +40,42 @@ Possible gameplay expression (ideas, not approved numerical modifiers):
 
 ### Economic vulnerability
 
-The original backer could be a consortium of wildcat oil investors. Their funding depends on the commercial venture, not on an enduring political or personal attachment to the company.
+**Decided by Samuel, 30 December 2026:** the backers are mineral speculators in general. "They WANT oil but will take any profit to be found." A dry well is a setback, but another paying mineral find can keep them interested. Their funding depends on the commercial venture, not on an enduring political or personal attachment to the company.
 
-If successive wells fail to produce commercially viable oil, drilling costs mount, equipment is lost, or investors lose confidence, the money can simply stop. The patron need not become an enemy or blame the company: the underlying business has failed.
+If successive wells fail to produce commercially viable oil and nothing else worth selling turns up, drilling costs mount, equipment is lost, or investors lose confidence, the money can simply stop. The patron need not become an enemy or blame the company: the underlying business has failed.
 
 This creates a distinct starting pressure. The company may need to diversify into ordinary contracts, secure another investor, preserve cash or become independent before its initial funding runs out.
 
-## 3. Example patron: dispossessed French aristocrat
+**Open:** whether American gun makers join later as sponsors. An earlier draft (`docs/design/american-company.md` on branch `claude/godot-units-turns`) has them backing this origin from the start.
 
-Another proposed patron is a French aristocrat with family wealth and property in Paris who was away visiting or managing family interests in Saint-Domingue when events in France and the Caribbean transformed his position.
+## 3. Example patron: grandson of a dispossessed French aristocrat
 
-His Parisian accounts and French assets are lost, but funds held in Haiti remain available to him. He is therefore not simply a penniless exile: he retains substantial wealth, but has lost his former French financial and property base.
+**Direction from Samuel, 30 December 2026:** the patron is a descendant of the dispossessed noble, "perhaps his grandson". The noble himself belongs to the 1790s, about 90 years before the 1885 campaign.
+
+**The grandfather.** A French aristocrat with family wealth and property in Paris, born around 1760, who was away visiting or managing family interests in Saint-Domingue when events in France and the Caribbean transformed his position. The family lost its French estates, property, accounts and investments, and then its property in the colony.
+
+**The grandson, the patron.** Born around 1830 to 1850, so about 35 to 55 in 1885. He inherits the title, the family story and what money was saved or recovered. He has substantial wealth, but not the family's former French financial and property base.
 
 This distinction is important:
-- His French estates, property, accounts and investments are gone.
-- His Haitian-held deposits remain intact in the premise.
-- His title, family identity and some personal connections may survive, but do not automatically restore his former influence.
+- His title, family identity and some personal connections may survive, but do not automatically restore the family's former influence.
 - His money may be difficult to transfer or deploy through European institutions, creating a difference between wealth and practical liquidity.
+
+**Open, for Samuel:** where the family lives and where its money comes from. The first draft had money kept in Haiti. The history below makes a family living on Haitian estates unlikely, so the leading choices are:
+- **France:** the family returned and lives on its indemnity payments, invested since.
+- **Louisiana:** the family fled with other refugees and rebuilt there. This also puts it near the oilfield guards of section 2.
+
+### Historical check
+- Haiti's 1805 constitution barred white men of any nation from owning property there, and confiscated property that had belonged to white Frenchmen ([text, articles 12 and 13 and general disposition 12](https://www.college.columbia.edu/sites/default/files/1805%20Haitian%20Constitution.pdf)). The wording changed in later constitutions.
+- The bar on foreigners owning land still held in the campaign's own year. Haiti's secretary of state wrote on 26 October 1885 that nobody but a Haitian could own estates there "under any title whatsoever" ([US diplomatic papers, 1885](https://history.state.gov/historicaldocuments/frus1885/d384)). The [1918 constitution](https://history.state.gov/historicaldocuments/frus1918/d478a) gave foreign residents that right.
+- France made Haiti pay for its independence from 1825. Some 8,000 former colonists, or their heirs and assignees, were compensated, at first set at a tenth of the 1789 value of their property and later cut ([French national library](https://heritage.bnf.fr/france-ameriques/en/haiti-independence-debt-article)). This money came from Haitians, many of them freed from slavery or their descendants, and the game should not present it as a harmless inheritance.
+- A French law of 27 April 1825 separately compensated owners whose property in France had been confiscated ([University of Toulouse Capitole](https://publications.ut-capitole.fr/id/eprint/32844/1/Article%20colloque%20AFHIP%20Biens%20des%20%C3%A9migr%C3%A9s.pdf)). Both payments could have reached this family.
+- More than 10,000 refugees from Saint-Domingue had reached New Orleans by early 1810: roughly a third white, a third free people of African descent and a third enslaved ([64 Parishes](https://64parishes.org/refugee-revolution)).
 
 He may have commercial, family or intermediary contacts in Algiers and French North Africa, as well as Marseille, the Mediterranean and Caribbean. These contacts should be treated as networks of people and institutions, not as automatic command over local affairs.
 
 Possible patron contributions include capital, introductions, access to merchants and shipping, European expatriate contacts, and unusual commercial opportunities. Possible complications include disputed claims, political enemies, financial transfer difficulties and obligations to former associates.
 
-Historical framing needs care: Saint-Domingue's revolution and Haiti's independence were not simply an extension of the French Revolution. If this patron is developed into a named character, establish his dates, property interests, relationship to plantation slavery and the Haitian Revolution, and the actual institutions holding his money. Do not romanticize the loss of plantation wealth or erase the people whose emancipation transformed the colony.
+Historical framing needs care: Saint-Domingue's revolution and Haiti's independence were not simply an extension of the French Revolution. If this patron is developed into a named character, establish his and his grandfather's dates, property interests, relationship to plantation slavery and the Haitian Revolution, and the actual institutions holding his money. Do not romanticize the loss of plantation wealth or erase the people whose emancipation transformed the colony.
 
 ## 4. International interests in the Sudanese theatre
 
@@ -111,7 +124,7 @@ Losing a patron should be a major campaign event, not an automatic game-over con
 
 Possible causes include:
 - **Political disagreement:** The company acts against the patron's interests; support is withdrawn, access is restricted or the patron becomes actively hostile.
-- **Commercial failure:** The patron's venture fails, as with the wildcat oil investors whose wells do not produce viable oil.
+- **Commercial failure:** The patron's venture fails, as with the mineral speculators whose wells and prospects yield nothing they can sell.
 - **Bankruptcy or liquidity crisis:** A commercial house cannot meet its commitments.
 - **Regime or office change:** The patron loses political position or protection.
 - **Death or succession:** The patron dies and the successor declines to continue the relationship.
