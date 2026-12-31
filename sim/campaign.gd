@@ -68,7 +68,7 @@ func _restore(d: GameData, settings: Dictionary, save_path: String) -> bool:
 	if not FileAccess.file_exists(save_path):
 		return false
 	var json := JSON.new()
-	if json.parse(FileAccess.get_file_as_string(save_path)) != OK or typeof(json.data) != TYPE_DICTIONARY:
+	if json.parse(_renamed(FileAccess.get_file_as_string(save_path))) != OK or typeof(json.data) != TYPE_DICTIONARY:
 		return false
 	for key in ["seed", "battle", "wins", "money", "surgeon", "stores", "broken", "last", "people"]:
 		if not json.data.has(key):
@@ -104,6 +104,11 @@ func _restore(d: GameData, settings: Dictionary, save_path: String) -> bool:
 		for key in p["stats"]:
 			p["stats"][key] = int(p["stats"][key])
 	return true
+
+
+## Saves from before 30 Dec 2026 have the scouts' sergeant under his old name.
+static func _renamed(text: String) -> String:
+	return text.replace("nco_ozaawindib", "nco_lavalley").replace("Ozaawindib", "Lavalley")
 
 
 func save() -> void:

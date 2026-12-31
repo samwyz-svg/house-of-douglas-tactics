@@ -149,14 +149,14 @@ The player's 4 to 6 units are a tactical slice of the House's 130-man Sudan deta
 | --- | --- | --- |
 | Detachment HQ | 6 | CO (unnamed), Lt Vale, CSM Hesketh, Sgt Bell, 2 orderlies |
 | 1st and 2nd Platoons | 27 each | 2 rifle sections of 12; fire teams of an LMG gunner plus 2 riflemen; 2 SPATS bearers per section |
-| Scout Section | 12 | First Nations and Métis core under Sgt Ozaawindib, with equal pay and full standing |
+| Scout Section | 12 | First Nations and Métis core under Sgt Lavalley, with equal pay and full standing |
 | Demolition and Pioneer | 8 | Pike, Morley, Sayer (all Royal Engineers) plus 5 sappers; 4 SPATS for breaching |
 | Heavy Weapons and Guard | 20 | VX-7 crew of 4, 4 compound LMG teams, magazine and water guard |
 | Support and Train | 30 | Transport, technical, signals, medical, water works, camp (off the battlefield) |
 
 ### What a battle deployment looks like
 
-The named NCOs and officers (Vale, Hesketh, Bell, Ozaawindib, Pike, Morley, Sayer) are the natural **heroes**. Everyone else fights in **teams**. A typical deployment of 5 units:
+The named NCOs and officers (Vale, Hesketh, Bell, Lavalley, Pike, Morley, Sayer) are the natural **heroes**. Everyone else fights in **teams**. A typical deployment of 5 units:
 
 | Unit | Drawn from | Weapons | Job in the fight |
 | --- | --- | --- | --- |
@@ -472,7 +472,7 @@ Both sides field a few elite units: small in number, genuinely skilled, and each
 
 ### The Ottawa Scouts
 
-The House's Scout Section (a First Nations and Métis core under Sgt Ozaawindib, with full standing and equal pay per the company files) are key specialists: the House's eyes, its silent killers and its flankers. In-game text keeps them tribe-neutral; their kit and abilities are a professional unit's equipment, not stereotype.
+The House's Scout Section (a First Nations and Métis core under Sgt Lavalley, with full standing and equal pay per the company files) are key specialists: the House's eyes, its silent killers and its flankers. In-game text keeps them tribe-neutral; their kit and abilities are a professional unit's equipment, not stereotype.
 
 **Design note: an updated woodland doctrine.** The scouts' fighting style is inspired by Huron-Wendat and allied methods of the French and Indian War era, brought up to date for 1898. Wendat fighters from Détroit and Sandusky helped defeat Braddock's column at the Monongahela in 1755 ([Wyandot people](https://en.wikipedia.org/wiki/Wyandot_people)). Canada's Department of National Defence describes that way of war, *la petite guerre*, as small groups using terrain to stay hidden, surprising or encircling the enemy, and withdrawing before a counterattack; fighters travelled light, bows stayed in use for surprise because gunfire alerted the enemy, and hatchets and clubs were used hand to hand ([DND history](https://www.canada.ca/en/department-national-defence/services/military-history/history-heritage/popular-books/aboriginal-people-canadian-military/warfare-pre-columbian-north-america.html)) \[S\]. The same source records Iroquoian warriors in 1609 wearing armour of wood and bark, and that firearms made open-field fighting too costly \[S\].
 

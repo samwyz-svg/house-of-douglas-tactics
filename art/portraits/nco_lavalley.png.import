@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2bqmvrdc3sng"
-path="res://.godot/imported/nco_ozaawindib.png-bc2afb3040290e8e8a816b1b982ff8fc.ctex"
+path="res://.godot/imported/nco_lavalley.png-c84fcbacc64e654cb1cfd465775d1af9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/portraits/nco_ozaawindib.png"
-dest_files=["res://.godot/imported/nco_ozaawindib.png-bc2afb3040290e8e8a816b1b982ff8fc.ctex"]
+source_file="res://art/portraits/nco_lavalley.png"
+dest_files=["res://.godot/imported/nco_lavalley.png-c84fcbacc64e654cb1cfd465775d1af9.ctex"]
 
 [params]
 

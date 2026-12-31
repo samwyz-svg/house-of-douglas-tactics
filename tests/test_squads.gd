@@ -135,7 +135,7 @@ func test_specialties() -> void:
 	_far(s, p[1], p[2])
 	check(tight < dir.call() * 0.85, "Bell's riflemen shoot tighter")
 
-	p = _pair("Sgt Ozaawindib", "Scout pair")
+	p = _pair("Sgt Lavalley", "Ottawa Scout pair")
 	check_eq(p[2].free_move_ap, 1, "scouts start the turn with a free move")
 
 	p = _pair("Sgt Pike", "Spats team")
@@ -162,7 +162,7 @@ func test_squad_abilities() -> void:
 	check(not s.use_ability(p[1], "ammunition_up", team).is_empty(), "his own")
 	check_eq(team.weapon()["mag"], team.weapon()["mag_max"], "loaded")
 	check_eq(team.ap, s.ap_per_turn, "for free")
-	p = _pair("Sgt Ozaawindib", "Rifle team")
+	p = _pair("Sgt Lavalley", "Rifle team")
 	check(not p[0].use_ability(p[1], "on_me").is_empty(), "On Me")
 	check_eq(p[2].free_move_ap, 2, "his team moves for free")
 

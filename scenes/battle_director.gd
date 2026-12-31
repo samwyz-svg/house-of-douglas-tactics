@@ -440,7 +440,12 @@ func _turn_first_shooter(beats: Array) -> void:
 
 func _take_aim(e: Dictionary, hold_s := UnitFigure.AIM_HOLD_S) -> void:
 	var fig := _figure(e["id"])
-	if int(e.get("man", 0)) == 0 and sim.units[e["id"]].melee.is_empty():
+	if e["weapon"] == "thrown_axe":
+		fig.hold(e["weapon"])
+		fig.face_dir(e["to"] - e["from"])
+		return
+	var by: BattleSim.Unit = sim.units[e["id"]]
+	if int(e.get("man", 0)) == 0 and (by.melee.is_empty() or not by.slung.is_empty()):
 		fig.hold(e["weapon"])           # on overwatch he may have drawn his pistol
 	fig.face_dir(e["to"] - e["from"])
 	fig.aim(e["to"] - e["from"], hold_s)
@@ -513,6 +518,8 @@ func _fire(shots: Array, results: Array) -> float:
 	var shooter: BattleSim.Unit = sim.units[e["id"]]
 	var fig := _figure(shooter.id)
 	_take_aim(e)
+	if e["weapon"] == "thrown_axe":
+		return _throw_axe(e, results)
 	var man := fig.man(int(e.get("man", 0)))
 	var heavy: bool = e["weapon"] in HEAVY_WEAPONS
 	man.kick(heavy)
@@ -536,6 +543,21 @@ func _fire(shots: Array, results: Array) -> float:
 	return delay
 
 
+## The axe leaves his hand as the blow would land. Returns when it hits.
+func _throw_axe(e: Dictionary, results: Array) -> float:
+	var fig := _figure(e["id"])
+	var wind_up := fig.strike(e["to"] - e["from"])
+	var flight := 0.35
+	_later(wind_up, func():
+		fig.hold("")
+		sound.shot(e["weapon"], fig.global_position)
+		fx.toss(e["from"], e["to"], flight, UnitFigure._scene("res://art/units/hand_axe.glb"), 0.3))
+	if not battle._hits_body(e["to"]):
+		_later(wind_up + flight, func(): sound.at("hit_ground", e["to"]))
+	_land_later(results, wind_up + flight, e["to"] - e["from"])
+	return wind_up + flight
+
+
 func _strike(e: Dictionary, results: Array) -> float:
 	var a := _figure(e["id"])
 	var b := _figure(e["target"])
@@ -543,6 +565,8 @@ func _strike(e: Dictionary, results: Array) -> float:
 	a.face_dir(dir)
 	if sim.units[e["target"]].alive:
 		b.face_dir(-dir)
+	if sim.units[e["id"]].axes > 0:
+		a.hold("hand_axe")
 	var delay := a.strike(dir)
 	if e.get("miss", false):
 		_later(delay, func():

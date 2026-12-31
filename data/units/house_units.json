@@ -11,9 +11,9 @@
     {"key": "spats_team", "name": "Spats team", "kind": "team", "cost": 30, "extra_man": {"cost": 10, "max_men": 3, "member": {"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}}, "support_fire": true, "nerve": 14, "abilities": ["overwatch", "stopping_blast", "take_cover"], "heroic": "grand_slam", "members": [
       {"role": "gunner", "weapon": "spats_25a", "armour": "buff_coat", "sidearm": "helical_pistol", "ammo": ["spats25_canister", "spats25_slug"]},
       {"role": "loader", "weapon": "express_mk1", "armour": "buff_coat"}]},
-    {"key": "scout_pair", "pool": "scout", "name": "Scout pair", "kind": "team", "cost": 25, "nerve": 16, "abilities": ["overwatch", "slip_away", "take_cover"], "heroic": "vanish", "members": [
-      {"role": "scout", "weapon": "dsl_cx", "armour": "buff_coat"},
-      {"role": "scout", "weapon": "express_mk1", "armour": "buff_coat"}]},
+    {"key": "scout_pair", "pool": "scout", "name": "Ottawa Scout pair", "kind": "team", "cost": 25, "nerve": 16, "scout": true, "cheaper": {"cut_thorn": {"ap": 2}}, "abilities": ["overwatch", "slip_away", "take_cover", "throw_axe", "shield"], "heroic": "vanish", "members": [
+      {"role": "scout", "weapon": "dsl_cx", "armour": "buff_coat", "axe": "hand_axe", "shield": "leather_shield"},
+      {"role": "scout", "weapon": "express_mk1", "armour": "buff_coat", "axe": "hand_axe", "shield": "leather_shield"}]},
     {"key": "medic", "name": "Medic", "kind": "hero", "cost": 15, "nerve": 14, "stats": {"ranged_accuracy": 10, "ranged_defense": 14, "melee_accuracy": 9, "melee_defense": 11, "toughness": 12, "stamina": 15, "grit": 16, "stealth": 12, "awareness": 14}, "dressings": 4, "about": "Keeps men alive, now and after the battle.", "abilities": ["overwatch", "take_cover", "patch_up", "save_life"], "heroic": "no_man_left", "members": [
       {"role": "medic", "weapon": "helical_pistol", "armour": "buff_coat"}]},
     {"key": "engineer", "name": "Engineer", "kind": "hero", "cost": 30, "nerve": 14, "stats": {"ranged_accuracy": 11, "ranged_defense": 14, "melee_accuracy": 11, "melee_defense": 12, "toughness": 13, "stamina": 14, "grit": 16, "stealth": 11, "awareness": 12}, "sticks": 6, "grenades": 3, "cheaper": {"cut_thorn": {"ap": 2}}, "about": "Opens walls and hedges, and scatters bands.", "abilities": ["overwatch", "take_cover", "dynamite", "bundle", "grenade"], "heroic": "fire_in_the_hole", "members": [

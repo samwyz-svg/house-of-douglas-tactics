@@ -10,7 +10,7 @@ var data: GameData
 func _raid(number := 1, men := 3) -> StealthSim:
 	if data == null:
 		data = GameData.load_all()
-	var party: Array = [{"unit": "nco_ozaawindib", "name": "Sgt Ozaawindib"}]
+	var party: Array = [{"unit": "nco_lavalley", "name": "Sgt Lavalley"}]
 	for i in men - 1:
 		party.append({"unit": "raider", "name": "Man %d" % i})
 	var made := StealthSim.prepare(data, {"map": number, "party": party})
@@ -293,7 +293,7 @@ func test_what_the_campaign_makes_of_it() -> void:
 	c.s["battle"] = 3
 	check(c.raid_open(), "before the last")
 	var o := c.raid_options(4)
-	check_eq(o["party"].map(func(p): return p["unit"]), ["nco_ozaawindib", "raider", "raider", "raider"], "the Scouts first")
+	check_eq(o["party"].map(func(p): return p["unit"]), ["nco_lavalley", "raider", "raider", "raider"], "the Scouts first")
 	var enemy := func() -> Array:
 		Skirmish.make(data, c.options())
 		c.set_up(Skirmish.KEY)

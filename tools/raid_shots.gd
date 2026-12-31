@@ -8,7 +8,7 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	DirAccess.make_dir_recursive_absolute(args[0])
 	await process_frame
-	var party: Array = [{"unit": "nco_ozaawindib", "name": "Sgt Ozaawindib"}]
+	var party: Array = [{"unit": "nco_lavalley", "name": "Sgt Lavalley"}]
 	for n in ["Morin", "Gagnon", "Hale"]:
 		party.append({"unit": "raider", "name": n})
 	BattleChoice.raid = {"map": int(args[1]), "party": party}

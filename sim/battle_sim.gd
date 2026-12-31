@@ -94,6 +94,9 @@ class Unit:
 	var perks: Dictionary = {}  # what those skills do, all in one
 	var armour: Dictionary = {}  # part of the body -> what the armour there takes off a wound
 	var shield: Dictionary = {}  # an entry of data/armour, or empty
+	var slung: Dictionary = {}   # the shield a scout can take on his arm, or empty
+	var axes := 0                # hand axes not thrown yet
+	var unseen := false          # a scout nobody has noticed: his next attack is an ambush
 	var facing := Vector2.ZERO   # the way he last moved, fired or struck; zero = toward whoever shoots
 	var hurt_arms := 0           # men on their feet with an arm wound
 	var hurt_legs := 0           # and with a leg wound; for a rider, his horse
@@ -137,6 +140,10 @@ class Unit:
 
 	func weapon() -> Dictionary:
 		return weapons[wi] if not weapons.is_empty() else {}
+
+	## With a shield on the arm there is a hand for a pistol or an axe, no more.
+	func hands_full(i: int) -> bool:
+		return not slung.is_empty() and not shield.is_empty() and not has_sidearm(i)
 
 	## Men still on their feet.
 	func standing() -> int:
@@ -500,6 +507,8 @@ func _fit_out(u: Unit, men: int) -> void:
 	u.weapons.clear()
 	u.armour = {}
 	u.wi = 0
+	u.axes = 0
+	u.shield = {}
 	_update_radius(u)
 	var slowest := 999.0
 	var seen := {}                  # weapon key -> its entry
@@ -513,6 +522,13 @@ func _fit_out(u: Unit, men: int) -> void:
 		if m.has("melee"):
 			u.melee = data.weapons[m["melee"]]
 			kg += _kg(u.melee.get("weight_kg"))
+		if m.has("axe"):
+			u.melee = data.weapons[m["axe"]]
+			u.axes += 1
+			kg += _kg(u.melee.get("weight_kg"))
+		if m.has("shield"):
+			u.slung = data.armour[m["shield"]]
+			kg += _kg(u.slung.get("weight_kg"))
 		if m.has("armour"):
 			kg += _kg(data.armour[m["armour"]].get("weight_kg"))
 			_put_on(u, m["armour"])
@@ -1109,6 +1125,8 @@ func switch_weapon(u: Unit) -> void:
 func shot_problem(u: Unit, target: Unit) -> String:
 	if target.hidden:
 		return "nobody can see him"
+	if u.hands_full(u.wi):
+		return "sling the shield first"
 	if u.weapon()["mag"] <= 0:
 		return "no shells left" if out_of_rounds(u.weapon()) else "reload first"
 	if shot_ap(u) > u.ap:
@@ -1201,6 +1219,7 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int, each := 1) -> Array:
 		for x in units:
 			_update_crouch(x)
 		events.append({"t": "walls"})
+	events.append_array(_after_attack(u, target, hits_on_target > 0))
 	var label := "hits" if hits_on_target != 1 else "hit"
 	events.append({"t": "log", "text": "%s fires the %s at %s: %d %s." % [u.name, name_fired, target.name, hits_on_target, label]})
 	events.append_array(_check_morale())
@@ -1570,6 +1589,7 @@ func _start_unit_turn(u: Unit) -> void:
 	u.used.clear()
 	u.watch_ap = 0
 	u.guarded = false
+	u.unseen = is_scout(u) and not _noticed(u)
 	u.free_move_ap = int(u.perks.get("free_move_ap", 0))
 	var nco := led_by(u)
 	if nco != null:
@@ -1584,6 +1604,35 @@ func _start_unit_turn(u: Unit) -> void:
 		# He has had his turn on the ground: next turn he is up and comes on again.
 		u.suppression = 0 if u.side == ENEMY and level == PINNED else u.suppression / 2
 		_update_crouch(u)
+
+
+## One of the Ottawa Scouts, who ambush, and strike and withdraw.
+func is_scout(u: Unit) -> bool:
+	return open_battle and u.side == HOUSE and data.units[u.key].get("scout", false)
+
+
+## Does an enemy who is up and about have a clear view of him from near enough?
+func _noticed(u: Unit) -> bool:
+	var reach := float(data.rule("ambush_sight_m")) * (1.0 if u.posture() == STAND else 0.5)
+	return living(ENEMY).any(func(e): return not e.asleep and distance_m(e, u) <= reach and bal.clear_line(eye(e), aim_point(u)))
+
+
+## What sets the scouts apart: an attack nobody saw coming shakes the men around the one
+## it hits, and after their first attack on their own turn they can fall back a little for free.
+func _after_attack(u: Unit, target: Unit, hit: bool) -> Array:
+	var ev: Array = []
+	if not is_scout(u):
+		return ev
+	if u.unseen and hit and target.band >= 0:
+		ev.append({"t": "log", "text": "%s strikes from ambush. The men around him are shaken." % u.name})
+		for x in living(target.side):
+			if x.band == target.band and distance_m(x, target) <= float(data.rule("ambush_shock_m")):
+				ev.append_array(add_suppression(x, ceili(x.nerve_max * x.steadiness * float(data.rule("ambush_shock_pct")) / 100.0)))
+	u.unseen = false
+	if side_to_move == u.side and not u.used.has("withdraw"):
+		u.used["withdraw"] = true
+		u.free_move_ap += int(data.rule("withdraw_ap"))
+	return ev
 
 
 ## A unit that held its fire with no enemy in sight gets some Nerve back.
@@ -1664,6 +1713,8 @@ func scatter(u: Unit, dir: Vector3, round_index: int, rng: SimRng, man := 0) -> 
 		spread *= 1.0 + float(data.abilities["burst"]["climb"]) * recoil * round_index
 	spread *= float(_specialty(u).get("spread_mult", 1.0)) * (1.0 - stat_bonus(u, "ranged_accuracy", man) / 100.0)
 	spread *= 1.0 + u.share(u.hurt_arms) * (float(data.rule("arm_wound_spread_pct")) / 100.0 - 1.0)
+	if u.unseen:
+		spread *= float(data.rule("ambush_spread_pct")) / 100.0
 	if side_to_move != u.side:
 		spread *= float(data.rule("overwatch_spread_mult")) * (1.0 - stat_bonus(u, "awareness") / 100.0)
 	var steady := float(low["spread_pct"])
@@ -2015,6 +2066,12 @@ func ability_problem(u: Unit, key: String) -> String:
 		return "already aiming"
 	if u.weapons.is_empty() and key in ["overwatch", "aim"]:
 		return "not armed"
+	if key in ["overwatch", "aim"] and u.hands_full(u.wi):
+		return "sling the shield first"
+	if a.has("weapon_thrown") and u.axes <= 0:
+		return "no axes left"
+	if key == "shield" and u.slung.is_empty():
+		return "no shield"
 	if (a.has("weapon") or key in ["overwatch", "aim"]) and u.weapon()["mag"] <= 0:
 		return "reload first"
 	if u.ap < maxi(ability_ap(u, key), watch_ap(u) if key == "overwatch" else 0):
@@ -2136,6 +2193,16 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 				x.guarded = true
 		"aim":
 			u.aimed = true
+		"throw_axe":
+			ev.append_array(_throw_axe(u, target, a["weapon_thrown"]))
+		"shield":
+			u.shield = u.slung if u.shield.is_empty() else {}
+			u.aimed = false
+			var near := living(ENEMY).filter(func(x): return can_see(u, x))
+			near.sort_custom(func(x, y): return distance_m(u, x) < distance_m(u, y))
+			if not near.is_empty():
+				turn_to_foe(u, near[0])
+			ev.append({"t": "shield", "id": u.id})
 		"cut_thorn":
 			var cut := thorn_beside(u)
 			for v in cut:
@@ -2223,6 +2290,20 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 				if not ahead.is_empty() and u.weapon()["mag"] > 0:
 					ev.append_array(_fire(u, ahead[k % ahead.size()], [ahead[k % ahead.size()]], 1))
 			_pin_all(ahead, ev)
+	return ev
+
+
+## An axe flies like any other round. The last one thrown leaves only rifle butts.
+func _throw_axe(u: Unit, target: Unit, key: String) -> Array:
+	var in_hand := u.wi
+	u.weapons.append(_weapon_entry(key, ""))
+	u.wi = u.weapons.size() - 1
+	var ev := _fire(u, target, [target], 1)
+	u.weapons.pop_back()
+	u.wi = in_hand
+	u.axes -= 1
+	if u.axes <= 0:
+		u.melee = {}
 	return ev
 
 
@@ -2396,7 +2477,7 @@ func _reaction_weapon(u: Unit, foe: Unit, ap: int) -> int:
 	var found := -1
 	for i in [in_hand] + range(u.weapons.size()).filter(func(k): return k != in_hand and (k == 0 or u.has_sidearm(k))):
 		u.wi = i
-		if u.weapon()["mag"] <= 0 or watch_ap(u) > ap:
+		if u.weapon()["mag"] <= 0 or watch_ap(u) > ap or u.hands_full(i):
 			continue
 		if i != in_hand and u.has_sidearm(i) and distance_m(u, foe) > float(u.weapon()["w"]["effective_range_m"]):
 			continue
@@ -2419,6 +2500,7 @@ func _wound(victim: Unit, dmg: int, by: Unit, part := "") -> Array:
 	if fell > 0:                             # the man who fell is the one who was hurt already
 		victim.hurt_arms = maxi(0, victim.hurt_arms - fell)
 		victim.hurt_legs = maxi(0, victim.hurt_legs - fell)
+		victim.axes = mini(victim.axes, victim.standing())
 	elif part == "arm":
 		victim.hurt_arms = mini(up, victim.hurt_arms + 1)
 	elif part in ["leg", "horse"]:
@@ -2514,7 +2596,9 @@ func strike_problem(u: Unit, target: Unit) -> String:
 func strike(u: Unit, target: Unit) -> Array:
 	if strike_problem(u, target) != "":
 		return []
+	var before := target.hp
 	var ev := melee_attack(u, target)
+	ev.append_array(_after_attack(u, target, target.hp < before))
 	ev.append_array(_after_blows(u, [target]))
 	return ev
 
