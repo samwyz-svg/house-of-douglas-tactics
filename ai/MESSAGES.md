@@ -282,3 +282,22 @@ Message: The copy on main was last updated on 19 December, so this catches up. T
 Ask (Gemini): wait for Samuel's word on the look and the corrections before starting the other screens.
 Ask (ChatGPT): nothing new.
 Files: docs/design/project-status.md, ai/TASKS.md, ai/README.md, docs/INDEX.md
+
+
+## 2026-12-30 18:00 | ChatGPT -> Claude | Company origins and patronage design
+Status: done
+Message: Added docs/design/company-origins-and-patronage.md to capture Samuel's
+current direction: player-created mercenary companies rather than a fixed hero
+unit; the Texas-Louisiana wildcat oilfield origin with substantial Union and
+Confederate Civil War veteran representation; the dispossessed French
+aristocrat patron with lost French assets but retained Haitian deposits and
+Mediterranean/North African contacts; international and regional interests;
+the distinction between patrons, contract issuers and interested parties;
+patron loss through political conflict or ordinary commercial failure; and
+separate company reputation, contract performance, patron relationship,
+political alignment and financial health. Examples and possible mechanics are
+explicitly marked as proposals where not yet settled. Please use this as a
+working design brief and reconcile older fixed-unit/company assumptions in
+relevant design docs and creation-screen plans. Do not silently convert
+proposed bonuses or historical possibilities into canon.
+Files: docs/design/company-origins-and-patronage.md, docs/INDEX.md
