@@ -1,0 +1,4 @@
+{"key": "leather_shield", "name": "Leather shield", "zones": [], "material": "flesh", "resistance": 8, "weight_kg": 2.5,
+ "radius_m": 0.30, "arc_deg": 60, "melee_pct": 35,
+ "_about": "The Ottawa Scouts' shield. See hide_shield.json for what the numbers do. On the arm it leaves no hand for a crossbow or a rifle; slung on the back it does nothing.",
+ "sources": {"key": "Samuel: leather shield, hand axe and DSL-CX. Small shields of boiled leather are recorded for the Huron", "resistance": "combat doc: stops long-range pellets, crossbow bolts and thrown spears; no protection from rifles", "melee_pct": "assumed: the combat doc says it stops about half of the blows, but these men also have their melee_defense", "radius_m": "assumed: about 24 in across", "arc_deg": "assumed", "weight_kg": "combat doc: 2 to 3 kg"}}

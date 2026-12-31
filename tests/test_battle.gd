@@ -846,7 +846,7 @@ func test_lineup_budget_and_swaps() -> void:
 	check_eq(picks.size(), 5, "five units come by default")
 	check(s.lineup_cost(picks) <= s.budget, "the default fits the budget")
 	check(s.set_lineup({}).is_empty(), "somebody has to come")
-	var scouts := _roster_id(s, "Scout pair")
+	var scouts := _roster_id(s, "Ottawa Scout pair")
 	var rifles := _roster_id(s, "Rifle team")
 	var all := {}
 	for id in s.roster:
@@ -867,7 +867,7 @@ func test_lineup_budget_and_swaps() -> void:
 
 func test_team_caps() -> void:
 	var s := _tofrek_deploying()
-	var caps := {"Officer": 3, "Sgt Bell": 1, "Spats team": 3, "LMG team": 3, "Scout pair": 2, "Rifle team": 5}
+	var caps := {"Officer": 3, "Sgt Bell": 1, "Spats team": 3, "LMG team": 3, "Ottawa Scout pair": 2, "Rifle team": 5}
 	for name in caps:
 		check_eq(s.max_men(s.units[_roster_id(s, name)]), caps[name], "%s cap" % name)
 

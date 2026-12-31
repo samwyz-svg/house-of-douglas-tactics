@@ -135,7 +135,7 @@ on the deployment bar reopens the screen.
 | Sgt Bell | 20 | Express Mk1 | Rifle teams shoot a fifth tighter | Hold the Line, Point Blank |
 | CSM Hesketh | 30 | Express Mk1 | LMG teams shoot tighter and reload for 1 AP less | Hold the Line, Ammunition Up |
 | Sgt Pike | 30 | Spats-25A | Spats teams reload for 1 AP less and take a third less harm hand to hand | Stopping Blast, Point Blank |
-| Sgt Ozaawindib | 20 | DSL-CX crossbow | Scouts shoot tighter and get 1 AP of free movement a turn | Slip Away, On Me |
+| Sgt Lavalley | 20 | DSL-CX crossbow | Scouts shoot tighter and get 1 AP of free movement a turn | Slip Away, On Me, Throw axe, Shield |
 
 - Teams move and act on their own. Within **12 m** of its own NCO, any team is harder to
   suppress or pin (half as much again) and regains 1 Nerve a turn. Teams of his own kind
@@ -146,6 +146,22 @@ on the deployment bar reopens the screen.
 - After the battle you see how each NCO came out. One who went down is usually **wounded**,
   but may be **dead**: about 1 in 7 after a win, 1 in 3 after a defeat. In a single
   battle this changes nothing: everyone is back for the next one. In the campaign it counts.
+
+### The Ottawa Scouts
+
+The scout pairs and Sgt Moses Lavalley, who leads them, wear an orange maple leaf on both sleeves.
+They fight by surprise, and do badly when they stand and trade blows with a band.
+
+- **Ambush.** If no enemy within **30 m** has a clear view of them when your turn begins (15 m if they
+  kneel or lie down), they are marked **unseen**. Their next attack flies two fifths tighter, and if it
+  hits, the band mates within 4 m of that man are shaken, which usually stops them charging. It works on overwatch too.
+- **Strike and withdraw.** After their first attack each turn they get 1 AP of free movement.
+- **Hand axe.** Click an enemy beside them to strike for 1 AP. **Throw axe** costs 1 AP and reaches 10 m,
+  without a sound. Each man has one, and gets it back only after the battle. They cut a gap in thorn for
+  1 AP, where others need 3.
+- **Leather shield.** 1 AP takes it on the arm or slings it again. From the front it turns many blows, and
+  stops crossbow bolts and spent pellets, but not rifle bullets. With it up there is no crossbow, rifle or
+  overwatch, only the axe, and the sergeant's pistol.
 
 ## The campaign: four linked battles
 
@@ -222,7 +238,7 @@ unless you say otherwise. Gold means someone is waiting. Big Tam can be hired in
 | Sgt Bell | Steady Shot, Fire Control | Standing Watch, Drill Sergeant |
 | CSM Hesketh | Cool Head, Inspiring | Rallying Voice, Drill Sergeant |
 | Sgt Pike | Birdshot, Quick Hands | Pepper Balls, Hard to Kill |
-| Sgt Ozaawindib | Light Feet, Steady Shot | Inspiring, Fire Control |
+| Sgt Lavalley | Light Feet, Steady Shot | Inspiring, Fire Control |
 | Officer | Steady Shot, Quick Hands | Standing Watch, Cool Head |
 | Medic | Light Feet, Cool Head | Rallying Voice, Hard to Kill |
 | Engineer | Light Feet, Cool Head | Quick Hands, Hard to Kill |
@@ -421,7 +437,7 @@ cannot act, so you can set your men up first.
 | Rifle team | 2 men, 15 points | 5 | 5 men, 30 points (the usual size) |
 | Spats team | 2 men, 30 points | 10 | 3 men, 40 points |
 | LMG team | 2 men, 40 points | 10 | 3 men, 50 points |
-| Scout pair | 2 men, 25 points | - | 2 men |
+| Ottawa Scout pair | 2 men, 25 points | - | 2 men |
 | Big Tam (points battles) | 1 man, 30 points | - | 1 man |
 
   Every man adds 100 HP. Riflemen fire **volleys**: 2 AP, one round from each
@@ -432,7 +448,7 @@ cannot act, so you can set your men up first.
 - Click a soldier, then click a **blue** cell to put him there. Bright blue is
   where the selected soldier may go; faint blue is the rest of the zone.
 - Units that start inside the redoubt (both reserve teams too) may go anywhere inside its hedge.
-- The two working parties outside (LMG team, Scout pair) may be placed within
+- The two working parties outside (LMG team, Ottawa Scouts) may be placed within
   **6 m** of where they were caught, outside the hedge. They still have to run
   in once the battle starts.
 - **Shift-click** a comrade to swap places (only if both stay in their areas).
@@ -506,7 +522,7 @@ The first man of these units also carries a pistol. **X** (Switch weapon) draws 
 
 | Pistol | Who has it | Cost | Good for |
 |---|---|---|---|
-| Helical-magazine pistol, 40 rounds | Medic, Bell, Pike, Ozaawindib, the gunner of an LMG or Spats team | 1 AP for two quick shots | Finishing a spearman up close |
+| Helical-magazine pistol, 40 rounds | Medic, Bell, Pike, Lavalley, the gunner of an LMG or Spats team | 1 AP for two quick shots | Finishing a spearman up close |
 | .50 pistol, 12 rounds | Officer, Hesketh | 1 AP a shot | One hit stops anyone, even a rider, up close |
 
 - **A pistol round stops in the first man it hits.** An Express round goes on through him. So a
@@ -566,13 +582,13 @@ turn with 2 or more AP unspent and no enemy in sight gets 1 back.
 | Bell, Hesketh | Hold the Line | 1 AP, 3 Nerve | Units within 8 m take half damage hand to hand and can't be suppressed until your next turn |
 | Bell, Pike | Point Blank | 1 Nerve | Automatic: one free shot per enemy turn at a man who comes within 3 m |
 | Hesketh | Ammunition Up | 1 AP, 2 Nerve | One team of his squad within 10 m reloads for free |
-| Ozaawindib | On Me | 1 AP, 3 Nerve | Teams of his squad within 12 m can move up to half a full move for free |
+| Lavalley | On Me | 1 AP, 3 Nerve | Teams of his squad within 12 m can move up to half a full move for free |
 | Rifle team | Rapid Volley | 2 AP, 3 Nerve | Two volleys for the price of one |
 | LMG team | Suppress | 3 AP, 2 Nerve | Sweeps a burst across a whole band. Machine gun only |
 | Spats team, Pike | Stopping Blast | 2 AP, 2 Nerve | Pins everyone in front who survives, up to 15 m. Spats-25A only |
 | Big Tam | Headlong | 3 Nerve | The next moves this turn, up to half a full move, are free, so he can reach a man and still swing |
 | Big Tam | Point Blank | 1 Nerve | As Bell and Pike, with his pistol |
-| Scout pair, Ozaawindib | Slip Away | 2 Nerve | The next moves this turn, up to half a full move, are free |
+| Ottawa Scouts, Lavalley | Slip Away | 2 Nerve | The next moves this turn, up to half a full move, are free |
 
 **Asking the soldier.** The game never shows a percentage. Select a unit, point at an enemy and press **Z**, or click
 **Ask** and then the enemy, and he tells you how he feels about the shot, the blow or the quiet kill. It is free.
@@ -698,7 +714,7 @@ gold button), which empties the bar. A full bar banks no more, so spend it.
 | Spats team, Pike | Grand Slam | Three blasts at different men; everyone in front who survives is pinned, up to 20 m |
 | Medic | No Man Left Behind | Everyone within 10 m is patched up and every fallen man there will live |
 | Big Tam | Clear a Space | Strikes everyone within his sword's reach once, for no AP. Those left standing are pinned |
-| Scout pair, Ozaawindib | Vanish | Reloads, takes a whole new turn and moves for free |
+| Ottawa Scouts, Lavalley | Vanish | Reloads, takes a whole new turn and moves for free |
 
 ## Controls
 

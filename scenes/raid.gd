@@ -37,7 +37,7 @@ func _load_map() -> void:
 ## A raid outside any campaign: the Scouts' NCO, two scouts and riflemen.
 static func practice(d: GameData, men: int) -> Dictionary:
 	var names: Dictionary = d.campaign["names"]
-	var party: Array = [{"unit": "nco_ozaawindib", "name": d.units["nco_ozaawindib"]["name"]}]
+	var party: Array = [{"unit": "nco_lavalley", "name": d.units["nco_lavalley"]["name"]}]
 	for i in men - 1:
 		party.append({"unit": "raider", "name": names["scout"].pick_random() if i == 0 else names["man"].pick_random()})
 	return {"map": int(d.stealth["maps"].pick_random()), "party": party}

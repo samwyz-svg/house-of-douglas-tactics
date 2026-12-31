@@ -56,6 +56,9 @@ docs/reference/research_notes/spear_lengths.md (thrusting 2.2 m, rider 2.9 m).
 ## Characters (earlier kit work, not loaded by the battle)
 See the README in each `art/models/*` folder (Quaternius CC0 base, Poly Haven CC0 fabrics).
 
+`hand_axe.glb`, `leather_shield.glb` and `maple_patch.glb` in `art/units`: made by Claude in code
+(tools/make_scout_kit.gd, 30 Dec 2026), no outside material.
+
 `art/units/dsl_cx.glb`: made by Claude in code (tools/make_dsl_cx.gd), no
 third-party source. Provisional look for the Ottawa Scouts' DSL-CX repeating
 pneumatic crossbow (no canon drawing exists), about 0.94 m long, about 1.2k

@@ -48,6 +48,8 @@ const WEAPON_MODELS := {
 	"express_lmg": "lee_enfield",
 	"spats_25a": "lee_enfield",
 	"dsl_cx": "dsl_cx",
+	"hand_axe": "hand_axe",
+	"thrown_axe": "hand_axe",
 	"lee_enfield": "lee_enfield",
 	"muzzle_loader": "remington_rolling_block",
 	"helical_pistol": "helical_pistol",
@@ -57,7 +59,7 @@ const WEAPON_MODELS := {
 const PISTOLS := ["helical_pistol", "pistol_50", "service_revolver"]
 
 ## Weapons that cut rather than stab.
-const SWORDS := ["sword", "broadsword"]
+const SWORDS := ["sword", "broadsword", "hand_axe", "thrown_axe"]
 
 ## How each weapon sits in the right hand, in the figure's own space at the
 ## first frame of Idle (x = figure's left, y = up, z = forward):
@@ -80,6 +82,8 @@ const HOLDS := {
 	# Kaskara: hilt is model +X (grip near x = 0.4), blade -X. Point forward and down.
 	"kaskara": {"grip": Vector3(0.4, 0, 0), "front": Vector3(-1, 0, 0), "up": Vector3(0, 1, 0), "fwd": Vector3(0, -0.8, 1), "upv": Vector3(0, 1, 0)},
 	# Broadsword: grip at the origin, blade +Y, edges to +-X. Held low, point forward and a little out.
+	# Hand axe: grip at the origin, haft +Y, edge +X. Head up and forward, edge to the front.
+	"hand_axe": {"grip": Vector3.ZERO, "front": Vector3(0, 1, 0), "up": Vector3(1, 0, 0), "fwd": Vector3(0, 0.55, 1), "upv": Vector3(0, -1, 0.6)},
 	"broadsword": {"grip": Vector3.ZERO, "front": Vector3(0, 1, 0), "up": Vector3(1, 0, 0), "fwd": Vector3(-0.15, -0.45, 1), "upv": Vector3(0, 1, 0)},
 }
 
@@ -103,6 +107,9 @@ const CARRY_R_WRIST := Vector3(-0.15, 1.03, 0.14)   # right wrist at the ready (
 const CARRY_L_WRIST := Vector3(0.07, 1.07, 0.34)    # left wrist on the forend
 const SATCHEL_AT := Vector3(0.17, -0.06, 0.0)       # from the hips (figure space)
 const SHIELD_AT := Vector3(0.12, -0.12, 0.36)       # its middle from the chest bone (figure space)
+const BACK_SHIELD_AT := Vector3(0, -0.02, -0.36)     # slung over his pack, from the chest bone (figure space)
+const BELT_AXE_AT := Vector3(-0.19, 0.02, 0.02)     # from the hips
+const PATCH_OUT := 0.066                            # from the middle of the arm to the sleeve
 const SHIELD_YAW := 0.25                            # turned a little to his left
 const ARMBAND_R := 0.078                            # radius over the sleeve
 const SEAT := Vector3(0, 1.70, -0.12)   # rider's hips on the horse (horse space, after turning it to +Z)
@@ -140,6 +147,9 @@ var _to_model := Transform3D()
 var _carry: ArmCarry = null
 var _pistol: OffHandArm = null            # in the left hand
 var pistol_key := ""
+var gun_key := ""                         # what a mate carries when nothing else is in his hands
+var _back_shield: Node3D = null           # a scout's shield when it is slung
+var _belt_axe: Node3D = null
 var mates: Array[UnitFigure] = []       # the rest of the team, still standing
 
 # Where the rest of a team stands around its leader (figure space, +Z is forward).
@@ -230,6 +240,7 @@ func add_mate(kind: String, weapon_key: String, head := "") -> void:
 	add_child(m)
 	m.setup(kind, false, head)
 	m.hold(weapon_key)
+	m.gun_key = weapon_key
 	mates.append(m)
 
 
@@ -410,12 +421,12 @@ func _hold_pistol(wm: String) -> void:
 	skel.add_child(_carry)
 
 
-## A hide shield on the left arm, held out in front of him.
-func carry_shield() -> void:
+## A shield on the left arm, held out in front of him.
+func carry_shield(model_name := "hide_shield") -> void:
 	var chest := _idle_bone("Spine")                     # works out _to_model
 	var to_sk := _to_model.affine_inverse()
 	_shield = ShieldArm.new()
-	_shield.rifle = _scene("res://art/units/hide_shield.glb").instantiate()
+	_shield.rifle = _scene("res://art/units/%s.glb" % model_name).instantiate()
 	_shield.holder = Node3D.new()
 	skel.add_child(_shield.holder)
 	_shield.holder.add_child(_shield.rifle)
@@ -423,6 +434,52 @@ func carry_shield() -> void:
 	_shield.rifle_rest = to_sk * Transform3D(Basis(Vector3.UP, SHIELD_YAW), chest.origin + SHIELD_AT)
 	_shield.spine_rest = to_sk * chest
 	skel.add_child(_shield)
+
+
+## An Ottawa Scout's shield on his back, axe on his belt and orange maple leaf on both sleeves.
+func add_scout_kit() -> void:
+	_idle_hand()
+	_back_shield = _pin_to("Spine", "leather_shield", func(at: Vector3) -> Transform3D:
+		return Transform3D(Basis(Vector3.UP, PI), at + BACK_SHIELD_AT), true)
+	_belt_axe = _pin_to("Hips", "hand_axe", func(at: Vector3) -> Transform3D:
+		return Transform3D(Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(-1, 0, 0)) * Basis(Vector3.BACK, 0.2), at + BELT_AXE_AT + Vector3(0, -0.24, 0)))
+	for side in ["Left", "Right"]:
+		var elbow := _to_model * skel.get_bone_global_rest(skel.find_bone(side + "ForeArm")).origin
+		_pin_to(side + "Arm", "maple_patch", func(at: Vector3) -> Transform3D:
+			var down := (elbow - at).normalized()
+			var out := Vector3.UP.slide(down).normalized()          # arms are out to the sides in the rest pose
+			return Transform3D(Basis((-down).cross(out), -down, out), at.lerp(elbow, 0.42) + out * PATCH_OUT))
+
+
+## Fixes a small model to a bone. place: from the bone's rest position to where the
+## model goes, both in figure space. idle: from where the bone is as he stands about instead.
+func _pin_to(bone: String, model_name: String, place: Callable, idle := false) -> Node3D:
+	var att := BoneAttachment3D.new()
+	skel.add_child(att)
+	att.bone_name = bone
+	var rest := skel.get_bone_global_rest(skel.find_bone(bone))
+	var thing: Node3D = _scene("res://art/units/%s.glb" % model_name).instantiate()
+	att.add_child(thing)
+	var from := _idle_bone(bone) if idle else _to_model * rest
+	thing.transform = from.affine_inverse() * place.call(from.origin)
+	_collect_meshes(thing)
+	return thing
+
+
+## What a scout has where. gun: what he holds when the shield is slung or he has a pistol out.
+func scout_arms(gun: String, shield_up: bool, has_axe: bool) -> void:
+	var axe_in_hand: bool = shield_up and not WEAPON_MODELS.get(gun, "") in PISTOLS
+	hold(("hand_axe" if has_axe else "") if axe_in_hand else gun)
+	_belt_axe.visible = has_axe and held_key != "hand_axe"
+	_back_shield.visible = not shield_up
+	if shield_up and _shield == null:
+		carry_shield("leather_shield")
+	elif not shield_up and _shield != null:
+		for m in _shield.rifle.find_children("*", "MeshInstance3D", true, false):
+			_meshes.erase(m)
+		_shield.holder.queue_free()
+		_shield.queue_free()
+		_shield = null
 
 
 ## It falls flat beside him.

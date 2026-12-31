@@ -7,7 +7,9 @@ extends RefCounted
 ## Spends one unit's turn. Returns {shots, hits, kills}.
 static func play(s: BattleSim, u: BattleSim.Unit, smart: bool, verbose := false) -> Dictionary:
 	var out := {"shots": 0, "hits": 0, "kills": 0}
-	if not u.melee.is_empty():
+	if u.axes > 0:
+		_axes(s, u, smart, out)
+	elif not u.melee.is_empty():
 		_fence(s, u, smart, out)
 	var guard := 0
 	if u.dressings > 0:
@@ -60,6 +62,25 @@ static func play(s: BattleSim, u: BattleSim.Unit, smart: bool, verbose := false)
 	if smart and s.ability_problem(u, "overwatch") == "":
 		s.use_ability(u, "overwatch")
 	return out
+
+
+## The scouts: strike whoever is in reach, and throw what they can spare at men about to be.
+static func _axes(s: BattleSim, u: BattleSim.Unit, smart: bool, out: Dictionary) -> void:
+	for i in 4:
+		if s.outcome != BattleSim.ONGOING or not u.active():
+			return
+		var near := s.foes_in_reach(u)
+		var ev: Array = []
+		if not near.is_empty():
+			ev = s.strike(u, near[0])
+		elif smart and u.axes > 1:
+			var foes := s.living(BattleSim.ENEMY).filter(func(e): return s.distance_m(u, e) <= 8.0 and s.friend_in_line(u, e) == null)
+			foes.sort_custom(func(a, b): return s.distance_m(u, a) < s.distance_m(u, b))
+			if not foes.is_empty():
+				ev = s.use_ability(u, "throw_axe", foes[0])
+		if ev.is_empty():
+			return
+		out["kills"] += ev.filter(func(e): return e["t"] == "death").size()
 
 
 ## The swordsman: cuts down whoever is in reach, and steps up to a man standing

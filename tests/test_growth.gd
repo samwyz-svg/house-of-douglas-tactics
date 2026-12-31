@@ -156,7 +156,7 @@ func test_passive_skills() -> void:
 	var plain: float = miss.call()
 	p[2].aimed = true
 	check(absf(miss.call() / plain - 0.4) < 0.02, "Steady Shot")
-	p = _pair("nco_ozaawindib", "scout_pair", ["light_feet"], ["ghost", "light_feet"])
+	p = _pair("nco_lavalley", "scout_pair", ["light_feet"], ["ghost", "light_feet"])
 	check_eq([p[1].free_move_ap, p[2].free_move_ap], [1, 2], "Light Feet, on top of his bonus")
 	p[2].nerve = 0
 	check(not p[0].use_ability(p[2], "slip_away").is_empty() and p[2].free_move_ap == 4, "Ghost")
@@ -396,14 +396,14 @@ func test_saved_and_loaded() -> void:
 func test_the_raid() -> void:
 	var c := _campaign()
 	c.s["battle"] = int(c.def["raid"]["before"])
-	var oz := c.holder("nco_ozaawindib")
+	var oz := c.holder("nco_lavalley")
 	oz["skills"] = ["light_feet", "fire_control_nco"]
 	oz["stats"]["toughness"] = 17
 	var o := c.raid_options(3)
 	var made := StealthSim.prepare(data, o)
 	var s := StealthSim.open(data, made["grid"], made["layout"])
 	var u: BattleSim.Unit = s.units[s.roster[0]]
-	check_eq([u.key, u.hp, u.free_move_ap], ["nco_ozaawindib", 120, 1], "he brings what he has learned")
+	check_eq([u.key, u.hp, u.free_move_ap], ["nco_lavalley", 120, 1], "he brings what he has learned")
 	check(not u.abilities.has("fire_control"), "but the raid keeps its own abilities")
 	var seen := func(stealth: int) -> int:
 		u.stats["stealth"] = stealth
