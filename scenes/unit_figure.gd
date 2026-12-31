@@ -102,6 +102,8 @@ const LEG_BONES := ["Hips", "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase", "
 const CARRY_R_WRIST := Vector3(-0.15, 1.03, 0.14)   # right wrist at the ready (figure space)
 const CARRY_L_WRIST := Vector3(0.07, 1.07, 0.34)    # left wrist on the forend
 const SATCHEL_AT := Vector3(0.17, -0.06, 0.0)       # from the hips (figure space)
+const SHIELD_AT := Vector3(0.12, -0.12, 0.36)       # its middle from the chest bone (figure space)
+const SHIELD_YAW := 0.25                            # turned a little to his left
 const ARMBAND_R := 0.078                            # radius over the sleeve
 const SEAT := Vector3(0, 1.70, -0.12)   # rider's hips on the horse (horse space, after turning it to +Z)
 
@@ -124,6 +126,7 @@ var _bob_t := 0.0
 var _stance := 0                        # BattleSim.STAND, KNEEL or PRONE
 var _crouched := false                  # kneeling
 var _low: LowPose = null
+var _shield: ShieldArm = null
 var _speed := 0.0
 var _acting := false                    # a blow or a hit is playing
 var _aim_left := 0.0                    # seconds the rifle stays at the shoulder
@@ -405,6 +408,41 @@ func _hold_pistol(wm: String) -> void:
 	_carry.holder = att
 	_carry.scale_up = 1.0 / _to_model.basis.x.length()
 	skel.add_child(_carry)
+
+
+## A hide shield on the left arm, held out in front of him.
+func carry_shield() -> void:
+	var chest := _idle_bone("Spine")                     # works out _to_model
+	var to_sk := _to_model.affine_inverse()
+	_shield = ShieldArm.new()
+	_shield.rifle = _scene("res://art/units/hide_shield.glb").instantiate()
+	_shield.holder = Node3D.new()
+	skel.add_child(_shield.holder)
+	_shield.holder.add_child(_shield.rifle)
+	_collect_meshes(_shield.rifle)
+	_shield.rifle_rest = to_sk * Transform3D(Basis(Vector3.UP, SHIELD_YAW), chest.origin + SHIELD_AT)
+	_shield.spine_rest = to_sk * chest
+	skel.add_child(_shield)
+
+
+## It falls flat beside him.
+func _drop_shield() -> void:
+	if _shield == null:
+		return
+	var thing := _shield.rifle
+	_shield.weight = 0.0
+	_shield.rifle = null
+	_shield = null
+	thing.reparent(self)
+	var from := thing.transform
+	var size := from.basis.get_scale()
+	var to := Vector3(from.origin.x + 0.25, 0.05, from.origin.z + 0.1)
+	var a := from.basis.get_rotation_quaternion()
+	var b := Quaternion(Vector3.UP, randf() * TAU) * Quaternion(Vector3.RIGHT, -PI / 2.0)
+	create_tween().tween_method(func(w: float):
+		var p := from.origin.lerp(to, w)
+		p.y = lerpf(from.origin.y, to.y, w * w)
+		thing.transform = Transform3D(Basis(a.slerp(b, w)).scaled_local(size), p), 0.0, 1.0, 0.4)
 
 
 ## The medic's satchel on his left hip and plain white band on his left arm.
@@ -779,6 +817,7 @@ func fall(dir := Vector3.ZERO, heavy := false) -> float:
 
 ## His weapon slips from his hands and lands beside him.
 func _drop_weapon() -> void:
+	_drop_shield()
 	if _carry != null:
 		create_tween().tween_property(_carry, "weight", 0.0, 0.15)
 	if held == null:
@@ -1093,6 +1132,21 @@ class ArmCarry:
 		var pg := sk.get_bone_global_pose(p) if p >= 0 else Transform3D()
 		var ng := Transform3D(Basis(q) * g.basis, g.origin)
 		sk.set_bone_pose_rotation(b, (pg.affine_inverse() * ng).basis.get_rotation_quaternion())
+
+
+## The left arm behind a shield. The shield goes with the chest, not with the swing of the arm.
+class ShieldArm:
+	extends ArmCarry
+
+	func _process_modification() -> void:
+		var sk := get_skeleton()
+		if sk == null or rifle == null or weight <= 0.0:
+			return
+		var sp := sk.get_bone_global_pose(sk.find_bone("Spine"))
+		var turn := sp.basis.orthonormalized() * spine_rest.basis.orthonormalized().inverse()
+		var at := Transform3D(turn * rifle_rest.basis, sp.origin + turn * (rifle_rest.origin - spine_rest.origin))
+		holder.transform = at
+		_reach(sk, "LeftArm", "LeftForeArm", "LeftHand", at * Vector3(0, 0, -0.09), Vector3(0.8, -1, 0))
 
 
 ## A pistol: the clip carries the arm, with the muzzle along the fingers, until he

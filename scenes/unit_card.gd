@@ -83,7 +83,7 @@ func show_unit(sim: BattleSim, u: BattleSim.Unit, head: String, states: PackedSt
 	_show_pips(u.ap, sim.ap_per_turn)
 	_nerve.text = "Nerve %d/%d" % [u.nerve, u.nerve_max]
 	var arms: PackedStringArray = []
-	var more: PackedStringArray = ["Move %d m" % int(u.move_m * float(sim.stance_rule(u.stance)["move_pct"]) / 100.0)]
+	var more: PackedStringArray = ["Move %d m" % int(sim.move_now(u))]
 	if u.free_move_ap > 0:
 		more.append("%d AP free to move" % u.free_move_ap)
 	if not u.weapons.is_empty():

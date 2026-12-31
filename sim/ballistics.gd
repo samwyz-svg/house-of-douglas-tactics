@@ -1,14 +1,30 @@
-## Bullets and lines of sight traced through the voxel grid, plus hits on
-## figures (upright cylinders). Simulation code, no scene tree.
+## Bullets and lines of sight traced through the voxel grid, plus hits on the
+## parts of a figure. Simulation code, no scene tree.
 ## Energy rule (combat doc): each solid voxel entered takes its material's
-## resistance off the bullet's energy; a body takes BODY_RESISTANCE.
+## resistance off the bullet's energy; a man takes what the part of him that is
+## hit stops (body_parts in rules.json), and his shield what the shield stops.
 class_name Ballistics
 extends RefCounted
 
-const BODY_RESISTANCE := 60       # assumed: Lee-Enfield (100) passes through one man
 const SIGHT_BLOCK_RESISTANCE := 20  # thorn hedges (3) can be seen through
 
+## What there is to hit of a figure, as a flat outline turned to face the shot:
+## [part, from, to (shares of his height), half its width in metres]. The first that
+## fits is hit. Widths are for a single man; a team is wider in proportion.
+## Lying down he is seen from the front, his legs behind him.
+const MAN_RADIUS := 0.3
+const RIDER_RADIUS := 0.6
+const OUTLINES := {
+	"stand": [["head", 0.85, 1.0, 0.13], ["body", 0.47, 0.85, 0.23], ["arm", 0.45, 0.83, 0.31], ["leg", 0.0, 0.47, 0.22]],
+	"kneel": [["head", 0.79, 1.0, 0.13], ["body", 0.32, 0.86, 0.2], ["arm", 0.3, 0.82, 0.27], ["leg", 0.0, 0.32, 0.22]],
+	"prone": [["head", 0.45, 1.0, 0.13], ["body", 0.0, 0.75, 0.25], ["arm", 0.0, 0.7, 0.36]],
+	"rider": [["head", 0.9, 1.0, 0.13], ["body", 0.62, 0.9, 0.25], ["arm", 0.6, 0.87, 0.36], ["horse", 0.0, 0.63, 0.6]],
+	"beast": [["body", 0.0, 1.0, 0.5]],
+}
+const SHIELD_AT := {"stand": 0.66, "kneel": 0.6}   # its middle, as a share of his height
+
 var g: VoxelGrid
+var parts: Dictionary              # body_parts in rules.json
 var voxel_m := 0.5
 var resistance: PackedInt32Array
 var no_bullet_damage: PackedByteArray   # materials bullets cannot chip (earth)
@@ -17,6 +33,7 @@ var blocks_sight: PackedByteArray
 
 func _init(grid: VoxelGrid, data: GameData) -> void:
 	g = grid
+	parts = data.rule("body_parts")
 	voxel_m = float(data.rule("voxel_size_mm")) / 1000.0
 	resistance.resize(data.materials.size())
 	no_bullet_damage.resize(data.materials.size())
@@ -56,16 +73,49 @@ static func cylinder_hit(o: Vector3, d: Vector3, base: Vector3, radius: float, h
 	return (cap - (o.y - base.y)) / d.y
 
 
-## Traces one bullet. bodies: Array of [id, base: Vector3, radius, height].
-## Returns {end: Vector3, hits: [[id, energy_on_arrival]], voxels: [Vector3i destroyed],
-## energy_left: int}. With apply = false nothing is damaged (used for hit chance).
+## Where the unit ray (o, d) hits a figure: [distance, part, behind his shield?], or [].
+## body: as for trace(). A shield covers only the side he faces.
+static func part_hit(o: Vector3, d: Vector3, body: Array) -> Array:
+	var base: Vector3 = body[1]
+	var flat := d.x * d.x + d.z * d.z
+	if flat < 1e-9:
+		return []
+	var t := ((base.x - o.x) * d.x + (base.z - o.z) * d.z) / flat      # where it passes closest to his middle
+	if t < 0.0:
+		return []
+	var up := (o.y + d.y * t - base.y) / float(body[3])
+	if up < 0.0 or up > 1.0:
+		return []
+	var aside := Vector2(o.x + d.x * t - base.x, o.z + d.z * t - base.z).length()
+	var shape: String = body[4] if body.size() > 4 else "stand"
+	var wide: float = body[2] / (RIDER_RADIUS if shape == "rider" else (0.5 if shape == "beast" else MAN_RADIUS))
+	for p in OUTLINES[shape]:
+		if up >= p[1] and up <= p[2] and aside <= p[3] * wide:
+			return [t, p[0], body.size() > 6 and _shielded(d, up, aside, float(body[3]), shape, body[5], body[6])]
+	return []
+
+
+static func _shielded(d: Vector3, up: float, aside: float, height: float, shape: String, facing: Vector2, shield: Dictionary) -> bool:
+	if shield.is_empty() or not SHIELD_AT.has(shape):
+		return false
+	if facing != Vector2.ZERO and absf(facing.angle_to(-Vector2(d.x, d.z))) > deg_to_rad(float(shield["arc_deg"])):
+		return false
+	return Vector2(aside, (up - SHIELD_AT[shape]) * height).length() <= float(shield["radius_m"])
+
+
+## Traces one bullet. bodies: Array of [id, base: Vector3, radius, height], and if known
+## the outline (a key of OUTLINES), the way he faces (Vector2, zero = toward the shot) and
+## his shield (an entry of data/armour, or empty).
+## Returns {end: Vector3, hits: [[id, energy, part, share]], voxels: [Vector3i destroyed],
+## energy_left: int}. energy = what is left when it reaches him, share = how much of it got
+## through his shield (1.0 without one). part is "shield" if that stopped it. With apply = false nothing is damaged (used for hit chance).
 func trace(origin: Vector3, dir: Vector3, energy: int, max_m: float, bodies: Array, apply: bool) -> Dictionary:
 	var d := dir.normalized()
 	var body_hits: Array = []
 	for b in bodies:
-		var t := cylinder_hit(origin, d, b[1], b[2], b[3])
-		if t >= 0.0 and t <= max_m:
-			body_hits.append([t, b[0]])
+		var hit := part_hit(origin, d, b)
+		if not hit.is_empty() and hit[0] <= max_m:
+			body_hits.append([hit[0], b[0], hit[1], int(b[6]["resistance"]) if hit[2] else 0])
 	body_hits.sort_custom(func(x, y): return x[0] < y[0])
 	var hits: Array = []
 	var destroyed: Array = []
@@ -87,8 +137,7 @@ func trace(origin: Vector3, dir: Vector3, energy: int, max_m: float, bodies: Arr
 	var max_t := max_m
 	while t_enter <= max_t:
 		while bi < body_hits.size() and body_hits[bi][0] <= t_enter:
-			hits.append([body_hits[bi][1], energy])
-			energy -= BODY_RESISTANCE
+			energy = _strike(body_hits[bi], energy, hits)
 			bi += 1
 			if energy <= 0:
 				return {"end": origin + d * body_hits[bi - 1][0], "hits": hits, "voxels": destroyed, "energy_left": 0}
@@ -115,12 +164,21 @@ func trace(origin: Vector3, dir: Vector3, energy: int, max_m: float, bodies: Arr
 		t_max[axis] += t_delta[axis]
 		p[axis] += step[axis]
 	while bi < body_hits.size():
-		hits.append([body_hits[bi][1], energy])
-		energy -= BODY_RESISTANCE
+		energy = _strike(body_hits[bi], energy, hits)
 		bi += 1
 		if energy <= 0:
 			return {"end": origin + d * body_hits[bi - 1][0], "hits": hits, "voxels": destroyed, "energy_left": 0}
 	return {"end": origin + d * minf(max_t, t_enter), "hits": hits, "voxels": destroyed, "energy_left": energy}
+
+
+## Notes what a bullet does to one figure and returns the energy it goes on with.
+func _strike(hit: Array, energy: int, hits: Array) -> int:
+	var left: int = energy - hit[3]
+	if left <= 0:
+		hits.append([hit[1], 0, "shield", 0.0])
+		return 0
+	hits.append([hit[1], left, hit[2], float(left) / energy])
+	return left - int(parts[hit[2]]["stops"])
 
 
 ## True if nothing that blocks sight lies between a and b.

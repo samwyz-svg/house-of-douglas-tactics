@@ -14,6 +14,7 @@ var armour: Dictionary = {}
 var units: Dictionary = {}
 var abilities: Dictionary = {}
 var sounds: Dictionary = {}
+var speech: Dictionary = {}      # what soldiers answer when asked about a shot
 var battles: Dictionary = {}     # key -> battle setup
 var skirmish: Dictionary = {}    # points battles on generated maps
 var missions: Dictionary = {}    # other kinds of battle on generated maps, see missions.gd
@@ -85,6 +86,7 @@ func _load() -> void:
 	for a in _read_json(DATA_DIR + "/abilities.json").get("abilities", []):
 		abilities[a["key"]] = a
 	sounds = _read_json(DATA_DIR + "/sounds.json")
+	speech = _read_json(DATA_DIR + "/speech.json")
 	skirmish = _read_json(DATA_DIR + "/skirmish.json")
 	missions = _read_json(DATA_DIR + "/missions.json")
 	campaign = _read_json(DATA_DIR + "/campaign.json")
