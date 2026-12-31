@@ -45,8 +45,9 @@ tactics camera, so props stay cheap.
 
 **Soldier size, approved by Samuel, 31 Dec 2026:** 1.75 m from boot soles to the
 top of the head (the hat is extra), and at most 30,000 triangles without the
-gun. Not yet tested for frame rate: measure it with the first model that goes
-in, before more are made to this limit.
+gun. Frame rate tested 31 Dec 2026 on an RTX 4070 laptop at
+1600 x 900: about 180 to 205 frames a second with 30 extra Texans (22,000 each) in
+the Tofrek battle. Not tested on a weaker PC.
 
 Suggested split of the 30,000 **[proposed]**: body with clothes 16,000 (or body
 10,000 and a separate tunic 6,000), head 7,000, hat 1,600, cloak 3,000, pack and
