@@ -60,9 +60,20 @@ This distinction is important:
 - His title, family identity and some personal connections may survive, but do not automatically restore the family's former influence.
 - His money may be difficult to transfer or deploy through European institutions, creating a difference between wealth and practical liquidity.
 
-**Open, for Samuel:** where the family lives and where its money comes from. The first draft had money kept in Haiti. The history below makes a family living on Haitian estates unlikely, so the leading choices are:
-- **France:** the family returned and lives on its indemnity payments, invested since.
-- **Louisiana:** the family fled with other refugees and rebuilt there. This also puts it near the oilfield guards of section 2.
+**Where the family lives: rolled at random.** Samuel, 30 December 2026: "I would make it a roll for random old french posessions with some kind of benefit for each?" Each new campaign that starts with this patron rolls one place, and the place gives a benefit.
+
+The places and benefits below are **Claude's proposals, not approved**, and have no numbers yet. "Old French possessions" is read here as any place France had held, whether or not it was still French in 1885.
+
+| Place | In 1885 | Proposed benefit | Does the family fit? |
+|---|---|---|---|
+| Louisiana | United States, sold by France in 1803 | A better first contract, through the mineral speculators | Yes. Many Saint-Domingue refugees settled in New Orleans. |
+| Martinique | French | More starting money | Yes. Old French planter families were still there. |
+| Mauritius | British, taken from France in 1810 | Cheaper supplies by sea | Yes. The French settlers stayed on and ran the sugar industry. |
+| Pondicherry, India | French | Recruits cost less | Yes, as cloth merchants or officials rather than planters. |
+| Saint-Louis, Senegal | French | His first men are used to desert heat (stamina) | Yes, as a trading family tied to Bordeaux rather than planters. |
+| Quebec | Canada, under Britain since 1760 | Scouts cost less to hire | Weakest. France lost it before the Revolution, and most nobles who fled to Canada soon left. It needs a rare family that stayed. |
+
+Care needed: Pondicherry was a port for shipping indentured laborers overseas, so "recruits cost less" must clearly mean paid volunteers, not cheap or bound labor.
 
 ### Historical check
 - Haiti's 1805 constitution barred white men of any nation from owning property there, and confiscated property that had belonged to white Frenchmen ([text, articles 12 and 13 and general disposition 12](https://www.college.columbia.edu/sites/default/files/1805%20Haitian%20Constitution.pdf)). The wording changed in later constitutions.
@@ -70,6 +81,11 @@ This distinction is important:
 - France made Haiti pay for its independence from 1825. Some 8,000 former colonists, or their heirs and assignees, were compensated, at first set at a tenth of the 1789 value of their property and later cut ([French national library](https://heritage.bnf.fr/france-ameriques/en/haiti-independence-debt-article)). This money came from Haitians, many of them freed from slavery or their descendants, and the game should not present it as a harmless inheritance.
 - A French law of 27 April 1825 separately compensated owners whose property in France had been confiscated ([University of Toulouse Capitole](https://publications.ut-capitole.fr/id/eprint/32844/1/Article%20colloque%20AFHIP%20Biens%20des%20%C3%A9migr%C3%A9s.pdf)). Both payments could have reached this family.
 - More than 10,000 refugees from Saint-Domingue had reached New Orleans by early 1810: roughly a third white, a third free people of African descent and a third enslaved ([64 Parishes](https://64parishes.org/refugee-revolution)).
+- After Britain took Mauritius in 1810 the French settlers were allowed to stay, and they held the sugar industry through the 19th century ([Franco-Mauritians](https://en.wikipedia.org/wiki/Franco-Mauritians)).
+- About forty nobles founded a royalist colony in Ontario, not Quebec, in 1798; most went home within a few years ([French national library](https://heritage.bnf.fr/france-ameriques/en/node/4967)).
+- Pondicherry traded blue cloth to Senegal by way of Marseille and Bordeaux. Over 130,000 indentured laborers were recruited in India for overseas plantations between 1848 and 1885 ([French national library](https://heritage.bnf.fr/france-southasia/en/trading-posts-india-article)).
+- Saint-Louis business was led by Bordeaux trading houses and by families of mixed French and African descent ([study of the Bank of Senegal](https://www.cambridge.org/core/product/4C2D7083834EA3912C627313B6736F05/core-reader)).
+- Martinique's white landed families descend from the first colonists ([encyclopedia entry](https://www.encyclopedia.com/humanities/encyclopedias-almanacs-transcripts-and-maps/martinique-and-guadeloupe)). That they still held land in 1885 is general knowledge, not checked in a source.
 
 He may have commercial, family or intermediary contacts in Algiers and French North Africa, as well as Marseille, the Mediterranean and Caribbean. These contacts should be treated as networks of people and institutions, not as automatic command over local affairs.
 
