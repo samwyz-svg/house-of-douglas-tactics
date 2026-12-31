@@ -16,6 +16,9 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
 | Riders (village edge map only) | `enemy_rider.glb` seated on `enemy_horse.glb` | Baggara spear (shalazieh), 2.9 m |
 | (art review only) mounted House rifleman | `house_rifleman.glb` on `enemy_horse.glb` (`setup(kind, true)`) | rifle at the ready |
 | Camp horses (the herd) | `art/units/enemy_horse.glb`, four coat shades | |
+| (art test only, start the game with `-- texans`) Texan mercenary, in place of the House's riflemen | `art/units/texan.glb`, 1.75 m, four coats, 21,751 to 23,123 triangles; `UnitFigure.dress()` picks coat, gun and bandolier | Winchester 1873, Springfield carbine, coach gun or 1893 pump, for looks only |
+
+`-- frametest` measures the frame rate with and without them (`scenes/frame_test.gd`).
 
 - Clips: Idle when standing (each man starts at a random point so a band does
   not breathe in step), Walk or Run while the move plays, sped up to match the

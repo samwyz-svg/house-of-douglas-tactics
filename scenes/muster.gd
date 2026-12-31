@@ -36,6 +36,14 @@ func _ready() -> void:
 	else:
 		printerr("DATA ERRORS: ", data.errors)
 	BattleChoice.campaign = null
+	var asked := OS.get_cmdline_user_args()
+	if "frametest" in asked:                     # see frame_test.gd
+		add_child(preload("res://scenes/frame_test.gd").new())
+		return
+	if "texans" in asked and not BattleChoice.texans:
+		BattleChoice.texans = true               # an art test: Tofrek with Texan mercenaries
+		_tofrek.call_deferred()
+		return
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var cfg := ConfigFile.new()
 	cfg.load(BattleDirector.SETTINGS)

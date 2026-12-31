@@ -46,6 +46,10 @@ photographs of a Beja shield (51.1398), at its real size of 0.56 m.
 house_big_man, broadsword and service_revolver (24 Dec 2026): the man from a picture made with
 Meshy's image tool, the weapons from text. house_big_man keeps 1024 px textures.
 
+texan, pump_1893, coach_gun, springfield_carbine and winchester_1873 (31 Dec 2026): Meshy, from
+Samuel's approved pictures. The body and each coat, belt and hat are separate Meshy models,
+fitted together by tools/assets/fit_kit. An art test, not yet a unit in the game.
+
 `art/units/lee_enfield.glb`: made by Claude in code (tools/make_lee_enfield.gd),
 no third-party source; low-poly Magazine Lee-Enfield Mk I (1895 pattern, long
 rifle) at real size, 1.257 m. It is the House riflemen's stand-in only: the

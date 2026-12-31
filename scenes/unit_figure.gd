@@ -20,7 +20,15 @@ const MODELS := {
 	"enemy_rifle": "res://art/units/enemy_rifle.glb",
 	"enemy_rider": "res://art/units/enemy_rider.glb",
 	"horse": "res://art/units/enemy_horse.glb",
+	"texan": "res://art/units/texan.glb",
 }
+
+## The Texan mercenaries' coats and long guns (tools/assets/fit_kit). texan.glb holds
+## every coat, each with the part of the body that shows round it; dress() picks one.
+const TEXAN_COATS := ["khaki", "canvas", "blue", "tunic98"]
+## Height of the forend's middle where the left hand holds it, for guns unlike the rifles.
+const FOREND_Y := {"pump_1893": 0.055, "coach_gun": 0.055, "springfield_carbine": 0.045, "winchester_1873": 0.048}
+const TEXAN_GUNS := ["winchester_1873", "springfield_carbine", "coach_gun", "pump_1893"]
 
 ## Swappable House heads: separate pieces in metres, origin at the Head bone,
 ## facing +Z. A figure given a head wears it, and the slouch hat, on the
@@ -147,6 +155,8 @@ var _to_model := Transform3D()
 var _carry: ArmCarry = null
 var _pistol: OffHandArm = null            # in the left hand
 var pistol_key := ""
+var own_gun := ""                         # a Texan's long gun, shown instead of the stand-in rifle
+var team_no := 0                          # so that teams do not dress alike
 var gun_key := ""                         # what a mate carries when nothing else is in his hands
 var _back_shield: Node3D = null           # a scout's shield when it is slung
 var _belt_axe: Node3D = null
@@ -234,11 +244,26 @@ func _add_fight_clips(kind: String) -> void:
 	anim.add_animation_library("fight", _fight_clips[kind + ":mounted"])
 
 
+## Texans only: his coat, his own long gun, and whether he wears a bandolier.
+func dress(n: int) -> void:
+	team_no = n
+	var coat: String = TEXAN_COATS[n % TEXAN_COATS.size()]
+	own_gun = TEXAN_GUNS[(n + n / TEXAN_COATS.size()) % TEXAN_GUNS.size()]
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var what := str(mi.name)
+		if what.begins_with("body_") or what.begins_with("coat_"):
+			mi.visible = what.ends_with("_" + coat)
+		elif what == "bandolier":
+			mi.visible = n % 3 != 1
+
+
 func add_mate(kind: String, weapon_key: String, head := "") -> void:
 	var m := UnitFigure.new()
 	m.position = MATE_SPOTS[mates.size() % MATE_SPOTS.size()]
 	add_child(m)
 	m.setup(kind, false, head)
+	if kind == "texan":
+		m.dress(team_no + mates.size() + 1)
 	m.hold(weapon_key)
 	m.gun_key = weapon_key
 	mates.append(m)
@@ -292,6 +317,8 @@ func _collect_meshes(n: Node) -> void:
 ## Put a weapon model in the right hand (or none for an empty key).
 func hold(weapon_key: String) -> void:
 	var wm: String = WEAPON_MODELS.get(weapon_key, "")
+	if own_gun != "" and wm == "lee_enfield":
+		wm = own_gun
 	if weapon_key == held_key or skel == null:
 		return
 	if held != null:
@@ -402,7 +429,7 @@ func _hold_two_handed(wm: String) -> void:
 	_carry.spine_rest = to_sk * spine
 	# The model's origin sits low: the barrel and forend run about 0.1 m above it.
 	_carry.grip_r = Vector3(0.30, 0.03, 0.0)   # wrist of the stock
-	_carry.grip_l = Vector3(-0.06, 0.085, 0.0) # forend, ahead of the action
+	_carry.grip_l = Vector3(-0.06, FOREND_Y.get(wm, 0.085), 0.0) # forend, ahead of the action
 	skel.add_child(_carry)
 
 

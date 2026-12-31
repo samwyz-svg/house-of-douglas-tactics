@@ -12,6 +12,9 @@ static var contracts := false
 ## The night raid the raid scene opens: {map, party}, see StealthSim.prepare. In a
 ## campaign the party comes from Campaign.raid_options.
 static var raid: Dictionary = {}
+## Art test: the House's plain rifle teams look like Texan mercenaries (same rules).
+## Start the game with "-- texans" to open Tofrek like this.
+static var texans := false
 
 
 ## The line-up the player last chose for this battle, [picks, squads]; empty ones mean
