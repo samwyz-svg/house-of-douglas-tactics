@@ -23,6 +23,7 @@ var _pass_mat: PackedByteArray    # 1 if a figure can walk through it
 var _mult_mat: PackedByteArray    # movement cost multiplier (scrub is slow)
 var col_mult: PackedByteArray     # per voxel column
 var cell_mult: PackedByteArray    # per cell
+var _far: Dictionary = {}         # what distances_to found, until the ground changes
 
 
 static func build(grid: VoxelGrid, data: GameData) -> WalkGrid:
@@ -74,6 +75,7 @@ func world_pos(c: Vector2i) -> Vector3:
 
 ## Call after voxels are destroyed: recomputes the cells that hold them.
 func update_voxels(voxels: Array) -> void:
+	_far.clear()
 	var cells := {}
 	for p in voxels:
 		_update_column(p.x, p.z)
@@ -183,6 +185,14 @@ func search(sources: Array, max_cost: int, blocked: Dictionary) -> Dictionary:
 				prev[j] = i
 				_push(heap, (nc << 16) | j)
 	return {"dist": dist, "prev": prev}
+
+
+## Walking distance from every cell to the nearest of these, nobody in the way. Remembered,
+## as a search of the whole map takes a good part of a second.
+func distances_to(cells: Array) -> PackedInt32Array:
+	if not _far.has(cells):
+		_far[cells.duplicate()] = search(cells, INF - 1, {})["dist"]
+	return _far[cells]
 
 
 ## Cells from the search source to goal, source first, or [] if unreachable.

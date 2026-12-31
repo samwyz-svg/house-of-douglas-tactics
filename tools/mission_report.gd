@@ -2,7 +2,7 @@
 ## Usage: godot --headless --path . --script res://tools/mission_report.gd -- mission=hill from=1 to=3 [limit=180] [pct=100] [shells=3] [v]
 extends SceneTree
 
-const MissionPlayer := preload("res://tools/mission_player.gd")
+const MissionPlayer := preload("res://sim/mission_player.gd")
 
 
 func _init() -> void:

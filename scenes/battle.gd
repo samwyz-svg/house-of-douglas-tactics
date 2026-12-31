@@ -841,13 +841,15 @@ func _build_ui() -> void:
 	_deploy_bar.anchor_right = 0.5
 	_deploy_bar.anchor_top = 1.0
 	_deploy_bar.anchor_bottom = 1.0
-	_deploy_bar.offset_left = -340
-	_deploy_bar.offset_right = 340
+	_deploy_bar.offset_left = -340 if BattleChoice.campaign == null else -425
+	_deploy_bar.offset_right = -_deploy_bar.offset_left
 	_deploy_bar.offset_top = -64
 	_deploy_bar.offset_bottom = -16
 	_deploy_bar.add_theme_constant_override("separation", 10)
 	layer.add_child(_deploy_bar)
-	for spec in [["menu", "Other battle" if BattleChoice.campaign == null else _back_text()], ["units", "Choose squads"], ["next", "Next unit [Tab]"], ["start", "Start battle [Enter]"]]:
+	for spec in [["menu", "Other battle" if BattleChoice.campaign == null else _back_text()], ["units", "Choose squads"], ["next", "Next unit [Tab]"], ["auto", "Auto battle"], ["start", "Start battle [Enter]"]]:
+		if spec[0] == "auto" and BattleChoice.campaign == null:
+			continue
 		var b := Button.new()
 		b.text = spec[1]
 		b.custom_minimum_size = Vector2(160, 44)
@@ -932,8 +934,7 @@ func _bar_button(parent: Control, key: String, text: String, size: Vector2, font
 
 
 func _to_muster() -> void:
-	var to := "muster" if BattleChoice.campaign == null else ("world_map" if BattleChoice.campaign is WorldCampaign else "camp")
-	get_tree().change_scene_to_file("res://scenes/%s.tscn" % to)
+	get_tree().change_scene_to_file("res://scenes/muster.tscn" if BattleChoice.campaign == null else BattleChoice.campaign_scene())
 
 
 func _back_text() -> String:
@@ -968,9 +969,7 @@ func _open_roster() -> void:
 
 ## [picks, squads] as chosen last time; empty ones leave the battle's own default.
 func _saved_squads() -> Array:
-	var cfg := ConfigFile.new()
-	cfg.load(BattleDirector.SETTINGS)
-	return cfg.get_value("squads", _lineup_key(), [{}, {}])
+	return BattleChoice.saved_squads(_lineup_key())
 
 
 ## The men of the company who go out with each unit.
@@ -1843,7 +1842,7 @@ func _on_button(which: String) -> void:
 		return
 	if _busy or sim.outcome != BattleSim.ONGOING or sim.side_to_move != BattleSim.HOUSE:
 		return
-	if sim.deploying and which not in ["next", "start", "units", "menu"]:
+	if sim.deploying and which not in ["next", "start", "units", "menu", "auto"]:
 		return
 	sound.flat("ui_click")
 	match which:
@@ -1851,6 +1850,9 @@ func _on_button(which: String) -> void:
 			_to_muster()
 		"units":
 			_open_roster()
+		"auto":
+			if sim.deploying:
+				add_child(AutoBattleScreen.new())
 		"start":
 			if sim.deploying:
 				_roster_panel.visible = false

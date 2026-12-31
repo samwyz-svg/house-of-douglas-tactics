@@ -248,6 +248,7 @@ var herd_panicked := false
 var herd_exit := "n"
 var momentum := 0
 var ap_per_turn := 4
+var house_wound_pct := 100              # above 100 the House is hurt worse, in auto battles
 var upgrades: Array = []                # campaign: what the House's guns have been fitted with, see upgrades.json
 var _spread_mult := 3.0
 ## Deployment: before the first turn the player may place House units inside
@@ -2494,6 +2495,8 @@ func _reaction_weapon(u: Unit, foe: Unit, ap: int) -> int:
 func _wound(victim: Unit, dmg: int, by: Unit, part := "") -> Array:
 	if not victim.active():
 		return []
+	if victim.side == HOUSE:
+		dmg = dmg * house_wound_pct / 100
 	var up := victim.standing()
 	victim.hp = maxi(0, victim.hp - dmg)
 	var fell := up - victim.standing()

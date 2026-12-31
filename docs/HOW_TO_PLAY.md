@@ -346,6 +346,24 @@ Getting about:
 
 Every number is a first guess, in `data/campaign_map.json`.
 
+## Auto battle
+
+Don't feel like fighting a battle? In any campaign, press **Auto battle** under *To battle* (or beside
+*Start battle*, once you have chosen your squads) and your men fight it without you. It takes a few
+seconds, longer for the big missions.
+
+- It is the same battle on the same map, played out by the computer under the usual rules. It counts:
+  pay, wages, favor and XP as usual, and men can be wounded or killed for good, NCOs too. The Officer
+  is only ever wounded.
+- It usually costs more than leading them yourself. Every wound your men take is 30% worse, and there
+  is no bonus for speed or for losing nobody.
+- It can be lost. The walled fort and the stronghold are the riskiest to leave to them.
+- The squads you last chose for that battle go; if you did not choose, the usual line-up does.
+- Loading a save does not change the result: the same company in the same battle gets the same outcome.
+- Points battles, practice and the night raid have no auto battle. Nothing is lost by skipping those.
+
+To tune it: `auto_battle` in `data/campaign.json` (`wound_pct`, `bonuses`, `max_turns`).
+
 ## The night raid
 
 A stealth mission: 3 to 5 men slip into an enemy camp at night, set a charge on the
