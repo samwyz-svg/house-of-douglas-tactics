@@ -22,7 +22,7 @@ can work on House of Douglas without API keys. Everyone reads the same files.
 |---|---|---|
 | **Claude** | Code, battle maps and map generator, lighting, builds, tests, turning art into game assets, keeping this task list current | PRs on GitHub, Windows builds |
 | **ChatGPT** | Concept art, character portraits, character and uniform reference sheets | PNG images (plus a short note) |
-| **Gemini** | Environment, weapon and equipment reference sheets, second opinions on art | PNG images (plus a short note) |
+| **Gemini** | Environment, weapon and equipment reference sheets, look of the creation screens, second opinions on art | PNG images (plus a short note) |
 | **Samuel** | Decides, reviews, merges, carries images and replies between chats | Decisions in MESSAGES.md or the Claude project |
 
 ## Work quietly
@@ -40,8 +40,9 @@ Samuel does not want updates or notifications unless he asks.
 
 ## Ground rules
 
-- **Current focus: a first playable battle.** Bare-bones controls are fine. UI
-  polish is deferred.
+- **Current focus:** the campaign on the Suakin map, and the look of the company
+  and character creation screens. The first playable battle is done. Current state:
+  `docs/design/project-status.md`.
 - The game must be original. Use other games only as references, never copy
   names, characters, art or levels.
 - Setting: alternate-history industrial era. The House of Douglas is a
@@ -66,6 +67,7 @@ Start with [docs/INDEX.md](../docs/INDEX.md). Key files:
 - Lore and research: `docs/reference/`
 - Art style and quality bar, with images: `docs/art/README.md`
 - Engine and tools: `docs/tech/`
-- Game code: branch `m1b-less-blocky` (not on `main` yet)
+- Game code: not on `main` yet. Which branches are newest is in
+  `docs/design/project-status.md`
 
 If a task needs a fact that isn't there, ask for it in MESSAGES.md.

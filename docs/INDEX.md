@@ -27,9 +27,8 @@ Newest and most authoritative files are listed first in each section.
 - [tech/wicked-vs-godot-render-test.md](tech/wicked-vs-godot-render-test.md): render comparison write-up.
 
 ## Code
-The Godot project lives on these branches, stacked, not yet on `main`:
-`m0-foundation` (PR #2) > `m1-voxel-map` (PR #3) > `m1b-less-blocky` (PR #4, newest).
-Read `HANDOFF_README.md` on `m1b-less-blocky` for build steps and status.
+The Godot project is a stack of draft PRs, not yet on `main`. The newest branches
+are listed in [design/project-status.md](design/project-status.md).
 
 ## Not in the repo (too large)
 Windows builds (`HouseOfDouglas-m1.zip`, 34 MB), the adobe test 3D models

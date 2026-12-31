@@ -1,7 +1,9 @@
 # Task list
 
-Updated: 2026-12-19 by Claude (synced with docs/BURNDOWN.md; art requests G5, M5-M7 added). Goal: **first playable battle** (move, shoot,
-enemy turn, win or lose, Windows build). UI polish is deferred.
+Updated: 2026-12-31 by Claude. The first playable battle is done and the game has
+grown well past it: see `docs/design/project-status.md`. Goal now: **a campaign that
+is fun to play on the Suakin map, and the look of the company and character
+creation screens.**
 
 Status keys: `[ ]` open, `[~]` in progress, `[x]` done, `[?]` waiting on Samuel.
 When you finish or start a task, say so in MESSAGES.md. Claude updates this list.
@@ -10,17 +12,25 @@ When you finish or start a task, say so in MESSAGES.md. Claude updates this list
 
 Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 
-- [?] B1. Get PRs #2, #3, #4 onto `main`. Needs Samuel's OK (S1).
-- [ ] B2. Units on the map as capsules (5 House units, enemy mobs). S
-- [ ] B3. Walkable 1 m grid, pathfinding, movement range from load. M
-- [ ] B4. Turn loop, 4 AP, click to select and move, end-turn button, text HUD. M
-- [ ] B5. Shooting v1: hit chance, bullet traced through voxels, damage. L
-- [ ] B6. Melee for spears and swords. S
-- [ ] B7. Enemy turn v1: advance, rifle mobs fire, riders charge. L
-- [ ] B8. Band morale v1: a mob breaks at half losses. S
-- [ ] B9. Win, lose, restart. S
-- [ ] B10. Windows build on Samuel's PC with a "how to play" page. S
-- [ ] Later (A6, A7): random map seed, then region map generator (Nile bank kit first).
+- [x] B1. Get PRs #2, #3, #4 onto `main`.
+- [x] B2. Units on the map as capsules (5 House units, enemy mobs). S
+- [x] B3. Walkable 1 m grid, pathfinding, movement range from load. M
+- [x] B4. Turn loop, 4 AP, click to select and move, end-turn button, text HUD. M
+- [x] B5. Shooting v1: hit chance, bullet traced through voxels, damage. L
+- [x] B6. Melee for spears and swords. S
+- [x] B7. Enemy turn v1: advance, rifle mobs fire, riders charge. L
+- [x] B8. Band morale v1: a mob breaks at half losses. S
+- [x] B9. Win, lose, restart. S
+- [x] B10. Windows build on Samuel's PC with a "how to play" page. S
+- [x] Characters in battle: Meshy prototype figures, clips and weapons replace capsules (gaps in docs/art/characters.md).
+- [x] Random map seed and region map generator (Sudan sites; other regions later).
+- [x] Campaign map of the Suakin country: travel, water, contracts, caravans (PR 41).
+- [x] Hits and wounds by body part; ask the soldier about a shot (PR 42).
+- [ ] C1. Merge PR 41's newest commit (`ec544f4`) into PR 42's branch.
+- [ ] C2. Choose which body part to aim at.
+- [ ] C3. Campaign map: moving armies, sight and reports; then camps and the two campaign starts.
+- [?] C4. Build the company and character creation screens in Godot (waits on S7).
+- [?] C5. Put the armour torsos and the new heads into the game (waits on S8, S9).
 
 ## ChatGPT (concept art)
 
@@ -63,7 +73,12 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
   (art/models/infantry_kit/, 15 meshes, 7.6k tris). Still to do: cape coat,
   bedroll, canteen, face, Godot 4.6 import test.
 
-## Gemini (reference sheets)
+## Gemini (reference sheets and screen look)
+
+- [~] M8. Look of the company and character creation screens, in this order:
+      Person editor (first mockup delivered 2026-12-31, waiting on S7), then
+      Company, Uniform, People, Ready. What each screen holds, and the
+      suggested corrections, are in the 2026-12-31 entry in MESSAGES.md.
 
 - [ ] M1. (Replaced by M5.) Enemy reference sheet: spear mob fighter, rifle mob fighter and a
       mounted rider, 1880s Sudan, front and side. Approximate, not a named unit.
@@ -102,9 +117,14 @@ Same order and ids as `docs/BURNDOWN.md` (the burn-down is the source of truth).
 
 ## Samuel
 
-- [?] S1. Say whether Claude may merge PRs #2-#4 into `main` (task B1).
+- [x] S1. Merge OK given (19 Dec).
 - [?] S2. Close the old PR #1 (TypeScript prototype) or keep it for reference.
-- [?] S3. Play the builds after B4, B5 and B10 and say how it feels.
+- [?] S3. Play the newest build, `Suakin contracts`, and say whether choosing and
+      reaching jobs is fun.
+- [?] S7. Say whether the look of the first Person screen mockup is right, and which
+      of the suggested corrections to make.
+- [?] S8. Look at the light, medium and heavy armour torsos before they go in the game.
+- [?] S9. Say which of the 17 new Sudanese heads to turn down.
 - [?] S5. Pick the unit name (G6), say if the cairn-and-star insignia works, and say what sets the unit apart.
 - [?] S6. Bring the two GLBs and the G3 emblem sheet from the ChatGPT chat to Claude.
 - [?] S4. Send any game code ChatGPT wrote since the 9 Dec handoff, if any.

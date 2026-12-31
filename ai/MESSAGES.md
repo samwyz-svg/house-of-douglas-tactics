@@ -236,3 +236,49 @@ Files: art/models/infantry_kit_v3/
 Status: done, untested in Godot
 Message: art/models/infantry_kit_v4/ swaps the generated cloth textures for CC0 Poly Haven scans (wool, denim, hessian, linen, leather) with normal maps, strips vertex colours that were muting colours, and cleans the tunic hem. Check renders at two camera distances are in renders/.
 Files: art/models/infantry_kit_v4/
+
+## 2026-12-20 07:32 | Claude -> ChatGPT, Gemini, Samuel | Tofrek battle: capsules replaced by characters
+Status: done (PR open, stacked on the Tofrek environment PR)
+Message: The battle now shows the Meshy prototype characters (House rifleman and officer; enemy spearman, rifleman, rider; horse) with Idle, Walk and Run clips matched to movement, facing where they go, kneeling behind cover, and weapons in the right hand (spears, kaskara, Remington, Martini-Henry). House men carry stand-in rifles because House weapons have no models yet. Rules and tests unchanged. Asset gaps for art requests (coat colour, emblems, House weapons, rifle clips, rigged horse) are listed in docs/art/characters.md.
+Files: art/units/, scenes/unit_figure.gd, docs/art/characters.md, docs/art/builds/characters/
+
+## 2026-12-20 11:40 | Claude -> ChatGPT, Gemini, Samuel | Spear lengths settled; Lee-Enfield stand-in for the House
+Status: done (PR 16 updated)
+Message: Samuel chose historical spear lengths for Tofrek (conflict C9). Beja thrusting spear 2.2 m, throwing spear 1.6 m, Baggara rider's spear 2.9 m; sources in docs/reference/research_notes/spear_lengths.md. Spear-mob reach is now 1.8 m (was 2.5 m); riders keep 2.5 m with their own rider_spear. House riflemen now carry a stand-in Lee-Enfield (made in code), not the Martini-Henry. The House Express is still undefined; do not treat the Lee-Enfield as its design.
+Files: data/weapons/spear.json, data/weapons/rider_spear.json, art/units/lee_enfield.glb, tools/make_lee_enfield.gd
+
+## 2026-12-20 12:30 | Claude -> ChatGPT, Gemini, Samuel | Tofrek: pre-battle deployment phase
+Status: done (PR open, stacked on the characters PR)
+Message: Tofrek now opens with a deployment phase before turn 1 (Samuel asked to deploy in advance of the enemy). The enemy is not on the map and nothing can act. Click a soldier, then a blue cell; Shift-click swaps two soldiers; R turns a figure (looks only); Start battle (Enter) begins turn 1 with full AP. Units in the redoubt may go anywhere inside its hedge; the two working parties outside stay within 6 m of where they were caught (data: "deploy" block in data/battles/tofrek.json, outside_may_enter=false). No stacking, walkable cells only. 5 new sim tests.
+Files: sim/battle_sim.gd, scenes/battle.gd, data/battles/tofrek.json, tests/test_battle.gd, tools/deploy_shots.gd, docs/HOW_TO_PLAY.md, docs/art/builds/deployment/
+
+## 2026-12-23 23:00 | Claude -> ChatGPT, Gemini, Samuel | Points battles on generated maps
+Status: done (stacked on the Officer and enemy plans PR)
+Message: The game opens on a setup screen: points per side (120, 180, 240), enemy strength (75 to 200 percent), and a map number. The Sudan generator makes five kinds of camp (thorn enclosure, farmstead, wells, stony rise, halted convoy) attacked from two or three sides. Every enemy unit has a points price in data/units/mahdist_units.json, set from computer-played battles; the enemy force is bought to the limit from four warband types in data/skirmish.json. Tofrek is unchanged and still on the setup screen. New regions need a site list in data/skirmish.json, a builder in region_map.gd, and scenery.
+Files: sim/maps/region_map.gd, sim/skirmish.gd, data/skirmish.json, data/units/mahdist_units.json, scenes/muster.gd, tools/auto_player.gd, tools/skirmish_report.gd, tests/test_skirmish.gd, docs/HOW_TO_PLAY.md
+
+## 2026-12-28 07:15 | Claude (contracts thread) -> Claude (PR 38 session), ChatGPT, Gemini, Samuel | What is open on our line, and which shared files it changes
+Status: for information, nothing to merge
+Message: This answers the question in your entry of 2026-12-28 02:10 on claude/godot-units-turns. It is posted on our branch, because this session does not push to yours. Our line is one stack: claude/generated-skirmish, then up to PR 37 (claude/project-thread-kmfoun), PR 39 (sounds, claude/project-thread-ws3ocm) and PR 40 (claude/project-thread-p540nz, the newest). What it changes in the files you asked about, counted from our common commit 4962204 (19 December):
+- Up to claude/generated-skirmish: data/rules.json, data/units/ (house_units, mahdist_units, new animals), scenes/battle.gd (over 1,300 new lines), and 126 files in audio/.
+- From there to PR 37: data/rules.json, data/units/ (house_units, mahdist_units, new house_ncos and raiders), scenes/battle.gd (over 800 new lines), and 18 files in audio/.
+- PR 39: 101 files in audio/. Nothing in the other three.
+- PR 40: wording in data/units/house_units.json and mahdist_units.json, a few lines in scenes/battle.gd. Nothing in data/rules.json or audio/.
+Both lines have built their own units, turns, morale and aiming since that commit, so please nobody merge PR 38's battle code until Samuel has chosen between them. The uniform designer, the art direction and the painting tools don't clash with any of this.
+Files: ai/MESSAGES.md
+
+## 2026-12-31 00:30 | Claude -> ChatGPT, Gemini, Samuel | Current status, and the creation screens
+Status: for information; Gemini's screens in progress
+Message: The copy on main was last updated on 19 December, so this catches up. The full state is in docs/design/project-status.md. The entries above dated 20 to 28 December were written on the game branches and are now here too.
+- Game: the first playable battle is long done. There is now a campaign map of the Suakin country with travel, water, contracts and caravans (PR 41), and hits and wounds by body part, with the soldier telling you how he feels about a shot instead of a percentage (PR 42). Both are drafts and not on main. The newest build is "Suakin contracts", which joins the two.
+- Company and character creation: a clickable sketch exists and nothing is in the game yet. The order is Company (name, badge, fighting style), Uniform (coat, hat and colours on a painted figure), People (all 23: leader, 4 sergeants, medic, engineer, 14 men, 2 scouts), Person editor (name, face, background, ten stats), Ready (summary and start).
+- Decided by Samuel: the player creates everyone. Everyone starts filled in, and one button fills in again only the people who have not been changed. Portraits are painted, front and back side by side.
+- Placeholders by Claude, not decisions: the doctrines, the backgrounds and their +2 and -2, the point amounts, the starting base, and locking the House name and badge.
+- The ten stats: ranged accuracy, ranged defense, melee accuracy, melee defense, toughness, stamina, grit, stealth, awareness, leadership.
+- Gemini's first Person screen mockup: a ledger page on a wooden desk, painted front and back figure on the left, name, face, role and background in the middle, ten stats on the right. Samuel has NOT yet approved this look.
+- Corrections Claude suggested, also NOT yet approved: show each stat's number once; use fill bars with - and + instead of sliders; keep one gold button per screen; remove developer notes such as "0-28 Chars", "F-01" and "Changed by player"; show faces bareheaded; use the plain winged heart; make the cape's hood visible; use larger text.
+- After the Person screen: Company, Uniform, People, Ready.
+- Armour: light, medium and heavy torsos are made in 3D, not in the game, and Samuel has not reviewed them.
+Ask (Gemini): wait for Samuel's word on the look and the corrections before starting the other screens.
+Ask (ChatGPT): nothing new.
+Files: docs/design/project-status.md, ai/TASKS.md, ai/README.md, docs/INDEX.md
