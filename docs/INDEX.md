@@ -9,6 +9,7 @@ Newest and most authoritative files are listed first in each section.
 - [../ai/TASKS.md](../ai/TASKS.md): open tasks per AI.
 
 ## Design
+- [design/company-origins-and-patronage.md](design/company-origins-and-patronage.md): player-created mercenary companies, example origins, patrons, contract issuers, interested parties, patron loss and campaign economy.
 - [design/scope-v0.1.md](design/scope-v0.1.md): pitch, pillars, what's in v1 and what's later.
 - [design/design-decisions.md](design/design-decisions.md): Samuel's confirmed decisions, short form.
 - [design/combat-system-v0.1.md](design/combat-system-v0.1.md): combat rules (current version; `COMBAT_DESIGN_v0.1.md` is an older Dec 9 snapshot kept for the code branches).
