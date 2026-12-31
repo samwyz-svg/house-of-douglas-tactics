@@ -193,3 +193,17 @@ func test_a_big_force_has_a_commander() -> void:
 		var f := Skirmish.buy_force(_data(), "sudan", 360, SimRng.new(sd))
 		if f["bands"].any(func(b): return _data().units[b["unit"]]["kind"] == "mob"):
 			check(f["bands"].any(func(b): return b["leader"]), "dice %d: somebody leads" % sd)
+
+
+func test_looms_and_stalls_stand_by_the_houses() -> void:
+	var seen := {}
+	for sd in range(1, 21):
+		var made := RegionMap.build(_data(), sd)
+		var g: VoxelGrid = made["grid"]
+		var walk := WalkGrid.build(g, _data())
+		for h in made["layout"]["household"]:
+			seen[h["kind"]] = true
+			var r: Rect2i = h["at"]
+			check_eq(g.get_mat(r.position.x, h["floor"] + 1, r.position.y), int(_data().material_by_key["household"]["id"]), "map %d: %s is there" % [sd, h["kind"]])
+			check(not walk.walkable(r.position / 2), "map %d: nobody walks through the %s" % [sd, h["kind"]])
+	check(seen.has("loom") and seen.has("market_stall"), "both turn up")

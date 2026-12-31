@@ -156,3 +156,20 @@ Anglo-Egyptian Sudan*, vol. 2 (survey of 1897-98). `art/map/suakin_cover.png` (w
 | `adobe_house.glb` | Rustic Adobe House Facade (flat roof added in code) | Maya Hobbs | https://www.meshy.ai/posts/rustic-adobe-house-facade-01a1fa84-2f3f-7214-99f0-2a5ac3e73163 |
 | `stone_well.glb` | circular grey stone well base | see page | https://www.meshy.ai/posts/circular-grey-stone-well-base-01a20d1e-4e80-72ce-8cfd-8cfafab85c4b |
 | `pack_camel.glb` | Desert nomad camel with bag | see page | https://www.meshy.ai/posts/desert-nomad-camel-with-bag-01a25a2b-9168-7129-9596-b4e70d79a55f |
+
+## Plants, loom and market stall (2026-12-31)
+Models shared by their makers on Meshy as CC0. The plants (`art/plants/`) are cut from one to eight million faces to a few
+flat cards each by `tools/assets/make_plant.py`; dirt and roots below the ground line are thrown away and the grasses are
+toned down. The loom and the stall (`art/props/`) are thinned by `tools/assets/slim_model.mjs`; the stall's sorghum, dates
+and onions are made in code by `tools/assets/market_stall.py`, in place of radishes and lettuce.
+
+| File | Title on Meshy | Maker | Page |
+|---|---|---|---|
+| `thornbush` | Desert Thornbush | RaBBiT_Studios | https://www.meshy.ai/posts/Desert-Thornbush-01a06799-1f5b-74f6-8a16-56bc8b5d6c49 |
+| `prairie_grass` | Golden Prairie Grass | RaBBiT_Studios | https://www.meshy.ai/posts/Golden-Prairie-Grass-01a063e0-d6be-7414-bdd6-d7672ad6404c |
+| `dried_grass` | Dried Grass | RaBBiT_Studios | https://www.meshy.ai/posts/Dried-Grass-01a063e0-8615-7093-9314-addf5a775af8 |
+| `tussock` | grass | rusznyakgergo0613 | https://www.meshy.ai/posts/grass-01a29b0e-ee1b-7755-a905-47867fd8de66 |
+| `wheat` | Golden Wheat Against Night | zhaojianxu2001 | https://www.meshy.ai/posts/019d6bec-a827-74cb-804e-a29c25127f21 |
+| `sedge` | Wild Sedge Cluster | shinaberycrippin1151 | https://www.meshy.ai/posts/01a14930-19d0-748f-9369-6f8fe9310b84 |
+| `loom.glb` | Rustic Loom at Rest | RaBBiT_Studios | https://www.meshy.ai/posts/01a0da73-b494-73d7-bc1e-8a4ce94cf916 |
+| `market_stall.glb` | Rustic Harvest Stall | interestingservice | https://www.meshy.ai/posts/01a2607f-cbca-7064-99bf-feca309751c6 |

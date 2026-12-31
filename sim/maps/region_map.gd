@@ -40,6 +40,7 @@ var _village: VillageEdgeMap     # lends its houses, wells and sandbags
 ##   herd       cell for the horses, or absent
 ##   tracks, stacks, wagons, trucks, parapets, clusters: for the dressing
 ##              (stacks, wagons, trucks and parapets in voxels)
+##   houses, water, household: may be absent; for the plants and the dressing
 ## site: the kind of place wanted; "" = whichever of the region's own the seed gives.
 ## "fort" and "depot" are only built when asked for; MissionMap.SITES are maps on which
 ## the House attacks.
@@ -99,6 +100,7 @@ func _build(sites: Array, site: String) -> void:
 	_field()
 	_scrub()
 	_tracks()
+	_household(["market_stall", "loom", "loom"])
 
 
 func _chance(pct: int) -> bool:
@@ -185,6 +187,7 @@ func _khor() -> void:
 				g.fill_box(x, GROUND - dig, z, x, g.sy - 1, z, VoxelGrid.AIR)
 	var strip := Rect2i(4, line / 2 - 6, SIZE - 8, 12) if along_x else Rect2i(line / 2 - 6, 4, 12, SIZE - 8)
 	_taken.append(strip)
+	layout.get_or_add("water", []).append(strip)
 
 
 # --- what the House holds --------------------------------------------------------------
@@ -231,6 +234,7 @@ func _wells() -> void:
 		var c: Vector2i = (centre + d) * 2
 		_village._well(c.x, c.y)
 		_taken.append(Rect2i(centre + d - Vector2i(2, 2), Vector2i(4, 4)))
+		layout.get_or_add("water", []).append(_taken[-1])
 	for e in EDGES:
 		var wall := 60 if layout["edges"].has(e) else 35            # percent still standing
 		for a in range(0, HALF * 4, 4):
@@ -273,6 +277,7 @@ func _fort() -> void:
 		layout["guns"].append({"key": "corner_mg", "at": [(x + 2) / 2 + (0 if corner.x == 0 else 1), (z + 2) / 2 + (0 if corner.y == 0 else 1)]})
 	_village._well(centre.x * 2, centre.y * 2)
 	_taken.append(Rect2i(centre - Vector2i(2, 2), Vector2i(4, 4)))
+	layout.get_or_add("water", []).append(_taken[-1])
 	for d in [Vector2i(-6, 3), Vector2i(4, -6)]:
 		_put((centre.x + d.x) * 2, (centre.y + d.y) * 2, 4, 3, 2, m["timber"])
 		layout["stacks"].append([(centre.x + d.x) * 2, (centre.y + d.y) * 2])
@@ -465,12 +470,61 @@ func _field() -> void:
 
 func _house_at(x: int, z: int, w: int, d: int) -> void:
 	_taken.append(Rect2i(x / 2 - 1, z / 2 - 1, w / 2 + 3, d / 2 + 3))
+	layout.get_or_add("houses", []).append(Rect2i(x / 2, z / 2, (w + 1) / 2, (d + 1) / 2))
 	# Level the ground under it, so the walls have no gap below them.
 	for zz in range(z - 2, z + d + 2):
 		for xx in range(x - 2, x + w + 2):
 			g.fill_box(xx, GROUND, zz, xx, g.sy - 1, zz, VoxelGrid.AIR)
 			g.fill_box(xx, 0, zz, xx, GROUND - 1, zz, m["earth"])
 	_village._house(x, z, w, d, rng.between(5, 6), ["south", "north", "west", "east"][rng.range_int(4)])
+
+
+## One of these by each house while they last, a metre or more from its walls. They are waist
+## high cover, and drawn as models (TofrekDressing). Uses no random numbers, so the rest of
+## the map stays as it was.
+func _household(kinds: Array) -> void:
+	layout["household"] = []
+	for h: Rect2i in layout.get("houses", []):
+		if kinds.is_empty():
+			return
+		var kind: String = kinds[0]
+		for k in 8:
+			var side := (h.position.x + h.position.y + k) % 4
+			var along_x := side < 2                                     # north or south of the house
+			var size := Vector2i(2, 2) if kind == "loom" else (Vector2i(2, 1) if along_x else Vector2i(1, 2))
+			var slide := 0 if k < 4 else (h.size.x if along_x else h.size.y) - 2
+			var at: Vector2i = [Vector2i(slide, -1 - size.y), Vector2i(slide, h.size.y + 1),
+				Vector2i(-1 - size.x, slide), Vector2i(h.size.x + 1, slide)][side]
+			var r := Rect2i(h.position + at, size)
+			var floor_y := _bare(r.grow(1))
+			if floor_y < 0:
+				continue
+			r = Rect2i(r.position * 2, r.size * 2)
+			g.fill_box(r.position.x, floor_y + 1, r.position.y, r.end.x - 1, floor_y + 2, r.end.y - 1, m["household"])
+			layout["household"].append({"kind": kind, "at": r, "floor": floor_y, "tall": 2, "turn": [2, 0, 3, 1][side]})
+			kinds = kinds.slice(1)
+			break
+
+
+## The top voxel of a patch of level, bare earth (in metres) that nobody stands on and no
+## track crosses, or -1.
+func _bare(r: Rect2i) -> int:
+	if not Rect2i(2, 2, SIZE - 4, SIZE - 4).encloses(r):
+		return -1
+	for t in layout["tracks"]:
+		var mid := Vector2(r.position) + Vector2(r.size) * 0.5
+		if Geometry2D.get_closest_point_to_segment(mid, Vector2(t[0], t[1]), Vector2(t[2], t[3])).distance_to(mid) < t[4] + 2.0:
+			return -1
+	for cells in layout.get("posts", {}).values() + [layout.get("people", [])]:
+		for c in cells:
+			if r.has_point(c):
+				return -1
+	var top := g.column_top(r.position.x * 2, r.position.y * 2)
+	for z in range(r.position.y * 2, r.end.y * 2):
+		for x in range(r.position.x * 2, r.end.x * 2):
+			if g.column_top(x, z) != top or g.get_mat(x, top, z) != m["earth"]:
+				return -1
+	return top
 
 
 ## A free place in the open for something this big, or (-1, -1).

@@ -18,6 +18,8 @@ const SCATTER_DIR := "res://art/tofrek/scatter/"
 const MAP_M := 96.0
 const GROUND_Y := 2.0           # top of the flat ground (4 voxels of 0.5 m)
 const GROUND_V := 4
+const BUSHES_PAST_EDGE_M := 18.0
+const HOUSEHOLD_SCALE := {"loom": 1.1, "market_stall": 1.25}     # to 1.6 m and 2.2 m high
 const SKIRT_STEP := 6.0
 const SKIRT_FROM := -450.0
 const SKIRT_CELLS := 166
@@ -255,6 +257,7 @@ func _skirt_scrub() -> void:
 	# Next to the map the thicket is as dense as on it (one or two big bushes per metre or so).
 	var near := 45.0
 	var fine := 1.3
+	var bushes := Plants.new()       # 3D bushes close to the map, flat pictures behind them
 	var nx := int((MAP_M + 2.0 * near) / fine)
 	for j in nx:
 		for i in nx:
@@ -266,6 +269,9 @@ func _skirt_scrub() -> void:
 			if depth <= 0.0 or _rng.randf() >= 0.92:
 				continue
 			var y := _skirt_h(x, z)
+			if maxf(maxf(-x, x - MAP_M), maxf(-z, z - MAP_M)) < BUSHES_PAST_EDGE_M:
+				bushes.add(Vector3(x, y, z), "thicket", _rng.randi())
+				continue
 			var size := _rng.randf_range(2.6, 3.5)
 			var idx: int = [1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 2, 5][_rng.randi() % 12]
 			if not picks.has(idx):
@@ -276,6 +282,8 @@ func _skirt_scrub() -> void:
 				if not picks.has(idx2):
 					picks[idx2] = []
 				picks[idx2].append(Transform3D(Basis().scaled(Vector3.ONE * size * 1.25), Vector3(x + 0.45, y, z - 0.4)))
+	add_child(bushes)
+	bushes.build()
 	var total := 0
 	for idx in picks:
 		total += picks[idx].size()
@@ -621,6 +629,22 @@ func _dress_generated() -> void:
 		var top := grid.column_top(c[0] * 2, c[1] * 2)
 		if top >= 0 and grid.get_mat(c[0] * 2, top, c[1] * 2) == int(data.material_by_key["earth"]["id"]):
 			_cluster(Vector3(c[0], (top + 1) * vm, c[1]), sets[(k + int(layout["main"].unicode_at(0))) % sets.size()])
+	for h in layout.get("household", []):
+		_household(h)
+
+
+## A loom or a market stall by a house (RegionMap._household). Its voxels are not drawn; the
+## model stands until the last of them has been shot away.
+func _household(h: Dictionary) -> void:
+	var r: Rect2i = h["at"]
+	var voxels := []
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			for y in range(h["floor"] + 1, h["floor"] + 1 + h["tall"]):
+				voxels.append(Vector3i(x, y, z))
+	var turn: float = h["turn"] * PI * 0.5 + _rng.randf_range(-0.06, 0.06)
+	var mid := Vector3(r.position.x + r.size.x * 0.5, h["floor"] + 1, r.position.y + r.size.y * 0.5) * vm
+	_add_prop(h["kind"], Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * HOUSEHOLD_SCALE[h["kind"]]), mid), voxels)
 
 
 ## Sandbags (prop model) laid along the top of a sandbag voxel line.
@@ -751,6 +775,8 @@ func refresh_supports() -> void:
 		var mm: MultiMesh = p["mmi"].multimesh
 		for k in p["items"].size():
 			var sup = p["items"][k][1]
+			if sup is Array:
+				sup = null if sup.any(func(v): return grid.get_mat(v.x, v.y, v.z) != 0) else sup[0]
 			if sup is Vector3i and grid.get_mat(sup.x, sup.y, sup.z) == 0:
 				mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
 				p["items"][k][1] = null

@@ -244,6 +244,21 @@
       "texture_tint": "#c9b07a",
       "render": "smooth",
       "render_wobble": 0.1
+    },
+    {
+      "id": 14,
+      "key": "household",
+      "name": "Household things (loom, market stall)",
+      "resistance": 8,
+      "hardness_deg": 0,
+      "durability": 30,
+      "density": 300,
+      "solid": true,
+      "walkable": false,
+      "color": "#7a5a38",
+      "source": "assumed",
+      "note": "Wooden frame and full baskets, waist high. Not drawn as voxels: a model stands there (TofrekDressing).",
+      "render": "sprites"
     }
   ]
 }
