@@ -259,6 +259,21 @@
       "source": "assumed",
       "note": "Wooden frame and full baskets, waist high. Not drawn as voxels: a model stands there (TofrekDressing).",
       "render": "sprites"
+    },
+    {
+      "id": 15,
+      "key": "cabin",
+      "name": "Board cabin (bunkhouse)",
+      "resistance": 24,
+      "hardness_deg": 0,
+      "durability": 60,
+      "density": 300,
+      "solid": true,
+      "walkable": false,
+      "color": "#7a5a38",
+      "source": "assumed",
+      "note": "Board walls with bunks behind them; nobody goes in. Not drawn as voxels: a model stands there (TofrekDressing).",
+      "render": "sprites"
     }
   ]
 }

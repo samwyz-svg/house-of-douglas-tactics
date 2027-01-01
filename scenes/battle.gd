@@ -100,6 +100,12 @@ func _ready() -> void:
 	dressing.name = "Dressing"
 	add_child(dressing)
 	dressing.build(grid, data, world, layout)
+	var dogs := Dogs.new()
+	dogs.name = "Dogs"
+	add_child(dogs)
+	dogs.build(layout.get("dogs", []), grid, int(data.material_by_key["earth"]["id"]), world.voxel_m)
+	dogs.busy = func(p: Vector3) -> bool:
+		return _figures.values().any(func(f): return is_instance_valid(f) and f.position.distance_squared_to(p) < 1.0)
 	fx = BattleFx.new()
 	fx.name = "Fx"
 	add_child(fx)
@@ -280,7 +286,7 @@ func _build_scatter() -> void:
 
 
 ## Grass for one 1 m cell of bare earth, or none: dry kinds in patches in the open, sedge and reeds by
-## wells and along stream beds, and a little wheat gone wild near houses. h: three hashes.
+## wells and along stream beds, a little wheat gone wild near houses, and a few flowers in both places. h: three hashes.
 func _grass(plants: Plants, patchy: FastNoiseLite, x: int, top: int, z: int, h: Array) -> void:
 	var c := Vector2(x + 1, z + 1) * world.voxel_m
 	for t in layout.get("tracks", TofrekDressing.TRACKS):
@@ -291,13 +297,16 @@ func _grass(plants: Plants, patchy: FastNoiseLite, x: int, top: int, z: int, h: 
 	var chance := 0.02 + 0.55 * clampf(patchy.get_noise_2d(c.x, c.y) * 2.2, 0.0, 1.0)
 	for w: Rect2i in layout.get("water", []):
 		if Rect2(w).grow(1.5).has_point(c):
-			kind = "wet"
+			kind = "flowers" if h[0] % 5 == 0 else "wet"
 			chance = 0.3
 	if kind == "dry":
 		for r: Rect2i in layout.get("houses", []):
 			if Rect2(r).grow(6.0).has_point(c) and h[0] % 9 == 0:
 				kind = "wheat"
 				chance = 0.6
+			elif Rect2(r).grow(3.0).has_point(c) and h[0] % 9 == 1:
+				kind = "flowers"                                  # somebody's garden
+				chance = 0.7
 	if roll >= chance:
 		return
 	var at := _scatter_spot(x, top, z, h[1], h[2])

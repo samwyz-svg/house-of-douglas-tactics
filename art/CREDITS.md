@@ -174,7 +174,25 @@ and onions are made in code by `tools/assets/market_stall.py`, in place of radis
 | `loom.glb` | Rustic Loom at Rest | RaBBiT_Studios | https://www.meshy.ai/posts/01a0da73-b494-73d7-bc1e-8a4ce94cf916 |
 | `woven_mat.png` | Jute Doormat | thearpitgupta99 | https://www.meshy.ai/posts/019e6932-5ad3-71d8-9283-f560174ec1a5 |
 | `market_stall.glb` | Rustic Harvest Stall | interestingservice | https://www.meshy.ai/posts/01a2607f-cbca-7064-99bf-feca309751c6 |
+| `flowers` | Flower garden | CAnna | https://www.meshy.ai/posts/flower-garden-01a008f0-4040-7059-8118-5bb6eed11432 |
+| `bunkhouse.glb` | Rustic Forest Bunkhouse | CrimsonCinder | https://www.meshy.ai/posts/rustic-forest-bunkhouse-01a23100-ace2-7159-a72d-75e3ce03adee |
 
 `camelthorn`, `acacia`, `straw_tussock`, `bunchgrass` and `reed` in `art/plants/` were made for this project with Meshy
 (2026-12-31) and cut down the same way. `woven_mat.png` is the mat seen from the front (`tools/assets/flatten_mat.py`);
 the huts and shade shelters under it are built in code.
+
+The bunkhouse's snow was taken off and its front wall, door and shutters added by `tools/assets/bunkhouse.py`.
+
+## Dogs (2026-12-31)
+`art/dogs/`: models shared by their makers on Meshy as CC0, thinned by `tools/assets/slim_dog.mjs` and `slim_model.mjs`.
+`collie`, `pup` and `village_dog` were rigged and given their moves with Meshy's four-legged rig; `village_dog` was white
+with cropped ears and has a tan coat and whole ears here. The others lie or sit still.
+
+| File | Title on Meshy | Maker | Page |
+|---|---|---|---|
+| `village_dog.glb` | 대형견 | richijy8 | https://www.meshy.ai/posts/01a27924-37c2-73e8-b198-2cffd63b6de8 |
+| `collie.glb` | DOG-Border Collie Mutt Mix | isabellehewes | https://www.meshy.ai/posts/dog-border-collie-mutt-mix-01a22496-7a2a-7156-9566-4f8cef29b131 |
+| `pup.glb` | DOG- German Shepard Older Pup | isabellehewes | https://www.meshy.ai/posts/dog-german-shepard-older-pup-01a2249e-d1f5-72ee-ac54-ae955e1daa39 |
+| `labrador.glb` | Resting Golden Labrador Dog | feral.willow738 | https://www.meshy.ai/posts/resting-golden-labrador-dog-01a1fa7b-0680-715d-ae67-978a56370541 |
+| `bernese.glb` | Kai | Ksanth | https://www.meshy.ai/posts/kai-01a039a5-5467-7224-b6ff-87693a22a623 |
+| `maremma.glb` | Maremma Sheepdog | Arthur | https://www.meshy.ai/posts/maremma-sheepdog-01a1a349-7bbe-7331-bd58-47231709834a |

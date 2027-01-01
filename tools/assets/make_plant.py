@@ -45,6 +45,8 @@ KINDS = {
     "straw_tussock": {"ground": -0.93, "cell": 384, "cols": 5, "dull": 0.25, "dark": 0.75, "crossed": 5, "slab": 0.13, "depth": 0.5},
     "bunchgrass": {"ground": -0.93, "cell": 384, "cols": 5, "dull": 0.25, "dark": 0.75, "crossed": 5, "slab": 0.11, "depth": 0.5},
     "reed": {"ground": -0.93, "cell": 384, "cols": 5, "dull": 0.25, "dark": 0.75, "crossed": 5, "slab": 0.12, "depth": 0.5},
+    # One flat row of stems, crossed with itself.
+    "flowers": {"ground": -0.88, "cell": 512, "cols": 2, "dull": 0.12, "dark": 0.9, "twice": True, "crossed": 2, "slab": 0.1, "depth": 0.3},
     "wheat": {"ground": -0.94, "cell": 384, "cols": 3, "dull": 0.25, "dark": 0.9, "crossed": 3, "slab": 0.2, "depth": 0.45},
 }
 

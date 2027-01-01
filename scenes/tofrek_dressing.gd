@@ -19,7 +19,7 @@ const MAP_M := 96.0
 const GROUND_Y := 2.0           # top of the flat ground (4 voxels of 0.5 m)
 const GROUND_V := 4
 const BUSHES_PAST_EDGE_M := 18.0
-const HOUSEHOLD_SCALE := {"loom": 1.1, "market_stall": 1.25}     # to 1.6 m and 2.2 m high
+const HOUSEHOLD_SCALE := {"loom": 1.1, "market_stall": 1.25, "bunkhouse": 2.6}   # 1.6, 2.2 and 3.5 m high
 const SKIRT_STEP := 6.0
 const SKIRT_FROM := -450.0
 const SKIRT_CELLS := 166
@@ -631,6 +631,8 @@ func _dress_generated() -> void:
 			_cluster(Vector3(c[0], (top + 1) * vm, c[1]), sets[(k + int(layout["main"].unicode_at(0))) % sets.size()])
 	for h in layout.get("household", []):
 		_household(h)
+	if layout.has("bunkhouse"):
+		_household(layout["bunkhouse"])
 	for s in layout.get("shelters", []):
 		_shelter(s)
 	for r in layout.get("huts", []):

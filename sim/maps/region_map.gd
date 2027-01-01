@@ -40,7 +40,7 @@ var _village: VillageEdgeMap     # lends its houses, wells and sandbags
 ##   herd       cell for the horses, or absent
 ##   tracks, stacks, wagons, trucks, parapets, clusters: for the dressing
 ##              (stacks, wagons, trucks and parapets in voxels)
-##   houses, water, household, huts, shelters: may be absent; for the plants and the dressing
+##   houses, water, household, huts, shelters, bunkhouse, dogs: may be absent; for the plants and the dressing
 ## site: the kind of place wanted; "" = whichever of the region's own the seed gives.
 ## "fort" and "depot" are only built when asked for; MissionMap.SITES are maps on which
 ## the House attacks.
@@ -55,6 +55,7 @@ static func build(data: GameData, seed_value: int, region := "sudan", site := ""
 		b.salt = b.rng.range_int(1 << 20)
 		b._build(sites, site)
 		if b._settle(WalkGrid.build(b.g, data)):
+			b._dogs()
 			b.g.dirty_chunks.clear()
 			return {"grid": b.g, "layout": b.layout}
 	push_error("no usable map for seed %d" % seed_value)
@@ -314,6 +315,21 @@ func _depot() -> void:
 		layout["stacks"].append([c.x * 2, c.y * 2])
 		layout["stores"].append([c.x, c.y])
 	_wagon_in_camp()
+	_bunkhouse()
+
+
+## The camp's bunkhouse, between two stacks of stores with its door to the fire.
+func _bunkhouse() -> void:
+	for side in 4:                                                   # north, south, west, east
+		var r: Rect2i = [Rect2i(-2, -10, 5, 3), Rect2i(-2, 7, 5, 3), Rect2i(-10, -2, 3, 5), Rect2i(7, -2, 3, 5)][side]
+		r.position += centre
+		var floor_y := _bare(r)
+		if floor_y < 0 or not _claim(r, 1):
+			continue
+		r = Rect2i(r.position * 2, r.size * 2)
+		g.fill_box(r.position.x, floor_y + 1, r.position.y, r.end.x - 1, floor_y + 5, r.end.y - 1, m["cabin"])
+		layout["bunkhouse"] = {"kind": "bunkhouse", "at": r, "floor": floor_y, "tall": 5, "turn": [0, 2, 1, 3][side]}
+		return
 
 
 func _mound() -> void:
@@ -518,6 +534,57 @@ func _shelter(h: Rect2i) -> void:
 		if floor_y >= 0:
 			layout.get_or_add("shelters", []).append({"at": r, "floor": floor_y})
 			return
+
+
+## Where dogs are kept: one by the first house, and in a camp the House holds one of its own,
+## or three by the bunkhouse. Nothing to the rules, and chosen without random numbers.
+func _dogs() -> void:
+	layout["dogs"] = []
+	for h: Rect2i in layout.get("houses", []).slice(0, 1):
+		_dog("village_dog", h.get_center(), 9)
+	if layout.has("bunkhouse"):
+		var at: Rect2i = layout["bunkhouse"]["at"]
+		var r := Rect2i(at.position / 2, at.size / 2)
+		var out: Vector2i = [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)][[0, 2, 1, 3].find(layout["bunkhouse"]["turn"])]
+		var along := Vector2i(out.y, out.x).abs()
+		_dog("labrador", r.get_center() + out * 3 + along * 2, 5)
+		_dog("pup", r.get_center() + out * 4 - along, 5)
+		_dog("collie", r.get_center() + out * 6, 6)
+	elif camp.size.x > 0 and not MissionMap.SITES.has(layout["site"]):
+		_dog(["maremma", "collie", "bernese", "labrador", "pup"][salt % 5], centre, 7)
+
+
+## The nearest cell to this one that is free and level, off the men's posts and 2 m from
+## the next dog. None within `reach` m: no dog.
+func _dog(kind: String, near: Vector2i, reach: int) -> void:
+	var best := Vector2i(-1, -1)
+	var best_d := reach * reach + 1
+	for z in range(near.y - reach, near.y + reach + 1):
+		for x in range(near.x - reach, near.x + reach + 1):
+			var c := Vector2i(x, z)
+			if (c - near).length_squared() < best_d and _dog_floor(c) >= 0:
+				best = c
+				best_d = (c - near).length_squared()
+	if best.x >= 0:
+		layout["dogs"].append({"kind": kind, "at": best, "floor": _dog_floor(best)})
+
+
+## The top voxel of a cell with level ground a voxel out all round, or -1.
+func _dog_floor(c: Vector2i) -> int:
+	if not Rect2i(2, 2, SIZE - 4, SIZE - 4).has_point(c):
+		return -1
+	for held in [layout["homes"], layout.get("people", [])] + layout.get("posts", {}).values():
+		if held.has(c):
+			return -1
+	for d in layout["dogs"]:
+		if (d["at"] - c).length_squared() < 5:
+			return -1
+	var top := g.column_top(c.x * 2, c.y * 2)
+	for z in range(c.y * 2 - 1, c.y * 2 + 3):
+		for x in range(c.x * 2 - 1, c.x * 2 + 3):
+			if g.column_top(x, z) != top or g.get_mat(x, top, z) != m["earth"]:
+				return -1
+	return top
 
 
 ## The top voxel of a patch of level, bare earth (in metres) that nobody stands on and no

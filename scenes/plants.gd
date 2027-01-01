@@ -23,6 +23,7 @@ const GRASSES := {
 	"bunchgrass": ["bunchgrass_a", 0.55, 0.85, Color(0.85, 0.8, 0.76)],
 	"reed": ["reed_a", 0.55, 0.85, Color(0.95, 0.92, 0.78)],
 	"wheat": ["wheat_a", 0.60, 0.80, Color(0.82, 0.80, 0.74)],
+	"flowers": ["flowers_a", 0.45, 0.70, Color(0.95, 0.92, 0.9)],
 	"sedge": ["sedge_a", 0.45, 0.80, Color(1.05, 0.98, 0.75)],
 }
 const DRY := ["prairie", "dried", "dried", "tussock", "tussock", "straw_tussock", "straw_tussock", "bunchgrass"]
