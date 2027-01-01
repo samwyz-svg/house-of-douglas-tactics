@@ -1,0 +1,353 @@
+{
+ "made": "2026-12-31",
+ "files": [
+  {
+   "file": "items/poncho.glb",
+   "source_model": "Meshy_AI_Desert_Mesa_Poncho_20261115_texture.glb",
+   "triangles": 2487,
+   "size_kb": 1496,
+   "joints": 0,
+   "clips": [],
+   "status": "usable",
+   "note": "new texture layout, baked from the full model; pattern clear; fringe simplified to clumps and a few small dark specks near the hem"
+  },
+  {
+   "file": "items/scarf_yellow_knot.glb",
+   "source_model": "Meshy_AI_Golden_Knot_Scarf_20260919_texture.glb",
+   "triangles": 1194,
+   "size_kb": 1316,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model"
+  },
+  {
+   "file": "items/hat_feathered.glb",
+   "source_model": "Meshy_AI_A_cool_weathered_leather_hat_with_a_20251115_texture.glb",
+   "triangles": 1590,
+   "size_kb": 871,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model"
+  },
+  {
+   "file": "items/hat_battered.glb",
+   "source_model": "Meshy_AI_BaseHat_0005_UV_20260409_texture.glb",
+   "triangles": 1592,
+   "size_kb": 607,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model"
+  },
+  {
+   "file": "items/hat_sombrero.glb",
+   "source_model": "Meshy_AI_Low_Poly_Mexican_Cowboy_Hat_20261203_texture.glb",
+   "triangles": 1790,
+   "size_kb": 1427,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model"
+  },
+  {
+   "file": "items/holster_tooled.glb",
+   "source_model": "Meshy_AI_Tooled_Leather_Holster_20261115_texture.glb",
+   "triangles": 796,
+   "size_kb": 887,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model"
+  },
+  {
+   "file": "items/saddle_red_brown.glb",
+   "source_model": "Meshy_AI_Ornate_Western_Saddle_20261115_texture.glb",
+   "triangles": 4974,
+   "size_kb": 1497,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model"
+  },
+  {
+   "file": "items/saddle_cream_stirrups.glb",
+   "source_model": "Meshy_AI_Ornate_Western_Saddle_20261116_texture.glb",
+   "triangles": 4974,
+   "size_kb": 2024,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model"
+  },
+  {
+   "file": "items/saddle_tan.glb",
+   "source_model": "Meshy_AI_Ornate_Floral_Tooled_Western_Saddle_20261119_texture.glb",
+   "triangles": 4974,
+   "size_kb": 1841,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model"
+  },
+  {
+   "file": "items/saddle_blue_pad.glb",
+   "source_model": "Meshy_AI_Police_Cavalry_Saddle_20260915_texture.glb",
+   "triangles": 4974,
+   "size_kb": 1629,
+   "joints": 0,
+   "clips": [],
+   "status": "usable",
+   "note": "new texture layout, baked from the full model; good shape, but the saddlebags carry a modern round crest that should be painted out"
+  },
+  {
+   "file": "items/horse_pinto.glb",
+   "source_model": "Meshy_AI_Palomino_And_White_Show_Horse_20261213_texture.glb",
+   "triangles": 11939,
+   "size_kb": 2037,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model; one fixed walking pose, no rig"
+  },
+  {
+   "file": "items/horse_black_spotted.glb",
+   "source_model": "Meshy_AI_leopard_appaloosa_horse_quad_20261028_texture.glb",
+   "triangles": 11925,
+   "size_kb": 2210,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model; one fixed standing pose, no rig"
+  },
+  {
+   "file": "items/horse_white.glb",
+   "source_model": "Meshy_AI_Pearl_Stallion_20261130_texture.glb",
+   "triangles": 11940,
+   "size_kb": 1809,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model; one fixed walking pose, no rig"
+  },
+  {
+   "file": "items/horse_dappled.glb",
+   "source_model": "Meshy_AI_Modern_Horse_20261229_texture.glb",
+   "triangles": 11940,
+   "size_kb": 2442,
+   "joints": 0,
+   "clips": [],
+   "status": "usable",
+   "note": "new texture layout, baked from the full model; body good, mane and tail a little speckled; fixed standing pose, no rig"
+  },
+  {
+   "file": "texan_two/texan_two_wool_shirt.glb",
+   "source_model": "Meshy_AI_Piece_2_Wool_Shirt_3_5k_20261231_texture_remesh_tri.glb",
+   "triangles": 3500,
+   "size_kb": 3028,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "texan_two/texan_two_rawhide_vest.glb",
+   "source_model": "Meshy_AI_Piece_3_Rawhide_Vest_2_5k_20261231_texture_remesh_tri.glb",
+   "triangles": 2500,
+   "size_kb": 2625,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "texan_two/texan_two_trousers.glb",
+   "source_model": "Meshy_AI_Piece_4_Trousers_3k_20261231_texture_remesh_tri.glb",
+   "triangles": 3000,
+   "size_kb": 3443,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "texan_two/texan_two_boots.glb",
+   "source_model": "Meshy_AI_Piece_5_Boots_2k_20261231_texture_remesh_tri.glb",
+   "triangles": 2000,
+   "size_kb": 3760,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "texan_two/texan_two_felt_hat.glb",
+   "source_model": "Meshy_AI_Piece_6_Felt_Hat_1_6k_20261231_texture_remesh_tri.glb",
+   "triangles": 1600,
+   "size_kb": 3519,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "texan_two/texan_two_gun_belt.glb",
+   "source_model": "Meshy_AI_Piece_7_Gun_Belt_1_6k_20261231_texture_remesh_tri.glb",
+   "triangles": 1600,
+   "size_kb": 3896,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "texan_two/texan_two_haversack_and_canteen.glb",
+   "source_model": "Meshy_AI_Piece_8_Haversack_and_Canteen_1_4k_20261231_texture_remesh_tri.glb",
+   "triangles": 1372,
+   "size_kb": 3183,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "texan_two/texan_two_neckerchief.glb",
+   "source_model": "Meshy_AI_Piece_9_Neckerchief_400_20261231_texture_remesh_tri.glb",
+   "triangles": 400,
+   "size_kb": 2451,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "texan_two/texan_two_body_run.glb",
+   "source_model": "Meshy_AI_Piece_1_Base_Body_Rigged_20261231_animated_meshyrig_Running.glb",
+   "triangles": 13000,
+   "size_kb": 3868,
+   "joints": 52,
+   "clips": [
+    "Running"
+   ],
+   "status": "clean",
+   "note": "mesh, rig and clip unchanged, textures cut to 2048"
+  },
+  {
+   "file": "texan_two/texan_two_body_walk.glb",
+   "source_model": "Meshy_AI_Piece_1_Base_Body_Rigged_20261231_animated_meshyrig_Walking.glb",
+   "triangles": 13000,
+   "size_kb": 3902,
+   "joints": 52,
+   "clips": [
+    "Walking"
+   ],
+   "status": "clean",
+   "note": "mesh, rig and clip unchanged, textures cut to 2048"
+  },
+  {
+   "file": "house_man/house_man_body_run.glb",
+   "source_model": "Meshy_AI_HouseOfficerBaseBody12kBipedRig_20261231_animated_meshyrig_Running.glb",
+   "triangles": 12000,
+   "size_kb": 3215,
+   "joints": 52,
+   "clips": [
+    "Running"
+   ],
+   "status": "clean",
+   "note": "mesh, rig and clip unchanged, textures cut to 2048"
+  },
+  {
+   "file": "house_man/house_man_body_walk.glb",
+   "source_model": "Meshy_AI_HouseOfficerBaseBody12kBipedRig_20261231_animated_meshyrig_Walking.glb",
+   "triangles": 12000,
+   "size_kb": 3249,
+   "joints": 52,
+   "clips": [
+    "Walking"
+   ],
+   "status": "clean",
+   "note": "mesh, rig and clip unchanged, textures cut to 2048"
+  },
+  {
+   "file": "house_man/house_man_boots.glb",
+   "source_model": "Meshy_AI_HouseOfficerBoots2000Remesh_20261231_texture_remesh_tri.glb",
+   "triangles": 2000,
+   "size_kb": 3972,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "house_man/house_man_harness.glb",
+   "source_model": "Meshy_AI_HouseOfficerHarness1600Remesh_20261231_texture_remesh_tri.glb",
+   "triangles": 1596,
+   "size_kb": 3849,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "house_man/house_man_linen_cloak.glb",
+   "source_model": "Meshy_AI_HouseOfficerLinenCloak2500Remesh_20261231_texture_remesh_tri.glb",
+   "triangles": 2500,
+   "size_kb": 3205,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "house_man/house_man_pack.glb",
+   "source_model": "Meshy_AI_HouseOfficerPack1400Remesh_20261231_texture_remesh_tri.glb",
+   "triangles": 1400,
+   "size_kb": 3685,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "house_man/house_man_scarf.glb",
+   "source_model": "Meshy_AI_HouseOfficerScarf400Remesh_20261231_texture_remesh_tri.glb",
+   "triangles": 400,
+   "size_kb": 1707,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "house_man/house_man_slouch_hat.glb",
+   "source_model": "Meshy_AI_HouseOfficerSlouchHat1600Remesh_20261231_texture_remesh_tri.glb",
+   "triangles": 1600,
+   "size_kb": 2805,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "house_man/house_man_trousers.glb",
+   "source_model": "Meshy_AI_HouseOfficerTrousers3500Remesh_20261231_texture_remesh_tri.glb",
+   "triangles": 3500,
+   "size_kb": 3084,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "house_man/house_man_tunic.glb",
+   "source_model": "Meshy_AI_HouseOfficerTunic5000Remesh_20261231_texture_remesh_tri.glb",
+   "triangles": 5000,
+   "size_kb": 2957,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  }
+ ]
+}
