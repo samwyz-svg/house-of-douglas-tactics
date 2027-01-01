@@ -185,7 +185,8 @@ The bunkhouse's snow was taken off and its front wall, door and shutters added b
 
 ## Dogs (2026-12-31)
 `art/dogs/`: models shared by their makers on Meshy as CC0, thinned by `tools/assets/slim_dog.mjs` and `slim_model.mjs`.
-`collie`, `pup` and `village_dog` were rigged and given their moves with Meshy's four-legged rig; `village_dog` was white
+`collie`, `pup`, `village_dog` and `maremma` have Meshy's four-legged rig and moves; `maremma` is the standing
+version from the project's own Meshy account; `village_dog` was white
 with cropped ears and has a tan coat and whole ears here. The others lie or sit still.
 
 | File | Title on Meshy | Maker | Page |
@@ -195,4 +196,4 @@ with cropped ears and has a tan coat and whole ears here. The others lie or sit 
 | `pup.glb` | DOG- German Shepard Older Pup | isabellehewes | https://www.meshy.ai/posts/dog-german-shepard-older-pup-01a2249e-d1f5-72ee-ac54-ae955e1daa39 |
 | `labrador.glb` | Resting Golden Labrador Dog | feral.willow738 | https://www.meshy.ai/posts/resting-golden-labrador-dog-01a1fa7b-0680-715d-ae67-978a56370541 |
 | `bernese.glb` | Kai | Ksanth | https://www.meshy.ai/posts/kai-01a039a5-5467-7224-b6ff-87693a22a623 |
-| `maremma.glb` | Maremma Sheepdog | Arthur | https://www.meshy.ai/posts/maremma-sheepdog-01a1a349-7bbe-7331-bd58-47231709834a |
+| `maremma.glb` (the sitting original) | Maremma Sheepdog | Arthur | https://www.meshy.ai/posts/maremma-sheepdog-01a1a349-7bbe-7331-bd58-47231709834a |

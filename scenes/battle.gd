@@ -103,6 +103,7 @@ func _ready() -> void:
 	var dogs := Dogs.new()
 	dogs.name = "Dogs"
 	add_child(dogs)
+	dogs.props = dressing.prop_ground()
 	dogs.build(layout.get("dogs", []), grid, int(data.material_by_key["earth"]["id"]), world.voxel_m)
 	dogs.busy = func(p: Vector3) -> bool:
 		return _figures.values().any(func(f): return is_instance_valid(f) and f.position.distance_squared_to(p) < 1.0)

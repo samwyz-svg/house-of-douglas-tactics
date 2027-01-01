@@ -537,7 +537,7 @@ func _shelter(h: Rect2i) -> void:
 
 
 ## Where dogs are kept: one by the first house, and in a camp the House holds one of its own,
-## or three by the bunkhouse. Nothing to the rules, and chosen without random numbers.
+## or four by the bunkhouse. Nothing to the rules, and chosen without random numbers.
 func _dogs() -> void:
 	layout["dogs"] = []
 	for h: Rect2i in layout.get("houses", []).slice(0, 1):
@@ -550,6 +550,7 @@ func _dogs() -> void:
 		_dog("labrador", r.get_center() + out * 3 + along * 2, 5)
 		_dog("pup", r.get_center() + out * 4 - along, 5)
 		_dog("collie", r.get_center() + out * 6, 6)
+		_dog("maremma", r.get_center() + out * 5 + along * 3, 6)
 	elif camp.size.x > 0 and not MissionMap.SITES.has(layout["site"]):
 		_dog(["maremma", "collie", "bernese", "labrador", "pup"][salt % 5], centre, 7)
 
