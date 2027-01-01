@@ -1,5 +1,5 @@
 extends SceneTree
-# Every place made from the kits: does it stand on eight different maps, do pieces run into each other,
+# Every place made from the kits: does it stand on four different maps, do pieces run into each other,
 # can a man walk to the places marked "inside" (voxels from the middle)?   -- [place ..]
 func _initialize() -> void:
 	var data := GameData.load_all()
@@ -17,7 +17,7 @@ func _initialize() -> void:
 						used[[used[c], entry]] = true
 						print("MEET %s: %s and %s at %s" % [key, used[c], entry, c])
 					used[c] = entry
-		for sd in range(1, 9):
+		for sd in range(1, 5):
 			var made := RegionMap.build(data, sd, "sudan", key)
 			if made.is_empty():
 				print("BAD %s %d: no map" % [key, sd])

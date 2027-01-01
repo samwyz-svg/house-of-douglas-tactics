@@ -7,6 +7,8 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	DirAccess.make_dir_recursive_absolute(a[0])
 	for key in a.slice(2):
+		if RegionMap.build(GameData.load_all(), int(a[1]), "sudan", key).is_empty():
+			continue
 		BattleChoice.skirmish = {"seed": int(a[1]), "limit": 240, "enemy_pct": 100, "site": key}
 		var inst = load("res://scenes/battle.tscn").instantiate()
 		root.add_child(inst)

@@ -3,6 +3,9 @@ import json,sys,os
 OPEN=('adobe_palm_awning','suakin_market_awning','suakin_pointed_arcade','adobe_rooftop_cupola','fort_watchtower','fort_gun_pit','fort_ammunition_bunker')
 def fill(rows,name):
     """nobody goes into a house: a space with wall on three sides is solid"""
+    if name=='fort_corner_bastion': rows=rows[:14]+['.'*15]        # the foot of earth at its end runs under the next wall
+    if name=='suakin_pointed_arcade': rows=['9'*11]+rows[1:7]+['9....9....9']     # its thin back wall and middle pillar
+    if name=='fort_zariba_barrier': rows=['3'*10]*2                         # thorns with gaps: nobody gets through
     if name in OPEN: return rows
     top=sorted(x for r in rows for x in r if x!='.'); mid=top[len(top)//2]; C=[''.join(c) for c in zip(*rows)]
     shut=lambda j,i: sum(bool(p.strip('.')) for p in (rows[j][:i],rows[j][i+1:],C[i][:j],C[i][j+1:]))>2
