@@ -663,6 +663,11 @@ func _build_ui() -> void:
 	root.add_child(menu)
 	_button(menu, "Reflections: %s" % ("on" if _mirror_wanted() else "off"), _switch_mirror, 160).name = "Mirror"
 	_button(menu, "Start again", _press_again, 120).name = "Again"
+	var level: Array[Button] = []
+	level.append(SettingsMenu.add_button(self, menu, 190, func():
+		SettingsMenu.take_up(data)
+		SettingsMenu.label(level[0], data)
+		_refresh()))
 	_button(menu, "Your company", _company, 140).add_theme_color_override("font_color", GOLD)
 	_button(menu, "Main screen", _leave, 130)
 	var side := _panel(root)

@@ -20,7 +20,7 @@ func _init() -> void:
 	await _wait(4)
 	await _shot("b_setup")
 	current_scene._practice["map"] = 3
-	current_scene._set_level("normal")
+	SettingsMenu.take_up(current_scene.data)
 	current_scene._go()
 	await _wait(10)
 	var b := current_scene
@@ -96,7 +96,8 @@ func _init() -> void:
 	change_scene_to_file("res://scenes/mine_setup.tscn")
 	await _wait(6)
 	current_scene._swap(4, 1)
-	current_scene._set_level("hard")
+	GameData.chosen = "hard"
+	current_scene._changed()
 	await _shot("i_contract_setup")
 	current_scene._go()
 	await _wait(10)

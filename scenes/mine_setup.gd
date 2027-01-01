@@ -1,4 +1,4 @@
-## Before the old mine: who goes in, and how hard it is to be. For the practice mine and for
+## Before the old mine: who goes in. For the practice mine and for
 ## the contract. Fills in BattleChoice.mine. Presentation only.
 extends Control
 
@@ -13,7 +13,6 @@ var data: GameData
 var campaign: Campaign = null
 var _party: Array = []             # people of the campaign, the NCO first
 var _practice: Dictionary = {}     # or the whole of a practice mine
-var _level := ""
 var _page: VBoxContainer
 
 
@@ -23,12 +22,8 @@ func _ready() -> void:
 	campaign = BattleChoice.campaign
 	if campaign != null:
 		campaign.data = data
-		_level = campaign.mine_level()
 		_party = campaign.mine_party()
 	else:
-		var cfg := ConfigFile.new()
-		cfg.load(BattleDirector.SETTINGS)
-		_level = cfg.get_value("mine", "difficulty", data.mine["default_difficulty"])
 		_practice = BattleChoice.mine if not BattleChoice.mine.is_empty() else _new_practice()
 	var back := ColorRect.new()
 	back.color = Color("1d1812")
@@ -45,7 +40,7 @@ func _ready() -> void:
 
 
 func _new_practice() -> Dictionary:
-	return Mine.practice(data, 1 + randi() % 9999, _level)
+	return Mine.practice(data, 1 + randi() % 9999)
 
 
 func _draw_page() -> void:
@@ -64,14 +59,9 @@ func _draw_page() -> void:
 			_say("%s, %s" % [p["name"], _job(p["unit"])], 18, INK)
 		var row := _row()
 		_button(row, "Another mine and squad", _again, 260)
-	_say("How hard", 22, GOLD)
+	_say(data.level()["text"], 17, DIM).custom_minimum_size.y = 50
+	SettingsMenu.add_button(self, _page, 260, _changed)
 	var row := _row()
-	for level in data.mine["difficulties"]:
-		var b := _button(row, level["name"], _set_level.bind(level["key"]), (W - 36) / 4)
-		if level["key"] == _level:
-			b.add_theme_color_override("font_color", GOLD)
-	_say(MineSim.difficulty(data, _level)["text"], 17, DIM).custom_minimum_size.y = 50
-	row = _row()
 	var go := _button(row, "Go in [Enter]", _go, W * 0.66)
 	go.custom_minimum_size.y = 60
 	go.add_theme_font_size_override("font_size", 24)
@@ -116,16 +106,9 @@ func _again() -> void:
 	_draw_page()
 
 
-func _set_level(key: String) -> void:
-	_level = key
-	if campaign != null:
-		campaign.s["mine_level"] = key
-		campaign.save()
-	else:
-		var cfg := ConfigFile.new()
-		cfg.load(BattleDirector.SETTINGS)
-		cfg.set_value("mine", "difficulty", key)
-		cfg.save(BattleDirector.SETTINGS)
+## The player picked another difficulty.
+func _changed() -> void:
+	SettingsMenu.take_up(data)
 	_draw_page()
 
 
@@ -135,7 +118,6 @@ func _go() -> void:
 			return
 		BattleChoice.mine = campaign.mine_options(_party)
 	else:
-		_practice["difficulty"] = _level
 		BattleChoice.mine = _practice
 	get_tree().change_scene_to_file("res://scenes/mine.tscn")
 

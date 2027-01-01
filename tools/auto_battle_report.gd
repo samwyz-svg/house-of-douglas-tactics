@@ -8,6 +8,7 @@ func _init() -> void:
 	var o := {"offer": "british_convoy", "seeds": "1,2,3", "wound": ""}
 	for a in OS.get_cmdline_user_args():
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
+	GameData.chosen = o.get("level", "")      # level=hard: see data/difficulty.json
 	var data := GameData.load_all()
 	for sd in o["seeds"].split(","):
 		var c := Contracts.fresh(data, int(sd), "")

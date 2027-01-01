@@ -5,11 +5,16 @@ extends RefCounted
 
 const DATA_DIR := "res://data"
 
+## The level the player picked in the settings; every GameData loaded from then on has it. "" = the default.
+static var chosen := ""
+
 var rules: Dictionary = {}
 var materials: Array = []          # index = material id
 var material_by_key: Dictionary = {}
 var weapons: Dictionary = {}       # key -> dict
 var ammo: Dictionary = {}
+var difficulties: Dictionary = {}   # difficulty.json
+var difficulty := ""                # the key of the level in force, see level()
 var realism: Dictionary = {}        # real bullets and wounds, for the Brutal difficulties
 var armour: Dictionary = {}
 var units: Dictionary = {}
@@ -69,6 +74,20 @@ func weapon_with(key: String, fitted: Array) -> Dictionary:
 	return w
 
 
+## The difficulty in force: an entry of difficulty.json. Everything that depends on it asks here.
+func level() -> Dictionary:
+	for l in difficulties["levels"]:
+		if l["key"] == difficulty:
+			return l
+	difficulty = difficulties["default"]
+	return level()
+
+
+## So much of the enemy, as the difficulty would have it.
+func enemy_share(amount: float) -> float:
+	return amount * int(level()["enemy_pct"]) / 100.0
+
+
 ## The entry of growth.json for one stat.
 func stat(key: String) -> Dictionary:
 	return stats[key]
@@ -105,6 +124,8 @@ func _load() -> void:
 	campaign_map = _read_json(DATA_DIR + "/campaign_map.json")
 	stealth = _read_json(DATA_DIR + "/stealth.json")
 	mine = _read_json(DATA_DIR + "/mine.json")
+	difficulties = _read_json(DATA_DIR + "/difficulty.json")
+	difficulty = chosen if chosen != "" else difficulties.get("default", "")
 	realism = _read_json(DATA_DIR + "/realism.json")
 	growth = _read_json(DATA_DIR + "/growth.json")
 	for k in growth.get("skills", []):

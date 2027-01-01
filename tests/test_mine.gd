@@ -10,7 +10,8 @@ var data: GameData
 func _mine(number := 1, level := "normal") -> MineSim:
 	if data == null:
 		data = GameData.load_all()
-	var made := MineSim.prepare(data, {"map": number, "party": Bot.party(data), "difficulty": level})
+	data.difficulty = level
+	var made := MineSim.prepare(data, {"map": number, "party": Bot.party(data)})
 	return MineSim.open(data, made["grid"], made["layout"])
 
 
@@ -197,7 +198,7 @@ func test_difficulty() -> void:
 	men[3].saved = 1
 	s.outcome = BattleSim.LOST
 	var got := {}
-	for level in data.mine["difficulties"]:
+	for level in data.difficulties["levels"]:
 		s.hard = level
 		var seen := {"seen": {}, "left": {}}
 		for k in 60:
@@ -216,9 +217,10 @@ func test_difficulty() -> void:
 
 func test_played_through() -> void:
 	data = GameData.load_all()
-	var s := Bot.play(data, 2, "easy")
+	data.difficulty = "easy"
+	var s := Bot.play(data, 2)
 	check_eq(s.outcome, BattleSim.WON, "a simple computer player gets the goods on Easy")
-	var again := Bot.play(data, 2, "easy")
+	var again := Bot.play(data, 2)
 	check_eq([again.turn, again.shot_counter, again.grid.checksum()], [s.turn, s.shot_counter, s.grid.checksum()], "and the same way each time")
 
 
@@ -258,7 +260,7 @@ func test_contract_party() -> void:
 
 func test_contract_fates() -> void:
 	var c := _with_contract()
-	c.s["mine_level"] = "brutal"
+	c.data.difficulty = "brutal"
 	var s := _go_down(c)
 	check_eq(s.hard["key"], "brutal")
 	var who: Array = s.roster.map(func(id): return c._sent[id][0])
@@ -269,7 +271,7 @@ func test_contract_fates() -> void:
 	for id in s.roster:
 		fates[id] = {"state": "fit", "injury": {}}
 	fates[s.roster[2]] = {"state": "dead", "injury": {}}
-	fates[s.roster[3]] = {"state": "injured", "injury": c.data.mine["injuries"][0]}
+	fates[s.roster[3]] = {"state": "injured", "injury": c.data.difficulties["injuries"][0]}
 	fates[s.roster[4]] = {"state": "wounded", "injury": {}}
 	var fake := Judged.new()
 	fake.own = fates
@@ -284,7 +286,7 @@ func test_contract_fates() -> void:
 	check_eq(r["dead"], [who[2]["name"]])
 	check_eq(r["wounded"].size(), 2)
 	check(who[2]["dead"] and c.state(who[4]) == "wounded" and c.state(who[0]) == "fit", "each as it went for him")
-	var hurt: Dictionary = c.data.mine["injuries"][0]
+	var hurt: Dictionary = c.data.difficulties["injuries"][0]
 	check_eq(who[3]["stats"][hurt["stat"]], was[hurt["stat"]] - int(hurt["by"]), "a bad leg stays bad")
 	check_eq(who[3]["injuries"], [hurt["name"]])
 	check_eq(who[0]["battles"], 1)

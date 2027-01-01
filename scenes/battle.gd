@@ -137,6 +137,8 @@ func _load_map() -> void:
 		BattleChoice.skirmish = BattleChoice.campaign.options()
 	if BattleChoice.skirmish.is_empty():
 		grid = MapLibrary.for_battle(battle_key, data)
+		if BattleChoice.campaign == null:          # a campaign sees to it itself
+			Skirmish.hand_built(data, data.battles[battle_key]["bands"])
 		return
 	var made := Skirmish.make(data, BattleChoice.skirmish)
 	battle_key = Skirmish.KEY

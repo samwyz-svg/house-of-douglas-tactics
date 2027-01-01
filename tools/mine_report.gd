@@ -7,6 +7,7 @@ const Bot := preload("res://sim/mine_bot.gd")
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
+	GameData.chosen = a[0]
 	var d := GameData.load_all()
 	var won := 0
 	var down := 0
@@ -15,7 +16,7 @@ func _init() -> void:
 	var n := 0
 	for number in range(int(a[1]), int(a[2]) + 1):
 		var t := Time.get_ticks_msec()
-		var s := Bot.play(d, number, a[0])
+		var s := Bot.play(d, number)
 		var fates := s.own_fates().values()
 		n += 1
 		won += 1 if s.outcome == BattleSim.WON else 0

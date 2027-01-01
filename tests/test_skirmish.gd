@@ -95,8 +95,8 @@ func test_all_bands_step_onto_the_map() -> void:
 
 func test_enemy_points_are_spent_and_never_overspent() -> void:
 	for limit in _data().skirmish["limits"]:
-		for share in _data().skirmish["enemy_share"]:
-			var allowed := roundi(int(limit) * int(share["pct"]) / 100.0)
+		for level in _data().difficulties["levels"]:
+			var allowed := roundi(int(limit) * int(level["enemy_pct"]) / 100.0)
 			for sd in range(1, SEEDS + 1):
 				var f := Skirmish.buy_force(_data(), "sudan", allowed, SimRng.new(sd))
 				var men := 0

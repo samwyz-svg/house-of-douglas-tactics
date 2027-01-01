@@ -1,12 +1,6 @@
 {
-  "_about": "Points battles on generated maps. Both sides are bought from points lists: the House's in data/units/house_units.json, the enemy's 'points' in data/units/mahdist_units.json. limits = the sizes the player can pick; lineups = the House's default pick for each limit (unit id in roster order -> men). enemy_share = the enemy's points as a percentage of the limit.",
+  "_about": "Points battles on generated maps. Both sides are bought from points lists: the House's in data/units/house_units.json, the enemy's 'points' in data/units/mahdist_units.json. limits = the sizes the player can pick; lineups = the House's default pick for each limit (unit id in roster order -> men). How many points the enemy gets for each of yours is the difficulty's business: difficulty.json.",
   "limits": [120, 180, 240],
-  "enemy_share": [
-    {"pct": 75, "name": "Easy"},
-    {"pct": 100, "name": "Even"},
-    {"pct": 150, "name": "Hard"},
-    {"pct": 200, "name": "Desperate"}
-  ],
   "max_enemy_bodies": 168,
   "roster": [
     {"unit": "hero_marksman"},

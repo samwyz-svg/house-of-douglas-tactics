@@ -126,6 +126,7 @@ class Unit:
 	var squad := -1             # a team's NCO (unit id), or -1
 	var dressings := 0          # what a medic has left for Patch Up and Save a Life
 	var bleeds := false         # an open wound, in a battle with real wounds
+	var fell: Array[String] = []   # the part each of his men was hit in who went down, in order
 	var felled_by := ""         # the part that was hit when he went down
 	var saved := 0              # men of his who went down and were bandaged: they will not die
 	var held_back := false      # suppressed at the start of this turn: will not charge
@@ -252,6 +253,7 @@ var momentum := 0
 var ap_per_turn := 4
 var house_wound_pct := 100              # above 100 the House is hurt worse, in auto battles
 var upgrades: Array = []                # campaign: what the House's guns have been fitted with, see upgrades.json
+var hard: Dictionary = {}            # the difficulty: an entry of data/difficulty.json
 var real: Dictionary = {}            # data/realism.json if bullets and wounds are to be real here, else empty
 var _spread_mult := 3.0
 ## Deployment: before the first turn the player may place House units inside
@@ -299,7 +301,8 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 		gun.here = gun.band < 0
 		guns.append(gun)
 	night = b.get("night", {})
-	real = data.realism if b.get("realistic", false) else {}
+	hard = data.level()
+	real = data.realism if hard.get("realistic", false) else {}
 	for h in b["house"]:
 		var u := _make_house_unit(data.units[h["unit"]])
 		_grow(u, h.get("stats", data.base_stats(h["unit"])), h.get("skills", []))
@@ -587,7 +590,9 @@ func _make_enemy_unit(def: Dictionary, band: Band, i: int) -> Unit:
 	u.name = "%s %d" % [band.name, i + 1]
 	u.kind = def["kind"]
 	u.band = band.id
-	u.hp_max = int(def.get("hp_per_body", 60))
+	u.hp_max = int(def.get("hp_per_body", 60)) * int(hard["hp_pct"]) / 100
+	if not real.is_empty():
+		u.hp_max = mini(u.hp_max, int(real["wounds"]["max_hp"]))
 	u.hp = u.hp_max
 	u.move_m = float(def.get("gallop_m", def.get("move_m", 16)))
 	u.nerve_max = int(def.get("nerve", 12))
@@ -821,17 +826,48 @@ func nco_fates(death_mult := 1.0) -> Dictionary:
 	var out := {}
 	if outcome == ONGOING:
 		return out
-	var pct := int(data.rule("nco_death_pct_won" if outcome == WON else "nco_death_pct_lost") * death_mult)
 	for id in roster:
 		var u: Unit = units[id]
 		if not u.nco or u.waiting:
 			continue
-		if u.alive or u.saved > 0 or u.perks.get("survives", false):
+		var pct := int(death_pct(u.felled_by, u.saved > 0, int(data.rule("nco_death_pct_won" if outcome == WON else "nco_death_pct_lost"))) * death_mult)
+		if u.alive or pct == 0 or u.perks.get("survives", false):
 			out[id] = "fit" if u.alive else "wounded"
 			continue
 		var rng := SimRng.new(SimRng.mix(seed_value) ^ SimRng.mix(0x4C0 + shot_counter * 31 + id))
 		out[id] = "dead" if rng.range_int(100) < pct else "wounded"
 	return out
+
+
+## The chance that a man who went down is dead, by what hit him, if the medic got to him
+## or not, and the usual chance for one he did not. What the difficulty says, goes.
+func death_pct(part: String, seen_to: bool, usual: int) -> int:
+	if real.is_empty():
+		return int(hard["checked_death_pct"]) if seen_to else mini(95, usual * int(hard["death_pct"]) / 100)
+	var p: Dictionary = real["wounds"]["parts"][part if part != "" else "body"]
+	return int(p["dies_pct"]) if seen_to else mini(95, int(p["dead_at_once_pct"]) + 2 * int(p["dies_pct"]) + (0 if outcome == WON else 20))
+
+
+## What stays with a man who went down and lived: an injury of difficulty.json, or {}.
+func lasting_injury(part: String, rng: SimRng) -> Dictionary:
+	var all: Array = data.difficulties["injuries"]
+	if real.is_empty():
+		var pct := int(hard["checked_injury_pct"])
+		return all[rng.range_int(all.size())] if pct > 0 and rng.range_int(100) < pct else {}
+	var p: Dictionary = real["wounds"]["parts"][part if part != "" else "body"]
+	return _injury(p["injury"]) if rng.range_int(100) < int(p["injury_pct"]) else {}
+
+
+## The same for one who came home on his own feet with a wounded arm or leg.
+func walking_injury(part: String, rng: SimRng) -> Dictionary:
+	return {} if real.is_empty() or rng.range_int(100) >= int(real["wounds"]["walking_injury_pct"]) else _injury(real["wounds"]["parts"][part]["injury"])
+
+
+func _injury(name: String) -> Dictionary:
+	for i in data.difficulties["injuries"]:
+		if i["name"] == name:
+			return i
+	return {}
 
 
 ## A mission that settles for itself what becomes of each man says so here: unit id ->
@@ -1732,6 +1768,8 @@ func scatter(u: Unit, dir: Vector3, round_index: int, rng: SimRng, man := 0) -> 
 		spread *= 1.0 + float(data.abilities["burst"]["climb"]) * recoil * round_index
 	spread *= float(_specialty(u).get("spread_mult", 1.0)) * (1.0 - stat_bonus(u, "ranged_accuracy", man) / 100.0)
 	spread *= 1.0 + u.share(u.hurt_arms) * (float(data.rule("arm_wound_spread_pct")) / 100.0 - 1.0)
+	if u.side == ENEMY:
+		spread *= int(hard["spread_pct"]) / 100.0
 	if u.unseen:
 		spread *= float(data.rule("ambush_spread_pct")) / 100.0
 	if side_to_move != u.side:
@@ -2560,6 +2598,8 @@ func _wound(victim: Unit, dmg: int, by: Unit, part := "") -> Array:
 		victim.bleeds = not real.is_empty()
 	if part != "" or by != victim:           # by himself: he is losing blood from the last one
 		victim.felled_by = part if part != "" else "body"
+	for i in fell:
+		victim.fell.append(victim.felled_by)
 	victim.aimed = false
 	if victim.side == HOUSE:
 		_update_radius(victim)

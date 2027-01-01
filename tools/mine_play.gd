@@ -61,7 +61,8 @@ func _init() -> void:
 	DirAccess.make_dir_recursive_absolute(_dir)
 	_every = int(args[5]) if args.size() > 5 else 0
 	await process_frame
-	BattleChoice.mine = {"map": int(args[1]), "party": Bot.party(GameData.load_all()), "difficulty": args[2]}
+	GameData.chosen = args[2]
+	BattleChoice.mine = {"map": int(args[1]), "party": Bot.party(GameData.load_all())}
 	var b := Screen.new()
 	root.add_child(b)
 	current_scene = b

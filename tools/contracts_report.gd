@@ -12,6 +12,7 @@ func _init() -> void:
 	var o := {"seed": "1", "battles": "6"}
 	for a in OS.get_cmdline_user_args():
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
+	GameData.chosen = o.get("level", "")      # level=hard: see data/difficulty.json
 	var data := GameData.load_all()
 	var c := Contracts.fresh(data, int(o["seed"]), "")
 	var rng := SimRng.new(int(o["seed"]))

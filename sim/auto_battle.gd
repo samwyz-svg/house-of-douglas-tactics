@@ -41,9 +41,10 @@ func fight() -> void:
 		sim.end_turn()
 
 
-## The old mine, on the difficulty last chosen for it.
+## The old mine.
 func _go_down() -> void:
 	campaign.data = GameData.load_all()
+	campaign.data.difficulty = _data.difficulty
 	var options := campaign.mine_options()
 	var made := MineSim.prepare(campaign.data, options)
 	var s := MineSim.open(campaign.data, made["grid"], made["layout"])
@@ -58,6 +59,7 @@ func _go_down() -> void:
 
 func _set_up() -> void:
 	campaign.data = GameData.load_all()
+	campaign.data.difficulty = _data.difficulty
 	var key := "tofrek"
 	var grid: VoxelGrid
 	if campaign.options().is_empty():

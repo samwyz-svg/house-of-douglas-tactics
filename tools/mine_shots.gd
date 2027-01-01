@@ -10,7 +10,8 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	DirAccess.make_dir_recursive_absolute(args[0])
 	await process_frame
-	BattleChoice.mine = {"map": int(args[1]), "party": Bot.party(GameData.load_all()), "difficulty": args[2] if args.size() > 2 else "normal"}
+	GameData.chosen = args[2] if args.size() > 2 else "normal"
+	BattleChoice.mine = {"map": int(args[1]), "party": Bot.party(GameData.load_all())}
 	change_scene_to_file("res://scenes/mine.tscn")
 	await _wait(10)
 	var b := current_scene
