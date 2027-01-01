@@ -274,6 +274,21 @@
       "source": "assumed",
       "note": "Board walls with bunks behind them; nobody goes in. Not drawn as voxels: a model stands there (TofrekDressing).",
       "render": "sprites"
+    },
+    {
+      "id": 16,
+      "key": "adobe_house",
+      "name": "Adobe house",
+      "resistance": 45,
+      "hardness_deg": 0,
+      "durability": 60,
+      "density": 1700,
+      "solid": true,
+      "walkable": false,
+      "color": "#a8784a",
+      "source": "assumed",
+      "note": "Same numbers as mud brick; nobody goes in or on the roof. Not drawn as voxels: a model stands there (TofrekDressing).",
+      "render": "sprites"
     }
   ]
 }

@@ -40,7 +40,7 @@ var _village: VillageEdgeMap     # lends its houses, wells and sandbags
 ##   herd       cell for the horses, or absent
 ##   tracks, stacks, wagons, trucks, parapets, clusters: for the dressing
 ##              (stacks, wagons, trucks and parapets in voxels)
-##   houses, water, household, huts, shelters, bunkhouse, dogs: may be absent; for the plants and the dressing
+##   houses, water, household, huts, shelters, bunkhouse, homestead, dogs: may be absent; for the plants and the dressing
 ## site: the kind of place wanted; "" = whichever of the region's own the seed gives.
 ## "fort" and "depot" are only built when asked for; MissionMap.SITES are maps on which
 ## the House attacks.
@@ -102,6 +102,7 @@ func _build(sites: Array, site: String) -> void:
 	_scrub()
 	_tracks()
 	_household(["market_stall", "loom", "loom"])
+	_homestead()
 
 
 func _chance(pct: int) -> bool:
@@ -522,6 +523,147 @@ func _household(kinds: Array) -> void:
 			layout["household"].append({"kind": kind, "at": r, "floor": floor_y, "tall": 2, "turn": [2, 0, 3, 1][side]})
 			kinds = kinds.slice(1)
 			break
+
+
+## Southwestern adobe houses of men who have been here for years: how tall the walls are over
+## each voxel column, in voxels (hex; "." = open), north at the top and the door to the south.
+## Made from the models by tools/assets/adobe_mask.py.
+const HOMESTEAD := {
+	"hacienda": [
+		"..............................",
+		".4444444444444444444444444444.",
+		".3..cccccccbbbbbbbbccc9999995.",
+		".3..ccccccccccbbbbbccd9888995.",
+		".3..cbbbbbbbbbbbbbbbbc7777795.",
+		".3..cbbbbbbbbbbbbbbbbc7777795.",
+		".3..cbbbbbbbffbbbbbbbc7777795.",
+		".3..cbbbbbbbbbbbbbbbbc7777795.",
+		".3..cbbbbbbbbbbbbbbbbc7777795.",
+		".3..ddcccccccccccccccd7777795.",
+		".3..ddcbbbccccc..ccccd9777795.",
+		".3...3...9............9777795.",
+		".3...3................8777795.",
+		".3.....................777795.",
+		".3...................77999997.",
+		".3..........................5.",
+		".333333................3....3.",
+		"....2....................22...",
+		"..............................",
+		"..............................",
+	],
+	"adobe_stable": [
+		"..................",
+		".677777777........",
+		"47666666676.......",
+		"5666666666........",
+		"6666666666........",
+		"6666666666........",
+		"6666666666........",
+		"6666666666........",
+		"6666666666........",
+		"67666666676.......",
+		".666666666........",
+		"..................",
+	],
+}
+
+
+## The hacienda and the house with the stable on every other farm, and the second in the
+## House's own camp at the depot. Comes last and uses no random numbers, so the rest of the
+## map stays as it was; where there is no room there is no house.
+func _homestead() -> void:
+	layout["homestead"] = []
+	var kinds := []
+	if layout["site"] == "farm" and salt % 2 == 0:
+		kinds = ["hacienda", "adobe_stable"]
+	elif layout["site"] == "depot":
+		kinds = ["adobe_stable"]
+	for kind in kinds:
+		_homestead_at(kind)
+
+
+## The free spot in the open nearest the camp.
+func _homestead_at(kind: String) -> void:
+	var rows: Array = HOMESTEAD[kind]
+	var best := Rect2i()
+	var best_turn := 0
+	var best_d := 1 << 30
+	var bad := _homestead_blocked()
+	var n := SIZE + 1
+	for turn in 4:                                                   # quarter turns to the left
+		var size := Vector2i(rows[0].length(), rows.size()) / 2
+		if turn % 2 == 1:
+			size = Vector2i(size.y, size.x)
+		for z in range(5, SIZE - 5 - size.y):
+			for x in range(5, SIZE - 5 - size.x):
+				var r := Rect2i(x, z, size.x, size.y)
+				var d := (r.get_center() - centre).length_squared() * 4 + (turn + salt) % 4
+				if d < best_d and bad[r.end.y * n + r.end.x] - bad[z * n + r.end.x] - bad[r.end.y * n + x] + bad[z * n + x] == 0:
+					best = r
+					best_turn = turn
+					best_d = d
+	if best.size.x == 0:
+		return
+	_taken.append(best)
+	for z in range(best.position.y * 2, best.end.y * 2):             # level ground, no scrub
+		for x in range(best.position.x * 2, best.end.x * 2):
+			g.fill_box(x, GROUND, z, x, g.sy - 1, z, VoxelGrid.AIR)
+	var w: int = rows[0].length()
+	var d: int = rows.size()
+	for j in d:
+		for i in w:
+			var tall: int = 0 if rows[j][i] == "." else rows[j][i].hex_to_int()
+			if tall > 0:
+				var p: Vector2i = best.position * 2 + [Vector2i(i, j), Vector2i(j, w - 1 - i), Vector2i(w - 1 - i, d - 1 - j), Vector2i(d - 1 - j, i)][best_turn]
+				g.fill_box(p.x, GROUND, p.y, p.x, GROUND + tall - 1, p.y, m["adobe_house"])
+	layout["homestead"].append({"kind": kind, "at": Rect2i(best.position * 2, best.size * 2), "floor": GROUND - 1, "turn": best_turn})
+
+
+## How many cells no homestead may stand on lie before each cell, across and down (a summed
+## table, SIZE + 1 a side): anything built, tracks, men, the scrub belts, the camp and a few
+## metres round it. Lone scrub and low dunes do not count; they are cleared away.
+func _homestead_blocked() -> PackedInt32Array:
+	var n := SIZE + 1
+	var bad := PackedInt32Array()
+	bad.resize(n * n)
+	var shut: Array = _taken.map(func(r): return r.grow(2))
+	shut.append(Rect2i(centre - Vector2i.ONE * HALF, Vector2i.ONE * HALF * 2).grow(4))
+	for cells in layout.get("posts", {}).values() + [layout.get("people", []), layout.get("homes", [])]:
+		for c in cells:
+			shut.append(Rect2i(c, Vector2i.ONE).grow(1))
+	for r: Rect2i in shut:
+		var on := r.intersection(Rect2i(0, 0, SIZE, SIZE))
+		for z in range(on.position.y, on.end.y):
+			for x in range(on.position.x, on.end.x):
+				bad[(z + 1) * n + x + 1] = 1
+	for z in SIZE:
+		for x in SIZE:
+			var i := (z + 1) * n + x + 1
+			if bad[i] == 0 and (_scrub_depth(Vector2i(x, z)) > -3 or _on_track(Vector2(x + 0.5, z + 0.5)) or not _low_earth(x * 2, z * 2)):
+				bad[i] = 1
+	for z in range(1, n):
+		for x in range(1, n):
+			bad[z * n + x] += bad[z * n + x - 1] + bad[(z - 1) * n + x] - bad[(z - 1) * n + x - 1]
+	return bad
+
+
+func _on_track(p: Vector2) -> bool:
+	for t in layout["tracks"]:
+		if Geometry2D.get_closest_point_to_segment(p, Vector2(t[0], t[1]), Vector2(t[2], t[3])).distance_to(p) < t[4] + 1.0:
+			return true
+	return false
+
+
+## Is this cell earth at most a voxel over the flat, whatever grows on it?
+func _low_earth(x: int, z: int) -> bool:
+	for zz in range(z, z + 2):
+		for xx in range(x, x + 2):
+			var top := g.column_top(xx, zz)
+			while top >= 0 and g.get_mat(xx, top, zz) in [m["thorn"], m["scrub"]]:
+				top -= 1
+			if top < GROUND - 1 or top > GROUND or g.get_mat(xx, top, zz) != m["earth"]:
+				return false
+	return true
 
 
 ## A mat roof on four poles in front of a house. Nothing to the rules: a man walks under it
