@@ -650,6 +650,119 @@
    "clips": [],
    "status": "clean",
    "note": "mesh unchanged, textures cut to 1024"
+  },
+  {
+   "file": "french/french_body.glb",
+   "source_model": "french_body_rigged.glb",
+   "triangles": 10000,
+   "size_kb": 1417,
+   "joints": 52,
+   "clips": [
+    "Running",
+    "Walking"
+   ],
+   "status": "clean",
+   "note": "mesh, rig and clips unchanged, textures cut to 1024; has its own bald head, so hide that when a separate head is used"
+  },
+  {
+   "file": "french/french_linen_tunic.glb",
+   "source_model": "french_linen_tunic.glb",
+   "triangles": 4974,
+   "size_kb": 1097,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "smaller mesh, colours and surface baked from the full-size model, textures 1024; anchor buttons made plain"
+  },
+  {
+   "file": "french/french_trousers.glb",
+   "source_model": "french_desert_trousers.glb",
+   "triangles": 2984,
+   "size_kb": 977,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "smaller mesh, colours and surface baked from the full-size model, textures 1024"
+  },
+  {
+   "file": "french/french_boots.glb",
+   "source_model": "french_gaiter_boots.glb",
+   "triangles": 1990,
+   "size_kb": 1236,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "smaller mesh, colours and surface baked from the full-size model, textures 1024"
+  },
+  {
+   "file": "french/french_webbing.glb",
+   "source_model": "french_webbing_pouches.glb",
+   "triangles": 1592,
+   "size_kb": 1379,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "smaller mesh, colours and surface baked from the full-size model, textures 1024"
+  },
+  {
+   "file": "french/french_haversack.glb",
+   "source_model": "french_haversack.glb",
+   "triangles": 994,
+   "size_kb": 1340,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "smaller mesh, colours and surface baked from the full-size model, textures 1024"
+  },
+  {
+   "file": "french/french_gras_rifle.glb",
+   "source_model": "french_gras_rifle.glb",
+   "triangles": 2984,
+   "size_kb": 1027,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "smaller mesh, colours and surface baked from the full-size model, textures 1024"
+  },
+  {
+   "file": "french/french_head_bare.glb",
+   "source_model": "french_head_bareheaded.glb",
+   "triangles": 4974,
+   "size_kb": 1728,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "smaller mesh, colours and surface baked from the full-size model, textures 1024"
+  },
+  {
+   "file": "french/french_head_kepi.glb",
+   "source_model": "french_head_covered_kepi.glb",
+   "triangles": 4963,
+   "size_kb": 1512,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "smaller mesh, colours and surface baked from the full-size model, textures 1024"
+  },
+  {
+   "file": "french/french_head_pith.glb",
+   "source_model": "french_head_pith_helmet.glb",
+   "triangles": 4974,
+   "size_kb": 1568,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "smaller mesh, colours and surface baked from the full-size model, textures 1024"
+  },
+  {
+   "file": "french/french_canteen.glb",
+   "source_model": "french_canteen.glb",
+   "triangles": 1392,
+   "size_kb": 1479,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "smaller mesh, colours and surface baked from the full-size model, textures 1024"
   }
  ]
 }
