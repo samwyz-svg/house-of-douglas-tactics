@@ -51,6 +51,7 @@ const WEAPON_MODELS := {
 	"hand_axe": "hand_axe",
 	"thrown_axe": "hand_axe",
 	"lee_enfield": "lee_enfield",
+	"smuggled_repeater": "martini_henry",
 	"muzzle_loader": "remington_rolling_block",
 	"helical_pistol": "helical_pistol",
 	"pistol_50": "pistol_50",
@@ -575,6 +576,24 @@ func _idle_bone(bone_name: String) -> Transform3D:
 	var t := to_model * pose
 	_hand_cache[key] = t
 	return t
+
+
+## Plain dark working clothes and a bare head, for men who wear nobody's uniform.
+func plain_clothes(colour: Color) -> void:
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var at: Node = mi
+		while at != model and not at is BoneAttachment3D:
+			at = at.get_parent()
+		if at is BoneAttachment3D:
+			if at.get_child_count() > 1 and at.get_child(1).is_ancestor_of(mi):
+				mi.visible = false                     # the hat, see _fit_head
+			continue
+		for k in mi.mesh.get_surface_count():
+			var mat := mi.mesh.surface_get_material(k).duplicate() as StandardMaterial3D
+			if mat != null:
+				mat.albedo_color = colour
+				mi.set_surface_override_material(k, mat)
 
 
 ## Darken the horse's coat (0..1 brightness) so a herd isn't all one bay.

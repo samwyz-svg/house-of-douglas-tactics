@@ -44,14 +44,14 @@ func test_every_offer_has_its_words_and_a_battle() -> void:
 		check(c.text["offers"].has(o["key"]), "%s has a text" % o["key"])
 		check(c.text["sides"].has(o["employer"]), "%s has an employer" % o["key"])
 		check(o.has("site") != o.has("mission"), "%s is one kind of battle" % o["key"])
-		check(c.enemy_for(Contracts._whole(o.duplicate(true))) > 0, "%s has an enemy" % o["key"])
+		check(o.get("mission", "") == MineSim.KEY or c.enemy_for(Contracts._whole(o.duplicate(true))) > 0, "%s has an enemy" % o["key"])
 	check_eq(c.text["ladder"].size(), c.def["ladder"].size(), "a name for every rung")
 	for t in c.def["terms"]:
 		check(c.text["terms"].has(t), t)
 
 
 func test_every_offer_can_be_fought() -> void:
-	for o in GameData.load_all().contracts["offers"]:
+	for o in GameData.load_all().contracts["offers"].filter(func(x): return x.get("mission", "") != MineSim.KEY):      # see test_mine.gd
 		var c := _new()
 		_take(c, o["key"])
 		var r := _fight(c, BattleSim.WON)

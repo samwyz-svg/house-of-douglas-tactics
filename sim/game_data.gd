@@ -23,6 +23,7 @@ var contracts: Dictionary = {}   # the contracts campaign: numbers, see contract
 var contracts_text: Dictionary = {}   # and every word of it
 var campaign_map: Dictionary = {}    # travel between places, see journey.gd
 var stealth: Dictionary = {}     # the night raid, see stealth_sim.gd
+var mine: Dictionary = {}        # the one-squad contract in an old mine, see mine_sim.gd
 var growth: Dictionary = {}      # stats and skills of the company
 var stats: Dictionary = {}       # key -> one entry of growth.stats
 var skills: Dictionary = {}      # key -> one entry of growth.skills
@@ -94,6 +95,7 @@ func _load() -> void:
 	contracts_text = _read_json(DATA_DIR + "/contracts_text.json")
 	campaign_map = _read_json(DATA_DIR + "/campaign_map.json")
 	stealth = _read_json(DATA_DIR + "/stealth.json")
+	mine = _read_json(DATA_DIR + "/mine.json")
 	growth = _read_json(DATA_DIR + "/growth.json")
 	for k in growth.get("skills", []):
 		skills[k["key"]] = k

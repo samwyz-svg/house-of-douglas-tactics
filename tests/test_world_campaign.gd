@@ -38,7 +38,7 @@ func test_every_offer_has_its_words_and_places() -> void:
 		check(not c.work["places"].get(o["key"], []).is_empty(), "%s has a place" % o["key"])
 		for k in c.work["places"].get(o["key"], []):
 			check(c.journey.def["places"].has(k), "%s: %s is on the map" % [o["key"], k])
-		check(o.has("site") != o.has("mission") and c.enemy_for(o.duplicate(true)) > 0, "%s is a battle" % o["key"])
+		check(o.has("site") != o.has("mission") and (o.get("mission", "") == MineSim.KEY or c.enemy_for(o.duplicate(true)) > 0), "%s is a battle" % o["key"])
 	for side in c.def["sides"] + c.def["employers"]:
 		check(c.text["sides"].has(side), "%s has a name" % side)
 

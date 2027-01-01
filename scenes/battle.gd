@@ -94,12 +94,12 @@ func _ready() -> void:
 	_build_environment()
 	world = VoxelWorld.new()
 	add_child(world)
-	world.setup(grid, data, layout.get("tracks", TofrekDressing.TRACKS))
+	world.setup(_drawn_grid(), data, layout.get("tracks", TofrekDressing.TRACKS))
 	_build_scatter()
 	dressing = TofrekDressing.new()
 	dressing.name = "Dressing"
 	add_child(dressing)
-	dressing.build(grid, data, world, layout)
+	_dress()
 	fx = BattleFx.new()
 	fx.name = "Fx"
 	add_child(fx)
@@ -141,6 +141,15 @@ func _load_map() -> void:
 	battle_key = Skirmish.KEY
 	grid = made["grid"]
 	layout = made["layout"]
+
+
+## The blocks as the player sees them.
+func _drawn_grid() -> VoxelGrid:
+	return grid
+
+
+func _dress() -> void:
+	dressing.build(grid, data, world, layout)
 
 
 func _make_sim() -> BattleSim:
@@ -1210,7 +1219,14 @@ func _place_allows(key: String) -> bool:
 		return false
 	if key == "set_fire":
 		return sim.goal.store_beside(_selected) >= 0
-	return sim.goal.kind != "guard" and not sim.thorn_beside(_selected).is_empty()
+	return key == "cut_thorn" and sim.goal.kind != "guard" and not sim.thorn_beside(_selected).is_empty()
+
+
+func _choose_here(letter: String) -> void:
+	for key in _choices() if _selected != null else []:
+		if PLACE_KEYS.get(key, "") == letter:
+			_choose_ability(key)
+			return
 
 
 func _update_abilities(can_act: bool) -> void:
@@ -1227,7 +1243,7 @@ func _update_abilities(can_act: bool) -> void:
 		var a: Dictionary = data.abilities[key]
 		var heroic: bool = a.get("heroic", false)
 		var b := Button.new()
-		b.text = "%s\n[%s]  %s" % [a["name"] if key != "shield" else "Shield up" if _selected.shield.is_empty() else "Sling shield", "G" if i < 0 else "5" if heroic else {"cut_thorn": "T", "set_fire": "H"}[key] if a.get("when_possible", false) else str(i + 1 if i < 4 else i + 2), _ability_cost(a)]
+		b.text = "%s\n[%s]  %s" % [a["name"] if key != "shield" else "Shield up" if _selected.shield.is_empty() else "Sling shield", "G" if i < 0 else "5" if heroic else PLACE_KEYS[key] if a.get("when_possible", false) else str(i + 1 if i < 4 else i + 2), _ability_cost(a)]
 		if heroic:
 			b.add_theme_color_override("font_color", Color("ffd24a"))
 		var many := choices.size() > 6                       # a tight fit between the corner buttons
@@ -1245,6 +1261,7 @@ func _update_abilities(can_act: bool) -> void:
 	_show_hint("")
 
 
+const PLACE_KEYS := {"cut_thorn": "T", "set_fire": "H", "check_on": "T", "take_goods": "H"}     # of what the place allows
 const STANCE_KEYS := ["V", "B", "N"]
 const STANCE_VERBS := ["Stand", "Kneel", "Lie down"]
 
@@ -1753,11 +1770,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_G:
 				_choose_ability("aim")
 			KEY_T:
-				if _selected != null and _choices().has("cut_thorn"):
-					_choose_ability("cut_thorn")
+				_choose_here("T")
 			KEY_H:
-				if _selected != null and _choices().has("set_fire"):
-					_choose_ability("set_fire")
+				_choose_here("H")
 			KEY_Z:
 				_on_ask(true)
 			KEY_X:

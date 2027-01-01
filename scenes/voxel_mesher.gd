@@ -8,6 +8,7 @@
 class_name VoxelMesher
 extends RefCounted
 
+const CUT := Color(0.02, 0.018, 0.016)
 const BLOCK := 0
 const SMOOTH := 1
 const TERRAIN := 2
@@ -35,6 +36,10 @@ var tex_tint: Array[Color] = []
 var scrub_id := -1
 var voxel_m: float
 var ground_id := 1
+## In a mine everything is drawn as if sliced off at this height (in voxels), and what
+## was sliced is black. -1: nothing is.
+var cut_y := -1
+var cut_id := -1                    # the material this goes for
 var _noise := FastNoiseLite.new()
 var _noise_fine := FastNoiseLite.new()
 var _noise_wall := FastNoiseLite.new()
@@ -267,6 +272,7 @@ func _voxels(c: Vector3i, st: Dictionary) -> void:
 					var p := []
 					var nr := []
 					var cl := []
+					var sliced: bool = y == cut_y - 1 and nrm.y == 1 and mat[row + x] == cut_id
 					if smooth:
 						for k in corners:
 							var L: Vector3i = Vector3i(x, y, z) + k
@@ -278,6 +284,8 @@ func _voxels(c: Vector3i, st: Dictionary) -> void:
 							var col: Color = colors[id] * (0.97 + streak + 0.04 * info[1].y)
 							if tex_slot[id] > 0.0:
 								col = tex_tint[id] * (0.97 + streak + 0.04 * info[1].y)
+							if sliced:
+								col = CUT
 							col.a = 1.0
 							cl.append(col)
 					else:
@@ -290,7 +298,7 @@ func _voxels(c: Vector3i, st: Dictionary) -> void:
 							p.append(Vector3(Vector3i(x, y, z) + k))
 							nr.append(nv)
 							cl.append(col)
-					var uv := Vector2(tex_slot[id], 0.0)
+					var uv := Vector2(0.0 if sliced else tex_slot[id], 0.0)
 					_quad(verts, norms, cols, p, nr, cl, st["u"], [uv, uv, uv, uv])
 
 

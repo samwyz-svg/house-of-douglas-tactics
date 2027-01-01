@@ -34,6 +34,7 @@
     {"key": "villages_fort", "employer": "villages", "status": 2, "mission": "fort", "limit": 240, "enemy_pct": 110, "pay_won": 400, "pay_lost": 190, "favor": {"villages": 3, "british": -1, "mahdists": -1}},
     {"key": "merchant_rise", "employer": "merchant", "status": 0, "site": "rise", "limit": 120, "enemy_pct": 90, "pay_won": 230, "pay_lost": 90, "favor": {"mahdists": 1}},
     {"key": "merchant_caravan", "employer": "merchant", "status": 0, "site": "convoy", "limit": 140, "enemy_pct": 95, "pay_won": 260, "pay_lost": 110, "favor": {"villages": 1}},
+    {"key": "merchant_mine", "employer": "merchant", "status": 0, "mission": "mine", "limit": 120, "enemy_pct": 100, "pay_won": 280, "pay_lost": 90, "favor": {"villages": 1, "mahdists": -1}},
     {"key": "merchant_hunt", "employer": "merchant", "status": 1, "mission": "hunt", "limit": 180, "enemy_pct": 95, "pay_won": 350, "pay_lost": 130, "favor": {"villages": 1, "mahdists": 1}},
     {"key": "merchant_stores", "employer": "merchant", "status": 1, "mission": "raiders", "limit": 180, "enemy_pct": 90, "pay_won": 340, "pay_lost": 130, "favor": {"villages": 1}},
     {"key": "merchant_relief", "employer": "merchant", "status": 2, "mission": "relief", "limit": 240, "enemy_pct": 100, "pay_won": 480, "pay_lost": 200, "favor": {"villages": 1, "british": 1}}

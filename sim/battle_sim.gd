@@ -830,6 +830,12 @@ func nco_fates(death_mult := 1.0) -> Dictionary:
 	return out
 
 
+## A mission that settles for itself what becomes of each man says so here: unit id ->
+## {state, injury}, see MineSim. Empty: the campaign decides.
+func own_fates() -> Dictionary:
+	return {}
+
+
 # --- deployment -------------------------------------------------------------------
 
 ## Points for a unit with this many men.

@@ -30,6 +30,7 @@
     "villages_fort": {"name": "Hold the walled well", "text": "[Placeholder] The village has walled in its well. Somebody is bringing a gun to open it again."},
     "merchant_rise": {"name": "Watch the road", "text": "[Placeholder] Robbers wait along the caravan road. Hold the rise until the caravan is past."},
     "merchant_caravan": {"name": "Guard the caravan", "text": "[Placeholder] A caravan has halted short of the wells. See that nothing happens to it."},
+    "merchant_mine": {"name": "The old mine", "text": "[Placeholder] Gunrunners keep their strongbox in a worked-out gold mine. Send six men in to bring it back."},
     "merchant_hunt": {"name": "Find the robber chief", "text": "[Placeholder] One man is behind the robberies on the road. Find him before he gets away."},
     "merchant_stores": {"name": "Guard the stores", "text": "[Placeholder] Somebody means to burn the merchant's goods tonight. Two of the four stacks must last until dawn."},
     "merchant_relief": {"name": "Reach the farm", "text": "[Placeholder] Friends of the merchant are shut in at a farm. Break through to them."}

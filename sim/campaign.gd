@@ -676,7 +676,8 @@ func finish(sim: BattleSim, auto := false) -> Dictionary:
 	var mult := float(def["surgeon"]["death_mult"]) if s["surgeon"] else 1.0
 	var rng := SimRng.new(SimRng.mix(sim.seed_value) ^ SimRng.mix(0xDEAD + sim.shot_counter))
 	var pct := int(def["man_death_pct_won" if won else "man_death_pct_lost"] * mult)
-	var fates := sim.nco_fates(mult)
+	var own := sim.own_fates()
+	var fates := sim.nco_fates(mult) if own.is_empty() else {}
 	for id in _sent:
 		var who: Array = _sent[id].duplicate()
 		var down: Array = []
@@ -690,6 +691,9 @@ func finish(sim: BattleSim, auto := false) -> Dictionary:
 		for p in _sent[id]:
 			p["battles"] += 1
 			p["xp"] += int(def["xp_per_battle"]) + extra["xp"]
+		if own.has(id):
+			_book_fate(_sent[id][0], own[id], report)
+			continue
 		for i in down.size():
 			var p: Dictionary = down[i]
 			var dies: bool = fates.get(id, "") == "dead" if p["trade"] == "nco" else rng.range_int(100) < pct
@@ -716,6 +720,78 @@ func finish(sim: BattleSim, auto := false) -> Dictionary:
 	_sent.clear()
 	save()
 	return report
+
+
+# --- a single squad, man by man: the old mine -----------------------------------------------
+
+## Is the next battle one for six single men? See mine_sim.gd.
+func in_mine() -> bool:
+	return next_battle().get("mission", "") == MineSim.KEY
+
+
+## What goes up against what, in words, before a battle.
+func sides_text() -> String:
+	return data.mine["offer"] if in_mine() else "You may field %d points. The enemy has about %d." % [limit(), enemy_points()]
+
+
+## Who could take this place in the squad: an NCO leads, and anyone else may have the rest.
+func mine_choices(place: int) -> Array:
+	var out: Array = []
+	for trade in ["nco"] if place == 0 else [ENGINEER, MEDIC, "fighter", "man", "scout"]:
+		var ready := people(trade, "fit")
+		ready.sort_custom(func(a, b): return a["id"] < b["id"] if a["xp"] == b["xp"] else a["xp"] > b["xp"])
+		out.append_array(ready)
+	return out
+
+
+## The usual squad: an NCO, the engineer, the medic and the most experienced of the rest.
+## Smaller if there are not enough fit, and empty without an NCO.
+func mine_party() -> Array:
+	var ncos := mine_choices(0)
+	if ncos.is_empty():
+		return []
+	var rest := mine_choices(1).filter(func(p): return p["trade"] != "fighter")
+	return ncos.slice(0, 1) + rest.slice(0, 2 + int(data.mine["party"]["others"]))
+
+
+func mine_level() -> String:
+	return s.get("mine_level", data.mine["default_difficulty"])
+
+
+## For MineSim.prepare. party: people, the NCO first; or [] for the usual ones.
+func mine_options(party := []) -> Dictionary:
+	train_the_rest()
+	var units: Dictionary = data.mine["party"]["job_units"]
+	var who := (mine_party() if party.is_empty() else party).map(func(p):
+		return {"name": p["name"], "unit": p["unit"] if p["unit"] != "" else units.get(p["job"], "pit_rifleman"), "id": p["id"], "stats": p["stats"].duplicate(), "skills": skills_of(p)})
+	return {"map": _battle_seed(), "party": who, "difficulty": mine_level(), "upgrades": s["upgrades"].duplicate(), "name": next_battle()["name"], "text": next_battle()["text"]}
+
+
+## Says who is who, as send does for a battle. party: as mine_options gave it.
+func send_down(sim: MineSim, party: Array) -> void:
+	_sent.clear()
+	for i in party.size():
+		_sent[sim.roster[i]] = [s["people"][party[i]["id"]]]
+
+
+## Whom the mission itself has judged. A lasting injury takes points off a stat for good.
+func _book_fate(p: Dictionary, fate: Dictionary, report: Dictionary) -> void:
+	match fate["state"]:
+		"fit":
+			return
+		"dead":
+			if not _survives(p):
+				p["dead"] = true
+				report["dead"].append(p["name"])
+				return
+	p["back"] = _healed()
+	if fate["state"] != "injured":
+		report["wounded"].append(p["name"])
+		return
+	var hurt: Dictionary = fate["injury"]
+	p["stats"][hurt["stat"]] = maxi(3, p["stats"][hurt["stat"]] - int(hurt["by"]))
+	p["injuries"] = p.get("injuries", []) + [hurt["name"]]
+	report["wounded"].append("%s (%s for good: %s -%d)" % [p["name"], hurt["name"], data.stat(hurt["stat"])["name"], int(hurt["by"])])
 
 
 # --- the night raid --------------------------------------------------------------------

@@ -60,7 +60,7 @@ func update(sim: BattleSim) -> void:
 	for b: BattleSim.Band in sim.bands:
 		var lbl := _labels[b.id]
 		var it := sim.intent(b)
-		lbl.visible = LOOKS.has(it["kind"]) and not b.orders.get("sneak", false)
+		lbl.visible = LOOKS.has(it["kind"]) and not b.orders.get("sneak", false) and not _unknown(sim, b)
 		if not lbl.visible:
 			continue
 		var look: Array = LOOKS[it["kind"]]
@@ -73,6 +73,11 @@ func update(sim: BattleSim) -> void:
 		if it["target"] >= 0:
 			_arrow(im, from, sim.feet(sim.units[it["target"]]), colour)
 	_show_commander(im, sim)
+
+
+## In the dark of a mine: is there nobody of this band whom the player has found?
+func _unknown(sim: BattleSim, b: BattleSim.Band) -> bool:
+	return sim is MineSim and not b.members.any(func(id): return sim.units[id].active() and not sim.units[id].hidden)
 
 
 ## Over the enemy commander, always; with an arrow to the band he is about to rally.
@@ -137,6 +142,8 @@ func _middle(sim: BattleSim, b: BattleSim.Band) -> Vector3:
 	# A band he is calling back may be off the map: mark where its men left it.
 	var gone := not b.members.any(func(id): return sim.units[id].active() and id != sim.commander)
 	for id in b.members:
+		if sim is MineSim and sim.units[id].hidden:
+			continue
 		if sim.units[id].active() and not (gone and id == sim.commander) or (gone and sim.units[id].fled and sim.units[id].alive):
 			sum += sim.feet(sim.units[id])
 			n += 1

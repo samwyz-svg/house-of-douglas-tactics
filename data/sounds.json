@@ -3,7 +3,7 @@
   "weapons": {
     "express_mk1": "rifle", "express_mk3": "rifle_quiet", "lee_enfield": "rifle", "enfield_revolver": "pistol_50",
     "express_lmg": "lmg", "spats_25a": "spats", "dsl_cx": "crossbow", "helical_pistol": "pistol", "pistol_50": "pistol_50",
-    "remington_rolling_block": "black_powder", "martini_henry": "black_powder", "muzzle_loader": "black_powder", "corner_mg": "lmg", "field_gun": "cannon", "thrown_axe": "crossbow"
+    "remington_rolling_block": "black_powder", "martini_henry": "black_powder", "muzzle_loader": "black_powder", "corner_mg": "lmg", "field_gun": "cannon", "thrown_axe": "crossbow", "smuggled_repeater": "rifle"
   },
   "levels": {
     "rifle": 0, "rifle_quiet": -7, "lmg": -3, "cannon": 5, "blast": 5, "spats": 4, "pistol": -5, "pistol_50": -3, "bandage": -9, "black_powder": -1, "crossbow": -10,

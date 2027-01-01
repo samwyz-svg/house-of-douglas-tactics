@@ -27,7 +27,7 @@ var g: VoxelGrid
 var parts: Dictionary              # body_parts in rules.json
 var voxel_m := 0.5
 var resistance: PackedInt32Array
-var no_bullet_damage: PackedByteArray   # materials bullets cannot chip (earth)
+var no_bullet_damage: PackedByteArray   # materials bullets cannot chip (earth, rock in a mine)
 var blocks_sight: PackedByteArray
 
 
@@ -40,7 +40,7 @@ func _init(grid: VoxelGrid, data: GameData) -> void:
 	blocks_sight.resize(data.materials.size())
 	for m in data.materials:
 		resistance[int(m["id"])] = int(m["resistance"])
-		no_bullet_damage[int(m["id"])] = 1 if m["key"] == "earth" else 0
+		no_bullet_damage[int(m["id"])] = 1 if m["key"] == "earth" or m.get("no_bullet_damage", false) else 0
 		blocks_sight[int(m["id"])] = 1 if (int(m["resistance"]) >= SIGHT_BLOCK_RESISTANCE or bool(m.get("blocks_sight", false))) else 0
 
 

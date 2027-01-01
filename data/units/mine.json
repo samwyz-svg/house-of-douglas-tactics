@@ -1,0 +1,11 @@
+{
+  "_about": "Who goes into the old mine besides the sergeant, engineer and medic, each a man by himself, and the gunrunners he meets there (mine.json). The gang are criminals for hire, of no people in particular.",
+  "units": [
+    {"key": "pit_rifleman", "name": "Rifleman", "kind": "team", "cost": 0, "nerve": 14, "abilities": ["overwatch", "take_cover"], "heroic": "", "members": [{"role": "rifleman", "weapon": "express_mk1", "armour": "buff_coat"}]},
+    {"key": "pit_shotgun", "name": "Spats man", "kind": "team", "cost": 0, "nerve": 14, "abilities": ["overwatch", "take_cover", "stopping_blast"], "heroic": "", "members": [{"role": "spats", "weapon": "spats_25a", "armour": "buff_coat"}]},
+    {"key": "runner_rifle", "name": "Gunrunners", "kind": "mob", "resolve": {"name": "Shaky", "break_pct": 60, "regroup_pct": 0}, "hp_per_body": 90, "move_m": 14, "nerve": 11, "weapons": ["smuggled_repeater"], "armour": null},
+    {"key": "runner_blade", "name": "Swordsmen", "kind": "mob", "resolve": {"name": "Steady", "break_pct": 75, "regroup_pct": 0}, "hp_per_body": 90, "move_m": 16, "nerve": 12, "weapons": ["sword"], "armour": null},
+    {"key": "runner_boss", "name": "Gang boss", "kind": "mob", "resolve": {"name": "Resolute", "break_pct": 100, "regroup_pct": 0}, "hp_per_body": 170, "move_m": 14, "nerve": 17, "weapons": ["enfield_revolver", "sword"], "armour": null}
+  ],
+  "sources": {"gang": "assumed: they carry the repeaters they sell"}
+}

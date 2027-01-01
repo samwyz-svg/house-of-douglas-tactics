@@ -115,7 +115,7 @@ static func _offer(camp: Control, parent: Control, i: int) -> void:
 	camp._text(head, c.offer_name(o), 21, camp.INK).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	camp._text(head, c.text["sides"][o["employer"]], 17, SIDE_COLOURS[o["employer"]])
 	_wide(camp, card, c.text["offers"][o["key"]]["text"], 16, camp.INK)
-	camp._text(card, "You may field %d points. The enemy has about %d." % [c.limit_for(o), c.enemy_for(o)], 15, camp.DIM)
+	camp._text(card, c.sides_for(o), 15, camp.DIM)
 	var row: HBoxContainer = camp._row(card)
 	for terms in c.terms_for(o):
 		var d := c.deal(o, terms)
