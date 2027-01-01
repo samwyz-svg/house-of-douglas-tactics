@@ -156,3 +156,44 @@ Anglo-Egyptian Sudan*, vol. 2 (survey of 1897-98). `art/map/suakin_cover.png` (w
 | `adobe_house.glb` | Rustic Adobe House Facade (flat roof added in code) | Maya Hobbs | https://www.meshy.ai/posts/rustic-adobe-house-facade-01a1fa84-2f3f-7214-99f0-2a5ac3e73163 |
 | `stone_well.glb` | circular grey stone well base | see page | https://www.meshy.ai/posts/circular-grey-stone-well-base-01a20d1e-4e80-72ce-8cfd-8cfafab85c4b |
 | `pack_camel.glb` | Desert nomad camel with bag | see page | https://www.meshy.ai/posts/desert-nomad-camel-with-bag-01a25a2b-9168-7129-9596-b4e70d79a55f |
+
+## Plants, loom and market stall (2026-12-31)
+Models shared by their makers on Meshy as CC0. The plants (`art/plants/`) are cut from one to eight million faces to a few
+flat cards each by `tools/assets/make_plant.py`; dirt and roots below the ground line are thrown away and the grasses are
+toned down. The loom and the stall (`art/props/`) are thinned by `tools/assets/slim_model.mjs`; the stall's sorghum, dates
+and onions are made in code by `tools/assets/market_stall.py`, in place of radishes and lettuce.
+
+| File | Title on Meshy | Maker | Page |
+|---|---|---|---|
+| `thornbush` | Desert Thornbush | RaBBiT_Studios | https://www.meshy.ai/posts/Desert-Thornbush-01a06799-1f5b-74f6-8a16-56bc8b5d6c49 |
+| `prairie_grass` | Golden Prairie Grass | RaBBiT_Studios | https://www.meshy.ai/posts/Golden-Prairie-Grass-01a063e0-d6be-7414-bdd6-d7672ad6404c |
+| `dried_grass` | Dried Grass | RaBBiT_Studios | https://www.meshy.ai/posts/Dried-Grass-01a063e0-8615-7093-9314-addf5a775af8 |
+| `tussock` | grass | rusznyakgergo0613 | https://www.meshy.ai/posts/grass-01a29b0e-ee1b-7755-a905-47867fd8de66 |
+| `wheat` | Golden Wheat Against Night | zhaojianxu2001 | https://www.meshy.ai/posts/019d6bec-a827-74cb-804e-a29c25127f21 |
+| `sedge` | Wild Sedge Cluster | shinaberycrippin1151 | https://www.meshy.ai/posts/01a14930-19d0-748f-9369-6f8fe9310b84 |
+| `loom.glb` | Rustic Loom at Rest | RaBBiT_Studios | https://www.meshy.ai/posts/01a0da73-b494-73d7-bc1e-8a4ce94cf916 |
+| `woven_mat.png` | Jute Doormat | thearpitgupta99 | https://www.meshy.ai/posts/019e6932-5ad3-71d8-9283-f560174ec1a5 |
+| `market_stall.glb` | Rustic Harvest Stall | interestingservice | https://www.meshy.ai/posts/01a2607f-cbca-7064-99bf-feca309751c6 |
+| `flowers` | Flower garden | CAnna | https://www.meshy.ai/posts/flower-garden-01a008f0-4040-7059-8118-5bb6eed11432 |
+| `bunkhouse.glb` | Rustic Forest Bunkhouse | CrimsonCinder | https://www.meshy.ai/posts/rustic-forest-bunkhouse-01a23100-ace2-7159-a72d-75e3ce03adee |
+
+`camelthorn`, `acacia`, `straw_tussock`, `bunchgrass` and `reed` in `art/plants/` were made for this project with Meshy
+(2026-12-31) and cut down the same way. `woven_mat.png` is the mat seen from the front (`tools/assets/flatten_mat.py`);
+the huts and shade shelters under it are built in code.
+
+The bunkhouse's snow was taken off and its front wall, door and shutters added by `tools/assets/bunkhouse.py`.
+
+## Dogs (2026-12-31)
+`art/dogs/`: models shared by their makers on Meshy as CC0, thinned by `tools/assets/slim_dog.mjs` and `slim_model.mjs`.
+`collie`, `pup`, `village_dog` and `maremma` have Meshy's four-legged rig and moves; `maremma` is the standing
+version from the project's own Meshy account; `village_dog` was white
+with cropped ears and has a tan coat and whole ears here. The others lie or sit still.
+
+| File | Title on Meshy | Maker | Page |
+|---|---|---|---|
+| `village_dog.glb` | 대형견 | richijy8 | https://www.meshy.ai/posts/01a27924-37c2-73e8-b198-2cffd63b6de8 |
+| `collie.glb` | DOG-Border Collie Mutt Mix | isabellehewes | https://www.meshy.ai/posts/dog-border-collie-mutt-mix-01a22496-7a2a-7156-9566-4f8cef29b131 |
+| `pup.glb` | DOG- German Shepard Older Pup | isabellehewes | https://www.meshy.ai/posts/dog-german-shepard-older-pup-01a2249e-d1f5-72ee-ac54-ae955e1daa39 |
+| `labrador.glb` | Resting Golden Labrador Dog | feral.willow738 | https://www.meshy.ai/posts/resting-golden-labrador-dog-01a1fa7b-0680-715d-ae67-978a56370541 |
+| `bernese.glb` | Kai | Ksanth | https://www.meshy.ai/posts/kai-01a039a5-5467-7224-b6ff-87693a22a623 |
+| `maremma.glb` (the sitting original) | Maremma Sheepdog | Arthur | https://www.meshy.ai/posts/maremma-sheepdog-01a1a349-7bbe-7331-bd58-47231709834a |
