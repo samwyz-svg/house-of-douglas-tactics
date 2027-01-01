@@ -35,6 +35,7 @@ var sim: BattleSim
 var _figures: Dictionary = {}       # unit id -> Node3D
 var _stance_bar: VBoxContainer
 var _labels: Dictionary = {}        # unit id -> Label3D
+var _looks: Dictionary = {}         # House unit id -> the armour its men are seen in
 var _faces: Dictionary = {}         # House unit id -> the head each of its men wears
 var _marks: Dictionary = {}         # enemy unit id -> band-colour marker
 var _selected: BattleSim.Unit = null
@@ -526,7 +527,9 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	else:
 		fig.position = sim.feet(u)
 	var faces := _faces_for(u)
-	fig.setup(_model_for(u), u.kind == "riders", faces[0] if not faces.is_empty() else "")
+	var look := ArmourLook.of(sim, u)
+	_looks[u.id] = look
+	fig.setup(_model_for(u), u.kind == "riders", faces[0] if not faces.is_empty() else "", look)
 	if data.units[u.key].has("dressings"):
 		fig.add_medic_kit()
 	if u.slung.is_empty() and not u.shield.is_empty():
@@ -534,7 +537,7 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	for i in range(1, u.members):
 		var own := u.weapons.filter(func(e): return not e.has("gun"))
 		var gun: Dictionary = own[1 if own.size() > 1 and not own[1]["w"].get("sidearm", false) else 0]
-		fig.add_mate("house_rifleman", gun["key"], faces[i] if i < faces.size() else "")
+		fig.add_mate("house_rifleman", gun["key"], faces[i] if i < faces.size() else "", look)
 	if not u.slung.is_empty():
 		for f in [fig] + fig.mates:
 			f.add_scout_kit()
@@ -1042,6 +1045,10 @@ func _apply_lineup(picks: Dictionary, squads := {}) -> void:
 			_make_figure(sim.units[e["id"]])
 		else:
 			fig.visible = false
+	for u in sim.living(BattleSim.HOUSE):
+		if ArmourLook.of(sim, u) != _looks[u.id]:
+			_figures[u.id].queue_free()
+			_make_figure(u)
 	if BattleChoice.campaign != null and sim.deploying:
 		BattleChoice.campaign.send(sim)            # his own men, so their HP and Nerve are the real ones
 		for u in sim.living(BattleSim.HOUSE):
