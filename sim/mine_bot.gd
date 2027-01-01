@@ -15,8 +15,8 @@ static func party(d: GameData) -> Array:
 
 
 ## One whole game, at most this many turns. Returns the sim.
-static func play(d: GameData, number: int, level: String, turns := 50) -> MineSim:
-	var made := MineSim.prepare(d, {"map": number, "party": party(d), "difficulty": level})
+static func play(d: GameData, number: int, turns := 50) -> MineSim:
+	var made := MineSim.prepare(d, {"map": number, "party": party(d)})
 	var s := MineSim.open(d, made["grid"], made["layout"])
 	while s.outcome == BattleSim.ONGOING and s.turn <= turns:
 		turn(s)

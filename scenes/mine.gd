@@ -28,7 +28,7 @@ var _goals: Label
 
 func _load_map() -> void:
 	if BattleChoice.mine.is_empty():
-		BattleChoice.mine = practice(data, 1 + randi() % 9999, "")
+		BattleChoice.mine = practice(data, 1 + randi() % 9999)
 	var made := MineSim.prepare(data, BattleChoice.mine)
 	battle_key = MineSim.KEY
 	grid = made["grid"]
@@ -36,7 +36,7 @@ func _load_map() -> void:
 
 
 ## Six men outside any campaign.
-static func practice(d: GameData, number: int, level: String) -> Dictionary:
+static func practice(d: GameData, number: int) -> Dictionary:
 	var rng := SimRng.new(SimRng.mix(number) ^ SimRng.mix(0x6A1D))
 	var names: Array = d.campaign["names"]["man"].duplicate()
 	var ncos: Array = d.units.values().filter(func(u): return u.get("nco", false))
@@ -46,7 +46,7 @@ static func practice(d: GameData, number: int, level: String) -> Dictionary:
 		party.append({"unit": key, "name": d.units[key]["name"]})
 	for key in ["pit_rifleman", "pit_rifleman", "pit_shotgun"]:
 		party.append({"unit": key, "name": names.pop_at(rng.range_int(names.size()))})
-	return {"map": number, "party": party, "difficulty": level}
+	return {"map": number, "party": party}
 
 
 func _make_sim() -> BattleSim:

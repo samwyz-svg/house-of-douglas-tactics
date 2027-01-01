@@ -13,14 +13,13 @@ const MAX_NUMBER := 99999
 var data: GameData
 var _seed := 1
 var _limit := 180
-var _pct := 100
 var _mission := ""               # a key of data.missions; "" = an ordinary points battle
 var _picker: OptionButton
 var _made: Dictionary = {}
 var _made_for: Array = []        # map number and mission
 var _number: LineEdit
 var _limit_buttons: Dictionary = {}
-var _pct_buttons: Dictionary = {}
+var _level: Button
 var _map: Control
 var _texture: ImageTexture
 var _site: Label
@@ -30,6 +29,7 @@ var _enemy: VBoxContainer
 
 
 func _ready() -> void:
+	SettingsMenu.restore()
 	data = GameData.load_all()
 	if data.ok():
 		print("data ok: %d weapons" % data.weapons.size())
@@ -40,7 +40,6 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(BattleDirector.SETTINGS)
 	_limit = int(cfg.get_value("skirmish", "limit", 180))
-	_pct = int(cfg.get_value("skirmish", "enemy_pct", 100))
 	_mission = String(cfg.get_value("skirmish", "mission", ""))
 	if Missions.find(data, _mission).is_empty():
 		_mission = ""
@@ -89,9 +88,8 @@ func _build() -> void:
 	var row := _row(left)
 	for v in data.skirmish["limits"]:
 		_limit_buttons[int(v)] = _button(row, str(int(v)), _set_limit.bind(int(v)), 112)
-	left.add_child(_text("The enemy gets", 18, DIM))
-	for e in data.skirmish["enemy_share"]:
-		_pct_buttons[int(e["pct"])] = _button(left, "", _set_pct.bind(int(e["pct"])), 360)
+	left.add_child(_text("Settings", 18, DIM))
+	_level = SettingsMenu.add_button(self, left, 360, _changed)
 	left.add_child(_text("Map number (the same number is always the same map)", 14, DIM))
 	row = _row(left)
 	_number = LineEdit.new()
@@ -174,7 +172,7 @@ func _button(parent: Control, text: String, action: Callable, width: float) -> B
 # --- choices ------------------------------------------------------------------------------
 
 func _options() -> Dictionary:
-	return {"seed": _seed, "limit": _limit, "enemy_pct": _pct, "mission": _mission}
+	return {"seed": _seed, "limit": _limit, "enemy_pct": 100, "mission": _mission}
 
 
 func _set_mission(i: int) -> void:
@@ -187,8 +185,9 @@ func _set_limit(v: int) -> void:
 	_remake()
 
 
-func _set_pct(v: int) -> void:
-	_pct = v
+## The settings were closed, perhaps with another difficulty.
+func _changed() -> void:
+	SettingsMenu.take_up(data)
 	_remake()
 
 
@@ -211,7 +210,6 @@ func _go() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(BattleDirector.SETTINGS)
 	cfg.set_value("skirmish", "limit", _limit)
-	cfg.set_value("skirmish", "enemy_pct", _pct)
 	cfg.set_value("skirmish", "mission", _mission)
 	cfg.save(BattleDirector.SETTINGS)
 	get_tree().change_scene_to_file("res://scenes/battle.tscn")
@@ -264,10 +262,7 @@ func _remake() -> void:
 	_number.text = str(_seed)
 	for v in _limit_buttons:
 		_mark(_limit_buttons[v], v == _limit)
-	for e in data.skirmish["enemy_share"]:
-		var pct := int(e["pct"])
-		_pct_buttons[pct].text = "%s: %d points" % [e["name"], roundi(_limit * pct / 100.0)] if _mission == "" else e["name"]
-		_mark(_pct_buttons[pct], pct == _pct)
+	SettingsMenu.label(_level, data)
 	_site.text = String(b["name"]).get_slice(",", 0)
 	var offer := Bonus.offer(data, b.get("stages", []))
 	_brief.text = b["briefing"] + ("\nSpeed bonus: %s." % offer if offer != "" else "")

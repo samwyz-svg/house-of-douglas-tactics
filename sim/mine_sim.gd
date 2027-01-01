@@ -32,7 +32,6 @@ const NEVER := 9999
 const INJURY_SALT := 0x1A3B
 
 var layout: Dictionary
-var hard: Dictionary = {}               # the difficulty, an entry of mine.json
 var explored := PackedByteArray()       # per cell: 1 once one of ours has seen it
 var awake: Dictionary = {}              # room number -> true: its gang has been found, or has heard
 var wary: Dictionary = {}               # room number -> true: a blast has warned them
@@ -52,12 +51,11 @@ var _rock := 0
 
 
 ## Digs the mine and registers the battle. options: {map: a number, party: [{name, unit,
-## stats, skills}], the sergeant first, difficulty: key, upgrades}. Returns {grid, layout}.
+## stats, skills}], the sergeant first, upgrades}. Returns {grid, layout}.
 static func prepare(d: GameData, options: Dictionary) -> Dictionary:
 	var made := MineMap.build(d, int(options["map"]))
 	var lay: Dictionary = made["layout"]
-	var level := difficulty(d, options.get("difficulty", ""))
-	lay["difficulty"] = level["key"]
+	var level := d.level()
 	var house: Array = []
 	for p in options["party"]:
 		var c: Vector2i = lay["starts"][house.size()]
@@ -69,7 +67,7 @@ static func prepare(d: GameData, options: Dictionary) -> Dictionary:
 	for i in range(1, lay["rooms"].size()):
 		var here: Array = lay["guards"].filter(func(g): return g["room"] == i)
 		var near: bool = lay["rooms"][i]["far"] <= 1
-		var size := clampi(roundi((3.0 if near else 3.6) * int(level["guards_pct"]) / 100.0) + (1 if i == lay["goods_room"] else 0), 2, here.size())
+		var size := clampi(roundi((3.0 if near else 3.6) * int(level["enemy_pct"]) / 100.0) + (1 if i == lay["goods_room"] else 0), 2, here.size())
 		here = here.slice(0, size)
 		for kind in ["runner_boss", "runner_rifle", "runner_blade"]:
 			var men: Array = here.filter(func(g): return g["unit"] == kind)
@@ -81,21 +79,13 @@ static func prepare(d: GameData, options: Dictionary) -> Dictionary:
 	for kind in ["runner_rifle", "runner_blade"]:
 		var n := int(level["reserve"])
 		bands.append({"unit": kind, "name": "More of the gang", "count": n / 2 if kind == "runner_rifle" else n - n / 2, "at": [shaft.x, shaft.y], "enter_turn": NEVER, "color": "#8b5a2b"})
-	d.battles[KEY] = {"key": KEY, "realistic": level.get("realistic", false), "name": options.get("name", d.mine["name"]), "seed": int(options["map"]), "house": house, "bands": bands, "upgrades": options.get("upgrades", []),
+	d.battles[KEY] = {"key": KEY, "name": options.get("name", d.mine["name"]), "seed": int(options["map"]), "house": house, "bands": bands, "upgrades": options.get("upgrades", []),
 		"briefing": options.get("text", d.mine["text"]), "night": {"sight_m": float(d.mine["sight"]["men_m"]), "fires": lay["lamps"]}}
 	return made
 
 
-static func difficulty(d: GameData, key: String) -> Dictionary:
-	for level in d.mine["difficulties"]:
-		if level["key"] == key:
-			return level
-	return difficulty(d, d.mine["default_difficulty"])
-
-
 static func open(d: GameData, map: VoxelGrid, lay: Dictionary, s := MineSim.new()) -> MineSim:
 	s.layout = lay
-	s.hard = difficulty(d, lay["difficulty"])
 	s.goods_cell = lay["goods"]
 	s._rock = int(d.material_by_key["mine_rock"]["id"])
 	s.explored.resize(MineMap.SIZE * MineMap.SIZE)
@@ -108,10 +98,6 @@ static func open(d: GameData, map: VoxelGrid, lay: Dictionary, s := MineSim.new(
 		if b.has("room"):
 			s._room_of_band[i] = b["room"]
 		i += 1
-	for u in s.units:
-		if u.side == ENEMY:
-			u.hp_max = u.hp_max * int(s.hard["hp_pct"]) / 100 if s.real.is_empty() else mini(u.hp_max, int(s.real["wounds"]["max_hp"]))
-			u.hp = u.hp_max
 	s.look_round()
 	s.plan_enemy()
 	return s
@@ -366,17 +352,6 @@ func shoot(u: Unit, target: Unit) -> Array:
 			if u.active() and target.active():
 				ev.append_array(super(u, target))
 	return ev
-
-
-## The harder it is, the better they shoot.
-func scatter(u: Unit, dir: Vector3, round_index: int, rng: SimRng, man := 0) -> Vector3:
-	if u.side != ENEMY:
-		return super(u, dir, round_index, rng, man)
-	var was := _spread_mult
-	_spread_mult *= int(hard["spread_pct"]) / 100.0
-	var out := super(u, dir, round_index, rng, man)
-	_spread_mult = was
-	return out
 
 
 ## Shots carry. Whoever hears them in the next room comes to see, once at most.
@@ -768,7 +743,7 @@ func own_fates() -> Dictionary:
 			fate["state"] = "dead"
 		elif seen_to and roll < dies + int(hard["checked_injury_pct"]):
 			fate["state"] = "injured"
-			var all: Array = data.mine["injuries"]
+			var all: Array = data.difficulties["injuries"]
 			fate["injury"] = all[rng.range_int(all.size())]
 	return out
 
@@ -786,8 +761,7 @@ func _real_fate(u: Unit, fate: Dictionary, rng: SimRng) -> void:
 		if u.hurt_arms + u.hurt_legs == 0:
 			return
 		fate["state"] = "wounded"
-		if roll < int(rule["walking_injury_pct"]):
-			_maim(fate, rule["parts"]["leg" if u.hurt_legs > 0 else "arm"]["injury"])
+		_maim(fate, walking_injury("leg" if u.hurt_legs > 0 else "arm", rng))
 		return
 	var part: Dictionary = rule["parts"][u.felled_by]
 	if u.perks.get("survives", false):
@@ -797,12 +771,10 @@ func _real_fate(u: Unit, fate: Dictionary, rng: SimRng) -> void:
 		return
 	else:
 		fate["state"] = "wounded"
-	if rng.range_int(100) < int(part["injury_pct"]):
-		_maim(fate, part["injury"])
+	_maim(fate, lasting_injury(u.felled_by, rng))
 
 
-func _maim(fate: Dictionary, injury: String) -> void:
-	for i in data.mine["injuries"]:
-		if i["name"] == injury:
-			fate["state"] = "injured"
-			fate["injury"] = i
+func _maim(fate: Dictionary, injury: Dictionary) -> void:
+	if not injury.is_empty():
+		fate["state"] = "injured"
+		fate["injury"] = injury

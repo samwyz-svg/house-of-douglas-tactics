@@ -216,7 +216,7 @@ func enemy_for(offer: Dictionary) -> int:
 	var spec := _spec(offer)
 	if spec.get("mission", "") == MineSim.KEY:
 		return 0                                  # single men have no price, see sides_for
-	return Missions.points(data, spec) if spec.has("mission") else roundi(spec["limit"] * spec["enemy_pct"] / 100.0)
+	return Missions.points(data, spec) if spec.has("mission") else roundi(data.enemy_share(spec["limit"] * spec["enemy_pct"] / 100.0))
 
 
 func set_up(key: String) -> void:

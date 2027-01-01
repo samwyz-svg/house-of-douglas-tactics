@@ -190,6 +190,9 @@ func _draw_page() -> void:
 	_button(top, "Back to the map" if campaign is WorldCampaign else "Main screen", _leave, 180)
 	if not campaign is WorldCampaign:
 		_button(top, "New campaign" if campaign.over() or not _sure else "Really start again?", _start_again, 200)
+	SettingsMenu.add_button(self, top, 200, func():
+		SettingsMenu.take_up(data)
+		_draw_page())
 	_text(top, "%s in the chest" % _pounds(campaign.s["money"]), 24, BAD if campaign.s["money"] < 0 else INK)
 	var cols := _row(_page, 40)
 	var left := _column(cols, LEFT_W)

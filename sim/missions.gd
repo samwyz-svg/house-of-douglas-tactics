@@ -25,7 +25,7 @@ static func make(data: GameData, options: Dictionary, map := {}) -> Dictionary:
 		return {}
 	var layout: Dictionary = made["layout"]
 	var rng := SimRng.new(SimRng.mix(seed_value) ^ SimRng.mix(0x3155))
-	var share := float(ms.get("enemy_x", 1.0)) * limit / int(data.missions["base_limit"]) * int(options.get("enemy_pct", 100)) / 100.0
+	var share := data.enemy_share(float(ms.get("enemy_x", 1.0)) * limit / int(data.missions["base_limit"]) * int(options.get("enemy_pct", 100)) / 100.0)
 	var budget := limit * int(ms.get("house_pct", 100)) / 100
 	var bands := _raiders(data, ms, layout, share, rng) if ms.has("sneak") else _bands(data, ms["bands"], layout, share, rng)
 	var goal: Dictionary = ms["goal"].duplicate()
@@ -63,7 +63,7 @@ static func make(data: GameData, options: Dictionary, map := {}) -> Dictionary:
 ## About what the enemy is worth, without making the map.
 static func points(data: GameData, options: Dictionary) -> int:
 	var ms := find(data, options["mission"])
-	var full: float = int(options["limit"]) * float(ms.get("enemy_x", 1.0)) * int(options.get("enemy_pct", 100)) / 100.0
+	var full := data.enemy_share(int(options["limit"]) * float(ms.get("enemy_x", 1.0)) * int(options.get("enemy_pct", 100)) / 100.0)
 	if ms.has("list"):
 		return roundi(full)
 	var sum := 0
