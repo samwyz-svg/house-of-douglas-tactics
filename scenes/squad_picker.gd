@@ -197,6 +197,7 @@ func _officer_row(u: BattleSim.Unit) -> void:
 	var what := _text(row, "%s   %s" % [_data.units[u.key].get("about", "Commands every squad."), _skills(u)], 14, DIM)
 	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if on:
+		_armour(row, u, 130)
 		_men(row, u)
 	_text(row, "%d points" % _sim.unit_cost(u, _picks.get(u.id, _sim.min_men(u))), 16, INK if on else DIM)
 	_bring(row, u, 130)
@@ -231,6 +232,8 @@ func _card(u: BattleSim.Unit, kinds: Array) -> void:
 	_text(who, def["specialty"], 16, colour)
 	_text(who, "%d points" % _sim.unit_cost(u, 1), 16, INK if on else DIM)
 	_bring(who, u, 150)
+	if on:
+		_armour(who, u, 150)
 	_para(card, def["about"], DIM, 44)
 	_para(card, def["leads"]["text"], INK, 44)
 	_para(card, _skills(u), DIM, 44)
@@ -241,6 +244,7 @@ func _card(u: BattleSim.Unit, kinds: Array) -> void:
 	for i in _max_teams():
 		var row := _row(card)
 		row.custom_minimum_size.y = 34
+		row.add_theme_constant_override("separation", 5)
 		if i >= teams.size():
 			_text(row, "-", 15, Color(DIM, 0.5))
 			continue
@@ -249,10 +253,11 @@ func _card(u: BattleSim.Unit, kinds: Array) -> void:
 		var name := _text(row, _data.units[team.key]["name"], 15, colour if own else INK)
 		name.custom_minimum_size.x = 84
 		_men(row, team)
+		_armour(row, team, 50)
 		var cost := _text(row, str(_sim.unit_cost(team, _picks[team.id])), 15, INK)
 		cost.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cost.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_button(row, "x", _remove_team.bind(team.id), 32)
+		_button(row, "x", _remove_team.bind(team.id), 28)
 
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -273,17 +278,35 @@ func _bring(parent: Control, u: BattleSim.Unit, width: float) -> void:
 	b.disabled = out != ""
 
 
+## What he is seen in; each press gives him the next. A narrow button leaves out "Armour".
+func _armour(parent: Control, u: BattleSim.Unit, width: float) -> void:
+	if not ArmourLook.fits(_sim, u):
+		return
+	var look := ArmourLook.of(_sim, u)
+	var narrow := width < 100
+	var b := _button(parent, ("Med" if look == "medium" else ArmourLook.NAMES[look]) if narrow else "Armour: %s" % ArmourLook.NAMES[look], _change_armour.bind(u), width)
+	b.tooltip_text = "Armour: %s. Looks only, for now: it does not change how well they are protected.\nPress for the next." % ArmourLook.ABOUT[look]
+	if narrow:
+		b.add_theme_font_size_override("font_size", 13)
+
+
+func _change_armour(u: BattleSim.Unit) -> void:
+	_sound.flat("ui_click")
+	ArmourLook.next(_sim, u)
+	_refresh()
+
+
 ## - n men +, for a unit that can grow.
 func _men(row: Control, u: BattleSim.Unit) -> void:
 	var n: int = _picks[u.id]
 	var fixed := _sim.max_men(u) == _sim.min_men(u)
-	for by in [-1, 0, 1]:
+	for by in ([0] if fixed and u.kind == "team" else [-1, 0, 1]):       # a long name needs the room
 		if by == 0:
 			var l := _text(row, "%d %s" % [n, "man" if n == 1 else "men"], 15, INK)
 			l.custom_minimum_size.x = 52
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			continue
-		var b := _button(row, "-" if by < 0 else "+", _change_men.bind(u.id, by), 32)
+		var b := _button(row, "-" if by < 0 else "+", _change_men.bind(u.id, by), 28)
 		b.disabled = n <= _sim.min_men(u) if by < 0 else n >= _sim.max_men(u)
 		if fixed:
 			b.modulate.a = 0.0          # keeps the columns lined up

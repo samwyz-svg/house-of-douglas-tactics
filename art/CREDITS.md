@@ -197,3 +197,8 @@ with cropped ears and has a tan coat and whole ears here. The others lie or sit 
 | `labrador.glb` | Resting Golden Labrador Dog | feral.willow738 | https://www.meshy.ai/posts/resting-golden-labrador-dog-01a1fa7b-0680-715d-ae67-978a56370541 |
 | `bernese.glb` | Kai | Ksanth | https://www.meshy.ai/posts/kai-01a039a5-5467-7224-b6ff-87693a22a623 |
 | `maremma.glb` (the sitting original) | Maremma Sheepdog | Arthur | https://www.meshy.ai/posts/maremma-sheepdog-01a1a349-7bbe-7331-bd58-47231709834a |
+
+## House armour (2026-12-30)
+`art/units/house_torso_light.glb`, `house_torso_medium.glb`, `house_torso_heavy.glb` and `house_linen_headless.glb` were
+made for this project with Meshy (paid plan) from the project's own concept pictures, then fitted to one body. Colour
+maps are cut down to 1024 pixels.

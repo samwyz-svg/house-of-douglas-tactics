@@ -130,6 +130,9 @@ Officer commands everyone and is optional. **-** and **+** change how many men a
 **x** takes it out. Your choice is remembered for each battle size, and **Choose squads**
 on the deployment bar reopens the screen.
 
+**Armour** changes what a man or team is seen in: coat, light, medium or heavy. Press it to go to
+the next. It is looks only for now, and the game remembers it.
+
 | NCO | Points | Carries | His own kind of team | His abilities |
 |---|---|---|---|---|
 | Sgt Bell | 20 | Express Mk1 | Rifle teams shoot a fifth tighter | Hold the Line, Point Blank |
