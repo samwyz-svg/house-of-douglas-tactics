@@ -34,3 +34,15 @@ First playable battle in progress, milestone by milestone. See `docs/README.md` 
 ## Balance changes
 
 Edit the JSON files in `data/`. The Lee-Enfield (`data/weapons/lee_enfield.json`) is the baseline: energy 100, and game energy = muzzle energy in ft-lb / 19.1. Tests fail if a file is malformed, a value is out of range, or a canon value changes.
+
+## Web prototype (TypeScript)
+
+An earlier browser prototype lives alongside the Godot project: a hex-map Abu Klea (1885) slice with the Night Walkers
+point-buy, DSL-14 and DSL-CX, alerts, water, heat and reinforcements. Code is in `src/` and `test/`, design notes in
+`docs/DESIGN.md`, `docs/HOD_ARMOURY.md` and `docs/DESIGN_REVIEW.md`.
+
+```bash
+npm install
+npm run dev     # open the printed LAN URL on a phone
+npm test
+```
