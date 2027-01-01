@@ -16,6 +16,7 @@ Newest and most authoritative files are listed first in each section.
 - [design/first-battle-prototype-plan.md](design/first-battle-prototype-plan.md): approved plan for the first playable battle.
 - [design/dialogue-system.md](design/dialogue-system.md): dialogue approach.
 - [research/game-development-tools-and-resources.md](research/game-development-tools-and-resources.md): curated links to Godot tactics examples, addons, asset libraries, historical maps and community discussions; research leads, not approved dependencies.
+- [assets/meshy-community-asset-register.md](assets/meshy-community-asset-register.md): Meshy creator collections and individual model leads for potential character-part harvesting; includes provenance, permissions and review status.
 - [reference/HOD_ARMOURY.md](reference/HOD_ARMOURY.md): Samuel's armoury lore.
 - [reference/research_notes/](reference/research_notes/): Sudan campaign research.
 - [reference/research_notes/tofrek_visual_briefing_gemini.md](reference/research_notes/tofrek_visual_briefing_gemini.md): Tofrek visual briefing (Gemini-written, with Claude's corrections).
