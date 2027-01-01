@@ -30,8 +30,11 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
   but not its sway, so it stays level when running. A small two-bone IK
   reaches both arms to it after each clip and turns the hands so the palms
   lie on the wood. It works while standing, walking, running, kneeling and
-  mounted. The rig has no finger bones, so fingers cannot close round it.
-  Check it with tools/carry_check.gd. Spears and the kaskara
+  mounted. A wrist bends at most 34 degrees and the forearm rolls with the hand. When the
+  left arm is too short for the forend he turns that shoulder forward, holds nearer the
+  breech or brings the rifle in; aiming, he looks along the sights. The rig has no finger
+  bones, so a model needs half-closed hands. Check it with tools/carry_check.gd and
+  tools/grip_report.gd (`-- british_private texan`: wrist bend and palm gaps in every pose). Spears and the kaskara
   stay in the right hand.
 - Crouched units (behind cover) kneel on one knee (`fight/Kneel`). Riders sit the
   saddle through a small skeleton modifier that bends hips and knees after the clip.
@@ -126,7 +129,10 @@ A new body needs its own Walk, Run and Idle, a line in `BODIES`, and a rerun.
   linen coat over a cotton shirt; the officer is too dark and grey-green.
 - **Emblems**: the winged hearts are tiny chest marks; none on the sleeve, hat
   badge unreadable. Not visible at battle distance.
-- **Fingers do not close** round the rifle: the rig has no finger bones.
+- **Fingers do not close** round the rifle on the House and enemy bodies: the rig has no
+  finger bones. The British private and the Texan have half-closed hands in the model.
+- **British private** (`british_private`, khaki, Suakin 1885) is a model only: no unit uses him
+  yet. His pouch colour, strap layout and water bottle are unchecked.
 - **Enemy spearman's shoulder cloth** came out orange, not off-white.
 - **Band leader** has no model of his own (mail and helmet); he uses the rider
   on foot with a kaskara.
