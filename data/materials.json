@@ -289,6 +289,21 @@
       "source": "assumed",
       "note": "Same numbers as mud brick; nobody goes in or on the roof. Not drawn as voxels: a model stands there (TofrekDressing).",
       "render": "sprites"
+    },
+    {
+      "id": 17,
+      "key": "coral_house",
+      "name": "Coral stone house",
+      "resistance": 70,
+      "hardness_deg": 0,
+      "durability": 100,
+      "density": 1800,
+      "solid": true,
+      "walkable": false,
+      "color": "#d9cdb4",
+      "source": "assumed",
+      "note": "Blocks of old reef, as Suakin was built; a guess between mud brick and stone. Nobody goes in or on the roof. Not drawn as voxels: a model stands there (KitPlaces).",
+      "render": "sprites"
     }
   ]
 }

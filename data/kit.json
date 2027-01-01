@@ -1,0 +1,21 @@
+{
+ "_about": "Pieces of the three building kits, art/kit/*.glb: size [across, deep] and rows (how tall the walls are over each square, 0-9 a-z, . = open) in voxels, back row first, front to the south. Made by tools/assets/fit_kit.py.",
+ "pieces": {
+  "adobe_arched_door_wall": {"material": "adobe_house", "size": [6, 1], "rows": ["66..66"]},
+  "adobe_compound_gate": {"material": "adobe_house", "size": [8, 2], "rows": ["87....77", "7......7"]},
+  "adobe_corner_buttress": {"material": "adobe_house", "size": [4, 4], "rows": ["6666", "6...", "6...", "6..."]},
+  "adobe_courtyard_wall": {"material": "adobe_house", "size": [10, 1], "rows": ["4444444445"]},
+  "adobe_domed_qubba": {"material": "adobe_house", "size": [10, 10], "rows": ["...77776..", ".77788777.", ".78898887.", "7789999877", "7889999887", "7889999887", "7789999877", ".788998873", ".77788777.", "..67..7..."]},
+  "adobe_exterior_stairs": {"material": "adobe_house", "size": [3, 6], "rows": ["656", "656", "545", "435", "324", "..3"]},
+  "adobe_house_1x1_cube": {"material": "adobe_house", "size": [8, 8], "rows": ["77777777", "77777777", "77777777", "77777777", "77777777", "77777777", "77777777", "777..777"]},
+  "adobe_house_1x2": {"material": "adobe_house", "size": [14, 6], "rows": ["77777777777777", "76666666666667", "76666666666667", "76666666666667", "76666666666667", "77.76777777777"]},
+  "adobe_house_2x2_two_storey": {"material": "adobe_house", "size": [10, 15], "rows": ["cccccccccc", "cccccccccc", "cccccccccc", "cccccccccc", "cccccccccc", "cccccccccc", "cccccccccc", "cccccccccc", "cccccccccc", "cccccccccc", ".bcccb6bbb", "........54", "........43", "........22", ".........."]},
+  "adobe_house_l_shaped": {"material": "adobe_house", "size": [16, 16], "rows": ["7777777777777777", "7666666666666667", "7666666666666667", "7666666666666667", "7666666666666667", "7666666666666667", "7777777777666667", ".........7666667", ".........7666667", ".........7666667", ".........7666667", ".........7666667", ".........7666667", ".........7666667", ".........7666667", ".........7777777"]},
+  "adobe_parapet": {"material": "adobe_house", "size": [10, 2], "rows": ["6666666666", "6666666666"]},
+  "adobe_roof_slab": {"material": "adobe_house", "size": [8, 7], "rows": ["22222222", "22222222", "22222222", "22222222", "22222222", "22222222", "22222222"]},
+  "suakin_l_shaped_corner_block": {"material": "coral_house", "size": [19, 11], "rows": ["hhggghgghhhhhhhhghi", "hgggggggggggggggggh", "hgggggggggggggggggh", "hgggggggggggggggggh", "ggggggggggggggggggh", "ggggggggggggggggghh", "hggggggggggggg.....", "hggggggggggggg.....", "hggggggggggggg.....", "hggggggggggggg.....", "ihggggghhhgggg....."]},
+  "suakin_merchant_house": {"material": "coral_house", "size": [12, 8], "rows": ["fffffffffffg", "ffffffffffff", "ffffffffffff", "ffffffffffff", "ffffffffffff", "ffffffffffff", "ffffffffffff", "gfffffffffff"]},
+  "suakin_stepped_townhouse": {"material": "coral_house", "size": [10, 13], "rows": ["88affffeee", "a9affffeee", "a9dffffeee", "98dffffeee", "87dffffeee", "87dffffeee", "766eeeeeee", "6555......", "5444......", "433.......", "322.......", "3.........", "...3......"]},
+  "suakin_watch_tower": {"material": "coral_house", "size": [8, 8], "rows": ["hghhhhhh", "gggggggg", "hggggggh", "gggggggg", "gggggggg", "hggggggh", "gggggggg", "hggggggh"]}
+ }
+}

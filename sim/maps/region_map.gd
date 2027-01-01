@@ -23,6 +23,7 @@ var g: VoxelGrid
 var m: Dictionary
 var rng: SimRng
 var salt := 0
+var _data: GameData
 var layout: Dictionary
 var camp: Rect2i                 # cells
 var centre: Vector2i             # cells
@@ -42,7 +43,7 @@ var _village: VillageEdgeMap     # lends its houses, wells and sandbags
 ##              (stacks, wagons, trucks and parapets in voxels)
 ##   houses, water, household, huts, shelters, bunkhouse, homestead, dogs: may be absent; for the plants and the dressing
 ## site: the kind of place wanted; "" = whichever of the region's own the seed gives.
-## "fort" and "depot" are only built when asked for; MissionMap.SITES are maps on which
+## "fort", "depot" and the places of data/kit_places.json are only built when asked for; MissionMap.SITES are maps on which
 ## the House attacks.
 static func build(data: GameData, seed_value: int, region := "sudan", site := "") -> Dictionary:
 	var sites: Array = data.skirmish["regions"][region]["sites"]
@@ -52,6 +53,7 @@ static func build(data: GameData, seed_value: int, region := "sudan", site := ""
 		for k in data.material_by_key:
 			b.m[k] = int(data.material_by_key[k]["id"])
 		b.rng = SimRng.new(SimRng.mix(seed_value) ^ SimRng.mix(attempt + 0x5EED))
+		b._data = data
 		b.salt = b.rng.range_int(1 << 20)
 		b._build(sites, site)
 		if b._settle(WalkGrid.build(b.g, data)):
@@ -96,12 +98,16 @@ func _build(sites: Array, site: String) -> void:
 			_fort()
 		"depot":
 			_depot()
-	if layout["site"] != "fort":
+		_:
+			if _data.kit_places["places"].has(layout["site"]):
+				_kit_place()
+	if layout["site"] != "fort" and not layout.has("kit"):
 		_parapets()
 	_field()
 	_scrub()
 	_tracks()
-	_household(["market_stall", "loom", "loom"])
+	if not layout.has("kit"):
+		_household(["market_stall", "loom", "loom"])
 	_homestead()
 
 
@@ -285,6 +291,25 @@ func _fort() -> void:
 		layout["stacks"].append([(centre.x + d.x) * 2, (centre.y + d.y) * 2])
 	for k in 2:                                                              # sandbags inside the weak stretch and the gate
 		layout["clusters"].append([centre.x + 4 - k * 8, centre.y + 4])
+
+
+## A place put together from the building kits, on level ground in the middle of the camp.
+func _kit_place() -> void:
+	var mid := centre * 2
+	var all := Rect2i(mid, Vector2i.ZERO)
+	for entry in _data.kit_places["places"][layout["site"]]["pieces"]:
+		var r := KitPlaces.box(_data, entry)
+		all = all.merge(Rect2i(r.position + mid, r.size))
+	all = all.grow(4).intersection(Rect2i(0, 0, g.sx, g.sz))
+	g.fill_box(all.position.x, GROUND, all.position.y, all.end.x - 1, g.sy - 1, all.end.y - 1, VoxelGrid.AIR)
+	g.fill_box(all.position.x, 0, all.position.y, all.end.x - 1, GROUND - 1, all.end.y - 1, m["earth"])
+	_taken.append(Rect2i(all.position / 2, all.size / 2 + Vector2i.ONE))
+	var hold: Array = _data.kit_places["places"][layout["site"]].get("hold", [])     # where the House stands, in voxels from the middle
+	if not hold.is_empty():
+		camp = Rect2i(centre + Vector2i(int(hold[0]), int(hold[1])) / 2, Vector2i(int(hold[2]) - int(hold[0]), int(hold[3]) - int(hold[1])) / 2)
+		layout["camp"] = [camp.position.x, camp.position.y, camp.end.x - 1, camp.end.y - 1]
+	layout["middle"] = centre
+	layout["kit"] = KitPlaces.stamp(g, m, _data, layout["site"], mid, GROUND)
 
 
 ## An opening in the fort's wall, long voxels wide, with the ditch filled in front of it.
@@ -572,7 +597,7 @@ const HOMESTEAD := {
 ## House's own camp at the depot. Comes last and uses no random numbers, so the rest of the
 ## map stays as it was; where there is no room there is no house.
 func _homestead() -> void:
-	layout["homestead"] = []
+	layout["homestead"] = layout.get("kit", [])
 	var kinds := []
 	if layout["site"] == "farm" and salt % 2 == 0:
 		kinds = ["hacienda", "adobe_stable"]

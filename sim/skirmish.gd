@@ -31,6 +31,8 @@ static func make(data: GameData, options: Dictionary, map := {}) -> Dictionary:
 	for s in data.skirmish["regions"][region]["sites"] + data.missions["missions"].map(func(x): return {"key": x["site"], "name": x["name"], "text": x["text"]}):
 		if s["key"] == layout["site"]:
 			site = s
+	if data.kit_places["places"].has(layout["site"]):
+		site = data.kit_places["places"][layout["site"]]
 	var b := {
 		"key": KEY,
 		"name": "%s, map %d" % [site["name"], seed_value],

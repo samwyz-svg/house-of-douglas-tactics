@@ -16,6 +16,8 @@ var abilities: Dictionary = {}
 var sounds: Dictionary = {}
 var speech: Dictionary = {}      # what soldiers answer when asked about a shot
 var battles: Dictionary = {}     # key -> battle setup
+var kit: Dictionary = {}         # building pieces: size, walls (see KitPlaces)
+var kit_places: Dictionary = {}  # places made from them
 var skirmish: Dictionary = {}    # points battles on generated maps
 var missions: Dictionary = {}    # other kinds of battle on generated maps, see missions.gd
 var campaign: Dictionary = {}    # the linked battles, see campaign.gd
@@ -88,6 +90,8 @@ func _load() -> void:
 	sounds = _read_json(DATA_DIR + "/sounds.json")
 	speech = _read_json(DATA_DIR + "/speech.json")
 	skirmish = _read_json(DATA_DIR + "/skirmish.json")
+	kit = _read_json(DATA_DIR + "/kit.json")
+	kit_places = _read_json(DATA_DIR + "/kit_places.json")
 	missions = _read_json(DATA_DIR + "/missions.json")
 	campaign = _read_json(DATA_DIR + "/campaign.json")
 	contracts = _read_json(DATA_DIR + "/contracts.json")

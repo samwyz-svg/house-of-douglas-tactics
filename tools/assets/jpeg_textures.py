@@ -1,6 +1,6 @@
 """Packs a GLB's pictures as JPEG: jpeg_textures.py in.glb out.glb [quality [r g b]]   (needs pillow)
 r g b: multiply the colour picture, such as 1.06 0.98 0.86 for a warmer plaster."""
-import io, json, struct, sys
+import io, json, os, struct, sys
 from PIL import Image
 
 raw = open(sys.argv[1], "rb").read()
@@ -16,6 +16,14 @@ for i, v in enumerate(j["bufferViews"]):
     if i in pics:
         f = io.BytesIO()
         pic = Image.open(io.BytesIO(part)).convert("RGB")
+        if os.environ.get("MUD") and "color" in pics[i].get("name", ""):      # grey stains on mud brick become mud
+            import numpy as np
+            a = np.asarray(pic).astype("f")
+            lum = a.mean(2)
+            grey = (a[:, :, 2] > a[:, :, 0] * .88) & (lum > 70)
+            mud = a[(a[:, :, 0] > a[:, :, 2] * 1.3) & (lum > 90)].mean(0)
+            a[grey] = mud * (lum[grey] / max(lum[grey].mean(), 1))[:, None] if grey.any() else a[grey]
+            pic = Image.fromarray(a.clip(0, 255).astype("uint8"))
         if tint and "color" in pics[i].get("name", ""):
             pic = Image.merge("RGB", [c.point(lambda v, k=k: min(255, int(v * k))) for c, k in zip(pic.split(), tint)])
         pic.save(f, "JPEG", quality=q)
