@@ -1,5 +1,5 @@
 {
-  "_about": "One material model for voxels, alloys, armour and flesh. resistance = game energy lost per voxel (0.5 m) passed; hardness_deg = impacts shallower than this angle deflect with half energy (0 = never); durability = hit points per voxel; density in kg per cubic metre. id 0 is always air. Values marked 'assumed' are placeholders until Samuel approves numbers. render = how the voxel is drawn (terrain: smooth ground surface; smooth: rounded adobe-style shapes; block: hard-edged pieces). Drawing never changes the rules.",
+  "_about": "One material model for voxels, alloys, armour and flesh. resistance = game energy lost per voxel (0.5 m) passed; hardness_deg = impacts shallower than this angle deflect with half energy (0 = never); durability = hit points per voxel; density in kg per cubic metre. id 0 is always air. Values marked 'assumed' are placeholders until Samuel approves numbers. render = how the voxel is drawn (terrain: smooth ground surface; smooth: rounded adobe-style shapes; block: hard-edged pieces). Drawing never changes the rules. bored: a hard dart (bore_pct of its ammo) loses less in it.",
   "materials": [
     {
       "id": 0,
@@ -37,6 +37,7 @@
       "id": 2,
       "key": "mud_brick",
       "name": "Mud brick",
+      "bored": true,
       "resistance": 45,
       "hardness_deg": 0,
       "durability": 60,
@@ -55,6 +56,7 @@
       "id": 3,
       "key": "timber",
       "name": "Timber (doors, beams)",
+      "bored": true,
       "resistance": 20,
       "hardness_deg": 0,
       "durability": 40,
@@ -275,8 +277,40 @@
       "note": "Board walls with bunks behind them; nobody goes in. Not drawn as voxels: a model stands there (TofrekDressing).",
       "render": "sprites"
     },
-    {"id": 16, "key": "mine_rock", "name": "Mine rock", "resistance": 400, "hardness_deg": 15, "durability": 150, "density": 2600, "solid": true, "walkable": false, "no_bullet_damage": true, "color": "#6f6256", "source": "assumed", "note": "Quartz-veined rock of the old gold mine. Bullets do nothing to it; a three-stick bundle opens a way through 2 m of it.", "texture": "stone", "texture_tint": "#b59d84", "render": "smooth", "render_wobble": 0.3},
-    {"id": 17, "key": "mine_floor", "name": "Mine floor", "resistance": 400, "hardness_deg": 15, "durability": 900, "density": 2600, "solid": true, "walkable": true, "no_bullet_damage": true, "color": "#7a6b5a", "source": "assumed", "note": "Trodden rock underfoot: nothing in the game digs through it.", "texture": "stone", "texture_tint": "#9c8a72", "render": "smooth", "render_wobble": 0.06},
+    {
+      "id": 16,
+      "key": "adobe_house",
+      "name": "Adobe house",
+      "bored": true,
+      "resistance": 45,
+      "hardness_deg": 0,
+      "durability": 60,
+      "density": 1700,
+      "solid": true,
+      "walkable": false,
+      "color": "#a8784a",
+      "source": "assumed",
+      "note": "Same numbers as mud brick; nobody goes in or on the roof. Not drawn as voxels: a model stands there (TofrekDressing).",
+      "render": "sprites"
+    },
+    {
+      "id": 17,
+      "key": "coral_house",
+      "name": "Coral stone house",
+      "bored": true,
+      "resistance": 70,
+      "hardness_deg": 0,
+      "durability": 100,
+      "density": 1800,
+      "solid": true,
+      "walkable": false,
+      "color": "#d9cdb4",
+      "source": "assumed",
+      "note": "Blocks of old reef, as Suakin was built; a guess between mud brick and stone. Nobody goes in or on the roof. Not drawn as voxels: a model stands there (KitPlaces).",
+      "render": "sprites"
+    },
+    {"id": 21, "key": "mine_rock", "name": "Mine rock", "resistance": 400, "hardness_deg": 15, "durability": 150, "density": 2600, "solid": true, "walkable": false, "no_bullet_damage": true, "color": "#6f6256", "source": "assumed", "note": "Quartz-veined rock of the old gold mine. Bullets do nothing to it; a three-stick bundle opens a way through 2 m of it.", "texture": "stone", "texture_tint": "#b59d84", "render": "smooth", "render_wobble": 0.3},
+    {"id": 22, "key": "mine_floor", "name": "Mine floor", "resistance": 400, "hardness_deg": 15, "durability": 900, "density": 2600, "solid": true, "walkable": true, "no_bullet_damage": true, "color": "#7a6b5a", "source": "assumed", "note": "Trodden rock underfoot: nothing in the game digs through it.", "texture": "stone", "texture_tint": "#9c8a72", "render": "smooth", "render_wobble": 0.06},
     {"id": 18, "key": "pit_prop", "name": "Pit prop", "resistance": 20, "hardness_deg": 0, "durability": 25, "density": 600, "solid": true, "walkable": false, "color": "#7a5a36", "source": "assumed", "note": "Holds up the roof within collapse.reach_m (mine.json). Unlike timber, nobody walks through it.", "texture": "wood", "texture_tint": "#e6cfa6", "render": "block", "render_wobble": 0.0},
     {"id": 19, "key": "loose_rock", "name": "Fallen rock", "resistance": 150, "hardness_deg": 0, "durability": 120, "density": 1800, "solid": true, "walkable": true, "no_bullet_damage": true, "color": "#85776a", "source": "assumed", "note": "What a roof leaves when it comes down, and old spoil heaps.", "texture": "stone", "texture_tint": "#cdbba4", "render": "smooth", "render_wobble": 0.3},
     {"id": 20, "key": "crate", "name": "Crate", "resistance": 60, "hardness_deg": 0, "durability": 80, "density": 900, "solid": true, "walkable": false, "color": "#80603a", "source": "assumed", "note": "Packed crates in the mine: cover to kneel behind, not to climb.", "texture": "wood", "texture_tint": "#cfae80", "render": "block", "render_wobble": 0.0}

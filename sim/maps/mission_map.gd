@@ -13,7 +13,7 @@
 class_name MissionMap
 extends RegionMap
 
-const SITES := ["stronghold", "hill", "village", "dawn_camp", "ruin", "outpost", "hideout", "besieged", "supply"]
+const SITES := ["stronghold", "hill", "village", "dawn_camp", "ruin", "outpost", "hideout", "besieged", "supply", "tower"]
 
 var _mirror := false
 var _needs: Array = []           # cells the House must be able to walk to
@@ -35,7 +35,7 @@ func _build(_sites: Array, site: String) -> void:
 	if site in ["ruin", "besieged", "supply"]:                                 # more of them come in from one side
 		layout["edges"][_side(94)] = rng.between(9, 12)
 	g.fill_box(0, 0, 0, g.sx - 1, GROUND - 1, g.sz - 1, m["earth"])
-	centre = _p(48, {"stronghold": 66, "hill": 58, "village": 58, "dawn_camp": 54, "ruin": 52, "outpost": 60, "hideout": 50, "besieged": 60, "supply": 60}[site])
+	centre = _p(48, {"stronghold": 66, "hill": 58, "village": 58, "dawn_camp": 54, "ruin": 52, "outpost": 60, "hideout": 50, "besieged": 60, "supply": 60, "tower": 58}[site])
 	_deploy(Rect2i(34, 4, 28, 9))
 	_taken.append(Rect2i(centre - Vector2i.ONE * HALF, Vector2i.ONE * HALF * 2))
 	_dunes()
@@ -58,6 +58,8 @@ func _build(_sites: Array, site: String) -> void:
 			_besieged()
 		"supply":
 			_supply()
+		"tower":
+			_tower()
 	_field()
 	_field()
 	_scrub()
@@ -393,6 +395,29 @@ func _supply() -> void:
 	_post("right wall", 58, 47, 9, 1)
 	_post("yard", 41, 51, 14, 3, 2)
 	_post("pen", 45, 57, 7, 2, 2)
+	_way_out()
+
+
+## The headman's stronghold of the building kit, with captives in the one room of its tower house.
+func _tower() -> void:
+	_kit_place("mud_stronghold", false)
+	layout["homestead"] = layout["kit"]
+	var room := Rect2i()
+	for h in layout["kit"]:
+		if h["room"].size.x > 0:
+			room = Rect2i(h["room"].position / 2, h["room"].size / 2)
+	var cells := func(r: Rect2i, gap: int) -> Array:
+		var first: Array = []
+		var rest: Array = []
+		for z in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				(first if (x + z) % gap == 0 else rest).append(Vector2i(x, z))
+		return first + rest
+	layout["people"] = [room.position, room.position + Vector2i(2, 0)]           # against the back wall
+	layout["posts"]["room"] = cells.call(Rect2i(room.position + Vector2i(0, 1), Vector2i(3, 2)), 2)
+	layout["posts"]["yard"] = cells.call(Rect2i(centre + Vector2i(-5, 2), Vector2i(10, 5)), 2)
+	layout["posts"]["gate"] = cells.call(Rect2i(centre + Vector2i(-5, 11), Vector2i(10, 3)), 2)
+	layout["posts"]["behind"] = cells.call(Rect2i(centre + Vector2i(-6, -14), Vector2i(12, 3)), 2)
 	_way_out()
 
 

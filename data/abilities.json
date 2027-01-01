@@ -25,6 +25,8 @@
       "text": "Canister at up to 15 m. Everyone in front of the gun who survives is pinned on their next turn."},
     {"key": "birdshot", "name": "Birdshot", "ap": 2, "nerve": 0, "target": "enemy", "range_m": 12, "weapon": "spats_25a", "ammo": "spats25_birdshot", "repeat": true,
       "text": "A shell of light shot, up to 12 m. Spreads four times as wide as canister and wounds a whole knot of men, but kills only up close. Never hits your own men behind the target."},
+    {"key": "penetrator", "name": "Penetrator", "ap": 2, "nerve": 0, "target": "enemy", "range_m": 40, "weapon": "spats_25a", "ammo": "spats25_penetrator", "repeat": true, "unseen": true,
+      "text": "One hard dart, up to 40 m. Goes through a mud-brick or coral wall and still hurts the man behind it, so he need not be in sight. Earth and sandbags stop it. It will hit anyone in the way, captives too."},
     {"key": "pepper_balls", "name": "Pepper Balls", "ap": 2, "nerve": 2, "target": "enemy", "range_m": 15, "weapon": "spats_25a", "half_angle_deg": 25, "wound": 2, "break_weight": 0.5, "suppression_pct": 50,
       "text": "Riot shells, up to 15 m. Hardly hurts, but nobody caught in front of the gun will charge, and this turn every two of them count as one man lost when their band decides whether to run."},
     {"key": "slip_away", "name": "Slip Away", "ap": 0, "nerve": 2, "target": "none", "free_move_ap": 2,

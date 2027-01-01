@@ -48,6 +48,9 @@ var _edges: Dictionary = {"w": 12, "s": 16}   # map edge -> metres of scrub insi
 var ground_mat: ShaderMaterial
 var _noise := FastNoiseLite.new()
 var _props: Dictionary = {}        # name -> {mesh, xf, items: [[Transform3D, support Vector3i or null]], mmi}
+var _homesteads := []              # [model, its voxels]
+var _roofs := []                   # [the part of a house above its room, the cells of the room]
+var people := Callable()           # gives the cells where somebody stands; the roof over him is lifted away
 var _rng := RandomNumberGenerator.new()
 
 
@@ -633,6 +636,8 @@ func _dress_generated() -> void:
 		_household(h)
 	if layout.has("bunkhouse"):
 		_household(layout["bunkhouse"])
+	for h in layout.get("homestead", []):
+		_homestead(h)
 	for s in layout.get("shelters", []):
 		_shelter(s)
 	for r in layout.get("huts", []):
@@ -787,6 +792,35 @@ func _household(h: Dictionary) -> void:
 	_add_prop(h["kind"], Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * HOUSEHOLD_SCALE[h["kind"]]), mid), voxels)
 
 
+## An adobe house with its own walls in the voxels under it (RegionMap.HOMESTEAD), so it stands
+## exactly square to them; or a piece of a building kit (KitPlaces). The models are in metres with their feet at zero.
+func _homestead(h: Dictionary) -> void:
+	var r: Rect2i = h["at"]
+	var mat: int = h.get("material", int(data.material_by_key["adobe_house"]["id"]))
+	var voxels := []
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			for y in range(h["floor"] + 1, grid.column_top(x, z) + 1):
+				if grid.get_mat(x, y, z) == mat:
+					voxels.append(Vector3i(x, y, z))
+	var model: Node3D = load(h.get("model", PROP_DIR + h["kind"] + ".glb")).instantiate()
+	model.position = Vector3(r.position.x + r.size.x * 0.5, h["floor"] + 1, r.position.y + r.size.y * 0.5) * vm
+	model.rotation.y = h["turn"] * PI * 0.5
+	add_child(model)
+	_homesteads.append([model, voxels])
+	var room: Rect2i = h.get("room", Rect2i())
+	if room.size.x > 0:
+		_roofs.append([model.find_child("top", true, false), Rect2i(room.position / 2, room.size / 2)])
+
+
+func _process(_delta: float) -> void:
+	if _roofs.is_empty() or not people.is_valid():
+		return
+	var cells: Array = people.call()
+	for r in _roofs:
+		r[0].visible = not cells.any(func(c): return r[1].has_point(c))
+
+
 ## Sandbags (prop model) laid along the top of a sandbag voxel line.
 func _parapet(a: Vector2i, b: Vector2i) -> void:
 	var along_x := a.y == b.y
@@ -919,6 +953,8 @@ func _flush_props() -> void:
 
 ## Hides props whose supporting voxel has been shot away.
 func refresh_supports() -> void:
+	for h in _homesteads:
+		h[0].visible = h[1].is_empty() or h[1].any(func(v): return grid.get_mat(v.x, v.y, v.z) != 0)
 	for kind in _props:
 		var p: Dictionary = _props[kind]
 		if p["mmi"] == null:

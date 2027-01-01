@@ -198,6 +198,16 @@ with cropped ears and has a tan coat and whole ears here. The others lie or sit 
 | `bernese.glb` | Kai | Ksanth | https://www.meshy.ai/posts/kai-01a039a5-5467-7224-b6ff-87693a22a623 |
 | `maremma.glb` (the sitting original) | Maremma Sheepdog | Arthur | https://www.meshy.ai/posts/maremma-sheepdog-01a1a349-7bbe-7331-bd58-47231709834a |
 
+## Southwestern adobe houses (2027-01-01)
+`art/props/`: models shared by their makers on Meshy as CC0. Cut from 3.1 million and 0.8 million faces to 16,000 and 8,000 by
+`tools/assets/make_adobe.py` and `jpeg_textures.py`. The hacienda was bright orange with a saguaro cactus beside it; here it is
+mud coloured and the cactus is gone. Their walls in the rules come from the models too (`tools/assets/adobe_mask.py`).
+
+| File | Title on Meshy | Maker | Page |
+|---|---|---|---|
+| `hacienda.glb` | Adobe Hacienda | VividGlade | https://www.meshy.ai/posts/adobe-hacienda-01a2355b-811f-7198-8f5b-fa65f47f7821 |
+| `adobe_stable.glb` | Adobe House with Wooden Stable | CobaltGopher267 | https://www.meshy.ai/posts/adobe-house-with-wooden-stable-01a1fa31-c9f6-7683-9bbb-a5a8218abb8b |
+
 ## House armour (2026-12-30)
 `art/units/house_torso_light.glb`, `house_torso_medium.glb`, `house_torso_heavy.glb` and `house_linen_headless.glb` were
 made for this project with Meshy (paid plan) from the project's own concept pictures, then fitted to one body. Colour

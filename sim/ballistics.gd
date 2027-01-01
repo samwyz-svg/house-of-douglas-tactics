@@ -28,6 +28,7 @@ var g: VoxelGrid
 var parts: Dictionary              # body_parts in rules.json
 var voxel_m := 0.5
 var resistance: PackedInt32Array
+var bored: PackedByteArray           # materials a hard dart goes through more easily
 var hardness_deg: PackedFloat32Array    # below this angle to its face a real bullet skips off it
 var no_bullet_damage: PackedByteArray   # materials bullets cannot chip (earth, rock in a mine)
 var blocks_sight: PackedByteArray
@@ -38,11 +39,13 @@ func _init(grid: VoxelGrid, data: GameData) -> void:
 	parts = data.rule("body_parts")
 	voxel_m = float(data.rule("voxel_size_mm")) / 1000.0
 	resistance.resize(data.materials.size())
+	bored.resize(data.materials.size())
 	hardness_deg.resize(data.materials.size())
 	no_bullet_damage.resize(data.materials.size())
 	blocks_sight.resize(data.materials.size())
 	for m in data.materials:
 		resistance[int(m["id"])] = int(m["resistance"])
+		bored[int(m["id"])] = 1 if bool(m.get("bored", false)) else 0
 		hardness_deg[int(m["id"])] = float(m.get("hardness_deg", 0))
 		no_bullet_damage[int(m["id"])] = 1 if m["key"] == "earth" or m.get("no_bullet_damage", false) else 0
 		blocks_sight[int(m["id"])] = 1 if (int(m["resistance"]) >= SIGHT_BLOCK_RESISTANCE or bool(m.get("blocks_sight", false))) else 0
@@ -113,7 +116,8 @@ static func _shielded(d: Vector3, up: float, aside: float, height: float, shape:
 ## Returns {end: Vector3, hits: [[id, energy, part, share]], voxels: [Vector3i destroyed],
 ## energy_left: int}. energy = what is left when it reaches him, share = how much of it got
 ## through his shield (1.0 without one). part is "shield" if that stopped it. With apply = false nothing is damaged (used for hit chance).
-func trace(origin: Vector3, dir: Vector3, energy: int, max_m: float, bodies: Array, apply: bool) -> Dictionary:
+## bore_pct: how much of the usual energy it loses in a wall that can be bored.
+func trace(origin: Vector3, dir: Vector3, energy: int, max_m: float, bodies: Array, apply: bool, bore_pct := 100) -> Dictionary:
 	var d := dir.normalized()
 	var body_hits: Array = []
 	for b in bodies:
@@ -153,7 +157,7 @@ func trace(origin: Vector3, dir: Vector3, energy: int, max_m: float, bodies: Arr
 			if m != VoxelGrid.AIR:
 				var r: int = resistance[m]
 				var absorbed := mini(r, energy)
-				energy -= absorbed
+				energy -= mini(r * bore_pct / 100, energy) if bored[m] == 1 else absorbed
 				if apply and no_bullet_damage[m] == 0:
 					if g.damage(p.x, p.y, p.z, maxi(1, absorbed / 2)):
 						destroyed.append(p)
@@ -180,7 +184,7 @@ func trace(origin: Vector3, dir: Vector3, energy: int, max_m: float, bodies: Arr
 ## As trace(), and "path": every point from the muzzle to where it ends, and "skipped": whom
 ## it hit after skipping off something. half_m: metres in
 ## which it loses half its energy. The same rng always gives the same flight.
-func trace_real(origin: Vector3, dir: Vector3, energy: int, max_m: float, bodies: Array, apply: bool, rng: SimRng, rule: Dictionary, half_m: float) -> Dictionary:
+func trace_real(origin: Vector3, dir: Vector3, energy: int, max_m: float, bodies: Array, apply: bool, rng: SimRng, rule: Dictionary, half_m: float, bore_pct := 100) -> Dictionary:
 	var out := {"end": origin, "hits": [], "voxels": [], "energy_left": 0, "path": [origin], "skipped": []}
 	var left := float(energy)
 	var at := origin
@@ -233,8 +237,9 @@ func trace_real(origin: Vector3, dir: Vector3, energy: int, max_m: float, bodies
 			glanced = true
 			inside = Vector3i(-1, -1, -1)
 			continue
-		var absorbed := minf(resistance[m], left)
-		if apply and no_bullet_damage[m] == 0 and g.damage(p.x, p.y, p.z, maxi(1, int(absorbed) / 2)):
+		var hurt := minf(resistance[m], left)          # what the wall takes
+		var absorbed := minf(resistance[m] * (bore_pct / 100.0 if bored[m] == 1 else 1.0), left)
+		if apply and no_bullet_damage[m] == 0 and g.damage(p.x, p.y, p.z, maxi(1, int(hurt) / 2)):
 			out["voxels"].append(p)
 		d = _askew(d, float(rule["turn_deg"]) * absorbed / left, rng)
 		left -= absorbed

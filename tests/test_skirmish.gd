@@ -26,16 +26,23 @@ func test_same_number_same_battle() -> void:
 
 ## Nothing about a map may leave a battle unplayable.
 func test_maps_are_playable_first_half() -> void:
-	_check_maps(1, SEEDS / 2)
+	_check_maps(range(1, SEEDS / 2 + 1))
 
 
 func test_maps_are_playable_second_half() -> void:
-	_check_maps(SEEDS / 2 + 1, SEEDS)
+	_check_maps(range(SEEDS / 2 + 1, SEEDS + 1))
 
 
-func _check_maps(from: int, to: int) -> void:
+## Map numbers chosen so that each of the region's places comes up.
+func test_every_kind_of_place_is_playable() -> void:
+	var found := _check_maps([1, 2, 3, 6, 7, 8, 9, 10, 13, 21, 26, 30, 34, 56])
+	for s in _data().skirmish["regions"]["sudan"]["sites"]:
+		check(found.has(s["key"]), "%s turns up" % s["key"])
+
+
+func _check_maps(seeds: Array) -> Dictionary:
 	var sites := {}
-	for sd in range(from, to + 1):
+	for sd in seeds:
 		var made := _make(sd)
 		if not check(not made.is_empty(), "map %d could be made" % sd):
 			continue
@@ -67,7 +74,7 @@ func _check_maps(from: int, to: int) -> void:
 		var names := s.bands.map(func(b): return b.name)
 		for n in names:
 			check_eq(names.count(n), 1, "map %d: one band called %s;" % [sd, n])
-	check_eq(sites.size(), _data().skirmish["regions"]["sudan"]["sites"].size(), "every kind of place turns up")
+	return sites
 
 
 func test_all_bands_step_onto_the_map() -> void:
@@ -198,7 +205,7 @@ func test_a_big_force_has_a_commander() -> void:
 func test_looms_and_stalls_stand_by_the_houses() -> void:
 	var seen := {}
 	for sd in range(1, 21):
-		var made := RegionMap.build(_data(), sd)
+		var made := RegionMap.build(_data(), sd, "sudan", ["zariba", "farm", "wells", "rise", "convoy"][sd % 5])     # the kit places have none
 		var g: VoxelGrid = made["grid"]
 		var walk := WalkGrid.build(g, _data())
 		for h in made["layout"]["household"]:
@@ -232,3 +239,31 @@ func test_dogs_keep_off_the_mens_posts() -> void:
 				check(walk.walkable(d["at"]), "%s %d: the %s is on open ground" % [site, sd, d["kind"]])
 				check(not layout["homes"].has(d["at"]), "%s %d: the %s is on nobody's post" % [site, sd, d["kind"]])
 	check(kinds.has("village_dog") and kinds.has("labrador") and kinds.has("collie"), "several kinds turn up")
+
+
+func test_the_adobe_homestead_is_solid_and_open_where_it_should_be() -> void:
+	var seen := {}
+	for site in ["farm", "depot", "wells"]:
+		for sd in range(1, 9):
+			var made := RegionMap.build(_data(), sd, "sudan", site)
+			var g: VoxelGrid = made["grid"]
+			var walk := WalkGrid.build(g, _data())
+			var layout: Dictionary = made["layout"]
+			check(site != "wells" or layout["homestead"].is_empty(), "no homestead by the wells")
+			for h in layout["homestead"]:
+				seen[h["kind"]] = true
+				var r: Rect2i = h["at"]
+				var solid := 0
+				for z in range(r.position.y, r.end.y):
+					for x in range(r.position.x, r.end.x):
+						if g.get_mat(x, h["floor"] + 3, z) == int(_data().material_by_key["adobe_house"]["id"]):
+							solid += 1
+							check(not walk.walkable(Vector2i(x, z) / 2), "%s %d: nobody walks through the %s" % [site, sd, h["kind"]])
+				var want := 0
+				for row: String in RegionMap.HOMESTEAD[h["kind"]]:
+					for c in row:
+						want += 1 if c != "." and c.hex_to_int() >= 3 else 0
+				check_eq(solid, want, "%s %d: all the walls of the %s stand" % [site, sd, h["kind"]])
+				for c in layout["homes"]:
+					check(not Rect2i(r.position / 2, r.size / 2).has_point(c), "%s %d: nobody starts in the %s" % [site, sd, h["kind"]])
+	check(seen.has("hacienda") and seen.has("adobe_stable"), "both turn up")

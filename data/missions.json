@@ -280,9 +280,32 @@
         },
         {"unit": "mahdist_spear_mob", "count": 8, "name": "Late spears", "edge": "main", "enter_turn": 5}
       ]
+    },
+    {
+      "key": "tower",
+      "stages": [6, 8, 10],
+      "enemy_x": 1.0,
+      "name": "The headman's tower",
+      "site": "tower",
+      "roster_first": "spats_team",
+      "text": "Two villagers are held in the ground-floor room of the headman's tower house, with guards in there beside them. The only gate is on the south side and the only door faces it. The Spats penetrator goes through the walls, but it does not choose whom it hits. Reach the captives to free them, then bring at least one back to the edge you came from.",
+      "win": "The captives are out of the tower.",
+      "lose": "Nobody is coming out of that tower.",
+      "goal": {"kind": "fetch", "text": "Captives", "save": 1},
+      "people": "captive",
+      "captives": true,
+      "bands": [
+        {"unit": "mahdist_veteran_mob", "count": 3, "name": "Tower guard", "post": "room", "orders": {"hold": true, "sally_m": 4}, "leader": true},
+        {"unit": "mahdist_rifle_mob", "count": 8, "name": "Yard guard", "post": "yard", "orders": {"hold": true, "fire_m": 36}},
+        {"unit": "mahdist_spear_mob", "count": 10, "name": "Gate guard", "post": "gate", "orders": {"hold": true, "sally_m": 14}},
+        {"unit": "mahdist_rifle_mob", "count": 6, "name": "Watch behind", "post": "behind", "orders": {"hold": true, "fire_m": 36}},
+        {"unit": "mahdist_spear_mob", "count": 12, "name": "First relief", "edge": "main", "enter_turn": 5},
+        {"unit": "mahdist_veteran_mob", "count": 10, "name": "Second relief", "edge": "main", "enter_turn": 8}
+      ]
     }
   ],
   "sources": {
+    "tower": "Samuel, 1 Jan 2027: ready-made buildings with objectives inside, as a reason to use the Spats penetrator; the place and the numbers are ours",
     "missions": "Samuel, 25 Dec 2026: build all the kinds of mission found in the survey of the real campaigns",
     "bonuses": "Samuel, 28 Dec 2026: three stages for winning quickly, each worth less, and one for no losses; the turns and rewards are assumed",
     "places": "invented, not real ones",
