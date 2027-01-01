@@ -370,16 +370,6 @@
    "note": "new texture layout, baked from the full model"
   },
   {
-   "file": "items/horse_black.glb",
-   "source_model": "Meshy_AI_Midnight_Elegance_20261114_texture.glb",
-   "triangles": 11940,
-   "size_kb": 1844,
-   "joints": 0,
-   "clips": [],
-   "status": "clean",
-   "note": "new texture layout, baked from the full model; fixed standing pose, wears a halter, no rig"
-  },
-  {
    "file": "items/horse_arabian.glb",
    "source_model": "Meshy_AI_arabian_horse_3d_20261018_image-to-3d-texture.glb",
    "triangles": 14924,
@@ -556,6 +546,110 @@
    "clips": [],
    "status": "clean",
    "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "items/horse_roan.glb",
+   "source_model": "Meshy_AI_Midnight_Elegance_20261114_texture.glb",
+   "triangles": 11940,
+   "size_kb": 2076,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model; fixed standing pose, wears a halter, no rig"
+  },
+  {
+   "file": "big_man/big_man_body_walk.glb",
+   "source_model": "Meshy_AI_heavyset_man_rigged_20270101_animated_meshyrig_Walking.glb",
+   "triangles": 14000,
+   "size_kb": 1455,
+   "joints": 28,
+   "clips": [
+    "Walking"
+   ],
+   "status": "clean",
+   "note": "mesh, rig and clip unchanged, textures cut to 1024"
+  },
+  {
+   "file": "big_man/big_man_body_run.glb",
+   "source_model": "Meshy_AI_heavyset_man_rigged_20270101_animated_meshyrig_Running.glb",
+   "triangles": 14000,
+   "size_kb": 1436,
+   "joints": 28,
+   "clips": [
+    "Running"
+   ],
+   "status": "clean",
+   "note": "mesh, rig and clip unchanged, textures cut to 1024"
+  },
+  {
+   "file": "big_man/big_man_shearling_coat.glb",
+   "source_model": "Meshy_AI_shearling_coat_5k_20270101_texture_remesh_tri.glb",
+   "triangles": 5000,
+   "size_kb": 1164,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 1024"
+  },
+  {
+   "file": "big_man/big_man_waistcoat.glb",
+   "source_model": "Meshy_AI_wool_waistcoat_2_5k_20270101_texture_remesh_tri.glb",
+   "triangles": 2500,
+   "size_kb": 743,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 1024"
+  },
+  {
+   "file": "big_man/big_man_work_shirt.glb",
+   "source_model": "Meshy_AI_work_shirt_3_5k_20270101_texture_remesh_tri.glb",
+   "triangles": 3500,
+   "size_kb": 898,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 1024"
+  },
+  {
+   "file": "big_man/big_man_trousers.glb",
+   "source_model": "Meshy_AI_charcoal_trousers_3k_20270101_texture_remesh_tri.glb",
+   "triangles": 3000,
+   "size_kb": 675,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 1024"
+  },
+  {
+   "file": "big_man/big_man_boots.glb",
+   "source_model": "Meshy_AI_leather_boots_2k_20270101_texture_remesh_tri.glb",
+   "triangles": 2000,
+   "size_kb": 902,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 1024"
+  },
+  {
+   "file": "big_man/big_man_gun_belt.glb",
+   "source_model": "Meshy_AI_gun_belt_1_5k_20270101_texture_remesh_tri.glb",
+   "triangles": 1466,
+   "size_kb": 1112,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 1024"
+  },
+  {
+   "file": "big_man/big_man_satchel.glb",
+   "source_model": "Meshy_AI_canvas_satchel_1_2k_20270101_texture_remesh_tri.glb",
+   "triangles": 1178,
+   "size_kb": 888,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 1024"
   }
  ]
 }
