@@ -10,7 +10,7 @@ const ORDER := [NONE, "light", "medium", "heavy"]
 const NAMES := {NONE: "Coat", "light": "Light", "medium": "Medium", "heavy": "Heavy"}
 const ABOUT := {NONE: "the linen coat, no armour", "light": "layered linen", "medium": "riveted brigandine vest", "heavy": "coat of plates"}
 ## Until the player says otherwise. Scouts go without, to move quietly.
-const STANDARD := {"team": "light", "nco": "medium", "fire_team": "heavy", "spats_team": "medium", "scout": NONE, "officer": NONE}
+const STANDARD := {"team": "light", "nco": "medium", "fire_team": "heavy", "spats_team": "medium", "pit_shotgun": "medium", "scout": NONE, "officer": NONE}
 
 static var file := FILE             # the tests use their own
 static var _kept: ConfigFile = null

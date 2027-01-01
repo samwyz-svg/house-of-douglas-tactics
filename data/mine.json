@@ -1,0 +1,16 @@
+{
+  "_about": "The one-squad contract: six men through the rooms of an old gold mine that gunrunners use (Samuel, 30 and 31 Dec 2026). Rules: sim/mine_sim.gd, map: sim/maps/mine_map.gd. The mine, its place and the gang are invented.",
+  "name": "The old mine",
+  "text": "Gunrunners keep their goods in a worked-out gold mine. Find the strongbox, take it, and get everyone back out the way you came.",
+  "offer": "Six men go in, each on his own feet. Nobody knows how many are down there.",
+  "auto_turns": 45,
+  "party": {"others": 3, "job_units": {"rifle_team": "pit_rifleman", "fire_team": "pit_rifleman", "scout_pair": "pit_rifleman", "spats_team": "pit_shotgun"}},
+  "rooms": {"min": 5, "max": 8, "door_pct": 65, "lit_pct": 55},
+  "sight": {"men_m": 9.0, "ground_m": 15.0},
+  "collapse": {"reach_m": 3.0, "wound": 110, "ap": 2, "range_m": 25, "layers": 2},
+  "surprise": {"room_m": 9.0, "heard_m": 16.0},
+  "scramble_m": 6.0,
+  "watch_m": 14.0,
+  "carry_move_pct": 80,
+  "sources": {"squad": "Samuel agreed: sergeant, engineer, medic and three others", "collapse": "assumed: a roof holds within reach_m of a wall or a standing prop", "surprise": "assumed, after the breaching in the genre: blow a way into a room and the men in it lose their next turn, unless an earlier blast within heard_m warned them"}
+}

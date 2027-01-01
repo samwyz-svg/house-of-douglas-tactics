@@ -60,9 +60,9 @@ func _ask() -> void:
 	var b := campaign.next_battle()
 	var pays: bool = campaign.def["auto_battle"]["bonuses"]
 	_say("Auto battle: %s" % b["name"], 28, GOLD)
-	_say("Your men fight this one without you. You may field %d points, the enemy has about %d." % [campaign.limit(), campaign.enemy_points()], 18, INK)
+	_say("Your men fight this one without you. %s" % campaign.sides_text(), 18, INK)
 	_say("It counts like any other battle. Men can be wounded or killed for good, your leaders too, and it can be lost. It usually costs more than a battle you lead yourself%s." % ("" if pays else ", and there is no bonus for speed or for losing nobody"), 18, INK)
-	_say("The squads you chose for this battle go, or the usual ones if you did not choose.", 16, DIM)
+	_say("The sergeant, the engineer, the medic and your three oldest hands go." if campaign.in_mine() else "The squads you chose for this battle go, or the usual ones if you did not choose.", 16, DIM)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	_box.add_child(row)

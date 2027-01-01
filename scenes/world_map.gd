@@ -379,7 +379,7 @@ func _back_out() -> void:
 
 func _fight() -> void:
 	if not _busy and campaign.can_march():
-		get_tree().change_scene_to_file("res://scenes/battle.tscn")
+		get_tree().change_scene_to_file(BattleChoice.battle_scene())
 
 
 func _auto() -> void:
@@ -500,7 +500,7 @@ func _fill_jobs() -> void:
 		_say("Signed: %s" % c.offer_name(signed), 21, GOLD, _jobs)
 		_say("%s, at %s. Be there by day %d." % [c.text["sides"][signed["employer"]], journey.name_of(signed["at"]), signed["until"]], 16, INK, _jobs)
 		_say(c.text["offers"][signed["key"]]["text"], 15, DIM, _jobs)
-		_say("You may field %d points, the enemy has about %d. Pays %s, or %s if you lose." % [c.limit(), c.enemy_points(), _pounds(signed["pay_won"]), _pounds(signed["pay_lost"])], 15, DIM, _jobs)
+		_say("%s Pays %s, or %s if you lose." % [c.sides_text(), _pounds(signed["pay_won"]), _pounds(signed["pay_lost"])], 15, DIM, _jobs)
 		if c.at_work():
 			var b := _button(_jobs, "To battle", _fight, JOBS_W)
 			b.custom_minimum_size.y = 54
@@ -532,7 +532,7 @@ func _offer(i: int) -> void:
 	if _open != o["employer"]:
 		return
 	_say("For: %s. %s" % [c.text["sides"][o["employer"]], c.text["offers"][o["key"]]["text"]], 15, INK, _jobs)
-	_say("You may field %d points, the enemy has about %d." % [c.limit_for(o), c.enemy_for(o)], 15, DIM, _jobs)
+	_say(c.sides_for(o), 15, DIM, _jobs)
 	if not c.s["contract"].is_empty():
 		_say("One contract at a time.", 15, DIM, _jobs)
 		return
@@ -663,6 +663,11 @@ func _build_ui() -> void:
 	root.add_child(menu)
 	_button(menu, "Reflections: %s" % ("on" if _mirror_wanted() else "off"), _switch_mirror, 160).name = "Mirror"
 	_button(menu, "Start again", _press_again, 120).name = "Again"
+	var level: Array[Button] = []
+	level.append(SettingsMenu.add_button(self, menu, 190, func():
+		SettingsMenu.take_up(data)
+		SettingsMenu.label(level[0], data)
+		_refresh()))
 	_button(menu, "Your company", _company, 140).add_theme_color_override("font_color", GOLD)
 	_button(menu, "Main screen", _leave, 130)
 	var side := _panel(root)

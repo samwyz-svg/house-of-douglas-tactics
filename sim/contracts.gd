@@ -204,10 +204,19 @@ func limit() -> int:
 	return limit_for(s["contract"])
 
 
+## As sides_text, for a contract that may not be signed yet.
+func sides_for(offer: Dictionary) -> String:
+	if offer.get("mission", "") == MineSim.KEY:
+		return data.mine["offer"]
+	return "You may field %d points. The enemy has about %d." % [limit_for(offer), enemy_for(offer)]
+
+
 ## About what the enemy is worth under this contract, signed or not.
 func enemy_for(offer: Dictionary) -> int:
 	var spec := _spec(offer)
-	return Missions.points(data, spec) if spec.has("mission") else roundi(spec["limit"] * spec["enemy_pct"] / 100.0)
+	if spec.get("mission", "") == MineSim.KEY:
+		return 0                                  # single men have no price, see sides_for
+	return Missions.points(data, spec) if spec.has("mission") else roundi(data.enemy_share(spec["limit"] * spec["enemy_pct"] / 100.0))
 
 
 func set_up(key: String) -> void:

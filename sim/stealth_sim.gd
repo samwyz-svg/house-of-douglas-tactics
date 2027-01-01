@@ -87,7 +87,7 @@ static func open(d: GameData, map: VoxelGrid, lay: Dictionary) -> StealthSim:
 
 
 func _vision(key: String) -> float:
-	return float(data.stealth["vision"][key])
+	return float(data.stealth["vision"][key]) * (int(hard["guard_sight_pct"]) / 100.0 if key in ["near_m", "far_m"] else 1.0)
 
 
 # --- setting up ------------------------------------------------------------------------

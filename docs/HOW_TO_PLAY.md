@@ -3,14 +3,44 @@
 The game opens on a **setup screen**. Choose a points battle on a random map, or
 **Play Tofrek, 1885** for the first scenario (described further down).
 
+## Difficulty
+
+There is one difficulty for the whole game: Easy, Normal, Hard or Brutal. Press the **Difficulty** button on
+the first screen, in camp, on the campaign map or before the old mine. The same menu has the sound and the
+battle camera. It counts for points battles, missions, Tofrek, every campaign, auto battle, the night raid
+and the old mine. You can change it at any time, and it holds from the next battle on.
+
+| | Enemies | Their health | Their aim | Your men who go down in battle | Night raid guards see |
+|---|---|---|---|---|---|
+| Easy | 75% | 80% | worse | never die | 85% as far |
+| Normal | 100% | 100% | usual | may die if nobody reaches them | as far as usual |
+| Hard | 120% | 120% | better | die more often, and a third of the rest keep an injury for good | 110% as far |
+| Brutal | 125% | as real men | better | depends on where they were hit | 110% as far |
+
+Pay and prices are the same at every difficulty, and the Officer never dies.
+
+**Brutal has real bullets and real wounds**, for you and for them:
+
+- One rifle bullet in the body usually puts a man down, and a head hit kills. No enemy has extra health,
+  the boss included.
+- A round that meets rock or iron at a shallow angle skips off it and flies on. One that goes through a wall
+  is turned aside, and every round loses force with distance.
+- Your men in the line of fire are not spared by luck.
+- An arm or leg wound bleeds every turn until the man ends a turn with 2 AP left and no enemy in sight, or
+  is patched up.
+- How long you have to reach a fallen man, whether he lives and what stays with him depend on where he was
+  hit. A body wound is the worst one to have if he is not killed at once. A man who walks home with a wound needs to heal
+  too, and may keep it for good.
+
+The numbers are in `data/realism.json`. The levels are in `data/difficulty.json`. Every number is a first guess.
+
 ## Points battles on random maps
 
 Both sides are bought from points lists, and the map is new every time.
 
 - **Points for each side**: 120, 180 or 240. This is what you may spend on your units:
   about 9, 15 or 20 men.
-- **The enemy gets** the same points (*Even*), three quarters (*Easy*), half as many again
-  (*Hard*) or twice as many (*Desperate*).
+- **Difficulty** opens the settings. The enemy gets the same points as you on Normal (see *Difficulty*).
 - **Map number**: the same number and choices always give the same battle, so you can
   replay one or pass it on. **New map** (or **R**) rolls another.
 - The picture shows the map from above. The blue square is your camp, where all your
@@ -348,6 +378,33 @@ Getting about:
   back to where you started. **Esc** returns to the main screen. The journey is saved after every order.
 
 Every number is a first guess, in `data/campaign_map.json`.
+
+## The old mine: six men underground
+
+A contract for one squad, in an old gold mine that gunrunners use. Play it from **Old mine** on the
+first screen, or sign the merchant's contract on the campaign map. A sergeant, an engineer, a medic and
+three others go in, each on his own. Find the strongbox, take it (**[H]**), and get everyone back to
+the way in. The mine has 5 to 8 rooms and a new layout each time.
+
+- You see only what your men have reached. A room stays black until someone looks into it.
+- Go in by a door and they run for cover. Blow a way through the rock beside them with dynamite and
+  they are stunned for a turn, unless an earlier blast has warned them.
+- **Pit props** hold up the roof. Point at one to see what would come down, and click to shoot it out.
+  Mind your own men: the roof does not care whose side you are on.
+- A man who goes down bleeds. Get someone next to him and **Check on him [T]** before his turns run out.
+  The medic does it for less.
+- **Go home [L]** ends it once those still standing are at the way in. Without the strongbox that is a loss.
+
+| | A man you reach in time | A man you do not reach |
+|---|---|---|
+| Easy | lives | lives |
+| Normal | lives | dies |
+| Hard | lives, sometimes with an injury for good | dies |
+| Brutal | real wounds: see below | dies |
+
+See *Difficulty* for the real wounds on Brutal. An injury for good lowers one of his stats for the rest of the campaign. The pay is the same at every
+difficulty. Auto battle works here too. Every number is a first
+guess, in `data/mine.json`.
 
 ## Auto battle
 

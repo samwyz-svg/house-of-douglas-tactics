@@ -481,7 +481,7 @@ func enemy_points() -> int:
 	var b := next_battle()
 	if b.has("battle"):
 		return Skirmish.battle_cost(data, {"bands": _bands(data.battles[b["battle"]]["bands"], b)})
-	return Missions.points(data, options()) if b.has("mission") else roundi(int(b["limit"]) * int(b["enemy_pct"]) / 100.0)
+	return Missions.points(data, options()) if b.has("mission") else roundi(data.enemy_share(int(b["limit"]) * int(b["enemy_pct"]) / 100.0))
 
 
 ## A hand-built battle's bands, at the size this campaign wants them.
@@ -489,7 +489,7 @@ func _bands(bands: Array, spec: Dictionary) -> Array:
 	var out := bands.duplicate(true)
 	for bd in out:
 		bd["count"] = roundi(int(bd["count"]) * float(spec.get("men_mult", 1.0)))
-	return out
+	return Skirmish.hand_built(data, out) if spec.has("battle") else out
 
 
 ## For BattleChoice.skirmish: which map to make. Empty for a hand-built battle.
@@ -675,8 +675,9 @@ func finish(sim: BattleSim, auto := false) -> Dictionary:
 	var extra := Bonus.earned(sim) if not auto or def["auto_battle"]["bonuses"] else {"pay_pct": 0, "xp": 0, "names": []}
 	var mult := float(def["surgeon"]["death_mult"]) if s["surgeon"] else 1.0
 	var rng := SimRng.new(SimRng.mix(sim.seed_value) ^ SimRng.mix(0xDEAD + sim.shot_counter))
-	var pct := int(def["man_death_pct_won" if won else "man_death_pct_lost"] * mult)
-	var fates := sim.nco_fates(mult)
+	var usual := int(def["man_death_pct_won" if won else "man_death_pct_lost"])
+	var own := sim.own_fates()
+	var fates := sim.nco_fates(mult) if own.is_empty() else {}
 	for id in _sent:
 		var who: Array = _sent[id].duplicate()
 		var down: Array = []
@@ -690,11 +691,14 @@ func finish(sim: BattleSim, auto := false) -> Dictionary:
 		for p in _sent[id]:
 			p["battles"] += 1
 			p["xp"] += int(def["xp_per_battle"]) + extra["xp"]
+		if own.has(id):
+			_book_fate(_sent[id][0], own[id], report)
+			continue
 		for i in down.size():
 			var p: Dictionary = down[i]
-			var dies: bool = fates.get(id, "") == "dead" if p["trade"] == "nco" else rng.range_int(100) < pct
-			if i < sim.units[id].saved:
-				dies = false                             # the medic got to him
+			var fell: Array = sim.units[id].fell
+			var part: String = fell[i] if i < fell.size() else "body"
+			var dies: bool = fates.get(id, "") == "dead" if p["trade"] == "nco" else rng.range_int(100) < int(sim.death_pct(part, i < sim.units[id].saved, usual) * mult)
 			if p["trade"] == "officer" or _survives(p):  # the first is the player's own man
 				dies = false
 			if dies:
@@ -702,7 +706,14 @@ func finish(sim: BattleSim, auto := false) -> Dictionary:
 				report["dead"].append(p["name"])
 			else:
 				p["back"] = _healed()
-				report["wounded"].append(p["name"])
+				report["wounded"].append(_maim(p, sim.lasting_injury(part, rng)))
+		if not sim.real.is_empty():                      # nobody walks off a bullet
+			for part in ["leg", "arm"]:
+				for i in sim.units[id].hurt_legs if part == "leg" else sim.units[id].hurt_arms:
+					var p: Dictionary = {} if who.is_empty() else who.pop_back()
+					if not p.is_empty() and p["back"] <= now():
+						p["back"] = _healed()
+						report["wounded"].append(_maim(p, sim.walking_injury(part, rng)))
 	report["bonus"] = {"pay": int(spec["pay_won"]) * extra["pay_pct"] / 100, "xp": extra["xp"], "names": extra["names"]}
 	report["pay"] = int(spec["pay_won" if won else "pay_lost"]) + report["bonus"]["pay"]
 	report["wages"] = _wages_due()
@@ -716,6 +727,77 @@ func finish(sim: BattleSim, auto := false) -> Dictionary:
 	_sent.clear()
 	save()
 	return report
+
+
+# --- a single squad, man by man: the old mine -----------------------------------------------
+
+## Is the next battle one for six single men? See mine_sim.gd.
+func in_mine() -> bool:
+	return next_battle().get("mission", "") == MineSim.KEY
+
+
+## What goes up against what, in words, before a battle.
+func sides_text() -> String:
+	return data.mine["offer"] if in_mine() else "You may field %d points. The enemy has about %d." % [limit(), enemy_points()]
+
+
+## Who could take this place in the squad: an NCO leads, and anyone else may have the rest.
+func mine_choices(place: int) -> Array:
+	var out: Array = []
+	for trade in ["nco"] if place == 0 else [ENGINEER, MEDIC, "fighter", "man", "scout"]:
+		var ready := people(trade, "fit")
+		ready.sort_custom(func(a, b): return a["id"] < b["id"] if a["xp"] == b["xp"] else a["xp"] > b["xp"])
+		out.append_array(ready)
+	return out
+
+
+## The usual squad: an NCO, the engineer, the medic and the most experienced of the rest.
+## Smaller if there are not enough fit, and empty without an NCO.
+func mine_party() -> Array:
+	var ncos := mine_choices(0)
+	if ncos.is_empty():
+		return []
+	var rest := mine_choices(1).filter(func(p): return p["trade"] != "fighter")
+	return ncos.slice(0, 1) + rest.slice(0, 2 + int(data.mine["party"]["others"]))
+
+
+## For MineSim.prepare. party: people, the NCO first; or [] for the usual ones.
+func mine_options(party := []) -> Dictionary:
+	train_the_rest()
+	var units: Dictionary = data.mine["party"]["job_units"]
+	var who := (mine_party() if party.is_empty() else party).map(func(p):
+		return {"name": p["name"], "unit": p["unit"] if p["unit"] != "" else units.get(p["job"], "pit_rifleman"), "id": p["id"], "stats": p["stats"].duplicate(), "skills": skills_of(p)})
+	return {"map": _battle_seed(), "party": who, "upgrades": s["upgrades"].duplicate(), "name": next_battle()["name"], "text": next_battle()["text"]}
+
+
+## Says who is who, as send does for a battle. party: as mine_options gave it.
+func send_down(sim: MineSim, party: Array) -> void:
+	_sent.clear()
+	for i in party.size():
+		_sent[sim.roster[i]] = [s["people"][party[i]["id"]]]
+
+
+## Whom the mission itself has judged. A lasting injury takes points off a stat for good.
+func _book_fate(p: Dictionary, fate: Dictionary, report: Dictionary) -> void:
+	match fate["state"]:
+		"fit":
+			return
+		"dead":
+			if not _survives(p):
+				p["dead"] = true
+				report["dead"].append(p["name"])
+				return
+	p["back"] = _healed()
+	report["wounded"].append(_maim(p, fate["injury"]))
+
+
+## Gives him this injury for good, if it is one. Returns how the report names him.
+func _maim(p: Dictionary, hurt: Dictionary) -> String:
+	if hurt.is_empty():
+		return p["name"]
+	p["stats"][hurt["stat"]] = maxi(3, p["stats"][hurt["stat"]] - int(hurt["by"]))
+	p["injuries"] = p.get("injuries", []) + [hurt["name"]]
+	return "%s (%s for good: %s -%d)" % [p["name"], hurt["name"], data.stat(hurt["stat"])["name"], int(hurt["by"])]
 
 
 # --- the night raid --------------------------------------------------------------------
@@ -777,12 +859,13 @@ func finish_raid(sim: StealthSim, party: Array) -> Dictionary:
 			continue
 		var p: Dictionary = s["people"][party[i]["id"]]
 		var pct := int(data.rule("nco_death_pct_" + how)) if p["trade"] == "nco" else int(def["man_death_pct_" + how])
-		if rng.range_int(100) < pct and not _survives(p):
+		var part: String = sim.units[sim.roster[i]].felled_by
+		if rng.range_int(100) < sim.death_pct(part, false, pct) and not _survives(p):
 			p["dead"] = true
 			report["dead"].append(p["name"])
 		else:
 			p["back"] = s["battle"] + 1
-			report["wounded"].append(p["name"])
+			report["wounded"].append(_maim(p, sim.lasting_injury(part, rng)))
 	for p in s["people"]:
 		if not p["dead"]:
 			p["xp"] += report["xp"]

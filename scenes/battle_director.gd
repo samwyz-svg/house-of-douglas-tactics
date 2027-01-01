@@ -534,7 +534,14 @@ func _fire(shots: Array, results: Array) -> float:
 	var delay := 0.0
 	for s in shots:
 		fx.tracer(s["from"] + shift, s["to"], not battle._hits_body(s["to"]))
-		delay = maxf(delay, BattleFx.flight_time(s["from"].distance_to(s["to"])))
+		var t := BattleFx.flight_time(s["from"].distance_to(s["to"]))
+		var path: Array = s.get("path", [])
+		for n in range(1, path.size() - 1):          # skipped off something, or turned aside in it
+			var a: Vector3 = path[n]
+			var b: Vector3 = path[n + 1]
+			_later(t, func(): fx.tracer(a, b, not battle._hits_body(b)))
+			t += BattleFx.flight_time(a.distance_to(b))
+		delay = maxf(delay, t)
 	if shooter.side == BattleSim.HOUSE:
 		cam.shake(0.45 if heavy else 0.16)
 	if not battle._hits_body(e["to"]):

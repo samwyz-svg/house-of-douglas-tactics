@@ -9,6 +9,7 @@ func _init() -> void:
 	var o := {"from": "1", "to": "20"}
 	for a in OS.get_cmdline_user_args():
 		o[a.get_slice("=", 0)] = a.get_slice("=", 1)
+	GameData.chosen = o.get("level", "")      # level=hard: see data/difficulty.json
 	var data := GameData.load_all()
 	for n in range(int(o["from"]), int(o["to"]) + 1):
 		var t0 := Time.get_ticks_msec()

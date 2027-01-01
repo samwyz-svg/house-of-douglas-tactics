@@ -25,7 +25,7 @@ static func make(data: GameData, options: Dictionary, map := {}) -> Dictionary:
 		return {}
 	var layout: Dictionary = made["layout"]
 	var rng := SimRng.new(SimRng.mix(seed_value) ^ SimRng.mix(0xA44))
-	var enemy_limit := roundi(limit * int(options.get("enemy_pct", 100)) / 100.0)
+	var enemy_limit := roundi(data.enemy_share(limit * int(options.get("enemy_pct", 100)) / 100.0))
 	var force := buy_force(data, region, enemy_limit, rng)
 	var site: Dictionary = {}
 	for s in data.skirmish["regions"][region]["sites"] + data.missions["missions"].map(func(x): return {"key": x["site"], "name": x["name"], "text": x["text"]}):
@@ -58,6 +58,13 @@ static func make(data: GameData, options: Dictionary, map := {}) -> Dictionary:
 		b["herd"] = {"count": 8, "at": layout["herd"], "exit": _quiet_edge(layout)}
 	data.battles[KEY] = b
 	return {"grid": made["grid"], "layout": layout, "battle": b}
+
+
+## The bands of a battle built by hand, with as many men as the difficulty gives them.
+static func hand_built(data: GameData, bands: Array) -> Array:
+	for bd in bands:
+		bd["count"] = maxi(1, roundi(data.enemy_share(int(bd["count"]))))
+	return bands
 
 
 # --- the enemy's points ----------------------------------------------------------------

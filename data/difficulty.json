@@ -1,0 +1,32 @@
+{
+  "_about": "The one difficulty setting of the game (Samuel, 1 Jan 2027: 'I want difficulty options to be consistent across all variables. For example in the game settings menu you can select your difficulty'). It is picked in the settings menu and holds for every battle, mission, raid and campaign from then on. Code reads it through GameData.level(); nothing else may have a difficulty of its own.",
+  "default": "normal",
+  "levels": [
+    {"key": "easy", "name": "Easy", "text": "Fewer enemies, easier to bring down and worse shots. A man who goes down always lives.",
+      "enemy_pct": 75, "hp_pct": 80, "spread_pct": 130, "death_pct": 0, "checked_injury_pct": 0, "checked_death_pct": 0, "left_death_pct": 0, "bleed_turns": 5, "hear_pct": 0, "reserve": 3, "guard_sight_pct": 85},
+    {"key": "normal", "name": "Normal", "text": "Reach a man who goes down in time and he is safe. If nobody does, he may die.",
+      "enemy_pct": 100, "hp_pct": 100, "spread_pct": 100, "death_pct": 100, "checked_injury_pct": 0, "checked_death_pct": 0, "left_death_pct": 100, "bleed_turns": 4, "hear_pct": 35, "reserve": 4, "guard_sight_pct": 100},
+    {"key": "hard", "name": "Hard", "text": "More enemies, harder to bring down and better shots. More of the fallen die, and even a man you save may keep an injury for good.",
+      "enemy_pct": 120, "hp_pct": 120, "spread_pct": 85, "death_pct": 140, "checked_injury_pct": 35, "checked_death_pct": 0, "left_death_pct": 100, "bleed_turns": 3, "hear_pct": 60, "reserve": 5, "guard_sight_pct": 110},
+    {"key": "brutal", "name": "Brutal", "text": "The most enemies, with real bullets and real wounds for you and for them. One round can kill. Shots skip off rock, and your own men are not safe in the line of fire. A man you save may be crippled, or die later.",
+      "realistic": true, "enemy_pct": 125, "hp_pct": 100, "spread_pct": 85, "death_pct": 100, "checked_injury_pct": 50, "checked_death_pct": 15, "left_death_pct": 100, "bleed_turns": 2, "hear_pct": 100, "reserve": 6, "guard_sight_pct": 110}
+  ],
+  "injuries": [
+    {"name": "a bad leg", "stat": "stamina", "by": 2},
+    {"name": "a shaking hand", "stat": "ranged_accuracy", "by": 2},
+    {"name": "a weak chest", "stat": "toughness", "by": 2},
+    {"name": "a lost eye", "stat": "awareness", "by": 3},
+    {"name": "shaken nerves", "stat": "grit", "by": 2}
+  ],
+  "notes": {
+    "enemy_pct": "how many enemies there are, as a share of what the battle asks for (men in the mine, points elsewhere)",
+    "hp_pct": "their health", "spread_pct": "how wide they shoot: lower is better",
+    "death_pct": "the chance that a man who went down in a battle or a raid and was not seen to is dead, as a share of man_death_pct_* (campaign.json) and nco_death_pct_* (rules.json)",
+    "checked_injury_pct": "a man who went down and lived keeps an injury for good", "checked_death_pct": "a man who was seen to dies all the same",
+    "left_death_pct": "a man nobody reached in the mine is dead", "bleed_turns": "turns to reach him there",
+    "hear_pct": "the next room in the mine hears a shot", "reserve": "men who come by the mine's second shaft",
+    "guard_sight_pct": "how far the guards see on a night raid",
+    "realistic": "uses data/realism.json, whose chances by part of the body then replace those of death, injury and bleeding here"
+  },
+  "sources": {"text": "Samuel, 31 Dec 2026: 'If you can check on him, and keep him from bleeding out, I'd say he is safe. On harder difficulties he may suffer long term injuries or death.' 1 Jan 2027: realistic bullets and consequences for all Brutal difficulties", "numbers": "assumed"}
+}

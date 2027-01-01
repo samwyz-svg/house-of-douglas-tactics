@@ -1,0 +1,24 @@
+{
+  "key": "smuggled_repeater",
+  "name": "Smuggled lever-action carbine",
+  "users": [
+    "runner_rifle"
+  ],
+  "energy": 60,
+  "ap_per_shot": 1,
+  "reload": {
+    "ap": 3
+  },
+  "shots_per_turn": 2,
+  "magazine": 8,
+  "spread": 4.5,
+  "weight_kg": 3.5,
+  "rounds_carried": 40,
+  "jam_chance_per_10000": 50,
+  "effective_range_m": 180,
+  "projectiles": 1,
+  "wound_bonus": 20,
+  "sources": {
+    "all": "assumed: an unnamed pistol-calibre lever-action of the 1870s and 80s, the sort of thing a gunrunner would have for sale; no maker is named"
+  }
+}
