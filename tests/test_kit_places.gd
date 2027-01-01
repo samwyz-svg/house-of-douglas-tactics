@@ -123,6 +123,7 @@ func test_the_penetrator_goes_through_the_tower_wall() -> void:
 	check(left["spats25_penetrator"] > left["express_type_a"] and left["express_type_a"] > left["spats25_slug"], "it beats a rifle there, and a rifle beats the slug")
 	foe.hp = 9999
 	for i in 10:
+		s.outcome = BattleSim.ONGOING                                # he is the only one left
 		gun.ap = 4
 		gun.weapon()["mag"] = gun.weapon()["mag_max"]
 		check(not s.use_ability(gun, "penetrator", foe).is_empty(), "fires")

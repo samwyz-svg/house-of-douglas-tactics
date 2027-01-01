@@ -205,7 +205,7 @@ func test_a_big_force_has_a_commander() -> void:
 func test_looms_and_stalls_stand_by_the_houses() -> void:
 	var seen := {}
 	for sd in range(1, 21):
-		var made := RegionMap.build(_data(), sd)
+		var made := RegionMap.build(_data(), sd, "sudan", ["zariba", "farm", "wells", "rise", "convoy"][sd % 5])     # the kit places have none
 		var g: VoxelGrid = made["grid"]
 		var walk := WalkGrid.build(g, _data())
 		for h in made["layout"]["household"]:
