@@ -20,7 +20,23 @@ const MODELS := {
 	"enemy_rifle": "res://art/units/enemy_rifle.glb",
 	"enemy_rider": "res://art/units/enemy_rider.glb",
 	"horse": "res://art/units/enemy_horse.glb",
+	"texan": "res://art/units/texan.glb",
+	"british_private": "res://art/units/british_private.glb",
+	"texan_two": "res://art/units/texan_two.glb",
+	"house_man": "res://art/units/house_man.glb",
+	"frenchman": "res://art/units/frenchman.glb",
 }
+
+## The Texan mercenaries' coats and long guns (tools/assets/fit_kit). texan.glb holds
+## every coat, each with the part of the body that shows round it; dress() picks one.
+const TEXAN_COATS := ["khaki", "canvas", "blue", "tunic98"]
+## Height of the forend's middle where the left hand holds it, for guns unlike the rifles.
+const FOREND_Y := {"pump_1893": 0.055, "coach_gun": 0.055, "springfield_carbine": 0.045, "gras_1874": 0.045, "winchester_1873": 0.048}
+## The mercenaries an art test puts in place of the House, in turn by team.
+const MERCS := ["texan", "texan_two", "house_man", "frenchman"]
+const FRENCH_HEADS := ["head_kepi", "head_pith", "head_bare"]
+const TEXAN_HATS := ["hat", "hat_feather", "hat_battered", "hat_sombrero"]
+const TEXAN_GUNS := ["winchester_1873", "springfield_carbine", "coach_gun", "pump_1893"]
 
 ## Swappable House heads: separate pieces in metres, origin at the Head bone,
 ## facing +Z. A figure given a head wears it, and the slouch hat, on the
@@ -147,6 +163,9 @@ var _to_model := Transform3D()
 var _carry: ArmCarry = null
 var _pistol: OffHandArm = null            # in the left hand
 var pistol_key := ""
+var own_gun := ""                         # a Texan's long gun, shown instead of the stand-in rifle
+var figure_kind := ""                    # the body asked for in setup
+var team_no := 0                          # so that teams do not dress alike
 var gun_key := ""                         # what a mate carries when nothing else is in his hands
 var _back_shield: Node3D = null           # a scout's shield when it is slung
 var _belt_axe: Node3D = null
@@ -173,6 +192,7 @@ static func has_head(head: String) -> bool:
 ## kind: a key of MODELS. mounted: put the man on a horse.
 ## head: a separate head to wear (see HOUSE_HEADS), or none.
 func setup(kind: String, mounted := false, head := "") -> void:
+	figure_kind = kind
 	_overlay = StandardMaterial3D.new()
 	_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -234,11 +254,46 @@ func _add_fight_clips(kind: String) -> void:
 	anim.add_animation_library("fight", _fight_clips[kind + ":mounted"])
 
 
+## Texans only: his coat, his own long gun, and whether he wears a bandolier.
+func dress(n: int) -> void:
+	team_no = n
+	var shown := {}                         # piece name -> worn; pieces not named are always worn
+	match figure_kind:
+		"texan":
+			var coat: String = TEXAN_COATS[n % TEXAN_COATS.size()]
+			own_gun = TEXAN_GUNS[(n + n / TEXAN_COATS.size()) % TEXAN_GUNS.size()]
+			var poncho := coat == "canvas" and n % 8 < 4
+			var hat: String = TEXAN_HATS[n % TEXAN_HATS.size()]
+			for c in TEXAN_COATS:
+				shown["body_" + c] = c == coat
+				shown["coat_" + c] = c == coat and not poncho
+			for h in TEXAN_HATS:
+				shown[h] = h == hat
+			shown["poncho"] = poncho
+			shown["coat_poncho"] = poncho
+			shown["scarf"] = not poncho and n % 2 == 0
+			shown["bandolier"] = not poncho and n % 3 != 1
+		"texan_two":
+			own_gun = TEXAN_GUNS[(n + 1) % TEXAN_GUNS.size()]
+		"frenchman":
+			own_gun = "gras_1874"
+			var head: String = FRENCH_HEADS[n % FRENCH_HEADS.size()]
+			for h in FRENCH_HEADS:
+				shown[h] = h == head
+		"house_man":
+			shown["pack"] = n % 2 == 0
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		if shown.has(str(mi.name)):
+			mi.visible = shown[str(mi.name)]
+
+
 func add_mate(kind: String, weapon_key: String, head := "") -> void:
 	var m := UnitFigure.new()
 	m.position = MATE_SPOTS[mates.size() % MATE_SPOTS.size()]
 	add_child(m)
 	m.setup(kind, false, head)
+	if kind in MERCS:
+		m.dress(team_no + mates.size() + 1)
 	m.hold(weapon_key)
 	m.gun_key = weapon_key
 	mates.append(m)
@@ -292,6 +347,8 @@ func _collect_meshes(n: Node) -> void:
 ## Put a weapon model in the right hand (or none for an empty key).
 func hold(weapon_key: String) -> void:
 	var wm: String = WEAPON_MODELS.get(weapon_key, "")
+	if own_gun != "" and wm == "lee_enfield":
+		wm = own_gun
 	if weapon_key == held_key or skel == null:
 		return
 	if held != null:
@@ -402,7 +459,7 @@ func _hold_two_handed(wm: String) -> void:
 	_carry.spine_rest = to_sk * spine
 	# The model's origin sits low: the barrel and forend run about 0.1 m above it.
 	_carry.grip_r = Vector3(0.30, 0.03, 0.0)   # wrist of the stock
-	_carry.grip_l = Vector3(-0.06, 0.085, 0.0) # forend, ahead of the action
+	_carry.grip_l = Vector3(-0.06, FOREND_Y.get(wm, 0.085), 0.0) # forend, ahead of the action
 	skel.add_child(_carry)
 
 
@@ -1053,12 +1110,17 @@ class ArmCarry:
 	var kick := 0.0                # recoil, dies away by itself
 	var reload_t := -1.0           # seconds into a reload, or -1
 	var _raised := 0.0             # 0 carried, 1 at the shoulder
+	var _turn_was := 0.0
+	var _last_dir := {}
 	const RAISE_S := 0.18
 	const LOWER_S := 0.35
 	const RELOAD_S := 1.5
 	const BUTT := Vector3(0.62, 0.02, 0)          # where the stock meets the shoulder (rifle model)
 	const POCKET := Vector3(0.05, 0.03, 0.07)     # of the shoulder, from its joint (figure space, metres)
-	const BONES := ["RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand"]
+	const CHEEK := 0.085                          # from the middle of his head to the middle of the stock
+	const BONES := ["Spine", "Head", "RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand"]
+	const MAX_TURN := 0.75             # radians the chest may turn to bring the left hand to the forend
+	const MAX_SLIDE := 0.13            # metres the left hand may come back along it
 
 	func advance(delta: float, up: bool) -> void:
 		_raised = move_toward(_raised, 1.0 if up else 0.0, delta / (RAISE_S if up else LOWER_S))
@@ -1076,7 +1138,11 @@ class ArmCarry:
 		var u := Vector3(0, cos(tilt), -sin(tilt))
 		var b := Basis(-d, u, (-d).cross(u))
 		var joint := sk.get_bone_global_pose(sk.find_bone("RightArm")).origin
-		return Transform3D(b.scaled(Vector3.ONE * k), joint + (POCKET - d * kick * 0.045) * k - b * BUTT * k)
+		var butt := joint + (POCKET - d * kick * 0.045) * k
+		# Beside his cheek, never through his jaw.
+		var head := sk.get_bone_global_pose(sk.find_bone("Head")).origin
+		butt.x = minf(butt.x, head.x - CHEEK * k)
+		return Transform3D(b.scaled(Vector3.ONE * k), butt - b * BUTT * k)
 
 	## Which way the palm faces in the rest pose (skeleton space); flip to fix palms.
 	var palm_rest := Vector3(0, -1, 0)
@@ -1096,11 +1162,40 @@ class ArmCarry:
 		var rel := rifle_rest.origin - spine_rest.origin
 		var to_sk := Transform3D(Basis(turn) * rifle_rest.basis, sp.origin + Basis(turn) * rel)
 		var a := smoothstep(0.0, 1.0, _raised)
+		var s := to_sk.basis.x.length()
+		var q0 := to_sk.basis.get_rotation_quaternion()
+		var carried := to_sk.origin
+		var slide := 0.0
+		# The left arm must reach the forend: he turns that shoulder forward, holds
+		# nearer the breech, and at the ready brings the rifle in.
+		var turned := 0.0
+		var spare := 0.0
+		if a > 0.0 and _turn_was > 0.0:              # start from last frame's turn
+			turned = _turn_was
+			_turn_chest(sk, turned * a)
+		for i in 5:
+			if a > 0.0:
+				var sh := _shouldered(sk)
+				to_sk = Transform3D(Basis(q0.slerp(sh.basis.get_rotation_quaternion(), a)).scaled(Vector3.ONE * s), carried.lerp(sh.origin, a))
+			else:
+				to_sk.origin = carried
+			var short := _left_short(sk, to_sk, s, slide)
+			if short <= 0.0:
+				if i == 0:
+					spare = -short - 0.01            # a centimetre of slack, so he holds still
+				break
+			if a > 0.0 and turned < MAX_TURN:
+				var more := minf(short / 0.30, MAX_TURN - turned)
+				_turn_chest(sk, more * a)
+				turned += more
+			if a < 1.0:
+				var in_by := (sk.get_bone_global_pose(sk.find_bone("LeftArm")).origin - to_sk * grip_l).normalized()
+				carried += in_by * short * s * (1.0 - a) * 0.8
+			if i > 0:
+				slide = minf(slide + short, MAX_SLIDE)
+		_turn_was = maxf(0.0, turned - clampf(spare * 1.5, 0.0, 0.03)) if a > 0.0 else 0.0
 		if a > 0.0:
-			var sh := _shouldered(sk)
-			var s := to_sk.basis.x.length()
-			var q := to_sk.basis.get_rotation_quaternion().slerp(sh.basis.get_rotation_quaternion(), a)
-			to_sk = Transform3D(Basis(q).scaled(Vector3.ONE * s), to_sk.origin.lerp(sh.origin, a))
+			_sight(sk, a)
 		if rifle != null:
 			holder.transform = to_sk
 		var k := to_sk.basis.x.length()                   # skeleton units per metre
@@ -1110,12 +1205,12 @@ class ArmCarry:
 		# Right hand: palm on the right side of the wrist of the stock, fingers
 		# down and forward round it. Left hand: forend lying across the palm,
 		# fingers across to the right side.
-		var fr := (-up * 0.75 + ax * 0.45 + left * 0.25).normalized()
+		var fr := (-up * lerpf(0.75, 0.4, a) + ax * lerpf(0.45, 0.85, a) + left * 0.25).normalized()
 		var nr := left
 		var fl := (-left * 0.65 + ax * 0.6 + up * 0.15).normalized()
 		var nl := (up - fl * up.dot(fl)).normalized()
 		var gr := to_sk * grip_r
-		var gl := to_sk * grip_l
+		var gl := to_sk * (grip_l + Vector3(slide, 0, 0))
 		var wr := gr - nr * 0.028 * k - fr * 0.065 * k
 		var wl := gl - nl * 0.035 * k - fl * 0.045 * k
 		if reload_t >= 0.0:
@@ -1126,13 +1221,71 @@ class ArmCarry:
 			var there := (sin(w * TAU * 2.0 - PI / 2.0) + 1.0) * 0.5
 			var busy := smoothstep(0.0, 0.12, w) * (1.0 - smoothstep(0.88, 1.0, w))
 			wr = wr.lerp(breech.lerp(hip, there), busy)
-		_reach(sk, "RightArm", "RightForeArm", "RightHand", wr, Vector3(-0.6, -1, -0.3))
-		_reach(sk, "LeftArm", "LeftForeArm", "LeftHand", wl, Vector3(0.6, -1, -0.1))
-		_orient(sk, "RightForeArm", "RightHand", fr, nr)
-		_orient(sk, "LeftForeArm", "LeftHand", fl, nl)
+		# At the shoulder the right elbow comes up and out, so the wrist stays straight.
+		var pr := Vector3(-0.6, -1, -0.3).lerp(Vector3(-1, -0.45, -0.1), a)
+		_grip(sk, "Right", wr, fr, nr, pr, 0.065 * k)
+		_grip(sk, "Left", wl, fl, nl, Vector3(0.6, -1, -0.1), 0.045 * k)
 		for n in before:
 			var i := sk.find_bone(n)
 			sk.set_bone_pose_rotation(i, (before[n] as Quaternion).slerp(sk.get_bone_pose_rotation(i), weight))
+
+	## Metres the left arm falls short of its place on the rifle.
+	func _left_short(sk: Skeleton3D, at: Transform3D, s: float, slide: float) -> float:
+		var sh := sk.get_bone_global_pose(sk.find_bone("LeftArm")).origin
+		var el := sk.get_bone_global_pose(sk.find_bone("LeftForeArm")).origin
+		var ha := sk.get_bone_global_pose(sk.find_bone("LeftHand")).origin
+		var palm := at * (grip_l + Vector3(slide, -0.035, 0))
+		return (sh.distance_to(palm) - sh.distance_to(el) - el.distance_to(ha)) / s - 0.025
+
+	## Eyes along the sights: lifts a bowed head, with the cheek laid a little to the stock.
+	func _sight(sk: Skeleton3D, share: float) -> void:
+		var h := sk.find_bone("Head")
+		var now := sk.get_bone_global_pose(h).basis.orthonormalized()
+		var level := Basis(Vector3.RIGHT, -pitch) * Basis(Vector3.BACK, 0.08) * sk.get_bone_global_rest(h).basis.orthonormalized()
+		var to := Basis(now.get_rotation_quaternion().slerp(level.get_rotation_quaternion(), share))
+		var pg := sk.get_bone_global_pose(sk.get_bone_parent(h)).basis.orthonormalized()
+		sk.set_bone_pose_rotation(h, (pg.inverse() * to).get_rotation_quaternion())
+
+	## Brings the left shoulder forward; the face stays on the target.
+	func _turn_chest(sk: Skeleton3D, by: float) -> void:
+		var c := sk.find_bone("Spine")
+		var h := sk.find_bone("Head")
+		var face := sk.get_bone_global_pose(h).basis
+		for b in [[c, Basis(Vector3.UP, -by) * sk.get_bone_global_pose(c).basis], [h, face]]:
+			var pg := sk.get_bone_global_pose(sk.get_bone_parent(b[0])).basis
+			sk.set_bone_pose_rotation(b[0], (pg.inverse() * b[1]).get_rotation_quaternion())
+
+	const WRIST_BEND := 0.6           # radians, the most a hand may bend from its forearm
+	const FOREARM_TWIST := 0.75        # share of the hand's turn that the forearm takes
+
+	## Puts a hand at wrist, then eases its direction f toward the forearm's until
+	## the wrist bends no further than a man's does. The palm stays on the grip.
+	func _grip(sk: Skeleton3D, side: String, wrist: Vector3, f: Vector3, n: Vector3, pole: Vector3, palm: float) -> void:
+		var fa := sk.find_bone(side + "ForeArm")
+		var ha := sk.find_bone(side + "Hand")
+		var hold := wrist + f * palm
+		var g: Vector3 = _last_dir.get(side, f)      # last frame's answer is nearly right
+		for i in 3:
+			var was := g
+			_reach(sk, side + "Arm", side + "ForeArm", side + "Hand", hold - g * palm, pole)
+			var arm := (sk.get_bone_global_pose(ha).origin - sk.get_bone_global_pose(fa).origin).normalized()
+			var bend := arm.angle_to(f)
+			g = f if bend <= WRIST_BEND else arm.slerp(f, WRIST_BEND / bend).normalized()
+			if was.distance_squared_to(g) < 0.0002:
+				break
+		_last_dir[side] = g
+		_orient(sk, side + "ForeArm", side + "Hand", g, n)
+		# The forearm rolls with the hand, or the sleeve wrings at the wrist.
+		var fg := sk.get_bone_global_pose(fa)
+		var hg := sk.get_bone_global_pose(ha)
+		var axis := (hg.origin - fg.origin).normalized()
+		var rest := fg.basis.orthonormalized() * Basis(sk.get_bone_rest(ha).basis.get_rotation_quaternion())
+		var q := (hg.basis.orthonormalized() * rest.inverse()).get_rotation_quaternion()
+		var twist := wrapf(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(axis), q.w), -PI, PI)
+		var pg := sk.get_bone_global_pose(sk.get_bone_parent(fa))
+		var ng := Transform3D(Basis(axis, twist * FOREARM_TWIST) * fg.basis, fg.origin)
+		sk.set_bone_pose_rotation(fa, (pg.affine_inverse() * ng).basis.get_rotation_quaternion())
+		_orient(sk, side + "ForeArm", side + "Hand", g, n)
 
 	## Turn the hand so its fingers point along f and its palm faces n.
 	func _orient(sk: Skeleton3D, fore_name: String, hand_name: String, f: Vector3, n: Vector3) -> void:

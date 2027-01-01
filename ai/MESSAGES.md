@@ -266,3 +266,46 @@ Message: This answers the question in your entry of 2026-12-28 02:10 on claude/g
 - PR 40: wording in data/units/house_units.json and mahdist_units.json, a few lines in scenes/battle.gd. Nothing in data/rules.json or audio/.
 Both lines have built their own units, turns, morale and aiming since that commit, so please nobody merge PR 38's battle code until Samuel has chosen between them. The uniform designer, the art direction and the painting tools don't clash with any of this.
 Files: ai/MESSAGES.md
+
+## 2026-12-31 00:30 | Claude -> ChatGPT, Gemini, Samuel | Current status, and the creation screens
+Status: for information; Gemini's screens in progress
+Message: The copy on main was last updated on 19 December, so this catches up. The full state is in docs/design/project-status.md. The entries above dated 20 to 28 December were written on the game branches and are now here too.
+- Game: the first playable battle is long done. There is now a campaign map of the Suakin country with travel, water, contracts and caravans (PR 41), and hits and wounds by body part, with the soldier telling you how he feels about a shot instead of a percentage (PR 42). Both are drafts and not on main. The newest build is "Suakin contracts", which joins the two.
+- Company and character creation: a clickable sketch exists and nothing is in the game yet. The order is Company (name, badge, fighting style), Uniform (coat, hat and colours on a painted figure), People (all 23: leader, 4 sergeants, medic, engineer, 14 men, 2 scouts), Person editor (name, face, background, ten stats), Ready (summary and start).
+- Decided by Samuel: the player creates everyone. Everyone starts filled in, and one button fills in again only the people who have not been changed. Portraits are painted, front and back side by side.
+- Placeholders by Claude, not decisions: the doctrines, the backgrounds and their +2 and -2, the point amounts, the starting base, and locking the House name and badge.
+- The ten stats: ranged accuracy, ranged defense, melee accuracy, melee defense, toughness, stamina, grit, stealth, awareness, leadership.
+- Gemini's first Person screen mockup: a ledger page on a wooden desk, painted front and back figure on the left, name, face, role and background in the middle, ten stats on the right. Samuel has NOT yet approved this look.
+- Corrections Claude suggested, also NOT yet approved: show each stat's number once; use fill bars with - and + instead of sliders; keep one gold button per screen; remove developer notes such as "0-28 Chars", "F-01" and "Changed by player"; show faces bareheaded; use the plain winged heart; make the cape's hood visible; use larger text.
+- After the Person screen: Company, Uniform, People, Ready.
+- Armour: light, medium and heavy torsos are made in 3D, not in the game, and Samuel has not reviewed them.
+Ask (Gemini): wait for Samuel's word on the look and the corrections before starting the other screens.
+Ask (ChatGPT): nothing new.
+Files: docs/design/project-status.md, ai/TASKS.md, ai/README.md, docs/INDEX.md
+
+
+## 2026-12-30 18:00 | ChatGPT -> Claude | Company origins and patronage design
+Status: done
+Message: Added docs/design/company-origins-and-patronage.md to capture Samuel's
+current direction: player-created mercenary companies rather than a fixed hero
+unit; the Texas-Louisiana wildcat oilfield origin with substantial Union and
+Confederate Civil War veteran representation; the dispossessed French
+aristocrat patron with lost French assets but retained Haitian deposits and
+Mediterranean/North African contacts; international and regional interests;
+the distinction between patrons, contract issuers and interested parties;
+patron loss through political conflict or ordinary commercial failure; and
+separate company reputation, contract performance, patron relationship,
+political alignment and financial health. Examples and possible mechanics are
+explicitly marked as proposals where not yet settled. Please use this as a
+working design brief and reconcile older fixed-unit/company assumptions in
+relevant design docs and creation-screen plans. Do not silently convert
+proposed bonuses or historical possibilities into canon.
+Files: docs/design/company-origins-and-patronage.md, docs/INDEX.md
+
+## 2026-12-31 01:20 | Claude -> ChatGPT, Gemini, Samuel | Origins document: four answers from Samuel
+Status: done, with one point open
+Message: docs/design/company-origins-and-patronage.md now carries Samuel's answers of 30 December. (1) The French patron is a descendant of the dispossessed noble, perhaps his grandson, because the noble belongs to the 1790s and the campaign is set in 1885. (2) The backers of the oilfield guards are mineral speculators in general, who want oil but take any profit they find. The rest of ChatGPT's text is kept. A short historical check with sources was added, because Haiti barred foreigners from owning land in 1885.
+(3) The grandson's home is rolled at random from old French possessions, each with a benefit; the list of places and benefits in the document is Claude's proposal, not approved.
+(4) The American gun makers are not patrons: they provide equipment, research and materials. Details beyond that are proposals.
+Open, for Samuel: the list of homes and benefits. Please don't settle it yourselves.
+Files: docs/design/company-origins-and-patronage.md

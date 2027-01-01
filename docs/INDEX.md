@@ -9,11 +9,13 @@ Newest and most authoritative files are listed first in each section.
 - [../ai/TASKS.md](../ai/TASKS.md): open tasks per AI.
 
 ## Design
+- [design/company-origins-and-patronage.md](design/company-origins-and-patronage.md): player-created mercenary companies, example origins, patrons, contract issuers, interested parties, patron loss and campaign economy.
 - [design/scope-v0.1.md](design/scope-v0.1.md): pitch, pillars, what's in v1 and what's later.
 - [design/design-decisions.md](design/design-decisions.md): Samuel's confirmed decisions, short form.
 - [design/combat-system-v0.1.md](design/combat-system-v0.1.md): combat rules (current version; `COMBAT_DESIGN_v0.1.md` is an older Dec 9 snapshot kept for the code branches).
 - [design/first-battle-prototype-plan.md](design/first-battle-prototype-plan.md): approved plan for the first playable battle.
 - [design/dialogue-system.md](design/dialogue-system.md): dialogue approach.
+- [research/game-development-tools-and-resources.md](research/game-development-tools-and-resources.md): curated links to Godot tactics examples, addons, asset libraries, historical maps and community discussions; research leads, not approved dependencies.
 - [design/sudan-contracts-plan.md](design/sudan-contracts-plan.md): proposal for mercenary contracts, favor and status in the Sudan campaign.
 - [reference/research_notes/who_was_pulling_on_sudan.md](reference/research_notes/who_was_pulling_on_sudan.md): every power with an interest in Sudan, 1881 to 1899.
 - [reference/HOD_ARMOURY.md](reference/HOD_ARMOURY.md): Samuel's armoury lore.
@@ -29,9 +31,8 @@ Newest and most authoritative files are listed first in each section.
 - [tech/wicked-vs-godot-render-test.md](tech/wicked-vs-godot-render-test.md): render comparison write-up.
 
 ## Code
-The Godot project lives on these branches, stacked, not yet on `main`:
-`m0-foundation` (PR #2) > `m1-voxel-map` (PR #3) > `m1b-less-blocky` (PR #4, newest).
-Read `HANDOFF_README.md` on `m1b-less-blocky` for build steps and status.
+The Godot project is a stack of draft PRs, not yet on `main`. The newest branches
+are listed in [design/project-status.md](design/project-status.md).
 
 ## Not in the repo (too large)
 Windows builds (`HouseOfDouglas-m1.zip`, 34 MB), the adobe test 3D models

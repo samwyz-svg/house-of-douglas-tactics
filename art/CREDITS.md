@@ -46,6 +46,10 @@ photographs of a Beja shield (51.1398), at its real size of 0.56 m.
 house_big_man, broadsword and service_revolver (24 Dec 2026): the man from a picture made with
 Meshy's image tool, the weapons from text. house_big_man keeps 1024 px textures.
 
+texan, pump_1893, coach_gun, springfield_carbine and winchester_1873 (31 Dec 2026): Meshy, from
+Samuel's approved pictures. The body and each coat, belt and hat are separate Meshy models,
+fitted together by tools/assets/fit_kit. An art test, not yet a unit in the game.
+
 `art/units/lee_enfield.glb`: made by Claude in code (tools/make_lee_enfield.gd),
 no third-party source; low-poly Magazine Lee-Enfield Mk I (1895 pattern, long
 rifle) at real size, 1.257 m. It is the House riflemen's stand-in only: the
@@ -156,3 +160,7 @@ Anglo-Egyptian Sudan*, vol. 2 (survey of 1897-98). `art/map/suakin_cover.png` (w
 | `adobe_house.glb` | Rustic Adobe House Facade (flat roof added in code) | Maya Hobbs | https://www.meshy.ai/posts/rustic-adobe-house-facade-01a1fa84-2f3f-7214-99f0-2a5ac3e73163 |
 | `stone_well.glb` | circular grey stone well base | see page | https://www.meshy.ai/posts/circular-grey-stone-well-base-01a20d1e-4e80-72ce-8cfd-8cfafab85c4b |
 | `pack_camel.glb` | Desert nomad camel with bag | see page | https://www.meshy.ai/posts/desert-nomad-camel-with-bag-01a25a2b-9168-7129-9596-b4e70d79a55f |
+
+## British private
+
+`units/british_private.glb`, `units/clips/british_private.glb`: AI-made with Meshy, 2026-12-31, from the picture of "Zulu War 24th Foot Soldier" by Alpanforgold (CC0, https://www.meshy.ai/posts/019e6d67-f9c1-7a5e-9b4a-171a0ea50bdb), redrawn in khaki without the rifle and with an invented face.
