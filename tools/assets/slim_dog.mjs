@@ -8,7 +8,7 @@ import { weld, simplifyPrimitive, compactPrimitive, textureCompress, prune, resa
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 
-const MOVES = { dog_dog_over: 'idle', dog_walk: 'walk', dog_beifumo: 'sit', dog_yaoweiba: 'wag' };
+const MOVES = { Running: 'run', Walking: 'walk', dog_run: 'run', dog_dog_over: 'idle', dog_walk: 'walk', dog_beifumo: 'sit', dog_yaoweiba: 'wag' };
 const [, , src, dst, triangles, px, tan] = process.argv;
 await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);

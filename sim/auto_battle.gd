@@ -10,6 +10,7 @@ class_name AutoBattle
 extends RefCounted
 
 const AutoPlayer := preload("res://sim/auto_player.gd")
+const MineBot := preload("res://sim/mine_bot.gd")
 const MissionPlayer := preload("res://sim/mission_player.gd")
 
 var campaign: Campaign
@@ -31,10 +32,28 @@ func _init(c: Campaign, lineup := [{}, {}]) -> void:
 
 ## Plays the battle to its end.
 func fight() -> void:
+	if campaign.in_mine():
+		_go_down()
+		return
 	_set_up()
 	while sim.outcome == BattleSim.ONGOING and sim.turn <= int(def["max_turns"]) and not stop:
 		play_turn(sim, campaign.next_battle().get("battle", "") == "tofrek")
 		sim.end_turn()
+
+
+## The old mine, on the difficulty last chosen for it.
+func _go_down() -> void:
+	campaign.data = GameData.load_all()
+	var options := campaign.mine_options()
+	var made := MineSim.prepare(campaign.data, options)
+	var s := MineSim.open(campaign.data, made["grid"], made["layout"])
+	campaign.send_down(s, options["party"])
+	went = options["party"].map(func(p): return p["name"])
+	s.house_wound_pct = int(def["wound_pct"])
+	sim = s
+	while s.outcome == BattleSim.ONGOING and s.turn <= int(campaign.data.mine["auto_turns"]) and not stop:
+		MineBot.turn(s)
+		s.end_turn()
 
 
 func _set_up() -> void:

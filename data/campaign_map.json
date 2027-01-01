@@ -49,6 +49,7 @@
       "villages_fort": ["tambuk", "dissibil", "handub"],
       "merchant_rise": ["otao", "tambuk", "dissibil"],
       "merchant_caravan": ["otao", "tambuk", "trinkitat"],
+      "merchant_mine": ["sinkat", "erkowit", "tambuk"],
       "merchant_hunt": ["hashin", "erkowit", "dissibil"],
       "merchant_stores": ["trinkitat", "handub", "suakin"],
       "merchant_relief": ["tokar", "el_teb", "sinkat"]

@@ -45,6 +45,15 @@ func _init() -> void:
 
 
 func _fight(c: WorldCampaign, data: GameData) -> void:
+	var s: BattleSim = preload("res://sim/mine_bot.gd").contract(c, data) if c.in_mine() else _battle(c, data)
+	if s.outcome == BattleSim.ONGOING:
+		s.outcome = BattleSim.LOST
+	var key: String = c.s["contract"]["key"]
+	var r := c.finish(s)
+	print("  day %d, %s: %s turn %d, %d dead, %d wounded, pay £%d, wages £%d, chest £%d" % [c.day(), key, "won" if r["won"] else "LOST", s.turn, r["dead"].size(), r["wounded"].size(), r["pay"], r["wages"], c.s["money"]])
+
+
+func _battle(c: Contracts, data: GameData) -> BattleSim:
 	var made := Skirmish.make(data, c.options())
 	c.set_up(Skirmish.KEY)
 	var s := BattleSim.create(data, Skirmish.KEY, made["grid"])
@@ -58,8 +67,4 @@ func _fight(c: WorldCampaign, data: GameData) -> void:
 			for u in s.living(BattleSim.HOUSE):
 				AutoPlayer.play(s, u, true)
 		s.end_turn()
-	if s.outcome == BattleSim.ONGOING:
-		s.outcome = BattleSim.LOST
-	var key: String = c.s["contract"]["key"]
-	var r := c.finish(s)
-	print("  day %d, %s: %s turn %d, %d dead, %d wounded, pay £%d, wages £%d, chest £%d" % [c.day(), key, "won" if r["won"] else "LOST", s.turn, r["dead"].size(), r["wounded"].size(), r["pay"], r["wages"], c.s["money"]])
+	return s

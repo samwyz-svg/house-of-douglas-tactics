@@ -35,6 +35,7 @@ var sim: BattleSim
 var _figures: Dictionary = {}       # unit id -> Node3D
 var _stance_bar: VBoxContainer
 var _labels: Dictionary = {}        # unit id -> Label3D
+var _looks: Dictionary = {}         # House unit id -> the armour its men are seen in
 var _faces: Dictionary = {}         # House unit id -> the head each of its men wears
 var _marks: Dictionary = {}         # enemy unit id -> band-colour marker
 var _selected: BattleSim.Unit = null
@@ -94,20 +95,12 @@ func _ready() -> void:
 	_build_environment()
 	world = VoxelWorld.new()
 	add_child(world)
-	world.setup(grid, data, layout.get("tracks", TofrekDressing.TRACKS))
+	world.setup(_drawn_grid(), data, layout.get("tracks", TofrekDressing.TRACKS))
 	_build_scatter()
 	dressing = TofrekDressing.new()
 	dressing.name = "Dressing"
 	add_child(dressing)
-	dressing.build(grid, data, world, layout)
-	dressing.people = func() -> Array:
-		return [] if sim == null else sim.units.filter(func(u): return u.active() and not u.hidden).map(func(u): return u.cell)
-	var dogs := Dogs.new()
-	dogs.name = "Dogs"
-	add_child(dogs)
-	dogs.build(layout.get("dogs", []), grid, int(data.material_by_key["earth"]["id"]), world.voxel_m)
-	dogs.busy = func(p: Vector3) -> bool:
-		return _figures.values().any(func(f): return is_instance_valid(f) and f.position.distance_squared_to(p) < 1.0)
+	_dress()
 	fx = BattleFx.new()
 	fx.name = "Fx"
 	add_child(fx)
@@ -149,6 +142,24 @@ func _load_map() -> void:
 	battle_key = Skirmish.KEY
 	grid = made["grid"]
 	layout = made["layout"]
+
+
+## The blocks as the player sees them.
+func _drawn_grid() -> VoxelGrid:
+	return grid
+
+
+func _dress() -> void:
+	dressing.build(grid, data, world, layout)
+	dressing.people = func() -> Array:
+		return [] if sim == null else sim.units.filter(func(u): return u.active() and not u.hidden).map(func(u): return u.cell)
+	var dogs := Dogs.new()
+	dogs.name = "Dogs"
+	add_child(dogs)
+	dogs.props = dressing.prop_ground()
+	dogs.build(layout.get("dogs", []), grid, int(data.material_by_key["earth"]["id"]), world.voxel_m)
+	dogs.busy = func(p: Vector3) -> bool:
+		return _figures.values().any(func(f): return is_instance_valid(f) and f.position.distance_squared_to(p) < 1.0)
 
 
 func _make_sim() -> BattleSim:
@@ -527,7 +538,9 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	else:
 		fig.position = sim.feet(u)
 	var faces := _faces_for(u)
-	fig.setup(_model_for(u), u.kind == "riders", faces[0] if not faces.is_empty() else "")
+	var look := ArmourLook.of(sim, u)
+	_looks[u.id] = look
+	fig.setup(_model_for(u), u.kind == "riders", faces[0] if not faces.is_empty() else "", look)
 	if data.units[u.key].has("dressings"):
 		fig.add_medic_kit()
 	if u.slung.is_empty() and not u.shield.is_empty():
@@ -535,7 +548,7 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	for i in range(1, u.members):
 		var own := u.weapons.filter(func(e): return not e.has("gun"))
 		var gun: Dictionary = own[1 if own.size() > 1 and not own[1]["w"].get("sidearm", false) else 0]
-		fig.add_mate("house_rifleman", gun["key"], faces[i] if i < faces.size() else "")
+		fig.add_mate("house_rifleman", gun["key"], faces[i] if i < faces.size() else "", look)
 	if not u.slung.is_empty():
 		for f in [fig] + fig.mates:
 			f.add_scout_kit()
@@ -1043,6 +1056,10 @@ func _apply_lineup(picks: Dictionary, squads := {}) -> void:
 			_make_figure(sim.units[e["id"]])
 		else:
 			fig.visible = false
+	for u in sim.living(BattleSim.HOUSE):
+		if ArmourLook.of(sim, u) != _looks[u.id]:
+			_figures[u.id].queue_free()
+			_make_figure(u)
 	if BattleChoice.campaign != null and sim.deploying:
 		BattleChoice.campaign.send(sim)            # his own men, so their HP and Nerve are the real ones
 		for u in sim.living(BattleSim.HOUSE):
@@ -1253,7 +1270,14 @@ func _place_allows(key: String) -> bool:
 		return false
 	if key == "set_fire":
 		return sim.goal.store_beside(_selected) >= 0
-	return sim.goal.kind != "guard" and not sim.thorn_beside(_selected).is_empty()
+	return key == "cut_thorn" and sim.goal.kind != "guard" and not sim.thorn_beside(_selected).is_empty()
+
+
+func _choose_here(letter: String) -> void:
+	for key in _choices() if _selected != null else []:
+		if PLACE_KEYS.get(key, "") == letter:
+			_choose_ability(key)
+			return
 
 
 func _update_abilities(can_act: bool) -> void:
@@ -1270,7 +1294,7 @@ func _update_abilities(can_act: bool) -> void:
 		var a: Dictionary = data.abilities[key]
 		var heroic: bool = a.get("heroic", false)
 		var b := Button.new()
-		b.text = "%s\n[%s]  %s" % [a["name"] if key != "shield" else "Shield up" if _selected.shield.is_empty() else "Sling shield", "G" if i < 0 else "5" if heroic else {"cut_thorn": "T", "set_fire": "H"}[key] if a.get("when_possible", false) else str(i + 1 if i < 4 else i + 2), _ability_cost(a)]
+		b.text = "%s\n[%s]  %s" % [a["name"] if key != "shield" else "Shield up" if _selected.shield.is_empty() else "Sling shield", "G" if i < 0 else "5" if heroic else PLACE_KEYS[key] if a.get("when_possible", false) else str(i + 1 if i < 4 else i + 2), _ability_cost(a)]
 		if heroic:
 			b.add_theme_color_override("font_color", Color("ffd24a"))
 		var many := choices.size() > 6                       # a tight fit between the corner buttons
@@ -1288,6 +1312,7 @@ func _update_abilities(can_act: bool) -> void:
 	_show_hint("")
 
 
+const PLACE_KEYS := {"cut_thorn": "T", "set_fire": "H", "check_on": "T", "take_goods": "H"}     # of what the place allows
 const STANCE_KEYS := ["V", "B", "N"]
 const STANCE_VERBS := ["Stand", "Kneel", "Lie down"]
 
@@ -1796,11 +1821,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_G:
 				_choose_ability("aim")
 			KEY_T:
-				if _selected != null and _choices().has("cut_thorn"):
-					_choose_ability("cut_thorn")
+				_choose_here("T")
 			KEY_H:
-				if _selected != null and _choices().has("set_fire"):
-					_choose_ability("set_fire")
+				_choose_here("H")
 			KEY_Z:
 				_on_ask(true)
 			KEY_X:

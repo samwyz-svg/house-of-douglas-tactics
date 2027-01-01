@@ -56,7 +56,7 @@ func _new_campaign() -> Campaign:
 
 func _go() -> void:
 	if _can_go():
-		get_tree().change_scene_to_file("res://scenes/battle.tscn")
+		get_tree().change_scene_to_file(BattleChoice.battle_scene())
 
 
 func _auto() -> void:
@@ -259,7 +259,7 @@ func _next(parent: Control) -> void:
 	parent.add_child(HSeparator.new())
 	_text(parent, b["name"], 24, INK)
 	_para(parent, b["text"], 16, INK)
-	_para(parent, "You may field %d points. The enemy has about %d." % [campaign.limit(), campaign.enemy_points()], 16, DIM)
+	_para(parent, campaign.sides_text(), 16, DIM)
 	_para(parent, "Pay: %s for a win, %s for a defeat. Wages afterwards: about %s." % [_pounds(b["pay_won"]), _pounds(b["pay_lost"]), _pounds(campaign.wages())], 16, DIM)
 	if campaign.raid_open():
 		_offer_raid(parent)
@@ -370,6 +370,8 @@ func _sheet(parent: Control, p: Dictionary) -> void:
 	else:
 		_text(who, campaign.job_name(p), 16, DIM)
 	_text(who, "%d XP to spend, %d earned in battle" % [campaign.free_xp(p), p["xp"]], 17, GOLD if campaign.needs_orders(p) else DIM)
+	if not p.get("injuries", []).is_empty():
+		_text(who, "For good: %s" % ", ".join(p["injuries"]), 15, BAD)
 	_button(top, "Back [Esc]", _open_sheet.bind(-1), 120).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var auto := _row(parent)
 	var tick := _button(auto, "Trains himself: %s" % ("yes" if p["alone"] else "no"), _set_alone.bind(not p["alone"]), 190)

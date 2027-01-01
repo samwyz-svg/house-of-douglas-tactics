@@ -140,3 +140,14 @@ func test_earth_stops_the_penetrator() -> void:
 		var left: int = Ballistics.new(g, data).trace(Vector3(1, 2, 2), Vector3.RIGHT, int(a["energy"]), 20.0, [], false, int(a["bore_pct"]))["energy_left"]
 		print("    a metre of %s leaves %d" % [key, left])
 		check_eq(left > 0, key.ends_with("house"), key)
+
+
+func test_the_penetrator_bores_with_brutal_bullets_too() -> void:
+	var data := _data()
+	var g := VoxelGrid.from_data(data)
+	g.fill_box(10, 0, 0, 11, 9, 9, int(data.material_by_key["adobe_house"]["id"]))
+	var left := {}
+	for bore in [100, 35]:
+		left[bore] = Ballistics.new(g, data).trace_real(Vector3(1, 2, 2), Vector3.RIGHT, 160, 20.0, [], false, SimRng.new(1), data.realism["bullets"], 300.0, bore)["energy_left"]
+	print("    brutal: a metre of adobe leaves %s" % [left])
+	check(left[35] > left[100] + 40, "it keeps more than a plain bullet")

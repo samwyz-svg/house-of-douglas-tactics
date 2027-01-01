@@ -1,0 +1,34 @@
+{
+  "_about": "The one-squad contract: six men through the rooms of an old gold mine that gunrunners use (Samuel, 30 and 31 Dec 2026). Rules: sim/mine_sim.gd, map: sim/maps/mine_map.gd. The mine, its place and the gang are invented.",
+  "name": "The old mine",
+  "text": "Gunrunners keep their goods in a worked-out gold mine. Find the strongbox, take it, and get everyone back out the way you came.",
+  "offer": "Six men go in, each on his own feet. Nobody knows how many are down there.",
+  "auto_turns": 45,
+  "party": {"others": 3, "job_units": {"rifle_team": "pit_rifleman", "fire_team": "pit_rifleman", "scout_pair": "pit_rifleman", "spats_team": "pit_shotgun"}},
+  "rooms": {"min": 5, "max": 8, "door_pct": 65, "lit_pct": 55},
+  "sight": {"men_m": 9.0, "ground_m": 15.0},
+  "collapse": {"reach_m": 3.0, "wound": 110, "ap": 2, "range_m": 25, "layers": 2},
+  "surprise": {"room_m": 9.0, "heard_m": 16.0},
+  "scramble_m": 6.0,
+  "watch_m": 14.0,
+  "carry_move_pct": 80,
+  "default_difficulty": "normal",
+  "difficulties": [
+    {"key": "easy", "name": "Easy", "text": "Smaller gang. A man who goes down always lives.",
+      "hp_pct": 80, "spread_pct": 130, "hear_pct": 0, "guards_pct": 75, "reserve": 3, "bleed_turns": 5, "checked_injury_pct": 0, "checked_death_pct": 0, "left_death_pct": 0},
+    {"key": "normal", "name": "Normal", "text": "Check on a man who goes down and he is safe. Leave him, and he bleeds to death.",
+      "hp_pct": 100, "spread_pct": 100, "hear_pct": 35, "guards_pct": 100, "reserve": 4, "bleed_turns": 4, "checked_injury_pct": 0, "checked_death_pct": 0, "left_death_pct": 100},
+    {"key": "hard", "name": "Hard", "text": "More of them, and less time to reach a fallen man. Even if you save him he may have a lasting injury.",
+      "hp_pct": 120, "spread_pct": 85, "hear_pct": 60, "guards_pct": 120, "reserve": 5, "bleed_turns": 3, "checked_injury_pct": 35, "checked_death_pct": 0, "left_death_pct": 100},
+    {"key": "brutal", "name": "Brutal", "text": "Real bullets and real wounds, for you and for them. One round can kill. Shots skip off the rock, and your own men are not safe in the line of fire. A man you save may be crippled, or die later.",
+      "realistic": true, "hp_pct": 100, "spread_pct": 85, "hear_pct": 100, "guards_pct": 140, "reserve": 6, "bleed_turns": 2, "checked_injury_pct": 50, "checked_death_pct": 15, "left_death_pct": 100}
+  ],
+  "injuries": [
+    {"name": "a bad leg", "stat": "stamina", "by": 2},
+    {"name": "a shaking hand", "stat": "ranged_accuracy", "by": 2},
+    {"name": "a weak chest", "stat": "toughness", "by": 2},
+    {"name": "a lost eye", "stat": "awareness", "by": 3},
+    {"name": "shaken nerves", "stat": "grit", "by": 2}
+  ],
+  "sources": {"squad": "Samuel agreed: sergeant, engineer, medic and three others", "difficulties": "Samuel: 'If you can check on him, and keep him from bleeding out, I'd say he is safe. On harder difficulties he may suffer long term injuries or death.' The four steps and every number are assumed", "collapse": "assumed: a roof holds within reach_m of a wall or a standing prop", "surprise": "assumed, after the breaching in the genre: blow a way into a room and the men in it lose their next turn, unless an earlier blast within heard_m warned them"}
+}

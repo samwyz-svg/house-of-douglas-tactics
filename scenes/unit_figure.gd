@@ -16,6 +16,7 @@ const MODELS := {
 	"house_big_man": "res://art/units/house_big_man.glb",
 	"house_rifleman_headless": "res://art/units/house_rifleman_headless.glb",
 	"house_officer_headless": "res://art/units/house_officer_headless.glb",
+	"house_linen_headless": "res://art/units/house_linen_headless.glb",
 	"enemy_spear": "res://art/units/enemy_spear.glb",
 	"enemy_rifle": "res://art/units/enemy_rifle.glb",
 	"enemy_rider": "res://art/units/enemy_rider.glb",
@@ -32,6 +33,16 @@ const HEAD_LIFT := {"house_officer_head": Vector3(0, 0.018, 0.016)}   # clears t
 const HAT := "slouch_hat"
 const HAT_SCALE := Vector3(1.08, 1.05, 1.08)
 const HAT_OFFSET := Vector3(0, 0, -0.005)
+
+## Armoured torsos: each is the whole middle of a man, scarf included, on the same bones
+## as the linen body, which is made without one. Looks only; the rules don't know of them.
+const TORSOS := {
+	"light": "res://art/units/house_torso_light.glb",
+	"medium": "res://art/units/house_torso_medium.glb",
+	"heavy": "res://art/units/house_torso_heavy.glb",
+}
+const LINEN := "house_linen"
+const LINEN_FOR := ["house_rifleman", "house_officer"]      # the builds the linen body can stand in for
 
 ## Weapon model per weapon key. House weapons have no models yet, so the
 ## House carries stand-in rifles (see docs/art/characters.md, asset gaps).
@@ -51,6 +62,7 @@ const WEAPON_MODELS := {
 	"hand_axe": "hand_axe",
 	"thrown_axe": "hand_axe",
 	"lee_enfield": "lee_enfield",
+	"smuggled_repeater": "martini_henry",
 	"muzzle_loader": "remington_rolling_block",
 	"helical_pistol": "helical_pistol",
 	"pistol_50": "pistol_50",
@@ -172,7 +184,14 @@ static func has_head(head: String) -> bool:
 
 ## kind: a key of MODELS. mounted: put the man on a horse.
 ## head: a separate head to wear (see HOUSE_HEADS), or none.
-func setup(kind: String, mounted := false, head := "") -> void:
+## torso: armour to wear (a key of TORSOS), or none for the kind's own coat.
+func setup(kind: String, mounted := false, head := "", torso := "") -> void:
+	if TORSOS.has(torso) and kind in LINEN_FOR:
+		kind = LINEN                # has no head or torso of its own
+		if not has_head(head):
+			head = HOUSE_HEADS[0]
+	else:
+		torso = ""
 	_overlay = StandardMaterial3D.new()
 	_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -193,6 +212,8 @@ func setup(kind: String, mounted := false, head := "") -> void:
 		anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
 	_add_fight_clips(kind)
 	if not own_head:
+		if torso != "":
+			_fit_torso(torso)
 		_fit_head(head)             # before _collect_meshes, so hits and deaths tint it too
 	_collect_meshes(model)
 	anim.animation_finished.connect(_clip_done)
@@ -234,11 +255,11 @@ func _add_fight_clips(kind: String) -> void:
 	anim.add_animation_library("fight", _fight_clips[kind + ":mounted"])
 
 
-func add_mate(kind: String, weapon_key: String, head := "") -> void:
+func add_mate(kind: String, weapon_key: String, head := "", torso := "") -> void:
 	var m := UnitFigure.new()
 	m.position = MATE_SPOTS[mates.size() % MATE_SPOTS.size()]
 	add_child(m)
-	m.setup(kind, false, head)
+	m.setup(kind, false, head, torso)
 	m.hold(weapon_key)
 	m.gun_key = weapon_key
 	mates.append(m)
@@ -255,6 +276,17 @@ func set_men(count: int, dir := Vector3.ZERO) -> void:
 ## The figure of the nth man, or the leader if he is gone.
 func man(n: int) -> UnitFigure:
 	return mates[n - 1] if n > 0 and n <= mates.size() else self
+
+
+## Hangs an armoured torso on this body's skeleton; its bones go by the same names.
+func _fit_torso(torso: String) -> void:
+	var from: Node = _scene(TORSOS[torso]).instantiate()
+	for mi: MeshInstance3D in from.find_children("*", "MeshInstance3D", true, false):
+		mi.owner = null
+		mi.get_parent().remove_child(mi)
+		skel.add_child(mi)
+		mi.skeleton = NodePath("..")
+	from.free()
 
 
 ## Puts a separate head and the slouch hat on the Head bone, upright in the rest pose.
@@ -577,6 +609,24 @@ func _idle_bone(bone_name: String) -> Transform3D:
 	return t
 
 
+## Plain dark working clothes and a bare head, for men who wear nobody's uniform.
+func plain_clothes(colour: Color) -> void:
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var at: Node = mi
+		while at != model and not at is BoneAttachment3D:
+			at = at.get_parent()
+		if at is BoneAttachment3D:
+			if at.get_child_count() > 1 and at.get_child(1).is_ancestor_of(mi):
+				mi.visible = false                     # the hat, see _fit_head
+			continue
+		for k in mi.mesh.get_surface_count():
+			var mat := mi.mesh.surface_get_material(k).duplicate() as StandardMaterial3D
+			if mat != null:
+				mat.albedo_color = colour
+				mi.set_surface_override_material(k, mat)
+
+
 ## Darken the horse's coat (0..1 brightness) so a herd isn't all one bay.
 func tint_horse(v: float) -> void:
 	if horse == null:
@@ -691,6 +741,8 @@ func _process(delta: float) -> void:
 		if _aim_left <= 0.0:
 			_settle(0.25)
 	if _carry != null:
+		_carry.square = _stance != BattleSim.PRONE
+		_carry.kneeling = _crouched
 		_carry.advance(delta, (_aim_left > 0.0 or _stance == BattleSim.PRONE) and not _acting)
 	if _low != null:
 		_low.advance(delta, _stance, _speed if _moving else 0.0)
@@ -1052,7 +1104,14 @@ class ArmCarry:
 	var pitch := 0.0               # of the shot, up from level
 	var kick := 0.0                # recoil, dies away by itself
 	var reload_t := -1.0           # seconds into a reload, or -1
+	var square := true             # straightens his back as he aims; not lying down
 	var _raised := 0.0             # 0 carried, 1 at the shoulder
+	# Aiming: each bone of his back leans this far forward (degrees); the clip curls it far more.
+	const LEAN := {"Spine02": 6.0, "Spine01": 9.0, "Spine": 12.0, "neck": 42.0}
+	const KNEEL_LEAN := {"Spine02": 26.0, "Spine01": 22.0, "Spine": 18.0, "neck": 42.0}
+	const RAISE_M := 0.035         # the stock sits higher on a straight man, up to his cheek
+	var kneeling := false
+	const CHEEK_TILT := 14.0       # the head leans over the stock
 	const RAISE_S := 0.18
 	const LOWER_S := 0.35
 	const RELOAD_S := 1.5
@@ -1076,7 +1135,26 @@ class ArmCarry:
 		var u := Vector3(0, cos(tilt), -sin(tilt))
 		var b := Basis(-d, u, (-d).cross(u))
 		var joint := sk.get_bone_global_pose(sk.find_bone("RightArm")).origin
-		return Transform3D(b.scaled(Vector3.ONE * k), joint + (POCKET - d * kick * 0.045) * k - b * BUTT * k)
+		return Transform3D(b.scaled(Vector3.ONE * k), joint + (POCKET + Vector3(0, RAISE_M if square else 0.0, 0) - d * kick * 0.045) * k - b * BUTT * k)
+
+	## Stands him up behind the rifle: a nearly straight back, and the head down to the stock, eyes level.
+	func _brace(sk: Skeleton3D, w: float) -> void:
+		var chain := LEAN.keys() + ["Head"]
+		for i in LEAN.size():
+			var b := sk.find_bone(chain[i])
+			var now := (sk.get_bone_global_pose(sk.find_bone(chain[i + 1])).origin - sk.get_bone_global_pose(b).origin).normalized()
+			var lean := deg_to_rad((KNEEL_LEAN if kneeling else LEAN)[chain[i]])
+			_swing(sk, b, Quaternion.IDENTITY.slerp(Quaternion(now, Vector3(0, cos(lean), sin(lean))), w))
+		var h := sk.find_bone("Head")
+		var rest := sk.get_bone_global_rest(h).basis.orthonormalized()
+		var g := sk.get_bone_global_pose(h).basis.orthonormalized()
+		var want := Basis(Vector3.BACK, deg_to_rad(CHEEK_TILT)) * Basis(Vector3.RIGHT, -pitch) * rest
+		_swing(sk, h, Quaternion.IDENTITY.slerp((want * g.inverse()).get_rotation_quaternion(), w))
+
+	## Turns a bone by q in skeleton space, about its own origin.
+	func _swing(sk: Skeleton3D, b: int, q: Quaternion) -> void:
+		var up := sk.get_bone_global_pose(sk.get_bone_parent(b)).basis.orthonormalized()
+		sk.set_bone_pose_rotation(b, (up.inverse() * Basis(q) * sk.get_bone_global_pose(b).basis.orthonormalized()).get_rotation_quaternion())
 
 	## Which way the palm faces in the rest pose (skeleton space); flip to fix palms.
 	var palm_rest := Vector3(0, -1, 0)
@@ -1089,6 +1167,8 @@ class ArmCarry:
 		if weight < 1.0:
 			for n in BONES:
 				before[n] = sk.get_bone_pose_rotation(sk.find_bone(n))
+		if square and _raised > 0.0:
+			_brace(sk, smoothstep(0.0, 1.0, _raised) * weight)
 		# The rifle moves with the chest but only follows part of its turn, so a
 		# leaning run doesn't tip the muzzle up.
 		var sp := sk.get_bone_global_pose(sk.find_bone("Spine"))

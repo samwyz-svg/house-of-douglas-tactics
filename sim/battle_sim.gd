@@ -125,6 +125,8 @@ class Unit:
 	var nco := false            # leads a squad
 	var squad := -1             # a team's NCO (unit id), or -1
 	var dressings := 0          # what a medic has left for Patch Up and Save a Life
+	var bleeds := false         # an open wound, in a battle with real wounds
+	var felled_by := ""         # the part that was hit when he went down
 	var saved := 0              # men of his who went down and were bandaged: they will not die
 	var held_back := false      # suppressed at the start of this turn: will not charge
 	var grounded := false       # an enemy lying flat because he is pinned
@@ -250,6 +252,7 @@ var momentum := 0
 var ap_per_turn := 4
 var house_wound_pct := 100              # above 100 the House is hurt worse, in auto battles
 var upgrades: Array = []                # campaign: what the House's guns have been fitted with, see upgrades.json
+var real: Dictionary = {}            # data/realism.json if bullets and wounds are to be real here, else empty
 var _spread_mult := 3.0
 ## Deployment: before the first turn the player may place House units inside
 ## the deployment zone. Only battles with a "deploy" block have this phase.
@@ -296,6 +299,7 @@ func _setup(d: GameData, battle_key: String, map: VoxelGrid) -> void:
 		gun.here = gun.band < 0
 		guns.append(gun)
 	night = b.get("night", {})
+	real = data.realism if b.get("realistic", false) else {}
 	for h in b["house"]:
 		var u := _make_house_unit(data.units[h["unit"]])
 		_grow(u, h.get("stats", data.base_stats(h["unit"])), h.get("skills", []))
@@ -830,6 +834,12 @@ func nco_fates(death_mult := 1.0) -> Dictionary:
 	return out
 
 
+## A mission that settles for itself what becomes of each man says so here: unit id ->
+## {state, injury}, see MineSim. Empty: the campaign decides.
+func own_fates() -> Dictionary:
+	return {}
+
+
 # --- deployment -------------------------------------------------------------------
 
 ## Points for a unit with this many men.
@@ -1191,7 +1201,8 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int, each := 1) -> Array:
 		elif aims[r % aims.size()].active():
 			aimed = aims[r % aims.size()]
 		for res in _fire_round(u, aimed, r, rng, true, caught, shots[i]["man"]):
-			events.append({"t": "shot", "id": u.id, "target": target.id, "round": shot_counter, "man": shots[i]["man"], "weapon": e["key"], "from": res["from"], "to": res["end"]})
+			var path: Array = res.get("path", [res["from"], res["end"]])
+			events.append({"t": "shot", "id": u.id, "target": target.id, "round": shot_counter, "man": shots[i]["man"], "weapon": e["key"], "from": res["from"], "to": path[1], "path": path})
 			ends.append(res["end"])
 			destroyed.append_array(res["voxels"])
 			for h in res["hits"]:
@@ -1205,11 +1216,14 @@ func _fire(u: Unit, target: Unit, aims: Array, points: int, each := 1) -> Array:
 					if not caught.erase(victim.id):
 						continue        # one wound at most, however many rounds or pellets
 					events.append({"t": "log", "text": "%s is hit by %s's fire!" % [victim.name, u.name]})
+				if res.get("skipped", []).has(victim.id):
+					events.append({"t": "log", "text": "The round skipped off and hit %s." % victim.name})
 				if victim == target:
 					hits_on_target += 1
 				events.append_array(_wound(victim, _bullet_wound(e, h, victim), u, h[2]))
 			if not e["w"].get("silent", false):
-				events.append_array(_suppress_along(u.side, res["from"], res["end"], points))
+				for n in path.size() - 1:
+					events.append_array(_suppress_along(u.side, path[n], path[n + 1], points if n == 0 else points / 2))
 			if e["w"].has("blast"):
 				events.append_array(_explode(res["end"], e["w"]["blast"], u))
 	u.wi = lead
@@ -1331,10 +1345,12 @@ func end_turn() -> Array:
 		return []
 	var events: Array = [{"t": "log", "text": "-- Enemy turn %d --" % turn}]
 	_rest()
+	events.append_array(_bleed(HOUSE))
 	_start_turn(ENEMY)
 	events.append_array(wake_bands())
 	events.append_array(_bring_in_waves())
 	events.append_array(EnemyAI.new(self).run())
+	events.append_array(_bleed(ENEMY))
 	events.append_array(_panic_from_enemies())
 	if herd_panicked and not living(NEUTRAL).is_empty():
 		events.append_array(EnemyAI.new(self).stampede())
@@ -1690,7 +1706,9 @@ func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bo
 		var d := dir
 		if pellets > 1:
 			d = _jitter(dir, float(ammo.get("pattern_m_at_10m", 0.6)) * 0.5 / 10.0, rng)
-		var res := bal.trace(origin, d, energy, max_m, bodies, apply, int(ammo.get("bore_pct", 100)))
+		var bore := int(ammo.get("bore_pct", 100))
+		var res := bal.trace(origin, d, energy, max_m, bodies, apply, bore) if real.is_empty() else bal.trace_real(origin, d, energy, max_m, bodies, apply, rng, real["bullets"],
+			float(ammo.get("half_energy_m", w.get("half_energy_m", real["bullets"]["half_energy_m"]))), bore)
 		res["from"] = origin
 		out.append(res)
 	return out
@@ -1749,8 +1767,9 @@ func _jitter(dir: Vector3, radius: float, rng: SimRng) -> Vector3:
 func _comrades_caught(u: Unit, target: Unit, rng: SimRng) -> Dictionary:
 	var out := {}
 	var reach := distance_m(u, target) if stops_in_first(u) else INF
+	var pct := int(data.rule("friendly_fire_pct") if real.is_empty() else real["bullets"]["friendly_fire_pct"])
 	for x in living(u.side):
-		if x != u and rng.range_int(100) < int(data.rule("friendly_fire_pct")) and not _beside(u, x) and distance_m(u, x) < reach and not _over(u, x):
+		if x != u and rng.range_int(100) < pct and not _beside(u, x) and distance_m(u, x) < reach and not _over(u, x):
 			out[x.id] = true
 	return out
 
@@ -1798,6 +1817,8 @@ func _bullet_wound(e: Dictionary, hit: Array, victim: Unit) -> int:
 		if ammo.has("wound_per_pellet"):          # too light for the usual least wound
 			return part_wound(victim, int(ammo["wound_per_pellet"] * hit[3]), hit[2], 1)
 		dmg = int(data.rule("wound_per_pellet") * hit[3])
+	elif not real.is_empty():
+		dmg = int((float(real["wounds"]["base"]) + minf(hit[1], 150) * float(data.rule("wound_energy_factor"))) * hit[3])
 	else:
 		dmg = int(minf(hit[1], 150) * float(data.rule("wound_energy_factor"))) + int(w.get("wound_bonus", 0) * hit[3])
 	return part_wound(victim, dmg, hit[2], int(data.rule("min_wound")))
@@ -1806,8 +1827,32 @@ func _bullet_wound(e: Dictionary, hit: Array, victim: Unit) -> int:
 ## A wound of this much to one part of him: more to the head, less to a limb, and less
 ## whatever he wears there. Never under least. limb_pct: for a blade that cuts deep.
 func part_wound(victim: Unit, dmg: int, part: String, least: int, limb_pct := 0) -> int:
-	var pct := limb_pct if limb_pct > 0 and part in ["arm", "leg"] else int(data.rule("body_parts")[part]["wound_pct"])
+	var pct := limb_pct if limb_pct > 0 and part in ["arm", "leg"] else int(_part_rules()[part]["wound_pct"])
 	return maxi(least, dmg * pct / 100 - int(victim.armour.get(part, 0)))
+
+
+func _part_rules() -> Dictionary:
+	return data.rule("body_parts") if real.is_empty() else real["wounds"]["parts"]
+
+
+## Real wounds go on bleeding. Whoever has a moment to himself ties his off.
+func _bleed(side: int) -> Array:
+	var ev: Array = []
+	if real.is_empty():
+		return ev
+	for u in living(side):
+		if not u.bleeds or not u.active():
+			continue
+		var foes := living(ENEMY if side == HOUSE else HOUSE)
+		if (side == ENEMY or u.ap >= 2) and not foes.any(func(e): return can_see(u, e)):
+			u.bleeds = false
+			if side == HOUSE:
+				ev.append({"t": "log", "text": "%s ties off his wound." % u.name})
+			continue
+		ev.append_array(_wound(u, int(real["wounds"]["bleed_hp"]) * maxi(1, u.hurt_arms + u.hurt_legs), u).filter(func(e): return e["t"] != "hit"))
+		if side == HOUSE and u.alive:
+			ev.append({"t": "log", "text": "%s is losing blood." % u.name})
+	return ev
 
 
 ## Took cover, and the cover is on the side another unit would shoot from.
@@ -2331,6 +2376,7 @@ func _patch(by: Unit, x: Unit, most: int) -> Array:
 	if x.hp_max == x.hp_per_man or most >= x.hp_max:      # a man by himself, or everyone
 		x.hurt_arms = 0
 		x.hurt_legs = 0
+		x.bleeds = false
 	else:                                               # one man's wounds bound up
 		x.hurt_arms = maxi(0, x.hurt_arms - 1)
 		x.hurt_legs = maxi(0, x.hurt_legs - 1)
@@ -2510,6 +2556,10 @@ func _wound(victim: Unit, dmg: int, by: Unit, part := "") -> Array:
 		victim.hurt_arms = mini(up, victim.hurt_arms + 1)
 	elif part in ["leg", "horse"]:
 		victim.hurt_legs = mini(up, victim.hurt_legs + 1)
+	if fell == 0 and part in ["arm", "leg", "horse", "body", "head"]:
+		victim.bleeds = not real.is_empty()
+	if part != "" or by != victim:           # by himself: he is losing blood from the last one
+		victim.felled_by = part if part != "" else "body"
 	victim.aimed = false
 	if victim.side == HOUSE:
 		_update_radius(victim)
@@ -2539,6 +2589,8 @@ func wound_words(u: Unit) -> PackedStringArray:
 	for w in [[u.hurt_arms, "arm"], [u.hurt_legs, "horse" if u.kind == "riders" else "leg"]]:
 		if w[0] > 0:
 			out.append("%s hurt" % w[1] if u.members == 1 else "%d %s%s hurt" % [w[0], w[1], "" if w[0] == 1 else "s"])
+	if u.bleeds:
+		out.append("bleeding")
 	return out
 
 

@@ -14,6 +14,8 @@ var mat: PackedByteArray
 var hp: PackedInt32Array
 var durability_by_mat: PackedInt32Array
 var dirty_chunks: Dictionary = {}   # Vector3i chunk coord -> true
+var keep_lost := false              # a mine has to know what no longer holds up its roof
+var lost: Array[Vector4i] = []      # x, y, z and material of each voxel destroyed since it was last emptied
 
 
 func _init(size_x: int, size_y: int, size_z: int, chunk_size: int, materials: Array) -> void:
@@ -89,6 +91,8 @@ func damage(x: int, y: int, z: int, amount: int) -> bool:
 		return false
 	hp[i] -= amount
 	if hp[i] <= 0:
+		if keep_lost:
+			lost.append(Vector4i(x, y, z, mat[i]))
 		mat[i] = AIR
 		hp[i] = 0
 		_mark_dirty(x, y, z)

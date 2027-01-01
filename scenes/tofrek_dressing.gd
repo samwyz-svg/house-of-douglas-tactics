@@ -919,6 +919,17 @@ func _add_prop(kind: String, xf: Transform3D, support: Variant = null) -> void:
 	p["items"].append([xf * local, support])
 
 
+## The ground each prop takes up (Rect2 in metres), for whoever should walk round it. Twigs do not count.
+func prop_ground() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for p in _props.values():
+		for item in (p["items"] if p["mesh"] != null else []):
+			var box: AABB = item[0] * p["mesh"].get_aabb()
+			if box.size.y > 0.12:
+				out.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z))
+	return out
+
+
 func _flush_props() -> void:
 	var total := 0
 	for kind in _props:
