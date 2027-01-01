@@ -100,6 +100,8 @@ func _ready() -> void:
 	dressing.name = "Dressing"
 	add_child(dressing)
 	dressing.build(grid, data, world, layout)
+	dressing.people = func() -> Array:
+		return [] if sim == null else sim.units.filter(func(u): return u.active() and not u.hidden).map(func(u): return u.cell)
 	var dogs := Dogs.new()
 	dogs.name = "Dogs"
 	add_child(dogs)

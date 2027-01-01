@@ -51,6 +51,9 @@ static func _cells(s: BattleSim, r: Rect2i) -> Array:
 static func _wanted(s: BattleSim, u: BattleSim.Unit, kind: String) -> Array:
 	match kind:
 		"fetch":
+			var bound := s.units.filter(func(x): return x.active() and x.bound)
+			if not bound.is_empty():
+				return _cells(s, Rect2i(bound[0].cell - Vector2i.ONE, Vector2i(3, 3)))
 			return _cells(s, s.goal.exit.grow(16))
 		"sack":                                                  # half of them to the pen, half to the stores
 			var held := s.units.filter(func(x): return x.active() and x.bound)

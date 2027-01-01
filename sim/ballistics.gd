@@ -27,6 +27,7 @@ var g: VoxelGrid
 var parts: Dictionary              # body_parts in rules.json
 var voxel_m := 0.5
 var resistance: PackedInt32Array
+var bored: PackedByteArray           # materials a hard dart goes through more easily
 var no_bullet_damage: PackedByteArray   # materials bullets cannot chip (earth)
 var blocks_sight: PackedByteArray
 
@@ -36,10 +37,12 @@ func _init(grid: VoxelGrid, data: GameData) -> void:
 	parts = data.rule("body_parts")
 	voxel_m = float(data.rule("voxel_size_mm")) / 1000.0
 	resistance.resize(data.materials.size())
+	bored.resize(data.materials.size())
 	no_bullet_damage.resize(data.materials.size())
 	blocks_sight.resize(data.materials.size())
 	for m in data.materials:
 		resistance[int(m["id"])] = int(m["resistance"])
+		bored[int(m["id"])] = 1 if bool(m.get("bored", false)) else 0
 		no_bullet_damage[int(m["id"])] = 1 if m["key"] == "earth" else 0
 		blocks_sight[int(m["id"])] = 1 if (int(m["resistance"]) >= SIGHT_BLOCK_RESISTANCE or bool(m.get("blocks_sight", false))) else 0
 
@@ -109,7 +112,8 @@ static func _shielded(d: Vector3, up: float, aside: float, height: float, shape:
 ## Returns {end: Vector3, hits: [[id, energy, part, share]], voxels: [Vector3i destroyed],
 ## energy_left: int}. energy = what is left when it reaches him, share = how much of it got
 ## through his shield (1.0 without one). part is "shield" if that stopped it. With apply = false nothing is damaged (used for hit chance).
-func trace(origin: Vector3, dir: Vector3, energy: int, max_m: float, bodies: Array, apply: bool) -> Dictionary:
+## bore_pct: how much of the usual energy it loses in a wall that can be bored.
+func trace(origin: Vector3, dir: Vector3, energy: int, max_m: float, bodies: Array, apply: bool, bore_pct := 100) -> Dictionary:
 	var d := dir.normalized()
 	var body_hits: Array = []
 	for b in bodies:
@@ -149,7 +153,7 @@ func trace(origin: Vector3, dir: Vector3, energy: int, max_m: float, bodies: Arr
 			if m != VoxelGrid.AIR:
 				var r: int = resistance[m]
 				var absorbed := mini(r, energy)
-				energy -= absorbed
+				energy -= mini(r * bore_pct / 100, energy) if bored[m] == 1 else absorbed
 				if apply and no_bullet_damage[m] == 0:
 					if g.damage(p.x, p.y, p.z, maxi(1, absorbed / 2)):
 						destroyed.append(p)

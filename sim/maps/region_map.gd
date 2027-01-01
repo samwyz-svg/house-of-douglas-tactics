@@ -43,7 +43,7 @@ var _village: VillageEdgeMap     # lends its houses, wells and sandbags
 ##              (stacks, wagons, trucks and parapets in voxels)
 ##   houses, water, household, huts, shelters, bunkhouse, homestead, dogs: may be absent; for the plants and the dressing
 ## site: the kind of place wanted; "" = whichever of the region's own the seed gives.
-## "fort", "depot" and the places of data/kit_places.json are only built when asked for; MissionMap.SITES are maps on which
+## "fort" and "depot" are only built when asked for; the places of data/kit_places.json with "regions" turn up by themselves too; MissionMap.SITES are maps on which
 ## the House attacks.
 static func build(data: GameData, seed_value: int, region := "sudan", site := "") -> Dictionary:
 	var sites: Array = data.skirmish["regions"][region]["sites"]
@@ -100,7 +100,7 @@ func _build(sites: Array, site: String) -> void:
 			_depot()
 		_:
 			if _data.kit_places["places"].has(layout["site"]):
-				_kit_place()
+				_kit_place(layout["site"])
 	if layout["site"] != "fort" and not layout.has("kit"):
 		_parapets()
 	_field()
@@ -294,22 +294,23 @@ func _fort() -> void:
 
 
 ## A place put together from the building kits, on level ground in the middle of the camp.
-func _kit_place() -> void:
+## Builds a place of data/kit_places.json round the centre; the House camps in it if stay.
+func _kit_place(key: String, stay := true) -> void:
 	var mid := centre * 2
 	var all := Rect2i(mid, Vector2i.ZERO)
-	for entry in _data.kit_places["places"][layout["site"]]["pieces"]:
+	for entry in _data.kit_places["places"][key]["pieces"]:
 		var r := KitPlaces.box(_data, entry)
 		all = all.merge(Rect2i(r.position + mid, r.size))
 	all = all.grow(4).intersection(Rect2i(0, 0, g.sx, g.sz))
 	g.fill_box(all.position.x, GROUND, all.position.y, all.end.x - 1, g.sy - 1, all.end.y - 1, VoxelGrid.AIR)
 	g.fill_box(all.position.x, 0, all.position.y, all.end.x - 1, GROUND - 1, all.end.y - 1, m["earth"])
 	_taken.append(Rect2i(all.position / 2, all.size / 2 + Vector2i.ONE))
-	var hold: Array = _data.kit_places["places"][layout["site"]].get("hold", [])     # where the House stands, in voxels from the middle
+	var hold: Array = _data.kit_places["places"][key].get("hold", []) if stay else []     # where the House stands, in voxels from the middle
 	if not hold.is_empty():
 		camp = Rect2i(centre + Vector2i(int(hold[0]), int(hold[1])) / 2, Vector2i(int(hold[2]) - int(hold[0]), int(hold[3]) - int(hold[1])) / 2)
 		layout["camp"] = [camp.position.x, camp.position.y, camp.end.x - 1, camp.end.y - 1]
 	layout["middle"] = centre
-	layout["kit"] = KitPlaces.stamp(g, m, _data, layout["site"], mid, GROUND)
+	layout["kit"] = KitPlaces.stamp(g, m, _data, key, mid, GROUND)
 
 
 ## An opening in the fort's wall, long voxels wide, with the ditch filled in front of it.

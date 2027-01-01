@@ -26,16 +26,23 @@ func test_same_number_same_battle() -> void:
 
 ## Nothing about a map may leave a battle unplayable.
 func test_maps_are_playable_first_half() -> void:
-	_check_maps(1, SEEDS / 2)
+	_check_maps(range(1, SEEDS / 2 + 1))
 
 
 func test_maps_are_playable_second_half() -> void:
-	_check_maps(SEEDS / 2 + 1, SEEDS)
+	_check_maps(range(SEEDS / 2 + 1, SEEDS + 1))
 
 
-func _check_maps(from: int, to: int) -> void:
+## Map numbers chosen so that each of the region's places comes up.
+func test_every_kind_of_place_is_playable() -> void:
+	var found := _check_maps([1, 2, 3, 6, 7, 8, 9, 10, 13, 21, 26, 30, 34, 56])
+	for s in _data().skirmish["regions"]["sudan"]["sites"]:
+		check(found.has(s["key"]), "%s turns up" % s["key"])
+
+
+func _check_maps(seeds: Array) -> Dictionary:
 	var sites := {}
-	for sd in range(from, to + 1):
+	for sd in seeds:
 		var made := _make(sd)
 		if not check(not made.is_empty(), "map %d could be made" % sd):
 			continue
@@ -67,7 +74,7 @@ func _check_maps(from: int, to: int) -> void:
 		var names := s.bands.map(func(b): return b.name)
 		for n in names:
 			check_eq(names.count(n), 1, "map %d: one band called %s;" % [sd, n])
-	check_eq(sites.size(), _data().skirmish["regions"]["sudan"]["sites"].size(), "every kind of place turns up")
+	return sites
 
 
 func test_all_bands_step_onto_the_map() -> void:

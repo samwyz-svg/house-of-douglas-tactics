@@ -49,6 +49,8 @@ var ground_mat: ShaderMaterial
 var _noise := FastNoiseLite.new()
 var _props: Dictionary = {}        # name -> {mesh, xf, items: [[Transform3D, support Vector3i or null]], mmi}
 var _homesteads := []              # [model, its voxels]
+var _roofs := []                   # [the part of a house above its room, the cells of the room]
+var people := Callable()           # gives the cells where somebody stands; the roof over him is lifted away
 var _rng := RandomNumberGenerator.new()
 
 
@@ -806,6 +808,17 @@ func _homestead(h: Dictionary) -> void:
 	model.rotation.y = h["turn"] * PI * 0.5
 	add_child(model)
 	_homesteads.append([model, voxels])
+	var room: Rect2i = h.get("room", Rect2i())
+	if room.size.x > 0:
+		_roofs.append([model.find_child("top", true, false), Rect2i(room.position / 2, room.size / 2)])
+
+
+func _process(_delta: float) -> void:
+	if _roofs.is_empty() or not people.is_valid():
+		return
+	var cells: Array = people.call()
+	for r in _roofs:
+		r[0].visible = not cells.any(func(c): return r[1].has_point(c))
 
 
 ## Sandbags (prop model) laid along the top of a sandbag voxel line.

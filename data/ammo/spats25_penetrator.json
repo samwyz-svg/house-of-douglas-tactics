@@ -1,0 +1,2 @@
+{"key": "spats25_penetrator", "name": "Spats-25 penetrator", "energy": 160, "projectiles": 1, "bore_pct": 35, "effective_range_m": 100, "round_weight_kg": 0.1,
+ "sources": {"idea": "Samuel, 1 Jan 2027: a penetrator round for the Spats, to get at what is inside buildings", "energy": "assumed: a bit above the slug", "bore_pct": "assumed: a hard dart loses about a third of what a bullet does in mud brick, coral stone and timber (materials marked bored); earth, sandbags and iron stop it like anything else", "round_weight_kg": "assumed"}}

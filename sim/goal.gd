@@ -112,7 +112,7 @@ func after_house(u: BattleSim.Unit) -> Array:
 				ev.append_array(_mark(n))
 	if u.active() and u.fights():
 		for x in _people():
-			if x.active() and x.bound and Vector2(x.cell - u.cell).length() <= FREE_M:
+			if x.active() and x.bound and Vector2(x.cell - u.cell).length() <= FREE_M and sim.bal.clear_line(sim.eye(u), sim.aim_point(x)):     # not through a wall
 				x.bound = false
 				ev.append({"t": "freed", "id": x.id})
 				ev.append({"t": "log", "text": "%s is free." % x.name})

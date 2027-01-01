@@ -15,7 +15,7 @@
       "specialty": "Close fighting", "about": "Royal Engineers, once. Carries his own Spats and stands where the hedge is thin.",
       "stats": {"ranged_accuracy": 11, "ranged_defense": 12, "melee_accuracy": 16, "melee_defense": 14, "toughness": 17, "stamina": 13, "grit": 16, "stealth": 8, "awareness": 10, "leadership": 13},
       "leads": {"units": ["spats_team"], "reload_ap": -1, "melee_mult": 0.7, "text": "Spats teams reload for 1 AP less and take a third less harm hand to hand."},
-      "members": [{"role": "nco", "weapon": "spats_25a", "armour": "buff_coat", "sidearm": "helical_pistol", "ammo": ["spats25_canister", "spats25_slug"]}], "abilities": ["overwatch", "stopping_blast", "point_blank", "take_cover"], "heroic": "grand_slam"},
+      "members": [{"role": "nco", "weapon": "spats_25a", "armour": "buff_coat", "sidearm": "helical_pistol", "ammo": ["spats25_canister", "spats25_slug"]}], "abilities": ["overwatch", "stopping_blast", "penetrator", "point_blank", "take_cover"], "heroic": "grand_slam"},
     {"key": "nco_lavalley", "name": "Sgt Lavalley", "kind": "hero", "nco": true, "cost": 20, "nerve": 18, "head": "house_head_08", "color": "#7fcf8d",
       "specialty": "Scouts", "about": "Moses Lavalley leads the Ottawa Scouts. Picks the ground before anyone else has seen it.",
       "stats": {"ranged_accuracy": 13, "ranged_defense": 13, "melee_accuracy": 13, "melee_defense": 11, "toughness": 10, "stamina": 15, "grit": 12, "stealth": 17, "awareness": 15, "leadership": 11},

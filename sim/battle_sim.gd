@@ -1690,7 +1690,7 @@ func _fire_round(u: Unit, target: Unit, round_index: int, rng: SimRng, apply: bo
 		var d := dir
 		if pellets > 1:
 			d = _jitter(dir, float(ammo.get("pattern_m_at_10m", 0.6)) * 0.5 / 10.0, rng)
-		var res := bal.trace(origin, d, energy, max_m, bodies, apply)
+		var res := bal.trace(origin, d, energy, max_m, bodies, apply, int(ammo.get("bore_pct", 100)))
 		res["from"] = origin
 		out.append(res)
 	return out
@@ -2143,7 +2143,9 @@ func ability_target_problem(u: Unit, key: String, target: Unit) -> String:
 		return "nobody there needs saving"
 	if key == "ammunition_up" and target.weapons.all(func(e): return e["mag"] >= e["mag_max"]):
 		return "already loaded"
-	if a["target"] == "enemy" and not can_see(u, target):
+	if a["target"] == "enemy" and target.hidden:
+		return "nobody can see him"
+	if a["target"] == "enemy" and not a.get("unseen", false) and not can_see(u, target):
 		return "no clear sight"
 	return ""
 
@@ -2239,7 +2241,7 @@ func use_ability(u: Unit, key: String, target: Unit = null) -> Array:
 			var front := _in_front(u, target, float(a["range_m"]), float(a["half_angle_deg"]))
 			ev.append_array(_fire(u, target, [target], 1))
 			_pin_all(front, ev)
-		"birdshot":
+		"birdshot", "penetrator":
 			var gun: Dictionary = u.weapon()
 			var usual: Dictionary = gun["ammo"]
 			gun["ammo"] = data.ammo[a["ammo"]]

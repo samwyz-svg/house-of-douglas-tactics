@@ -92,6 +92,10 @@ func _load() -> void:
 	skirmish = _read_json(DATA_DIR + "/skirmish.json")
 	kit = _read_json(DATA_DIR + "/kit.json")
 	kit_places = _read_json(DATA_DIR + "/kit_places.json")
+	for key in kit_places["places"]:                  # those that turn up by themselves among a region's own places
+		var place: Dictionary = kit_places["places"][key]
+		for region in place.get("regions", []):
+			skirmish["regions"][region]["sites"].append({"key": key, "name": place["name"], "text": place["text"]})
 	missions = _read_json(DATA_DIR + "/missions.json")
 	campaign = _read_json(DATA_DIR + "/campaign.json")
 	contracts = _read_json(DATA_DIR + "/contracts.json")
