@@ -45,6 +45,35 @@ def best(a,b,rg):
 K={'gunbelt':belt('GunbeltHolster1600Remesh',gb,2,BIG,.006),'bandolier':belt('LeatherBandolier1600Remesh',bd,4,BIG,.010)}
 hd=P[(wh>.6)]; print('head',hd.min(0),hd.max(0))
 M=G('gear/OldStetson1600Remesh.glb').mesh(); hp=M['POSITION']*np.array([.215,.215,.215]); hp=hp+[0,1.735,hd[:,2].mean()+.0]; Xh=np.zeros((len(hp),len(JN)));Xh[:,headi]=1; K['hat']=dict(M=M,P=hp,W=Xh)
+
+RW=U+'raw/items/'
+def extra(f,fn,it,eps,far,cap,ok,sk,tint=None,layer=None):
+    M=G(RW+f+'.glb').mesh(); u,inv,F,E,A=weld(M); T=fn(u); ly=layer or BIG
+    for _ in range(it): T=push(T,A,ly,eps,6,None,far,cap)
+    if tint is not None: a=np.asarray(M['base'].convert('RGB')).astype(float); g=a.mean(2,keepdims=True); M['base']=Image.fromarray(np.clip((a*.45+g*.55)*tint,0,255).astype(np.uint8))
+    ix=np.where(ok)[0]; d_,i=cKDTree(P[ix]).query(T,k=12); q=1/(d_+.01); q/=q.sum(1)[:,None]; X=smooth(A,np.einsum('nk,nkj->nj',q,SW[ix][i]),sk); X/=X.sum(1)[:,None]
+    return dict(M=M,P=T[inv],W=X[inv])
+def pon(u): return np.c_[u[:,0]*.46,1.50+(u[:,1]-u[:,1].max())*.44,u[:,2]*.62-.02]
+K['poncho']=extra('poncho',pon,8,.030,.25,.16,wh<.2,25)
+_W=K['poncho']['W'].copy(); _sp=JN.index('Spine02')
+for _n,_j in enumerate(JN):
+    _keep={'LeftArm':.35,'RightArm':.35,'LeftForeArm':0,'RightForeArm':0,'LeftHand':0,'RightHand':0,'LeftUpLeg':.3,'RightUpLeg':.3,'LeftLeg':0,'RightLeg':0}.get(_j)
+    if _keep is not None: _W[:,_sp]+=_W[:,_n]*(1-_keep); _W[:,_n]*=_keep
+K['poncho']['W']=_W
+_pp=K['poncho']['P']; _pt=cKDTree(_pp)
+def _cov(Q):
+    o=np.zeros(len(Q),bool)
+    for i,nb in enumerate(_pt.query_ball_point(Q,.12)):
+        if nb: d=_pp[nb]-Q[i]; o[i]=(np.linalg.norm(d,axis=1).min()<.09)&((d[:,1]<-.05).sum()>1)&(1.06<Q[i,1]<1.47)
+    return o
+_d=D['canvas']; _c=_cov(_d['P']); _f=np.asarray(_d['M']['F']).reshape(-1,3); _f=_f[~_c[_f].all(1)]; print('sleeves left',len(_f))
+K['coat_poncho']=dict(M=dict(_d['M'],F=_f),P=_d['P'],W=_d['W'])
+K['scarf']=extra('scarf_yellow_knot',lambda u:np.c_[u[:,0]*.165,1.545+(u[:,1]-u[:,1].max())*.15,u[:,2]*.15-.005],4,.012,.1,.08,(wa<.2)&(P[:,1]>1.2)&(P[:,1]<1.56),6,np.array([.80,.72,.62]))
+def hatx(f,s,y,tint=None):
+    M=G(RW+f+'.glb').mesh(); 
+    if tint: a=np.asarray(M['orm'].convert('RGB')).copy(); a[...,1]=np.maximum(a[...,1],225); M['orm']=Image.fromarray(a); b=np.asarray(M['base'].convert('RGB')).astype(float); M['base']=Image.fromarray(np.clip(b*tint,0,255).astype(np.uint8))
+    return dict(M=M,P=M['POSITION']*np.array(s)+[0,y,hd[:,2].mean()],W=np.repeat(Xh[:1],len(M['POSITION']),0))
+K['hat_feather']=hatx('hat_feathered',(.215,.215,.215),1.735,[1,1,1]); K['hat_battered']=hatx('hat_battered',(.235,.215,.205),1.72,[.62,.85,.72]); K['hat_sombrero']=hatx('hat_sombrero',(.27,.25,.27),1.72)
 # ---- clips
 def rig(g):
     j=g.j; N=[x.get('name') for x in j['nodes']]; joints=[N[i] for i in j['skins'][0]['joints']]; par={N[c]:N[p] for c,p in g.par.items()}; order=[]
@@ -143,7 +172,6 @@ o.anim('Idle',ret(S0['an']['Idle'],S0)); o.anim('Walk',nat(w_)); o.anim('Run',na
 c=Out(); c.skel(); c.mesh('clips',np.array([[0,0,0],[.001,0,0],[0,.001,0]]),np.zeros((3,2)),np.eye(len(JN))[[JN.index('Hips')]*3],np.array([[0,1,2]]),0); c.j['meshes'][0]['primitives'][0].pop('material')
 for n,ch in S1['an'].items(): c.anim(n,ret(ch,S1))
 c.save(U+'clips/texan.glb')
-for n,k,wr,L in(('BrowningM1893Shotgun3000Remesh','pump_1893',(.42,.13),1.20),('CoachShotgun1880s3000Remesh','coach_gun',(.40,.15),1.02),('Springfield1873Carbine3000Remesh','springfield_carbine',(.38,.14),1.05),('Winchester1873Rifle3000Remesh','winchester_1873',(.40,.11),1.08)):
-    g=G(f'gear/{n}.glb'); s=L/1.903; g.j['nodes'][0].update(scale=[s]*3,translation=[.30-wr[0]*s,.03-wr[1]*s,0]); b=json.dumps(g.j,separators=(',',':')).encode(); b+=b' '*(-len(b)%4); open(U+k+'.glb','wb').write(struct.pack('<III',0x46546C67,2,28+len(b)+len(g.b))+struct.pack('<II',len(b),0x4E4F534A)+b+struct.pack('<II',len(g.b),0x4E4942)+g.b)
-def full(k,v): d=D[k]; return splat([dict(B,F=dressed(d)),dict(d['M'],POSITION=d['P'])]+[dict(x['M'],POSITION=x['P']) for x in K.values()],v,520,.7,1.95,.5)
-im=[row([full(k,v) for v in 'fbl']) for k in D]; a=row(im[:2]);b=row(im[2:]);q=Image.new('RGB',(a.width,1040));q.paste(a,(0,0));q.paste(b,(0,520));q.resize((1870,int(1040*1870/a.width))).save('k.png')
+def full(k,v,w): d=D[k]; return splat([dict(B,F=dressed(d))]+([] if 'poncho' in w else [dict(d['M'],POSITION=d['P'])])+[dict(K[x]['M'],POSITION=K[x]['P']) for x in w],v,600,-.03,1.95,.5)
+a=row([full('canvas',v,('coat_poncho','poncho','gunbelt','hat_sombrero')) for v in 'fbl']);b=row([full('blue',v,('scarf','gunbelt','hat_feather')) for v in 'fbl']);c=row([full('khaki',v,('scarf','gunbelt','hat_battered')) for v in 'fb'])
+q=Image.new('RGB',(a.width+c.width,1200));q.paste(a,(0,0));q.paste(b,(0,600));q.paste(c,(a.width,0));q.save('k.png')

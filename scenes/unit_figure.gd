@@ -31,6 +31,9 @@ const MODELS := {
 const TEXAN_COATS := ["khaki", "canvas", "blue", "tunic98"]
 ## Height of the forend's middle where the left hand holds it, for guns unlike the rifles.
 const FOREND_Y := {"pump_1893": 0.055, "coach_gun": 0.055, "springfield_carbine": 0.045, "winchester_1873": 0.048}
+## The mercenaries an art test puts in place of the House, in turn by team.
+const MERCS := ["texan", "texan_two", "house_man"]
+const TEXAN_HATS := ["hat", "hat_feather", "hat_battered", "hat_sombrero"]
 const TEXAN_GUNS := ["winchester_1873", "springfield_carbine", "coach_gun", "pump_1893"]
 
 ## Swappable House heads: separate pieces in metres, origin at the Head bone,
@@ -159,6 +162,7 @@ var _carry: ArmCarry = null
 var _pistol: OffHandArm = null            # in the left hand
 var pistol_key := ""
 var own_gun := ""                         # a Texan's long gun, shown instead of the stand-in rifle
+var figure_kind := ""                    # the body asked for in setup
 var team_no := 0                          # so that teams do not dress alike
 var gun_key := ""                         # what a mate carries when nothing else is in his hands
 var _back_shield: Node3D = null           # a scout's shield when it is slung
@@ -186,6 +190,7 @@ static func has_head(head: String) -> bool:
 ## kind: a key of MODELS. mounted: put the man on a horse.
 ## head: a separate head to wear (see HOUSE_HEADS), or none.
 func setup(kind: String, mounted := false, head := "") -> void:
+	figure_kind = kind
 	_overlay = StandardMaterial3D.new()
 	_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -250,14 +255,29 @@ func _add_fight_clips(kind: String) -> void:
 ## Texans only: his coat, his own long gun, and whether he wears a bandolier.
 func dress(n: int) -> void:
 	team_no = n
-	var coat: String = TEXAN_COATS[n % TEXAN_COATS.size()]
-	own_gun = TEXAN_GUNS[(n + n / TEXAN_COATS.size()) % TEXAN_GUNS.size()]
+	var shown := {}                         # piece name -> worn; pieces not named are always worn
+	match figure_kind:
+		"texan":
+			var coat: String = TEXAN_COATS[n % TEXAN_COATS.size()]
+			own_gun = TEXAN_GUNS[(n + n / TEXAN_COATS.size()) % TEXAN_GUNS.size()]
+			var poncho := coat == "canvas" and n % 8 < 4
+			var hat: String = TEXAN_HATS[n % TEXAN_HATS.size()]
+			for c in TEXAN_COATS:
+				shown["body_" + c] = c == coat
+				shown["coat_" + c] = c == coat and not poncho
+			for h in TEXAN_HATS:
+				shown[h] = h == hat
+			shown["poncho"] = poncho
+			shown["coat_poncho"] = poncho
+			shown["scarf"] = not poncho and n % 2 == 0
+			shown["bandolier"] = not poncho and n % 3 != 1
+		"texan_two":
+			own_gun = TEXAN_GUNS[(n + 1) % TEXAN_GUNS.size()]
+		"house_man":
+			shown["pack"] = n % 2 == 0
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		var what := str(mi.name)
-		if what.begins_with("body_") or what.begins_with("coat_"):
-			mi.visible = what.ends_with("_" + coat)
-		elif what == "bandolier":
-			mi.visible = n % 3 != 1
+		if shown.has(str(mi.name)):
+			mi.visible = shown[str(mi.name)]
 
 
 func add_mate(kind: String, weapon_key: String, head := "") -> void:
@@ -265,7 +285,7 @@ func add_mate(kind: String, weapon_key: String, head := "") -> void:
 	m.position = MATE_SPOTS[mates.size() % MATE_SPOTS.size()]
 	add_child(m)
 	m.setup(kind, false, head)
-	if kind == "texan":
+	if kind in MERCS:
 		m.dress(team_no + mates.size() + 1)
 	m.hold(weapon_key)
 	m.gun_key = weapon_key

@@ -2,7 +2,7 @@
 ##   godot --path . --rendering-driver opengl3 --script res://tools/texan_shots.gd -- out_dir
 extends SceneTree
 
-const WHO := ["house_man", "texan_two", "house_man", "texan_two", "texan"]
+const WHO := ["texan", "texan", "texan", "texan_two", "house_man"]
 
 
 func _init() -> void:
@@ -31,7 +31,7 @@ func _init() -> void:
 			w.add_child(f)
 			f.position = Vector3(-2.6 + i * 1.3, 0, 0)
 			f.setup(WHO[i])
-			f.dress(i)
+			f.dress([1, 2, 3, 0, 0][i])
 			f.hold("express_mk1")
 			f.face_now(Vector3(0.45, 0, -1 if pose == "back" else 1))
 			men.append(f)

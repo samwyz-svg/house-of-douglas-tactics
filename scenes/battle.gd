@@ -485,7 +485,7 @@ func _make_figure(u: BattleSim.Unit) -> void:
 		fig.position = sim.feet(u)
 	var faces := _faces_for(u)
 	fig.setup(_model_for(u), u.kind == "riders", faces[0] if not faces.is_empty() else "")
-	if _model_for(u) == "texan":
+	if _model_for(u) in UnitFigure.MERCS:
 		fig.dress(u.id)
 	if data.units[u.key].has("dressings"):
 		fig.add_medic_kit()
@@ -494,7 +494,7 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	for i in range(1, u.members):
 		var own := u.weapons.filter(func(e): return not e.has("gun"))
 		var gun: Dictionary = own[1 if own.size() > 1 and not own[1]["w"].get("sidearm", false) else 0]
-		fig.add_mate("texan" if _model_for(u) == "texan" else "house_rifleman", gun["key"], faces[i] if i < faces.size() else "")
+		fig.add_mate(_model_for(u) if _model_for(u) in UnitFigure.MERCS else "house_rifleman", gun["key"], faces[i] if i < faces.size() else "")
 	if not u.slung.is_empty():
 		for f in [fig] + fig.mates:
 			f.add_scout_kit()
@@ -603,7 +603,7 @@ func _model_for(u: BattleSim.Unit) -> String:
 		return "horse"
 	if u.side == BattleSim.HOUSE:
 		if BattleChoice.texans and u.slung.is_empty() and u.key != "hero_marksman" and not data.units[u.key].has("model"):
-			return "texan"
+			return UnitFigure.MERCS[u.id % UnitFigure.MERCS.size()]
 		return data.units[u.key].get("model", "house_officer" if u.key == "hero_marksman" else "house_rifleman")
 	if u.kind == "riders" or u.kind == "leader":
 		return "enemy_rider"
