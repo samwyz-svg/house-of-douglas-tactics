@@ -87,7 +87,7 @@ func _play_other(e: Dictionary) -> void:
 		"bled":
 			_follow(_figure(e["id"]).position, 0.3)
 			var dies := int(mine.hard["left_death_pct"]) > 0
-			banner("%s has bled to death" % sim.units[e["id"]].name if dies else "%s is out cold, but will live" % sim.units[e["id"]].name, Color("ff6a50") if dies else Color("fff2d8"), 1.6)
+			banner("%s is dead" % sim.units[e["id"]].name if e.get("at_once", false) else "%s has bled to death" % sim.units[e["id"]].name if dies else "%s is out cold, but will live" % sim.units[e["id"]].name, Color("ff6a50") if dies else Color("fff2d8"), 1.6)
 			await _wait(1.2)
 
 

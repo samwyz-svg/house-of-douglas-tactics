@@ -20,8 +20,8 @@
       "hp_pct": 100, "spread_pct": 100, "hear_pct": 35, "guards_pct": 100, "reserve": 4, "bleed_turns": 4, "checked_injury_pct": 0, "checked_death_pct": 0, "left_death_pct": 100},
     {"key": "hard", "name": "Hard", "text": "More of them, and less time to reach a fallen man. Even if you save him he may have a lasting injury.",
       "hp_pct": 120, "spread_pct": 85, "hear_pct": 60, "guards_pct": 120, "reserve": 5, "bleed_turns": 3, "checked_injury_pct": 35, "checked_death_pct": 0, "left_death_pct": 100},
-    {"key": "brutal", "name": "Brutal", "text": "The most of them. A man you save may still be crippled, or die of his wounds.",
-      "hp_pct": 145, "spread_pct": 70, "hear_pct": 100, "guards_pct": 140, "reserve": 6, "bleed_turns": 2, "checked_injury_pct": 50, "checked_death_pct": 15, "left_death_pct": 100}
+    {"key": "brutal", "name": "Brutal", "text": "Real bullets and real wounds, for you and for them. One round can kill. Shots skip off the rock, and your own men are not safe in the line of fire. A man you save may be crippled, or die later.",
+      "realistic": true, "hp_pct": 100, "spread_pct": 85, "hear_pct": 100, "guards_pct": 140, "reserve": 6, "bleed_turns": 2, "checked_injury_pct": 50, "checked_death_pct": 15, "left_death_pct": 100}
   ],
   "injuries": [
     {"name": "a bad leg", "stat": "stamina", "by": 2},

@@ -306,3 +306,111 @@ func test_contract_auto_battle() -> void:
 	check(a.sim is MineSim, "the mine itself is played")
 	var r := a.book()
 	check(r["auto"] and r["pay"] > 0, "booked like any other")
+
+
+# --- Brutal: real bullets and wounds (data/realism.json) ------------------------------------------
+
+func test_real_bullets() -> void:
+	var g := VoxelGrid.new(64, 16, 64, 16, data.materials)
+	var rock: int = data.material_by_key["mine_rock"]["id"]
+	var brick: int = data.material_by_key["mud_brick"]["id"]
+	for x in 64:
+		for y in 16:
+			g.mat[g.idx(x, y, 40)] = rock                # a rock face along x, at z = 20 m
+			g.mat[g.idx(x, y, 4)] = brick                # and a thin brick wall at z = 2 m
+	var b := Ballistics.new(g, data)
+	var rule: Dictionary = data.realism["bullets"]
+	var fly := func(from: Vector3, dir: Vector3, energy: int, bodies: Array, half := 300.0, n := 1) -> Dictionary:
+		return b.trace_real(from, dir, energy, 60.0, bodies, false, SimRng.new(n), rule, half)
+	# At 8 degrees it skips off and reaches a man farther along the wall; at 45 it stops dead.
+	var skip: Dictionary = fly.call(Vector3(2, 2, 19), Vector3(cos(deg_to_rad(8)), 0, sin(deg_to_rad(8))), 200, [])
+	check(skip["path"].size() > 2 and absf(skip["path"][1].z - 20.0) < 0.01, "it met the rock")
+	check(skip["path"][2].z < 20.0 and skip["end"].x > 12.0, "and flew on along it")
+	var flat: Dictionary = fly.call(Vector3(2, 2, 15), Vector3(1, 0, 1), 200, [])
+	check(flat["path"].size() == 2 and flat["energy_left"] == 0, "a square hit stops in it")
+	# It slows: the same round hits a man less hard far off.
+	var near: Dictionary = fly.call(Vector3(1, 1.2, 10), Vector3.RIGHT, 200, [[7, Vector3(3, 0, 10), 0.3, 1.8]], 30.0)
+	var far: Dictionary = fly.call(Vector3(1, 1.2, 10), Vector3.RIGHT, 200, [[7, Vector3(31, 0, 10), 0.3, 1.8]], 30.0)
+	check(near["hits"][0][1] > 180 and absi(far["hits"][0][1] - 100) <= 2, "half its energy gone: %s" % [far["hits"]])
+	# What it goes through turns it aside, a little differently each time, and weakens it.
+	var ends := {}
+	for n in 12:
+		var r: Dictionary = fly.call(Vector3(5, 2, 8), Vector3(0.05, 0, -1), 200, [], 300.0, n)
+		check(r["path"].size() >= 3, "through the brick")
+		ends[snappedf(r["end"].x, 0.01)] = true
+	check(ends.size() > 6, "no two alike")
+	check_eq(fly.call(Vector3(5, 2, 8), Vector3(0.05, 0, -1), 200, [], 300.0, 3), fly.call(Vector3(5, 2, 8), Vector3(0.05, 0, -1), 200, [], 300.0, 3), "but the same shot is always the same")
+
+
+func test_real_wounds() -> void:
+	var s := _mine(1, "brutal")
+	check(not s.real.is_empty() and _mine(1, "hard").real.is_empty(), "only Brutal is real")
+	check(s.living(BattleSim.ENEMY).all(func(u): return u.hp_max <= 100), "nobody soaks up bullets")
+	var men := s.living(BattleSim.HOUSE)
+	var foe: BattleSim.Unit = s.living(BattleSim.ENEMY)[0]
+	var express: Dictionary = men[3].weapon()
+	check(s._bullet_wound(express, [0, 200, "body", 1.0], foe) >= 100, "one rifle bullet in the body is enough")
+	check(s._bullet_wound(express, [0, 200, "leg", 1.0], foe) < 100, "in the leg it isn't")
+	check(s._bullet_wound(s._weapon_entry("smuggled_repeater", ""), [0, 60, "body", 1.0], men[3]) >= 100, "the same for ours")
+	# A leg wound bleeds until he has a moment to tie it off.
+	s._wound(men[3], 40, foe, "leg")
+	check(men[3].bleeds and "bleeding" in s.wound_words(men[3]), "it shows")
+	men[3].ap = 0
+	s._bleed(BattleSim.HOUSE)
+	check_eq(men[3].hp, 52, "8 a turn")
+	men[3].ap = 4
+	s._bleed(BattleSim.HOUSE)
+	check(not men[3].bleeds and men[3].hp == 52, "tied off")
+	men[3].hp = 5
+	men[3].bleeds = true
+	men[3].ap = 0
+	s._bleed(BattleSim.HOUSE)
+	check(not men[3].alive and men[3].felled_by == "leg" and s.bleeding.get(men[3].id, 0) == 3, "down from loss of blood")
+	# Head, body and the rest.
+	var at_once := {"head": 0, "body": 0, "arm": 0}
+	for part in at_once:
+		for n in 40:
+			var m := _mine_ready(n)
+			var u: BattleSim.Unit = m.units[m.roster[4]]
+			m._wound(u, 999, foe, part)
+			at_once[part] += 1 if m.dead.has(u.id) else 0
+	check(at_once["head"] > 28 and at_once["body"] in range(1, 20) and at_once["arm"] == 0, "where he is hit decides it: %s" % at_once)
+
+
+var _ready_mine: MineSim
+
+## The same mine over and over with one man alive again: making one takes a while.
+func _mine_ready(n: int) -> MineSim:
+	if _ready_mine == null:
+		_ready_mine = _mine(2, "brutal")
+	var u: BattleSim.Unit = _ready_mine.units[_ready_mine.roster[4]]
+	u.hp = u.hp_max
+	u.alive = true
+	_ready_mine.dead.clear()
+	_ready_mine.bleeding.clear()
+	_ready_mine.outcome = BattleSim.ONGOING
+	_ready_mine.shot_counter = n
+	return _ready_mine
+
+
+func test_real_fates() -> void:
+	var s := _mine(1, "brutal")
+	var men := s.living(BattleSim.HOUSE)
+	for pair in [[2, "leg"], [3, "body"], [4, "arm"]]:
+		men[pair[0]].alive = false
+		men[pair[0]].saved = 1
+		men[pair[0]].felled_by = pair[1]
+	men[5].hurt_legs = 1
+	s.outcome = BattleSim.LOST
+	var got := {2: {}, 3: {}, 4: {}, 5: {}}
+	for k in 80:
+		s.shot_counter = k
+		var f := s.own_fates()
+		check_eq(f[men[0].id]["state"], "fit")
+		for n in got:
+			var x: Dictionary = f[men[n].id]
+			var key: String = x["state"] + (" " + x["injury"]["name"] if x["state"] == "injured" else "")
+			got[n][key] = got[n].get(key, 0) + 1
+	check(got[2].has("injured a bad leg") and got[4].has("injured a shaking hand") and got[3].has("injured a weak chest"), "the injury is where the wound was: %s" % got)
+	check(got[3].get("dead", 0) > got[2].get("dead", 0), "a body wound is the worst to have")
+	check(got[5].has("wounded") and got[5].has("injured a bad leg") and not got[5].has("dead") and not got[5].has("fit"), "nobody walks off a bullet in the leg")

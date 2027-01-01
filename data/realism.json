@@ -1,0 +1,33 @@
+{
+  "_about": "Real bullets and real wounds, for every battle with \"realistic\": true in its difficulty: all the Brutal ones (Samuel, 1 Jan 2027: 'for all brutal difficulties you use realistic bullet physics and realistic consequences'). The same for both sides. Code: Ballistics.trace_real and BattleSim.real.",
+  "bullets": {
+    "half_energy_m": 300,
+    "glance_keep_pct": 75, "glance_scatter_deg": 5, "glance_min_energy": 8,
+    "turn_deg": 14,
+    "friendly_fire_pct": 100
+  },
+  "wounds": {
+    "base": 35,
+    "parts": {
+      "head": {"wound_pct": 400, "dead_at_once_pct": 90, "bleed_turns": 2, "dies_pct": 50, "injury_pct": 100, "injury": "a lost eye"},
+      "body": {"wound_pct": 170, "dead_at_once_pct": 20, "bleed_turns": 2, "dies_pct": 25, "injury_pct": 50, "injury": "a weak chest"},
+      "arm": {"wound_pct": 70, "dead_at_once_pct": 0, "bleed_turns": 4, "dies_pct": 5, "injury_pct": 50, "injury": "a shaking hand"},
+      "leg": {"wound_pct": 80, "dead_at_once_pct": 0, "bleed_turns": 3, "dies_pct": 8, "injury_pct": 50, "injury": "a bad leg"},
+      "horse": {"wound_pct": 120, "dead_at_once_pct": 0, "bleed_turns": 4, "dies_pct": 0, "injury_pct": 0, "injury": ""}
+    },
+    "walking_injury_pct": 20,
+    "bleed_hp": 8,
+    "max_hp": 100
+  },
+  "notes": {
+    "half_energy_m": "A bullet keeps half its energy after this far, if its own ammo or weapon file has no half_energy_m. The Express's 540 is from its canon 4,000 ft-lb and the 200-yard estimate.",
+    "glance": "A round that meets a hard face at less than that material's hardness_deg (materials.json) skips off it, keeps this share of its energy at the most, and flies on to hit whatever is there.",
+    "turn_deg": "How far a bullet can be turned aside by what it goes through, if that took all its energy; less in proportion.",
+    "friendly_fire_pct": "A comrade in the line of fire is never missed by luck alone.",
+    "wounds": "A bullet takes base + half its energy off a man (energy counts up to 150), times wound_pct, less his armour. Nobody, boss or not, has more health than max_hp.",
+    "parts": "dead_at_once_pct: the man who falls to it is beyond help. bleed_turns: how long there is to reach him. dies_pct: dies later although he was reached. injury_pct: lives, but is never the same.",
+    "bleed_hp": "Lost each turn by a man on his feet with an open wound, until he ends a turn with 2 AP left and no enemy in sight, and so can tie it off, or is patched up.",
+    "walking_injury_pct": "The chance that an arm or leg wound marks a man for good though he never went down."
+  },
+  "sources": {"all": "assumed, in the order of how deadly wounds to each part were in the wars of the time; the numbers are for play"}
+}

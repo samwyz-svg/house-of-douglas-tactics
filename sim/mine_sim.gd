@@ -81,7 +81,7 @@ static func prepare(d: GameData, options: Dictionary) -> Dictionary:
 	for kind in ["runner_rifle", "runner_blade"]:
 		var n := int(level["reserve"])
 		bands.append({"unit": kind, "name": "More of the gang", "count": n / 2 if kind == "runner_rifle" else n - n / 2, "at": [shaft.x, shaft.y], "enter_turn": NEVER, "color": "#8b5a2b"})
-	d.battles[KEY] = {"key": KEY, "name": options.get("name", d.mine["name"]), "seed": int(options["map"]), "house": house, "bands": bands, "upgrades": options.get("upgrades", []),
+	d.battles[KEY] = {"key": KEY, "realistic": level.get("realistic", false), "name": options.get("name", d.mine["name"]), "seed": int(options["map"]), "house": house, "bands": bands, "upgrades": options.get("upgrades", []),
 		"briefing": options.get("text", d.mine["text"]), "night": {"sight_m": float(d.mine["sight"]["men_m"]), "fires": lay["lamps"]}}
 	return made
 
@@ -110,7 +110,7 @@ static func open(d: GameData, map: VoxelGrid, lay: Dictionary, s := MineSim.new(
 		i += 1
 	for u in s.units:
 		if u.side == ENEMY:
-			u.hp_max = u.hp_max * int(s.hard["hp_pct"]) / 100
+			u.hp_max = u.hp_max * int(s.hard["hp_pct"]) / 100 if s.real.is_empty() else mini(u.hp_max, int(s.real["wounds"]["max_hp"]))
 			u.hp = u.hp_max
 	s.look_round()
 	s.plan_enemy()
@@ -648,8 +648,14 @@ func _wound(victim: Unit, dmg: int, by: Unit, part := "") -> Array:
 	var was := victim.active()
 	var ev := super(victim, dmg, by, part)
 	if was and not victim.alive and victim.side == HOUSE:
-		bleeding[victim.id] = int(hard["bleed_turns"])
-		ev.append({"t": "log", "text": "He is bleeding: somebody has %d turns to check on him." % bleeding[victim.id]})
+		var wound: Dictionary = {} if real.is_empty() else real["wounds"]["parts"][victim.felled_by]
+		if not wound.is_empty() and SimRng.for_shot(seed_value ^ INJURY_SALT, shot_counter * 37 + victim.id).range_int(100) < int(wound["dead_at_once_pct"]) and not victim.perks.get("survives", false):
+			dead[victim.id] = true
+			ev.append({"t": "bled", "id": victim.id, "at_once": true})
+			ev.append({"t": "log", "text": "%s was dead before he hit the ground." % victim.name})
+		else:
+			bleeding[victim.id] = int(wound.get("bleed_turns", hard["bleed_turns"]))
+			ev.append({"t": "log", "text": "He is bleeding: somebody has %d turns to check on him." % bleeding[victim.id]})
 		if carrier == victim.id:
 			carrier = -1
 			goods_cell = victim.cell
@@ -748,10 +754,13 @@ func own_fates() -> Dictionary:
 		var u: Unit = units[id]
 		var fate := {"state": "fit", "injury": {}}
 		out[id] = fate
+		var rng := SimRng.for_shot(seed_value ^ INJURY_SALT, shot_counter * 31 + id)
+		if not real.is_empty():
+			_real_fate(u, fate, rng)
+			continue
 		if u.alive:
 			continue
-		var rng := SimRng.for_shot(seed_value ^ INJURY_SALT, shot_counter * 31 + id)
-		var seen_to: bool = u.saved > 0 or bleeding.has(id) and outcome == WON and not _gang_left()
+		var seen_to := _seen_to(u)
 		fate["state"] = "wounded"
 		var roll := rng.range_int(100)
 		var dies := int(hard["checked_death_pct" if seen_to else "left_death_pct"])
@@ -762,3 +771,38 @@ func own_fates() -> Dictionary:
 			var all: Array = data.mine["injuries"]
 			fate["injury"] = all[rng.range_int(all.size())]
 	return out
+
+
+func _seen_to(u: Unit) -> bool:
+	return u.saved > 0 or bleeding.has(u.id) and outcome == WON and not _gang_left()
+
+
+## With real wounds: what becomes of a man depends on where he was hit, and he can carry
+## a wound home on his own feet.
+func _real_fate(u: Unit, fate: Dictionary, rng: SimRng) -> void:
+	var rule: Dictionary = real["wounds"]
+	var roll := rng.range_int(100)
+	if u.alive:
+		if u.hurt_arms + u.hurt_legs == 0:
+			return
+		fate["state"] = "wounded"
+		if roll < int(rule["walking_injury_pct"]):
+			_maim(fate, rule["parts"]["leg" if u.hurt_legs > 0 else "arm"]["injury"])
+		return
+	var part: Dictionary = rule["parts"][u.felled_by]
+	if u.perks.get("survives", false):
+		fate["state"] = "wounded"
+	elif dead.has(u.id) or not _seen_to(u) or roll < int(part["dies_pct"]):
+		fate["state"] = "dead"
+		return
+	else:
+		fate["state"] = "wounded"
+	if rng.range_int(100) < int(part["injury_pct"]):
+		_maim(fate, part["injury"])
+
+
+func _maim(fate: Dictionary, injury: String) -> void:
+	for i in data.mine["injuries"]:
+		if i["name"] == injury:
+			fate["state"] = "injured"
+			fate["injury"] = i

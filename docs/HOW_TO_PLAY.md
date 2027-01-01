@@ -370,7 +370,22 @@ the way in. The mine has 5 to 8 rooms and a new layout each time.
 | Easy | lives | lives |
 | Normal | lives | dies |
 | Hard | lives, sometimes with an injury for good | dies |
-| Brutal | often an injury for good, and he may die | dies |
+| Brutal | real wounds: see below | dies |
+
+**Brutal has real bullets and real wounds**, for you and for them:
+
+- One rifle bullet in the body usually puts a man down, and a head hit kills. No enemy has extra health,
+  the boss included.
+- A round that meets rock or iron at a shallow angle skips off it and flies on. One that goes through a wall
+  is turned aside, and every round loses force with distance.
+- Your men in the line of fire are not spared by luck.
+- An arm or leg wound bleeds every turn until the man ends a turn with 2 AP left and no enemy in sight, or
+  is patched up.
+- How long you have to reach a fallen man, whether he lives and what stays with him depend on where he was
+  hit. A body wound is the worst one to have if he is not killed at once. A man who walks home with a wound needs to heal
+  too, and may keep it for good.
+
+The numbers are in `data/realism.json`. Any battle whose difficulty says `"realistic": true` uses them.
 
 An injury for good lowers one of his stats for the rest of the campaign. The pay is the same at every
 difficulty. Auto battle works here too, at the difficulty you last chose. Every number is a first

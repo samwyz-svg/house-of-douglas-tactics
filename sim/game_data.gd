@@ -10,6 +10,7 @@ var materials: Array = []          # index = material id
 var material_by_key: Dictionary = {}
 var weapons: Dictionary = {}       # key -> dict
 var ammo: Dictionary = {}
+var realism: Dictionary = {}        # real bullets and wounds, for the Brutal difficulties
 var armour: Dictionary = {}
 var units: Dictionary = {}
 var abilities: Dictionary = {}
@@ -96,6 +97,7 @@ func _load() -> void:
 	campaign_map = _read_json(DATA_DIR + "/campaign_map.json")
 	stealth = _read_json(DATA_DIR + "/stealth.json")
 	mine = _read_json(DATA_DIR + "/mine.json")
+	realism = _read_json(DATA_DIR + "/realism.json")
 	growth = _read_json(DATA_DIR + "/growth.json")
 	for k in growth.get("skills", []):
 		skills[k["key"]] = k
