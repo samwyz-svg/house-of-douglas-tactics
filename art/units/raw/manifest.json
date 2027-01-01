@@ -95,11 +95,11 @@
    "file": "items/saddle_blue_pad.glb",
    "source_model": "Meshy_AI_Police_Cavalry_Saddle_20260915_texture.glb",
    "triangles": 4974,
-   "size_kb": 1629,
+   "size_kb": 1626,
    "joints": 0,
    "clips": [],
-   "status": "usable",
-   "note": "new texture layout, baked from the full model; good shape, but the saddlebags carry a modern round crest that should be painted out"
+   "status": "clean",
+   "note": "new texture layout, baked from the full model; modern crest painted out on both saddlebags"
   },
   {
    "file": "items/horse_pinto.glb",
@@ -344,6 +344,214 @@
    "source_model": "Meshy_AI_HouseOfficerTunic5000Remesh_20261231_texture_remesh_tri.glb",
    "triangles": 5000,
    "size_kb": 2957,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "items/cloak_hooded.glb",
+   "source_model": "Meshy_AI_Emerald_Cloak_20260228_texture.glb",
+   "triangles": 4974,
+   "size_kb": 1457,
+   "joints": 0,
+   "clips": [],
+   "status": "usable",
+   "note": "new texture layout, baked from the full model; recoloured to drab khaki-brown, crest painted out (a very faint patch remains); edges of the inner folds a little ragged"
+  },
+  {
+   "file": "items/bandana_sun.glb",
+   "source_model": "Meshy_AI_Bandana_20261230_texture.glb",
+   "triangles": 1492,
+   "size_kb": 1440,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model"
+  },
+  {
+   "file": "items/horse_black.glb",
+   "source_model": "Meshy_AI_Midnight_Elegance_20261114_texture.glb",
+   "triangles": 11940,
+   "size_kb": 1844,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "new texture layout, baked from the full model; fixed standing pose, wears a halter, no rig"
+  },
+  {
+   "file": "items/horse_arabian.glb",
+   "source_model": "Meshy_AI_arabian_horse_3d_20261018_image-to-3d-texture.glb",
+   "triangles": 14924,
+   "size_kb": 2406,
+   "joints": 0,
+   "clips": [],
+   "status": "usable",
+   "note": "new texture layout, baked from the full model; body good, tail and mane speckled; fixed standing pose, no rig"
+  },
+  {
+   "file": "set_1885/vaquero_walk.glb",
+   "source_model": "Meshy_AI_1885_Vaquero_Rigged_20270101_animated_meshyrig_Walking.glb",
+   "triangles": 20000,
+   "size_kb": 4358,
+   "joints": 52,
+   "clips": [
+    "Walking"
+   ],
+   "status": "clean",
+   "note": "whole figure made for this game; mesh, rig and clip unchanged, textures cut to 2048"
+  },
+  {
+   "file": "set_1885/vaquero_run.glb",
+   "source_model": "Meshy_AI_1885_Vaquero_Rigged_20270101_animated_meshyrig_Running.glb",
+   "triangles": 20000,
+   "size_kb": 4324,
+   "joints": 52,
+   "clips": [
+    "Running"
+   ],
+   "status": "clean",
+   "note": "whole figure made for this game; mesh, rig and clip unchanged, textures cut to 2048"
+  },
+  {
+   "file": "set_1885/saddled_horse.glb",
+   "source_model": "Meshy_AI_Saddled_Horse_15k_Poly_20261231_texture_remesh_tri.glb",
+   "triangles": 15000,
+   "size_kb": 6439,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "set_1885/blue_winter_coat.glb",
+   "source_model": "Meshy_AI_Cavalry_Coat_5k_Poly_20261231_texture_remesh_tri.glb",
+   "triangles": 5000,
+   "size_kb": 2722,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "set_1885/crossbelts.glb",
+   "source_model": "Meshy_AI_Crossbelt_Harness_1_6k_Poly_20261231_texture_remesh_tri.glb",
+   "triangles": 1570,
+   "size_kb": 3947,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "set_1885/bugle.glb",
+   "source_model": "Meshy_AI_Brass_Bugle_1_5k_Poly_20261231_texture_remesh_tri.glb",
+   "triangles": 1500,
+   "size_kb": 2975,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "set_1885/gauntlets.glb",
+   "source_model": "Meshy_AI_Leather_Gauntlets_1k_Poly_20261231_texture_remesh_tri.glb",
+   "triangles": 1000,
+   "size_kb": 3176,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "old_scout/body_walk.glb",
+   "source_model": "Meshy_AI_Old_Scout_Body_13k_Rigged_20270101_animated_meshyrig_Walking.glb",
+   "triangles": 13000,
+   "size_kb": 4195,
+   "joints": 52,
+   "clips": [
+    "Walking"
+   ],
+   "status": "clean",
+   "note": "mesh, rig and clip unchanged, textures cut to 2048"
+  },
+  {
+   "file": "old_scout/body_run.glb",
+   "source_model": "Meshy_AI_Old_Scout_Body_13k_Rigged_20270101_animated_meshyrig_Running.glb",
+   "triangles": 13000,
+   "size_kb": 4160,
+   "joints": 52,
+   "clips": [
+    "Running"
+   ],
+   "status": "clean",
+   "note": "mesh, rig and clip unchanged, textures cut to 2048"
+  },
+  {
+   "file": "old_scout/buckskin_shirt.glb",
+   "source_model": "Meshy_AI_Buckskin_Shirt_4_5k_20270101_texture_remesh_tri.glb",
+   "triangles": 4500,
+   "size_kb": 3912,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "old_scout/canvas_duster.glb",
+   "source_model": "Meshy_AI_Canvas_Duster_Coat_5k_20270101_texture_remesh_tri.glb",
+   "triangles": 5000,
+   "size_kb": 2556,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "old_scout/hunting_rifle.glb",
+   "source_model": "Meshy_AI_Hunting_Rifle_3k_20270101_texture_remesh_tri.glb",
+   "triangles": 3000,
+   "size_kb": 2715,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "old_scout/sheath_knife.glb",
+   "source_model": "Meshy_AI_Sheath_Knife_800_20270101_texture_remesh_tri.glb",
+   "triangles": 800,
+   "size_kb": 2278,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "old_scout/sheepskin_vest.glb",
+   "source_model": "Meshy_AI_Sheepskin_Vest_2_5k_20270101_texture_remesh_tri.glb",
+   "triangles": 2500,
+   "size_kb": 3497,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "old_scout/western_saddle.glb",
+   "source_model": "Meshy_AI_Western_Saddle_6k_20270101_texture_remesh_tri.glb",
+   "triangles": 6000,
+   "size_kb": 4641,
+   "joints": 0,
+   "clips": [],
+   "status": "clean",
+   "note": "mesh unchanged, textures cut to 2048"
+  },
+  {
+   "file": "old_scout/shotgun_chaps.glb",
+   "source_model": "Meshy_AI_Shotgun_Chaps_3k_20270101_texture_remesh_tri.glb",
+   "triangles": 3000,
+   "size_kb": 2673,
    "joints": 0,
    "clips": [],
    "status": "clean",
