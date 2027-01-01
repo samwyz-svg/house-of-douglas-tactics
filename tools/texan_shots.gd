@@ -1,6 +1,8 @@
-## Lines up Texans in each coat in every pose. Needs a display.
+## Lines up the separate-clothes men and Texans in each coat in every pose. Needs a display.
 ##   godot --path . --rendering-driver opengl3 --script res://tools/texan_shots.gd -- out_dir
 extends SceneTree
+
+const WHO := ["house_man", "texan_two", "house_man", "texan_two", "texan"]
 
 
 func _init() -> void:
@@ -28,9 +30,8 @@ func _init() -> void:
 			var f := UnitFigure.new()
 			w.add_child(f)
 			f.position = Vector3(-2.6 + i * 1.3, 0, 0)
-			f.setup("texan" if i < 4 else "house_rifleman", false, "" if i < 4 else "house_head_03")
-			if i < 4:
-				f.dress(i)
+			f.setup(WHO[i])
+			f.dress(i)
 			f.hold("express_mk1")
 			f.face_now(Vector3(0.45, 0, -1 if pose == "back" else 1))
 			men.append(f)

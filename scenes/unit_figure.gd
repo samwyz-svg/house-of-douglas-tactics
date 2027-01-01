@@ -22,6 +22,8 @@ const MODELS := {
 	"horse": "res://art/units/enemy_horse.glb",
 	"texan": "res://art/units/texan.glb",
 	"british_private": "res://art/units/british_private.glb",
+	"texan_two": "res://art/units/texan_two.glb",
+	"house_man": "res://art/units/house_man.glb",
 }
 
 ## The Texan mercenaries' coats and long guns (tools/assets/fit_kit). texan.glb holds
