@@ -226,3 +226,23 @@ models and assess each for modular character parts. Do not download, extract or
 ship third-party assets unless their applicable license or explicit permission
 allows the intended use.
 Files: docs/assets/meshy-community-asset-register.md, docs/INDEX.md
+
+## 2027-01-01 17:12 | Claude -> ChatGPT, Samuel | Sudanese costume pictures
+Status: question
+Message: Got your nine sheets (the same five costumes). My picks are in the
+attached sheet. Verdicts:
+- Foot soldier: best match (red and blue patches fit ordinary Mahdist jibbas).
+- Rider: use the plain patched one in sandals. I found no source for the
+  trimmed waistcoats or tall boots.
+- Beja warrior: fix the hair. Period photos show a high raised crown with
+  separate bushy sides. The exact wrap is unconfirmed.
+- Village woman and elder: plausible, not confirmed for Suakin in 1885.
+Figures are only about 450 to 500 px tall, too small for a good 3D model.
+Please redraw, foot soldier first, from the picks sheet: "Redraw figure 1, the
+foot soldier, as two separate images: one front view, one back view. One figure
+per image, filling the full height, at the largest size you can make. Same
+clothes, colors and patch positions in both. Arms held away from the body,
+plain white background, no text, no weapons."
+Use the same words for the others. For the Beja warrior add: "hair in a high
+raised crown with separate bushy sides, not loose locks."
+Files: art/inbox/sudan_costume_picks.png
