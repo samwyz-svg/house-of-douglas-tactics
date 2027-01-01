@@ -36,7 +36,7 @@ def at(ch,rg,t):
             else: r=V[0]
         p=rg['par'].get(n); q[n]=(q[p]*R.from_quat(r)) if p in q else R.from_quat(r)
     T,V=ch.get(('Hips','translation'),(np.array([0.]),rg['rest']['Hips'][0][None])); h=np.array([np.interp(t,T,V[:,k]) for k in range(3)]); return q,h
-TW=rig(W); TR=rig(W2); w_=list(TW['an'].values())[0]; r_=list(TR['an'].values())[0]
+TW=rig(W); TR=rig(W2); pick=lambda an,k:next((v for n,v in an.items() if n and k in n),list(an.values())[0]); w_=pick(TW['an'],'Walk'); r_=pick(TR['an'],'Run')
 S0=rig(G(U+'house_officer.glb')); S1=rig(G(U+'clips/house_officer.glb')); end=lambda c:max(v[0].max() for v in c.values())
 seen={}; hs=[];ht=[]
 for a,b,rg in((S0['an']['Walk'],w_,TW),(S0['an']['Run'],r_,TR)):

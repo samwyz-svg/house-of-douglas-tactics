@@ -24,15 +24,17 @@ const MODELS := {
 	"british_private": "res://art/units/british_private.glb",
 	"texan_two": "res://art/units/texan_two.glb",
 	"house_man": "res://art/units/house_man.glb",
+	"frenchman": "res://art/units/frenchman.glb",
 }
 
 ## The Texan mercenaries' coats and long guns (tools/assets/fit_kit). texan.glb holds
 ## every coat, each with the part of the body that shows round it; dress() picks one.
 const TEXAN_COATS := ["khaki", "canvas", "blue", "tunic98"]
 ## Height of the forend's middle where the left hand holds it, for guns unlike the rifles.
-const FOREND_Y := {"pump_1893": 0.055, "coach_gun": 0.055, "springfield_carbine": 0.045, "winchester_1873": 0.048}
+const FOREND_Y := {"pump_1893": 0.055, "coach_gun": 0.055, "springfield_carbine": 0.045, "gras_1874": 0.045, "winchester_1873": 0.048}
 ## The mercenaries an art test puts in place of the House, in turn by team.
-const MERCS := ["texan", "texan_two", "house_man"]
+const MERCS := ["texan", "texan_two", "house_man", "frenchman"]
+const FRENCH_HEADS := ["head_kepi", "head_pith", "head_bare"]
 const TEXAN_HATS := ["hat", "hat_feather", "hat_battered", "hat_sombrero"]
 const TEXAN_GUNS := ["winchester_1873", "springfield_carbine", "coach_gun", "pump_1893"]
 
@@ -273,6 +275,11 @@ func dress(n: int) -> void:
 			shown["bandolier"] = not poncho and n % 3 != 1
 		"texan_two":
 			own_gun = TEXAN_GUNS[(n + 1) % TEXAN_GUNS.size()]
+		"frenchman":
+			own_gun = "gras_1874"
+			var head: String = FRENCH_HEADS[n % FRENCH_HEADS.size()]
+			for h in FRENCH_HEADS:
+				shown[h] = h == head
 		"house_man":
 			shown["pack"] = n % 2 == 0
 	for mi in model.find_children("*", "MeshInstance3D", true, false):

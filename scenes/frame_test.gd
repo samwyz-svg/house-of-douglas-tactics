@@ -55,7 +55,7 @@ func _run(what: String, texans: bool, extra: int) -> void:
 		var f := UnitFigure.new()
 		b.add_child(f)
 		f.position = b.cam.target + Vector3((i % 10 - 4.5) * 1.1, 0, (i / 10 - 1) * 1.6)
-		f.setup(UnitFigure.MERCS[i % 3])
+		f.setup(UnitFigure.MERCS[i % UnitFigure.MERCS.size()])
 		f.dress(i)
 		f.hold("express_mk1")
 	for view in VIEWS:
