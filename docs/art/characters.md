@@ -57,6 +57,18 @@ only: rules, hit shapes (`BattleSim` cylinders) and tests are unchanged.
   `house_officer_headless.glb` (a copy of `house_officer.glb` without its head).
   If either file is missing, the plain `house_officer.glb` shows instead.
   Check: `tools/face_shots.gd`.
+- **Armour (2027-01-01), looks only.** House men on foot can be seen in light (layered
+  linen), medium (riveted brigandine vest) or heavy (coat of plates) armour instead of the
+  coat. Each is a whole torso with the scarf, `house_torso_<name>.glb`, hung on the skeleton of
+  `house_linen_headless.glb`, a body made without a torso (`UnitFigure.setup`, `TORSOS`).
+  `scenes/armour_look.gd` says who starts in what (rifle teams, medic and engineer light, NCOs
+  and Spats teams medium, LMG teams heavy, Officer and scouts the coat) and keeps the player's choice, made on
+  the squad screen, in `user://armour_look.cfg`. The rules do not know of it: every man is still
+  protected by the `armour` in `data/units`. Big Tam's build is too big for the torsos.
+  The linen body's fighting clips are fitted from the rifleman's by `tools/assets/refit_clips.mjs`.
+  Check: `tools/armour_shots.gd`.
+- A man aiming a rifle stands or kneels with a nearly straight back and his cheek at the stock
+  (`ArmCarry._brace`); the clip alone curls him forward until his face is in his arm.
 - Hits flash red; the dead darken. Enemies keep a band-colour dot
   above the head; House units keep their name labels.
 - Code: `scenes/unit_figure.gd` (model, clips, weapon holds, poses) and the

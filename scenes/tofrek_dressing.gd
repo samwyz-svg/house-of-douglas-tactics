@@ -18,6 +18,8 @@ const SCATTER_DIR := "res://art/tofrek/scatter/"
 const MAP_M := 96.0
 const GROUND_Y := 2.0           # top of the flat ground (4 voxels of 0.5 m)
 const GROUND_V := 4
+const BUSHES_PAST_EDGE_M := 18.0
+const HOUSEHOLD_SCALE := {"loom": 1.1, "market_stall": 1.25, "bunkhouse": 2.6}   # 1.6, 2.2 and 3.5 m high
 const SKIRT_STEP := 6.0
 const SKIRT_FROM := -450.0
 const SKIRT_CELLS := 166
@@ -255,6 +257,7 @@ func _skirt_scrub() -> void:
 	# Next to the map the thicket is as dense as on it (one or two big bushes per metre or so).
 	var near := 45.0
 	var fine := 1.3
+	var bushes := Plants.new()       # 3D bushes close to the map, flat pictures behind them
 	var nx := int((MAP_M + 2.0 * near) / fine)
 	for j in nx:
 		for i in nx:
@@ -266,6 +269,9 @@ func _skirt_scrub() -> void:
 			if depth <= 0.0 or _rng.randf() >= 0.92:
 				continue
 			var y := _skirt_h(x, z)
+			if maxf(maxf(-x, x - MAP_M), maxf(-z, z - MAP_M)) < BUSHES_PAST_EDGE_M:
+				bushes.add(Vector3(x, y, z), "thicket", _rng.randi())
+				continue
 			var size := _rng.randf_range(2.6, 3.5)
 			var idx: int = [1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 2, 5][_rng.randi() % 12]
 			if not picks.has(idx):
@@ -276,6 +282,8 @@ func _skirt_scrub() -> void:
 				if not picks.has(idx2):
 					picks[idx2] = []
 				picks[idx2].append(Transform3D(Basis().scaled(Vector3.ONE * size * 1.25), Vector3(x + 0.45, y, z - 0.4)))
+	add_child(bushes)
+	bushes.build()
 	var total := 0
 	for idx in picks:
 		total += picks[idx].size()
@@ -621,6 +629,162 @@ func _dress_generated() -> void:
 		var top := grid.column_top(c[0] * 2, c[1] * 2)
 		if top >= 0 and grid.get_mat(c[0] * 2, top, c[1] * 2) == int(data.material_by_key["earth"]["id"]):
 			_cluster(Vector3(c[0], (top + 1) * vm, c[1]), sets[(k + int(layout["main"].unicode_at(0))) % sets.size()])
+	for h in layout.get("household", []):
+		_household(h)
+	if layout.has("bunkhouse"):
+		_household(layout["bunkhouse"])
+	for s in layout.get("shelters", []):
+		_shelter(s)
+	for r in layout.get("huts", []):
+		_hut_mats(r)
+
+
+## A mat: centre, which way it runs, which way its short side goes, and its size in metres.
+func _mat(centre: Vector3, along: Vector3, up: Vector3, long: float, high: float, support: Variant = null) -> void:
+	if not _props.has("mat"):
+		var mesh := QuadMesh.new()
+		mesh.size = Vector2.ONE
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = load(PROP_DIR + "woven_mat.png")
+		mat.normal_enabled = true
+		mat.normal_texture = load(PROP_DIR + "woven_mat_n.png")
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR      # its edges are ragged
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mat.roughness = 1.0
+		mesh.material = mat
+		_props["mat"] = {"mesh": mesh, "xf": Transform3D(), "items": [], "mmi": null, "half_w": 0.0, "centre_y": 0.0}
+	_props["mat"]["items"].append([Transform3D(Basis(along * long, up * high, along.cross(up).normalized()), centre), support])
+
+
+func _pole(from: Vector3, to: Vector3) -> void:
+	if not _props.has("pole"):
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = 0.035
+		mesh.bottom_radius = 0.045
+		mesh.height = 1.0
+		mesh.radial_segments = 7
+		mesh.rings = 1
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = load("res://art/thirdparty/polyhaven/weathered_planks_diff.jpg")
+		mat.albedo_color = Color(1.0, 0.86, 0.68)
+		mat.uv1_scale = Vector3(0.3, 1.0, 1.0)
+		mat.roughness = 1.0
+		mesh.material = mat
+		_props["pole"] = {"mesh": mesh, "xf": Transform3D(), "items": [], "mmi": null, "half_w": 0.04, "centre_y": 0.5}
+	var y := to - from
+	var x := y.cross(Vector3(0.3, 0.1, 1.0)).normalized()
+	_props["pole"]["items"].append([Transform3D(Basis(x, y, x.cross(y.normalized())), (from + to) * 0.5), null])
+
+
+## A shade shelter: three mats over four crooked poles, one more hung on the sunny side and
+## one to sit on.
+func _shelter(s: Dictionary) -> void:
+	var r: Rect2i = s["at"]
+	var y: float = (s["floor"] + 1) * vm
+	var o := Vector3(r.position.x + 0.15, y, r.position.y + 0.1)
+	var w := r.size.x - 0.3
+	var d := r.size.y - 0.2
+	var tops := []
+	for c in [Vector2(0, 0), Vector2(w, 0), Vector2(w, d), Vector2(0, d)]:
+		var foot := o + Vector3(c.x, -0.2, c.y)
+		var top := o + Vector3(c.x + _rng.randf_range(-0.07, 0.07), 2.05 + (0.18 if c.y == 0 else 0.0) + _rng.randf_range(-0.04, 0.04), c.y + _rng.randf_range(-0.05, 0.05))
+		_pole(foot, top + Vector3(0, 0.12, 0))
+		tops.append(top)
+	for e in [[0, 1], [3, 2], [0, 3], [1, 2]]:
+		var out: Vector3 = (tops[e[1]] - tops[e[0]]).normalized() * 0.15
+		_pole(tops[e[0]] - out, tops[e[1]] + out)
+	var fall: Vector3 = (tops[3] - tops[0]).normalized()
+	for k in 3:
+		var t := (k + 0.5) / 3.0
+		var mid: Vector3 = (tops[0].lerp(tops[1], t) + tops[3].lerp(tops[2], t)) * 0.5 + Vector3(0, 0.05 + 0.012 * (k % 2), 0)
+		var run := fall.rotated(Vector3.UP, _rng.randf_range(-0.04, 0.04))
+		_mat(mid, run, run.cross(Vector3.UP).normalized() * (1.0 if k % 2 == 0 else -1.0), d + 0.45, w / 3.0 + 0.22)
+	_mat(o + Vector3(w * 0.5, 1.45, -0.03), Vector3.RIGHT, Vector3.UP, w * 0.8, 1.2)
+	var turn := Vector3.RIGHT.rotated(Vector3.UP, _rng.randf_range(-0.25, 0.25))
+	_mat(o + Vector3(w * 0.45, 0.03, d * 0.55), turn, turn.cross(Vector3.UP), 1.9, 1.05)
+
+
+## A hut of mats over bent poles, round-shouldered like a tunnel, drawn over its voxels.
+## It goes when its roof is shot in; what is left of the voxels then shows.
+func _hut_mats(r: Rect2i) -> void:
+	var x := r.position.x * 2 + r.size.x
+	var z := r.position.y * 2 + r.size.y
+	var top := grid.column_top(x, z)
+	if top < 0 or grid.get_mat(x, top, z) != int(data.material_by_key["matting"]["id"]):
+		return
+	if not _props.has("hut"):
+		_props["hut"] = {"mesh": _hut_mesh(), "xf": Transform3D(), "items": [], "mmi": null, "half_w": 1.8, "centre_y": 1.0}
+	var turn := Basis(Vector3.UP, PI * 0.5 * (_rng.randi() % 4) + _rng.randf_range(-0.03, 0.03))
+	var at := Vector3(x, 0, z) * vm + Vector3(0, (top + 1) * vm - 2.0, 0)
+	_props["hut"]["items"].append([Transform3D(turn.scaled(Vector3(1, _rng.randf_range(0.99, 1.06), 1)), at), Vector3i(x, top, z)])
+
+
+func _hut_mesh() -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var arc: Array[Vector2] = []                       # from the ground on one side over to the other
+	var gone: Array[float] = [0.0]
+	for i in 25:
+		var a := PI * i / 24.0
+		var p := Vector2(-signf(cos(a)) * pow(absf(cos(a)), 0.5) * 1.86, pow(sin(a), 0.5) * 2.4)
+		if i > 0:
+			gone.append(gone[-1] + p.distance_to(arc[-1]))
+		arc.append(p)
+	var half := 1.8
+	var rows := 8
+	var sag := func(i: int, j: int) -> float:         # the mats dip between the poles
+		return 1.0 - 0.03 * absf(sin(PI * j / 2.0 * 0.5 + 0.3)) + 0.012 * sin(i * 2.1 + j * 1.7)
+	for i in 24:
+		for j in rows:
+			for c in [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]:
+				var p: Vector2 = arc[i + c[0]] * sag.call(i + c[0], j + c[1])
+				var z := lerpf(-half, half, float(j + c[1]) / rows)
+				st.set_uv(Vector2(gone[i + c[0]] / 1.9, z / 1.03))
+				st.add_vertex(Vector3(p.x, p.y, z))
+	for end in [-1, 1]:                                # the two ends, one with a dark doorway
+		for i in 24:
+			var tri := [Vector2(0, 0), arc[i], arc[i + 1]]
+			if end == 1:
+				tri = [tri[0], tri[2], tri[1]]
+			for p: Vector2 in tri:
+				st.set_uv(Vector2(p.x / 1.9, p.y / 1.03))
+				st.add_vertex(Vector3(p.x, p.y, end * (half - 0.02)))
+	st.generate_normals()
+	st.generate_tangents()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load(PROP_DIR + "woven_mat.png")
+	mat.normal_enabled = true
+	mat.normal_texture = load(PROP_DIR + "woven_mat_n.png")
+	mat.albedo_color = Color(0.86, 0.82, 0.78)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.roughness = 1.0
+	st.set_material(mat)
+	var mesh := st.commit()
+	st.clear()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for c in [Vector2(-0.4, 0), Vector2(-0.33, 1.45), Vector2(0.36, 1.4), Vector2(-0.4, 0), Vector2(0.36, 1.4), Vector2(0.42, 0)]:
+		st.set_normal(Vector3.BACK)
+		st.add_vertex(Vector3(c.x, c.y, half + 0.01))
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.09, 0.07, 0.05)
+	dark.cull_mode = BaseMaterial3D.CULL_DISABLED
+	dark.roughness = 1.0
+	st.set_material(dark)
+	return st.commit(mesh)
+
+
+## A loom or a market stall by a house (RegionMap._household). Its voxels are not drawn; the
+## model stands until the last of them has been shot away.
+func _household(h: Dictionary) -> void:
+	var r: Rect2i = h["at"]
+	var voxels := []
+	for z in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			for y in range(h["floor"] + 1, h["floor"] + 1 + h["tall"]):
+				voxels.append(Vector3i(x, y, z))
+	var turn: float = h["turn"] * PI * 0.5 + _rng.randf_range(-0.06, 0.06)
+	var mid := Vector3(r.position.x + r.size.x * 0.5, h["floor"] + 1, r.position.y + r.size.y * 0.5) * vm
+	_add_prop(h["kind"], Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * HOUSEHOLD_SCALE[h["kind"]]), mid), voxels)
 
 
 ## Sandbags (prop model) laid along the top of a sandbag voxel line.
@@ -721,6 +885,17 @@ func _add_prop(kind: String, xf: Transform3D, support: Variant = null) -> void:
 	p["items"].append([xf * local, support])
 
 
+## The ground each prop takes up (Rect2 in metres), for whoever should walk round it. Twigs do not count.
+func prop_ground() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for p in _props.values():
+		for item in (p["items"] if p["mesh"] != null else []):
+			var box: AABB = item[0] * p["mesh"].get_aabb()
+			if box.size.y > 0.12:
+				out.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z))
+	return out
+
+
 func _flush_props() -> void:
 	var total := 0
 	for kind in _props:
@@ -751,6 +926,8 @@ func refresh_supports() -> void:
 		var mm: MultiMesh = p["mmi"].multimesh
 		for k in p["items"].size():
 			var sup = p["items"][k][1]
+			if sup is Array:
+				sup = null if sup.any(func(v): return grid.get_mat(v.x, v.y, v.z) != 0) else sup[0]
 			if sup is Vector3i and grid.get_mat(sup.x, sup.y, sup.z) == 0:
 				mm.set_instance_transform(k, Transform3D(Basis().scaled(Vector3.ONE * 0.0001), Vector3(0, -50, 0)))
 				p["items"][k][1] = null

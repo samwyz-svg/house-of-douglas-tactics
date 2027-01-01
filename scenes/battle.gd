@@ -35,6 +35,7 @@ var sim: BattleSim
 var _figures: Dictionary = {}       # unit id -> Node3D
 var _stance_bar: VBoxContainer
 var _labels: Dictionary = {}        # unit id -> Label3D
+var _looks: Dictionary = {}         # House unit id -> the armour its men are seen in
 var _faces: Dictionary = {}         # House unit id -> the head each of its men wears
 var _marks: Dictionary = {}         # enemy unit id -> band-colour marker
 var _selected: BattleSim.Unit = null
@@ -150,6 +151,13 @@ func _drawn_grid() -> VoxelGrid:
 
 func _dress() -> void:
 	dressing.build(grid, data, world, layout)
+	var dogs := Dogs.new()
+	dogs.name = "Dogs"
+	add_child(dogs)
+	dogs.props = dressing.prop_ground()
+	dogs.build(layout.get("dogs", []), grid, int(data.material_by_key["earth"]["id"]), world.voxel_m)
+	dogs.busy = func(p: Vector3) -> bool:
+		return _figures.values().any(func(f): return is_instance_valid(f) and f.position.distance_squared_to(p) < 1.0)
 
 
 func _make_sim() -> BattleSim:
@@ -204,9 +212,9 @@ func _build_environment() -> void:
 	TofrekDressing.make_environment(self)
 
 
-## Billboard sprites (ChatGPT's art/tofrek/scatter) for bushes, tufts, twigs and
-## rocks. The scrub itself is drawn only this way (its voxels are not meshed);
-## the rules still use the scrub voxels underneath for sight and movement.
+## Bushes and grasses (Plants), and billboard sprites (ChatGPT's art/tofrek/scatter) for
+## twigs and rocks. The scrub itself is drawn only this way (its voxels are not
+## meshed); the rules still use the scrub voxels underneath for sight and movement.
 ## One MultiMesh per sprite keeps it to a couple of dozen draw calls.
 const SCATTER_DIR := "res://art/tofrek/scatter/"
 
@@ -216,6 +224,10 @@ func _build_scatter() -> void:
 	var earth_id := int(data.material_by_key["earth"]["id"])
 	var vm := world.voxel_m
 	var picks: Dictionary = {}      # sprite index (1..24) -> Array of [pos, size]
+	var bushes := Plants.new()
+	var patchy := FastNoiseLite.new()          # grass grows in patches
+	patchy.seed = 1885
+	patchy.frequency = 0.07
 	for cz in grid.sz / 2:
 		for cx in grid.sx / 2:
 			var x := cx * 2
@@ -235,33 +247,28 @@ func _build_scatter() -> void:
 				while ground > 0 and grid.get_mat(x, ground, z) == scrub_id:
 					ground -= 1
 				var tall := top - ground                 # voxels of scrub
-				idx = [1, 2, 3, 4, 5, 6, 7, 8, 9, 1, 2, 5][h2 % 12]
-				size = (1.5 if tall <= 2 else 2.7) + float(h3) / 255.0 * 0.8
-				top = ground
+				bushes.add(_scatter_spot(x, ground, z, h2, h3), "thicket" if tall > 2 else "lone", h1 * 65536 + h2 * 256 + h3)
+				continue
 			elif m == earth_id:
-				if h1 < 16:
-					idx = 10 + h2 % 15
+				if h1 >= 34:
+					_grass(bushes, patchy, x, top, z, [h1, h2, h3])
+					continue
+				elif h1 < 9:
+					idx = 17 + h2 % 8
 					size = 0.5 + float(h3) / 255.0 * 0.6
-				elif h1 < 20:
-					idx = 3 + h2 % 7
-					size = 1.2 + float(h3) / 255.0 * 0.6
-				elif h1 < 34:
+				elif h1 >= 16 and h1 < 20:
+					bushes.add(_scatter_spot(x, top, z, h2, h3), "low", h1 * 65536 + h2 * 256 + h3)
+					continue
+				elif h1 >= 20:
 					idx = [17, 18, 19, 20, 21, 22, 23, 24][h2 % 8]   # pebbles, twigs, rock clusters
 					size = 0.45 + float(h3) / 255.0 * 0.5
 			if idx < 0:
 				continue
-			var jx := float(h2 % 7) / 7.0 * 0.6 - 0.3
-			var jz := float(h3 % 5) / 5.0 * 0.6 - 0.3
-			var pos := Vector3((x + 1) * vm + jx, (top + 1) * vm, (z + 1) * vm + jz)
 			if not picks.has(idx):
 				picks[idx] = []
-			picks[idx].append([pos, size])
-			if m == scrub_id and size > 2.6:
-				# Thicket: a second, larger bush per cell so it reads as solid from above.
-				var idx2: int = [1, 2, 5, 6, 9][h3 % 5]
-				if not picks.has(idx2):
-					picks[idx2] = []
-				picks[idx2].append([pos + Vector3(0.45 - jx, 0, -0.4 - jz), size * 1.25])
+			picks[idx].append([_scatter_spot(x, top, z, h2, h3), size])
+	add_child(bushes)
+	bushes.build()
 	for idx in picks:
 		var tex: Texture2D = load(SCATTER_DIR + "tofrek_scrub_%02d.png" % idx)
 		if tex == null:
@@ -286,7 +293,43 @@ func _build_scatter() -> void:
 	var total := 0
 	for idx in picks:
 		total += picks[idx].size()
-	print("scatter: %d sprites" % total)
+	print("scatter: %d sprites, %d plants" % [total, bushes.count()])
+
+
+## Grass for one 1 m cell of bare earth, or none: dry kinds in patches in the open, sedge and reeds by
+## wells and along stream beds, a little wheat gone wild near houses, and a few flowers in both places. h: three hashes.
+func _grass(plants: Plants, patchy: FastNoiseLite, x: int, top: int, z: int, h: Array) -> void:
+	var c := Vector2(x + 1, z + 1) * world.voxel_m
+	for t in layout.get("tracks", TofrekDressing.TRACKS):
+		if Geometry2D.get_closest_point_to_segment(c, Vector2(t[0], t[1]), Vector2(t[2], t[3])).distance_to(c) < t[4]:
+			return
+	var roll := float((h[1] * 256 + h[2]) % 1000) / 1000.0
+	var kind := "dry"
+	var chance := 0.02 + 0.55 * clampf(patchy.get_noise_2d(c.x, c.y) * 2.2, 0.0, 1.0)
+	for w: Rect2i in layout.get("water", []):
+		if Rect2(w).grow(1.5).has_point(c):
+			kind = "flowers" if h[0] % 5 == 0 else "wet"
+			chance = 0.3
+	if kind == "dry":
+		for r: Rect2i in layout.get("houses", []):
+			if Rect2(r).grow(6.0).has_point(c) and h[0] % 9 == 0:
+				kind = "wheat"
+				chance = 0.6
+			elif Rect2(r).grow(3.0).has_point(c) and h[0] % 9 == 1:
+				kind = "flowers"                                  # somebody's garden
+				chance = 0.7
+	if roll >= chance:
+		return
+	var at := _scatter_spot(x, top, z, h[1], h[2])
+	plants.add(at, kind, h[0] * 65536 + h[1] * 256 + h[2])
+	if kind != "wheat" and h[0] % 3 == 0:                 # often a second, close by
+		plants.add(at + Vector3(0.35 - 0.7 * float(h[1]) / 255.0, 0, 0.35 - 0.7 * float(h[2]) / 255.0), kind, h[0] * 7 + h[1])
+
+
+## Somewhere in the 1 m cell whose first voxel is (x, z), standing on voxel `top`.
+func _scatter_spot(x: int, top: int, z: int, h2: int, h3: int) -> Vector3:
+	var vm := world.voxel_m
+	return Vector3((x + 1) * vm + float(h2 % 7) / 7.0 * 0.6 - 0.3, (top + 1) * vm, (z + 1) * vm + float(h3 % 5) / 5.0 * 0.6 - 0.3)
 
 
 func _flat_mat(c: Color, unshaded := false) -> StandardMaterial3D:
@@ -493,7 +536,9 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	else:
 		fig.position = sim.feet(u)
 	var faces := _faces_for(u)
-	fig.setup(_model_for(u), u.kind == "riders", faces[0] if not faces.is_empty() else "")
+	var look := ArmourLook.of(sim, u)
+	_looks[u.id] = look
+	fig.setup(_model_for(u), u.kind == "riders", faces[0] if not faces.is_empty() else "", look)
 	if data.units[u.key].has("dressings"):
 		fig.add_medic_kit()
 	if u.slung.is_empty() and not u.shield.is_empty():
@@ -501,7 +546,7 @@ func _make_figure(u: BattleSim.Unit) -> void:
 	for i in range(1, u.members):
 		var own := u.weapons.filter(func(e): return not e.has("gun"))
 		var gun: Dictionary = own[1 if own.size() > 1 and not own[1]["w"].get("sidearm", false) else 0]
-		fig.add_mate("house_rifleman", gun["key"], faces[i] if i < faces.size() else "")
+		fig.add_mate("house_rifleman", gun["key"], faces[i] if i < faces.size() else "", look)
 	if not u.slung.is_empty():
 		for f in [fig] + fig.mates:
 			f.add_scout_kit()
@@ -1009,6 +1054,10 @@ func _apply_lineup(picks: Dictionary, squads := {}) -> void:
 			_make_figure(sim.units[e["id"]])
 		else:
 			fig.visible = false
+	for u in sim.living(BattleSim.HOUSE):
+		if ArmourLook.of(sim, u) != _looks[u.id]:
+			_figures[u.id].queue_free()
+			_make_figure(u)
 	if BattleChoice.campaign != null and sim.deploying:
 		BattleChoice.campaign.send(sim)            # his own men, so their HP and Nerve are the real ones
 		for u in sim.living(BattleSim.HOUSE):

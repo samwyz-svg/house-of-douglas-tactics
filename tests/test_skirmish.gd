@@ -193,3 +193,42 @@ func test_a_big_force_has_a_commander() -> void:
 		var f := Skirmish.buy_force(_data(), "sudan", 360, SimRng.new(sd))
 		if f["bands"].any(func(b): return _data().units[b["unit"]]["kind"] == "mob"):
 			check(f["bands"].any(func(b): return b["leader"]), "dice %d: somebody leads" % sd)
+
+
+func test_looms_and_stalls_stand_by_the_houses() -> void:
+	var seen := {}
+	for sd in range(1, 21):
+		var made := RegionMap.build(_data(), sd)
+		var g: VoxelGrid = made["grid"]
+		var walk := WalkGrid.build(g, _data())
+		for h in made["layout"]["household"]:
+			seen[h["kind"]] = true
+			var r: Rect2i = h["at"]
+			check_eq(g.get_mat(r.position.x, h["floor"] + 1, r.position.y), int(_data().material_by_key["household"]["id"]), "map %d: %s is there" % [sd, h["kind"]])
+			check(not walk.walkable(r.position / 2), "map %d: nobody walks through the %s" % [sd, h["kind"]])
+	check(seen.has("loom") and seen.has("market_stall"), "both turn up")
+
+
+func test_the_bunkhouse_stands_in_the_house_camp() -> void:
+	for sd in range(1, 4):
+		var made := RegionMap.build(_data(), sd, "sudan", "depot")
+		var layout: Dictionary = made["layout"]
+		check(layout.has("bunkhouse"), "map %d: there is a bunkhouse" % sd)
+		var r: Rect2i = layout["bunkhouse"]["at"]
+		var walk := WalkGrid.build(made["grid"], _data())
+		check(not walk.walkable((r.position + r.size / 2) / 2), "map %d: nobody walks through it" % sd)
+
+
+func test_dogs_keep_off_the_mens_posts() -> void:
+	var kinds := {}
+	for site in ["", "depot", "farm"]:
+		for sd in range(1, 4):
+			var made := RegionMap.build(_data(), sd, "sudan", site)
+			var layout: Dictionary = made["layout"]
+			var walk := WalkGrid.build(made["grid"], _data())
+			for d in layout["dogs"]:
+				kinds[d["kind"]] = true
+				check(Dogs.KINDS.has(d["kind"]), "%s is a dog we have" % d["kind"])
+				check(walk.walkable(d["at"]), "%s %d: the %s is on open ground" % [site, sd, d["kind"]])
+				check(not layout["homes"].has(d["at"]), "%s %d: the %s is on nobody's post" % [site, sd, d["kind"]])
+	check(kinds.has("village_dog") and kinds.has("labrador") and kinds.has("collie"), "several kinds turn up")

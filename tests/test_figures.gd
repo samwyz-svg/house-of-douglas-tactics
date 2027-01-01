@@ -2,13 +2,13 @@
 ## and a man goes back to standing after a blow or a hit, and stays down when dead.
 extends "res://tests/base_test.gd"
 
-const BODIES := ["house_rifleman", "house_officer", "house_big_man", "enemy_spear", "enemy_rifle", "enemy_rider"]
+const BODIES := ["house_rifleman", "house_officer", "house_big_man", "house_linen", "enemy_spear", "enemy_rifle", "enemy_rider"]
 
 
 func _figure(kind: String, weapon: String, mounted := false) -> UnitFigure:
 	var f := UnitFigure.new()
 	runner.root.add_child(f)
-	f.setup(kind, mounted)
+	f.setup("house_rifleman" if kind == UnitFigure.LINEN else kind, mounted, "", "light" if kind == UnitFigure.LINEN else "")
 	f.hold(weapon)
 	return f
 
@@ -80,3 +80,46 @@ func test_a_team_lies_down_spread_out_and_gets_up_again() -> void:
 	f.fall(Vector3(0, 0, -1))
 	check(f.anim.current_animation == "" or not f.anim.is_playing(), "a prone man dies where he lies")
 	f.free()
+
+
+func test_armoured_torsos_hang_on_the_linen_body() -> void:
+	await runner.process_frame
+	for torso in UnitFigure.TORSOS:
+		var f := UnitFigure.new()
+		runner.root.add_child(f)
+		f.setup("house_rifleman", false, "house_head_02", torso)
+		var worn := f.skel.get_children().filter(func(c): return c is MeshInstance3D and str(c.name).begins_with("house_torso_" + torso))
+		check(worn.size() == 1, "%s is worn once" % torso)
+		if worn.size() == 1:
+			check(worn[0].get_node(worn[0].skeleton) == f.skel, "%s moves with his bones" % torso)
+			for i in worn[0].skin.get_bind_count():
+				check(f.skel.find_bone(worn[0].skin.get_bind_name(i)) >= 0, "%s bone %d is his" % [torso, i])
+			check(f._meshes.has(worn[0]), "%s flashes when he is hit" % torso)
+		f.free()
+	var tam := UnitFigure.new()
+	runner.root.add_child(tam)
+	tam.setup("house_big_man", false, "", "heavy")
+	check(tam.model.scene_file_path.ends_with("house_big_man.glb"), "Big Tam keeps his own body")
+	tam.free()
+
+
+func test_armour_choice_is_kept() -> void:
+	ArmourLook.file = "user://test_armour_look.cfg"
+	DirAccess.remove_absolute(ArmourLook.file)
+	ArmourLook.forget()
+	var data := GameData.load_all()
+	var s := BattleSim.create(data, "tofrek", MapLibrary.for_battle("tofrek", data))
+	var teams := s.units.filter(func(u): return u.key == "rifle_team")
+	check(ArmourLook.of(s, teams[0]) == "light", "a rifle team starts in light")
+	check(ArmourLook.next(s, teams[0]) == "medium", "then medium")
+	ArmourLook.forget()                     # as if the game had been closed
+	check(ArmourLook.of(s, teams[0]) == "medium", "remembered")
+	check(ArmourLook.of(s, teams[1]) == "light", "the other team is not changed")
+	ArmourLook.next(s, teams[0])
+	check(ArmourLook.next(s, teams[0]) == "none", "after heavy, back to the coat")
+	for u in s.units:
+		if u.side == BattleSim.ENEMY or u.key == "swordsman":
+			check(ArmourLook.of(s, u) == "none", "%s has no House armour" % u.key)
+	DirAccess.remove_absolute(ArmourLook.file)
+	ArmourLook.file = ArmourLook.FILE
+	ArmourLook.forget()

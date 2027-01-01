@@ -64,6 +64,8 @@ func _build(_sites: Array, site: String) -> void:
 	var from := _p(48, 0)
 	var to := _p(48, 34)
 	layout["tracks"].append([float(from.x), float(from.y), float(to.x), float(to.y), 1.8])
+	if site == "village":
+		_household(["loom"])
 
 
 # --- the frame ----------------------------------------------------------------------------
@@ -166,6 +168,7 @@ func _fence(u: int, v: int, w: int, d: int) -> void:
 func _hut(u: int, v: int) -> void:
 	_level(u - 1, v - 1, 5, 5)
 	_block(u, v, 3, 3, 4, m["matting"])
+	layout["huts"].append(_r(Rect2i(u, v, 3, 3)))
 	_claim_frame(u, v, 3, 3)
 
 

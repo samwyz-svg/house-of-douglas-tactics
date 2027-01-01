@@ -455,7 +455,7 @@ func _prop_text(n: int, cells: Array) -> String:
 		if not ours.is_empty():
 			text += "\nCareful: also on %s" % ", ".join(ours)
 	var why := mine.prop_problem(_selected, n)
-	return text + "\n" + ("Click to shoot it out" if why == "" else why.capitalize())
+	return text + "\n" + ("Click to shoot it out" if why == "" else why.left(1).to_upper() + why.substr(1))
 
 
 func _click() -> void:
